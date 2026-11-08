@@ -1,0 +1,401 @@
+Account for NULLs in neqsel() and neqjoinsel() estimates
+
+neqjoinsel() estimated the selectivity of a <> join clause as
+1 - eqjoinsel().  But eqjoinsel() counts a pair of rows in which either
+side is NULL as not matching, and such a pair doesn't satisfy <> either,
+so all NULL pairs were wrongly counted as matching.  For a join on a
+mostly-NULL column this overestimated the row count enormously; for
+example, with 95% NULLs on one side the estimate was about 20 times too
+high.  Use (1 - nullfrac1) * (1 - nullfrac2) - eqjoinsel() instead,
+that is, the fraction of pairs with both sides non-NULL less the
+fraction that are equal.  This mirrors what the restriction estimate
+already does via "1 - eq_selectivity - nullfrac".
+
+In addition, when the operator has no negator, both neqsel() and
+neqjoinsel() fell back to 1 - DEFAULT_EQ_SEL without any regard for
+NULLs.  We still can't estimate the = part without an equality
+operator, but the null fraction doesn't depend on one, so apply it in
+the fallback too.  To make the statistics available there, eqsel_internal()
+now examines the variable before looking up the negator; this doesn't
+change the result in any other case.  Also replace the "should we raise
+an error instead?" comments with the reasoning for estimating instead.
+
+The plan of one existing test in join.sql changes join order as a result
+of the lower estimate; that test checks that a self-join isn't removed,
+which is still the case.
+
+diff --git a/src/backend/utils/adt/selfuncs.c b/src/backend/utils/adt/selfuncs.c
+index 5ee3775..ada346c 100644
+--- a/src/backend/utils/adt/selfuncs.c
++++ b/src/backend/utils/adt/selfuncs.c
+@@ -318,6 +318,14 @@ eqsel_internal(PG_FUNCTION_ARGS, bool negate)
+ 	bool		varonleft;
+ 	double		selec;
+ 
++	/*
++	 * If expression is not variable = something or something = variable, then
++	 * punt and return a default estimate.
++	 */
++	if (!get_restriction_variable(root, args, varRelid,
++								  &vardata, &other, &varonleft))
++		return negate ? (1.0 - DEFAULT_EQ_SEL) : DEFAULT_EQ_SEL;
++
+ 	/*
+ 	 * When asked about <>, we do the estimation using the corresponding =
+ 	 * operator, then convert to <> via "1.0 - eq_selectivity - nullfrac".
+@@ -327,19 +335,31 @@ eqsel_internal(PG_FUNCTION_ARGS, bool negate)
+ 		operator = get_negator(operator);
+ 		if (!OidIsValid(operator))
+ 		{
+-			/* Use default selectivity (should we raise an error instead?) */
+-			return 1.0 - DEFAULT_EQ_SEL;
++			/*
++			 * Without an = operator we can't use the MCV list or distinct
++			 * count, so fall back to the default equality selectivity.  We
++			 * can still discount NULLs, though: like the code below, we
++			 * assume the operator is strict, so NULL inputs never satisfy it.
++			 * This matters a lot for mostly-NULL columns.  We prefer an
++			 * estimate to an error, since an operator lacking a negator is
++			 * legal, if unwise.
++			 */
++			selec = 1.0 - DEFAULT_EQ_SEL;
++
++			if (HeapTupleIsValid(vardata.statsTuple))
++			{
++				Form_pg_statistic stats;
++
++				stats = (Form_pg_statistic) GETSTRUCT(vardata.statsTuple);
++				selec *= 1.0 - stats->stanullfrac;
++			}
++
++			ReleaseVariableStats(vardata);
++			CLAMP_PROBABILITY(selec);
++			return selec;
+ 		}
+ 	}
+ 
+-	/*
+-	 * If expression is not variable = something or something = variable, then
+-	 * punt and return a default estimate.
+-	 */
+-	if (!get_restriction_variable(root, args, varRelid,
+-								  &vardata, &other, &varonleft))
+-		return negate ? (1.0 - DEFAULT_EQ_SEL) : DEFAULT_EQ_SEL;
+-
+ 	/*
+ 	 * We can do a lot better if the something is a constant.  (Note: the
+ 	 * Const might result from estimation rather than being a simple constant
+@@ -3228,14 +3248,45 @@ neqjoinsel(PG_FUNCTION_ARGS)
+ 	else
+ 	{
+ 		/*
+-		 * We want 1 - eqjoinsel() where the equality operator is the one
+-		 * associated with this != operator, that is, its negator.
++		 * We estimate != using eqjoinsel() for the equality operator that is
++		 * this operator's negator.  But a pair of rows in which either side
++		 * is NULL satisfies neither = nor != (we assume the operator is
++		 * strict), and eqjoinsel() already counts such pairs as not
++		 * matching.  So rather than 1 - eqjoinsel(), the selectivity is
++		 *
++		 *		(1 - nullfrac1) * (1 - nullfrac2) - eqjoinsel()
++		 *
++		 * that is, the fraction of pairs with both sides non-NULL, less the
++		 * fraction that are equal.
+ 		 */
++		VariableStatData vardata1;
++		VariableStatData vardata2;
++		bool		reversed;
++		Form_pg_statistic stats;
++		double		nullfrac1 = 0.0;
++		double		nullfrac2 = 0.0;
++		double		notnullsel;
+ 		Oid			eqop = get_negator(operator);
+ 
++		get_join_variables(root, args, sjinfo, &vardata1, &vardata2, &reversed);
++		if (HeapTupleIsValid(vardata1.statsTuple))
++		{
++			stats = (Form_pg_statistic) GETSTRUCT(vardata1.statsTuple);
++			nullfrac1 = stats->stanullfrac;
++		}
++		if (HeapTupleIsValid(vardata2.statsTuple))
++		{
++			stats = (Form_pg_statistic) GETSTRUCT(vardata2.statsTuple);
++			nullfrac2 = stats->stanullfrac;
++		}
++		ReleaseVariableStats(vardata1);
++		ReleaseVariableStats(vardata2);
++
++		notnullsel = (1.0 - nullfrac1) * (1.0 - nullfrac2);
++
+ 		if (eqop)
+ 		{
+-			result =
++			result = notnullsel -
+ 				DatumGetFloat8(DirectFunctionCall5Coll(eqjoinsel,
+ 													   collation,
+ 													   PointerGetDatum(root),
+@@ -3246,10 +3297,14 @@ neqjoinsel(PG_FUNCTION_ARGS)
+ 		}
+ 		else
+ 		{
+-			/* Use default selectivity (should we raise an error instead?) */
+-			result = DEFAULT_EQ_SEL;
++			/*
++			 * Without an = operator, use the default equality selectivity for
++			 * the non-NULL pairs.  We prefer an estimate to an error, since an
++			 * operator lacking a negator is legal, if unwise.
++			 */
++			result = notnullsel * (1.0 - DEFAULT_EQ_SEL);
+ 		}
+-		result = 1.0 - result;
++		CLAMP_PROBABILITY(result);
+ 	}
+ 
+ 	PG_RETURN_FLOAT8(result);
+diff --git a/src/test/regress/expected/join.out b/src/test/regress/expected/join.out
+index 7773852..7c70acc 100644
+--- a/src/test/regress/expected/join.out
++++ b/src/test/regress/expected/join.out
+@@ -10347,15 +10347,15 @@ EXPLAIN (COSTS OFF)
+ SELECT * FROM
+ (SELECT n2.a FROM sj n1, sj n2 WHERE n1.a <> n2.a) q0, sl
+ WHERE q0.a = 1;
+-          QUERY PLAN           
+--------------------------------
++             QUERY PLAN              
++-------------------------------------
+  Nested Loop
+-   Join Filter: (n1.a <> n2.a)
+    ->  Nested Loop
+-         ->  Seq Scan on sl
++         Join Filter: (n1.a <> n2.a)
+          ->  Seq Scan on sj n2
+                Filter: (a = 1)
+-   ->  Seq Scan on sj n1
++         ->  Seq Scan on sj n1
++   ->  Seq Scan on sl
+ (7 rows)
+ 
+ -- Do not forget to replace relid in bare Var join clause (bug #19435)
+diff --git a/src/test/regress/expected/planner_est.out b/src/test/regress/expected/planner_est.out
+index 236cb27..2520fef 100644
+--- a/src/test/regress/expected/planner_est.out
++++ b/src/test/regress/expected/planner_est.out
+@@ -221,4 +221,135 @@ EXPLAIN (COSTS OFF) SELECT * FROM char_table_1 WHERE c < 'Q';
+    Filter: (c < 'Q'::"char")
+ (2 rows)
+ 
++--
++-- Test that neqsel() and neqjoinsel() account for NULLs.  A row (or a pair of
++-- rows) with a NULL input satisfies neither = nor <>, so the estimate for <>
++-- must exclude those as well as the equal ones.  This includes the fallback
++-- used when the operator has no negator, in which case we can't estimate the
++-- = part from statistics, but can still use the null fraction.  The tables
++-- are small enough that ANALYZE reads every row, making the estimates stable.
++--
++CREATE TEMP TABLE neq_nulls (a int, b int);
++INSERT INTO neq_nulls
++  SELECT CASE WHEN i % 20 = 0 THEN i END, i FROM generate_series(1, 1000) i;
++CREATE TEMP TABLE neq_nonulls (c int);
++INSERT INTO neq_nonulls SELECT i FROM generate_series(1, 100) i;
++ANALYZE neq_nulls, neq_nonulls;
++-- An operator without a negator.  int4ne is not inlinable, so the planner
++-- must use the operator's own estimators.
++CREATE OPERATOR <!> (LEFTARG = int, RIGHTARG = int, FUNCTION = int4ne,
++                     RESTRICT = neqsel, JOIN = neqjoinsel);
++-- Restriction clauses, no negator.  95% of "a" is NULL: expect
++-- 1000 * (1 - DEFAULT_EQ_SEL) * 0.05 = 50 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE a <!> 42;$$,
++true, true, false, true);
++                               explain_mask_costs                               
++--------------------------------------------------------------------------------
++ Seq Scan on neq_nulls  (cost=N..N rows=50 width=N) (actual rows=50.00 loops=1)
++   Filter: (a <!> 42)
++   Rows Removed by Filter: 950
++(3 rows)
++
++-- Commuted form must give the same estimate
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE 42 <!> a;$$,
++false, true, false, true);
++                 explain_mask_costs                 
++----------------------------------------------------
++ Seq Scan on neq_nulls  (cost=N..N rows=50 width=N)
++   Filter: (42 <!> a)
++(2 rows)
++
++-- No NULLs in "b": expect 1000 * (1 - DEFAULT_EQ_SEL) = 995 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE b <!> 42;$$,
++false, true, false, true);
++                 explain_mask_costs                  
++-----------------------------------------------------
++ Seq Scan on neq_nulls  (cost=N..N rows=995 width=N)
++   Filter: (b <!> 42)
++(2 rows)
++
++-- Not of the form "var op something": the default estimate is unchanged
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE a <!> b;$$,
++false, true, false, true);
++                 explain_mask_costs                  
++-----------------------------------------------------
++ Seq Scan on neq_nulls  (cost=N..N rows=995 width=N)
++   Filter: (a <!> b)
++(2 rows)
++
++-- Join clauses, no negator: the default equality selectivity is applied to
++-- the non-NULL pairs, 100000 * 0.05 * (1 - DEFAULT_EQ_SEL) = 4975 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls JOIN neq_nonulls ON a <!> c;$$,
++false, true, false, true);
++                        explain_mask_costs                         
++-------------------------------------------------------------------
++ Nested Loop  (cost=N..N rows=4975 width=N)
++   Join Filter: (neq_nulls.a <!> neq_nonulls.c)
++   ->  Seq Scan on neq_nulls  (cost=N..N rows=1000 width=N)
++   ->  Materialize  (cost=N..N rows=100 width=N)
++         ->  Seq Scan on neq_nonulls  (cost=N..N rows=100 width=N)
++(5 rows)
++
++-- Join clauses, built-in <>.  Only about 5% of the 100000 pairs can qualify.
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls JOIN neq_nonulls ON a <> c;$$,
++true, true, false, true);
++                                       explain_mask_costs                                       
++------------------------------------------------------------------------------------------------
++ Nested Loop  (cost=N..N rows=4950 width=N) (actual rows=4995.00 loops=1)
++   Join Filter: (neq_nulls.a <> neq_nonulls.c)
++   Rows Removed by Join Filter: 95005
++   ->  Seq Scan on neq_nulls  (cost=N..N rows=1000 width=N) (actual rows=1000.00 loops=1)
++   ->  Materialize  (cost=N..N rows=100 width=N) (actual rows=100.00 loops=1000)
++         Storage: Memory  Maximum Storage: 20kB
++         ->  Seq Scan on neq_nonulls  (cost=N..N rows=100 width=N) (actual rows=100.00 loops=1)
++(7 rows)
++
++-- Without NULLs on either side the estimate is just 1 - eqjoinsel():
++-- 10000 * (1 - 1/100) = 9900 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nonulls x JOIN neq_nonulls y ON x.c <> y.c;$$,
++false, true, false, true);
++                         explain_mask_costs                          
++---------------------------------------------------------------------
++ Nested Loop  (cost=N..N rows=9900 width=N)
++   Join Filter: (x.c <> y.c)
++   ->  Seq Scan on neq_nonulls x  (cost=N..N rows=100 width=N)
++   ->  Materialize  (cost=N..N rows=100 width=N)
++         ->  Seq Scan on neq_nonulls y  (cost=N..N rows=100 width=N)
++(5 rows)
++
++-- Once the operator has a negator, the regular code paths are used, giving
++-- estimates close to the no-negator ones above
++CREATE OPERATOR ==! (LEFTARG = int, RIGHTARG = int, FUNCTION = int4eq,
++                     RESTRICT = eqsel, JOIN = eqjoinsel, NEGATOR = <!>);
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE a <!> 42;$$,
++false, true, false, true);
++                 explain_mask_costs                 
++----------------------------------------------------
++ Seq Scan on neq_nulls  (cost=N..N rows=49 width=N)
++   Filter: (a <!> 42)
++(2 rows)
++
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls JOIN neq_nonulls ON a <!> c;$$,
++false, true, false, true);
++                        explain_mask_costs                         
++-------------------------------------------------------------------
++ Nested Loop  (cost=N..N rows=4950 width=N)
++   Join Filter: (neq_nulls.a <!> neq_nonulls.c)
++   ->  Seq Scan on neq_nulls  (cost=N..N rows=1000 width=N)
++   ->  Materialize  (cost=N..N rows=100 width=N)
++         ->  Seq Scan on neq_nonulls  (cost=N..N rows=100 width=N)
++(5 rows)
++
++DROP OPERATOR ==! (int, int);
++DROP OPERATOR <!> (int, int);
++DROP TABLE neq_nulls, neq_nonulls;
+ DROP FUNCTION explain_mask_costs(text, bool, bool, bool, bool);
+diff --git a/src/test/regress/sql/planner_est.sql b/src/test/regress/sql/planner_est.sql
+index 2b696a4..152ed12 100644
+--- a/src/test/regress/sql/planner_est.sql
++++ b/src/test/regress/sql/planner_est.sql
+@@ -153,4 +153,77 @@ CREATE TEMP TABLE char_table_1 AS
+ ANALYZE char_table_1;
+ EXPLAIN (COSTS OFF) SELECT * FROM char_table_1 WHERE c < 'Q';
+ 
++--
++-- Test that neqsel() and neqjoinsel() account for NULLs.  A row (or a pair of
++-- rows) with a NULL input satisfies neither = nor <>, so the estimate for <>
++-- must exclude those as well as the equal ones.  This includes the fallback
++-- used when the operator has no negator, in which case we can't estimate the
++-- = part from statistics, but can still use the null fraction.  The tables
++-- are small enough that ANALYZE reads every row, making the estimates stable.
++--
++CREATE TEMP TABLE neq_nulls (a int, b int);
++INSERT INTO neq_nulls
++  SELECT CASE WHEN i % 20 = 0 THEN i END, i FROM generate_series(1, 1000) i;
++CREATE TEMP TABLE neq_nonulls (c int);
++INSERT INTO neq_nonulls SELECT i FROM generate_series(1, 100) i;
++ANALYZE neq_nulls, neq_nonulls;
++
++-- An operator without a negator.  int4ne is not inlinable, so the planner
++-- must use the operator's own estimators.
++CREATE OPERATOR <!> (LEFTARG = int, RIGHTARG = int, FUNCTION = int4ne,
++                     RESTRICT = neqsel, JOIN = neqjoinsel);
++
++-- Restriction clauses, no negator.  95% of "a" is NULL: expect
++-- 1000 * (1 - DEFAULT_EQ_SEL) * 0.05 = 50 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE a <!> 42;$$,
++true, true, false, true);
++
++-- Commuted form must give the same estimate
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE 42 <!> a;$$,
++false, true, false, true);
++
++-- No NULLs in "b": expect 1000 * (1 - DEFAULT_EQ_SEL) = 995 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE b <!> 42;$$,
++false, true, false, true);
++
++-- Not of the form "var op something": the default estimate is unchanged
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE a <!> b;$$,
++false, true, false, true);
++
++-- Join clauses, no negator: the default equality selectivity is applied to
++-- the non-NULL pairs, 100000 * 0.05 * (1 - DEFAULT_EQ_SEL) = 4975 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls JOIN neq_nonulls ON a <!> c;$$,
++false, true, false, true);
++
++-- Join clauses, built-in <>.  Only about 5% of the 100000 pairs can qualify.
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls JOIN neq_nonulls ON a <> c;$$,
++true, true, false, true);
++
++-- Without NULLs on either side the estimate is just 1 - eqjoinsel():
++-- 10000 * (1 - 1/100) = 9900 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nonulls x JOIN neq_nonulls y ON x.c <> y.c;$$,
++false, true, false, true);
++
++-- Once the operator has a negator, the regular code paths are used, giving
++-- estimates close to the no-negator ones above
++CREATE OPERATOR ==! (LEFTARG = int, RIGHTARG = int, FUNCTION = int4eq,
++                     RESTRICT = eqsel, JOIN = eqjoinsel, NEGATOR = <!>);
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls WHERE a <!> 42;$$,
++false, true, false, true);
++SELECT explain_mask_costs($$
++SELECT * FROM neq_nulls JOIN neq_nonulls ON a <!> c;$$,
++false, true, false, true);
++
++DROP OPERATOR ==! (int, int);
++DROP OPERATOR <!> (int, int);
++DROP TABLE neq_nulls, neq_nonulls;
++
+ DROP FUNCTION explain_mask_costs(text, bool, bool, bool, bool);

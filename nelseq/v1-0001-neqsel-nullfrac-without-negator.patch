@@ -1,0 +1,200 @@
+diff --git a/src/backend/utils/adt/selfuncs.c b/src/backend/utils/adt/selfuncs.c
+index 5ee3775..bd6e8da 100644
+--- a/src/backend/utils/adt/selfuncs.c
++++ b/src/backend/utils/adt/selfuncs.c
+@@ -318,6 +318,14 @@ eqsel_internal(PG_FUNCTION_ARGS, bool negate)
+ 	bool		varonleft;
+ 	double		selec;
+ 
++	/*
++	 * If expression is not variable = something or something = variable, then
++	 * punt and return a default estimate.
++	 */
++	if (!get_restriction_variable(root, args, varRelid,
++								  &vardata, &other, &varonleft))
++		return negate ? (1.0 - DEFAULT_EQ_SEL) : DEFAULT_EQ_SEL;
++
+ 	/*
+ 	 * When asked about <>, we do the estimation using the corresponding =
+ 	 * operator, then convert to <> via "1.0 - eq_selectivity - nullfrac".
+@@ -327,19 +335,31 @@ eqsel_internal(PG_FUNCTION_ARGS, bool negate)
+ 		operator = get_negator(operator);
+ 		if (!OidIsValid(operator))
+ 		{
+-			/* Use default selectivity (should we raise an error instead?) */
+-			return 1.0 - DEFAULT_EQ_SEL;
++			/*
++			 * Without an = operator we can't use the MCV list or distinct
++			 * count, so fall back to the default equality selectivity.  We
++			 * can still discount NULLs, though: like the code below, we
++			 * assume the operator is strict, so NULL inputs never satisfy it.
++			 * This matters a lot for mostly-NULL columns.  We prefer an
++			 * estimate to an error, since an operator lacking a negator is
++			 * legal, if unwise.
++			 */
++			selec = 1.0 - DEFAULT_EQ_SEL;
++
++			if (HeapTupleIsValid(vardata.statsTuple))
++			{
++				Form_pg_statistic stats;
++
++				stats = (Form_pg_statistic) GETSTRUCT(vardata.statsTuple);
++				selec *= 1.0 - stats->stanullfrac;
++			}
++
++			ReleaseVariableStats(vardata);
++			CLAMP_PROBABILITY(selec);
++			return selec;
+ 		}
+ 	}
+ 
+-	/*
+-	 * If expression is not variable = something or something = variable, then
+-	 * punt and return a default estimate.
+-	 */
+-	if (!get_restriction_variable(root, args, varRelid,
+-								  &vardata, &other, &varonleft))
+-		return negate ? (1.0 - DEFAULT_EQ_SEL) : DEFAULT_EQ_SEL;
+-
+ 	/*
+ 	 * We can do a lot better if the something is a constant.  (Note: the
+ 	 * Const might result from estimation rather than being a simple constant
+diff --git a/src/test/regress/expected/planner_est.out b/src/test/regress/expected/planner_est.out
+index 236cb27..bb7ad96 100644
+--- a/src/test/regress/expected/planner_est.out
++++ b/src/test/regress/expected/planner_est.out
+@@ -221,4 +221,76 @@ EXPLAIN (COSTS OFF) SELECT * FROM char_table_1 WHERE c < 'Q';
+    Filter: (c < 'Q'::"char")
+ (2 rows)
+ 
++--
++-- Test neqsel() for an operator that has no negator.  Without a negator we
++-- can't estimate the "=" part from statistics, but NULLs still never satisfy
++-- the operator, so the estimate should take the column's null fraction into
++-- account.  The table is small enough that ANALYZE reads every row, making
++-- the null fraction (and hence the estimates) exact.
++--
++CREATE TEMP TABLE neqsel_nonegator (a int, b int);
++INSERT INTO neqsel_nonegator
++  SELECT CASE WHEN i % 20 = 0 THEN i END, i FROM generate_series(1, 1000) i;
++ANALYZE neqsel_nonegator;
++-- int4ne is not inlinable, so the planner must use the operator's own
++-- restriction estimator
++CREATE OPERATOR <!> (LEFTARG = int, RIGHTARG = int,
++                     FUNCTION = int4ne, RESTRICT = neqsel);
++-- 95% of "a" is NULL: expect 1000 * (1 - DEFAULT_EQ_SEL) * 0.05 = 50 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE a <!> 42;$$,
++true, true, false, true);
++                                  explain_mask_costs                                   
++---------------------------------------------------------------------------------------
++ Seq Scan on neqsel_nonegator  (cost=N..N rows=50 width=N) (actual rows=50.00 loops=1)
++   Filter: (a <!> 42)
++   Rows Removed by Filter: 950
++(3 rows)
++
++-- Commuted form must give the same estimate
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE 42 <!> a;$$,
++false, true, false, true);
++                    explain_mask_costs                     
++-----------------------------------------------------------
++ Seq Scan on neqsel_nonegator  (cost=N..N rows=50 width=N)
++   Filter: (42 <!> a)
++(2 rows)
++
++-- No NULLs in "b": expect 1000 * (1 - DEFAULT_EQ_SEL) = 995 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE b <!> 42;$$,
++false, true, false, true);
++                     explain_mask_costs                     
++------------------------------------------------------------
++ Seq Scan on neqsel_nonegator  (cost=N..N rows=995 width=N)
++   Filter: (b <!> 42)
++(2 rows)
++
++-- Not of the form "var op something": the default estimate is unchanged
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE a <!> b;$$,
++false, true, false, true);
++                     explain_mask_costs                     
++------------------------------------------------------------
++ Seq Scan on neqsel_nonegator  (cost=N..N rows=995 width=N)
++   Filter: (a <!> b)
++(2 rows)
++
++-- For comparison, with a negator the regular code path gives a similar
++-- estimate to the no-negator case above
++CREATE OPERATOR ==! (LEFTARG = int, RIGHTARG = int,
++                     FUNCTION = int4eq, RESTRICT = eqsel, NEGATOR = <!>);
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE a <!> 42;$$,
++false, true, false, true);
++                    explain_mask_costs                     
++-----------------------------------------------------------
++ Seq Scan on neqsel_nonegator  (cost=N..N rows=49 width=N)
++   Filter: (a <!> 42)
++(2 rows)
++
++DROP OPERATOR ==! (int, int);
++DROP OPERATOR <!> (int, int);
++DROP TABLE neqsel_nonegator;
+ DROP FUNCTION explain_mask_costs(text, bool, bool, bool, bool);
+diff --git a/src/test/regress/sql/planner_est.sql b/src/test/regress/sql/planner_est.sql
+index 2b696a4..a798435 100644
+--- a/src/test/regress/sql/planner_est.sql
++++ b/src/test/regress/sql/planner_est.sql
+@@ -153,4 +153,53 @@ CREATE TEMP TABLE char_table_1 AS
+ ANALYZE char_table_1;
+ EXPLAIN (COSTS OFF) SELECT * FROM char_table_1 WHERE c < 'Q';
+ 
++--
++-- Test neqsel() for an operator that has no negator.  Without a negator we
++-- can't estimate the "=" part from statistics, but NULLs still never satisfy
++-- the operator, so the estimate should take the column's null fraction into
++-- account.  The table is small enough that ANALYZE reads every row, making
++-- the null fraction (and hence the estimates) exact.
++--
++CREATE TEMP TABLE neqsel_nonegator (a int, b int);
++INSERT INTO neqsel_nonegator
++  SELECT CASE WHEN i % 20 = 0 THEN i END, i FROM generate_series(1, 1000) i;
++ANALYZE neqsel_nonegator;
++
++-- int4ne is not inlinable, so the planner must use the operator's own
++-- restriction estimator
++CREATE OPERATOR <!> (LEFTARG = int, RIGHTARG = int,
++                     FUNCTION = int4ne, RESTRICT = neqsel);
++
++-- 95% of "a" is NULL: expect 1000 * (1 - DEFAULT_EQ_SEL) * 0.05 = 50 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE a <!> 42;$$,
++true, true, false, true);
++
++-- Commuted form must give the same estimate
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE 42 <!> a;$$,
++false, true, false, true);
++
++-- No NULLs in "b": expect 1000 * (1 - DEFAULT_EQ_SEL) = 995 rows
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE b <!> 42;$$,
++false, true, false, true);
++
++-- Not of the form "var op something": the default estimate is unchanged
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE a <!> b;$$,
++false, true, false, true);
++
++-- For comparison, with a negator the regular code path gives a similar
++-- estimate to the no-negator case above
++CREATE OPERATOR ==! (LEFTARG = int, RIGHTARG = int,
++                     FUNCTION = int4eq, RESTRICT = eqsel, NEGATOR = <!>);
++SELECT explain_mask_costs($$
++SELECT * FROM neqsel_nonegator WHERE a <!> 42;$$,
++false, true, false, true);
++
++DROP OPERATOR ==! (int, int);
++DROP OPERATOR <!> (int, int);
++DROP TABLE neqsel_nonegator;
++
+ DROP FUNCTION explain_mask_costs(text, bool, bool, bool, bool);

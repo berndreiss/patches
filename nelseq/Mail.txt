@@ -1,0 +1,39 @@
+Subject: [PATCH] Account for NULLs in neqjoinsel() and in neqsel()'s no-negator fallback
+
+Hi hackers,
+
+neqjoinsel() estimates a <> join clause as 1 - eqjoinsel(). But eqjoinsel() counts pairs with a NULL on either side as not matching, and those pairs don't satisfy <> either, so every NULL pair ends up counted as a match. On mostly-NULL columns the estimate is off by a large factor, even for the built-in <>:
+
+  CREATE TABLE t1 AS SELECT CASE WHEN i % 20 = 0 THEN i END AS a
+    FROM generate_series(1, 1000) i;
+  CREATE TABLE t2 AS SELECT i AS b FROM generate_series(1, 100) i;
+  ANALYZE t1, t2;
+  EXPLAIN ANALYZE SELECT * FROM t1 JOIN t2 ON t1.a <> t2.b;
+
+  Nested Loop  (... rows=99950 ...) (actual rows=4995 ...)
+
+That's 20x too high with 95% NULLs on one side. The attached patch uses
+
+  (1 - nullfrac1) * (1 - nullfrac2) - eqjoinsel()
+
+instead, i.e. the fraction of pairs with both sides non-NULL, less the fraction that are equal. It gives 4950 rows here. This mirrors what neqsel() already does for restriction clauses ("1 - eq_selectivity - nullfrac"), and what neqjoinsel() has done for semi/anti joins since commit 7ca25b7de [0], which only addressed those join types.
+
+The patch also fixes the no-negator fallback in both functions. When a <> operator has no NEGATOR, neqsel() and neqjoinsel() return 1 - DEFAULT_EQ_SEL with no regard for NULLs. Without an = operator the equality part can't be estimated from statistics, but the null fraction doesn't depend on one, so the fallback now applies it as well. On a 95%-NULL column, a restriction clause with such an operator went from 995 estimated rows to 50 (actual 50). To have the statistics at hand there, eqsel_internal() now examines the variable before looking up the negator; the result is unchanged in every other case. I also replaced the "should we raise an error instead?" comments with the reasoning for preferring an estimate, since an operator without a negator is legal, if unwise.
+
+In practice the restriction-side case also changed plans: with the inflated estimate, a simple scan on a 1M-row table lost its parallel plan, since the Gather tuple-transfer cost looked too high.
+
+Tests are added to planner_est.sql, using tables small enough that ANALYZE reads every row, so the estimates are stable. They cover the fixed cases plus controls where nothing should change (no NULLs; a clause that isn't var-op-something). One existing plan in join.sql changes join order (the "Join qual isn't mergejoinable, but inner is unique" self-join test). That test checks the self-join is not removed, which still holds. All regress and isolation suites pass, including contrib.
+
+Two things I deliberately left out:
+
+- A restriction clause comparing two columns of the same table (a <> b) still gets the flat default. Discounting both null fractions there would assume the NULLs are independent, which can underestimate badly when they coincide. Using only the larger of the two would be safe, but I'd rather discuss that separately.
+- patternsel() raises an error for a negated operator without a negator. I left that alone; it seemed out of scope.
+
+Like 7ca25b7de, this changes plans, so I'd target master only.
+
+Thoughts welcome.
+
+Best,
+Bernd
+
+[0] https://www.postgresql.org/message-id/E1eKF6i-0001Rr-Hk%40gemulon.postgresql.org
