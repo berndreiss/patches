@@ -1,0 +1,19 @@
+DROP THIS TEST
+
+4. WHERE a <!> b: two columns of the same table. 995 → 995.
+This is the case we discussed. It fails get_restriction_variable and takes the flat default. The test records that the patch deliberately leaves it alone, and that the reordering in eqsel_internal didn’t change its result.
+
+
+test=# EXPLAIN SELECT * FROM t1 where  a in (select b from t2 b) and  a IS NOT NULL;
+SELECT count(*) FROM t1  where a in (select b from t2 b) and a is not null;
+
+-> grossly underestimates!
+
+Tom LANE: https://www.postgresql.org/message-id/4698.1496334173%40sss.pgh.pa.us
+COMMIT: https://postgrespro.com/list/thread-id/2323640#E1dHDuc-0008Vy-T2@gemulon.postgresql.org
+Make clausesel smarter: https://www.postgresql.org/message-id/CAGTBQpaTNrXBuNw6-MwLLuuGUDT3db2QM_1t-Fo3GrzF33Harw%40mail.gmail.com
+FK: https://www.postgresql.org/message-id/CAAgWR6Zm9YKHmYrF--BGOneBbXz1MaPgPFncbKFAdaz0vRSQsw%40mail.gmail.com
+Incorrect selectivity estimates for NOT on nullable boolean columns: https://www.postgresql.org/message-id/ff15e171-97b7-46eb-8fe8-17b76f9ba17d@tantorlabs.com
+Re: BUG #17545: Incorrect selectivity for IS NOT DISTINCT FROM and NULLs> https://www.postgresql.org/message-id/P39vWJT--J-9@rhyadav.dev
+
+
