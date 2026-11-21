@@ -1,0 +1,669 @@
+From 06559b7bab4a7ec9e38b5b4aaf804aa235ca77e1 Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sun, 5 Apr 2026 03:48:32 -0700
+Subject: [PATCH v18 3/9] instrumentation: Add additional regression tests
+ covering buffer usage
+
+This adds regression tests that cover some of the expected behaviour
+around the buffer statistics reported in EXPLAIN ANALYZE, specifically
+how they behave in parallel query, nested function calls and abort
+situations.
+
+Testing this is challenging because there can be different sources of
+buffer activity, so we rely on temporary tables where we can to prove
+that activity was captured and not lost. This supports a future commit
+that will rework some of the instrumentation logic that could cause
+areas covered by these tests to fail.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion: https://postgr.es/m/CAP53PkzdBK8VJ1fS4AZ481LgMN8f9mJiC39ZRHqkFUSYq6KWmg%40mail.gmail.com
+---
+ .../pg_stat_statements/expected/utility.out   |  70 +++++++
+ contrib/pg_stat_statements/expected/wal.out   |  48 +++++
+ contrib/pg_stat_statements/sql/utility.sql    |  56 ++++++
+ contrib/pg_stat_statements/sql/wal.sql        |  33 +++
+ src/test/regress/expected/explain.out         | 188 ++++++++++++++++++
+ src/test/regress/sql/explain.sql              | 188 ++++++++++++++++++
+ 6 files changed, 583 insertions(+)
+
+diff --git a/contrib/pg_stat_statements/expected/utility.out b/contrib/pg_stat_statements/expected/utility.out
+index 0762adbe94a..2ff238b3e90 100644
+--- a/contrib/pg_stat_statements/expected/utility.out
++++ b/contrib/pg_stat_statements/expected/utility.out
+@@ -289,6 +289,76 @@ SELECT calls, rows, query FROM pg_stat_statements ORDER BY query COLLATE "C";
+      1 |    1 | SELECT pg_stat_statements_reset() IS NOT NULL AS t
+ (3 rows)
+ 
++-- Buffer stats should flow through EXPLAIN ANALYZE
++CREATE TEMP TABLE flow_through_test (a int, b char(200));
++INSERT INTO flow_through_test SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++CREATE FUNCTION run_explain_buffers_test() RETURNS void AS $$
++DECLARE
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM flow_through_test';
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++SELECT run_explain_buffers_test();
++ run_explain_buffers_test 
++--------------------------
++ 
++(1 row)
++
++-- EXPLAIN entries should have non-zero buffer stats
++SELECT query, local_blks_hit + local_blks_read > 0 as has_buffer_stats
++FROM pg_stat_statements
++WHERE query LIKE 'SELECT run_explain_buffers_test%'
++ORDER BY query COLLATE "C";
++               query               | has_buffer_stats 
++-----------------------------------+------------------
++ SELECT run_explain_buffers_test() | t
++(1 row)
++
++DROP FUNCTION run_explain_buffers_test;
++DROP TABLE flow_through_test;
++-- Validate buffer/WAL counting during abort
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_call_tab (a int, b char(20));
++CREATE TEMP TABLE pgss_call_tab2 (a int, b char(20));
++INSERT INTO pgss_call_tab VALUES (0, 'zzz');
++CREATE PROCEDURE pgss_call_rollback_proc() AS $$
++DECLARE
++    v int;
++BEGIN
++    EXPLAIN ANALYZE WITH ins AS (INSERT INTO pgss_call_tab2 SELECT * FROM pgss_call_tab RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++CALL pgss_call_rollback_proc();
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_call_rollback_proc%'
++ORDER BY query COLLATE "C";
++             query              | calls | local_hitread | wal_bytes_generated | wal_records_generated 
++--------------------------------+-------+---------------+---------------------+-----------------------
++ CALL pgss_call_rollback_proc() |     1 | t             | t                   | t
++(1 row)
++
++DROP TABLE pgss_call_tab2;
++DROP TABLE pgss_call_tab;
++DROP PROCEDURE pgss_call_rollback_proc;
++SET pg_stat_statements.track = 'top';
+ -- CALL
+ CREATE OR REPLACE PROCEDURE sum_one(i int) AS $$
+ DECLARE
+diff --git a/contrib/pg_stat_statements/expected/wal.out b/contrib/pg_stat_statements/expected/wal.out
+index 977e382d848..611213daef6 100644
+--- a/contrib/pg_stat_statements/expected/wal.out
++++ b/contrib/pg_stat_statements/expected/wal.out
+@@ -28,3 +28,51 @@ SELECT pg_stat_statements_reset() IS NOT NULL AS t;
+  t
+ (1 row)
+ 
++--
++-- Validate buffer/WAL counting with caught exception in PL/pgSQL
++--
++CREATE TEMP TABLE pgss_error_tab (a int, b char(20));
++INSERT INTO pgss_error_tab VALUES (0, 'zzz');
++CREATE FUNCTION pgss_error_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO pgss_error_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++SELECT pgss_error_func();
++ pgss_error_func 
++-----------------
++ 
++(1 row)
++
++-- Buffer/WAL usage from the wCTE INSERT should survive the exception
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_error_func%'
++ORDER BY query COLLATE "C";
++          query           | calls | local_hitread | wal_bytes_generated | wal_records_generated 
++--------------------------+-------+---------------+---------------------+-----------------------
++ SELECT pgss_error_func() |     1 | t             | t                   | t
++(1 row)
++
++DROP TABLE pgss_error_tab;
++DROP FUNCTION pgss_error_func;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
+diff --git a/contrib/pg_stat_statements/sql/utility.sql b/contrib/pg_stat_statements/sql/utility.sql
+index b159c1de1aa..bbc922ad4e7 100644
+--- a/contrib/pg_stat_statements/sql/utility.sql
++++ b/contrib/pg_stat_statements/sql/utility.sql
+@@ -152,6 +152,62 @@ EXPLAIN (costs off) SELECT a FROM generate_series(1,10) AS tab(a) WHERE a = 7;
+ 
+ SELECT calls, rows, query FROM pg_stat_statements ORDER BY query COLLATE "C";
+ 
++-- Buffer stats should flow through EXPLAIN ANALYZE
++CREATE TEMP TABLE flow_through_test (a int, b char(200));
++INSERT INTO flow_through_test SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++
++CREATE FUNCTION run_explain_buffers_test() RETURNS void AS $$
++DECLARE
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM flow_through_test';
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++SELECT run_explain_buffers_test();
++
++-- EXPLAIN entries should have non-zero buffer stats
++SELECT query, local_blks_hit + local_blks_read > 0 as has_buffer_stats
++FROM pg_stat_statements
++WHERE query LIKE 'SELECT run_explain_buffers_test%'
++ORDER BY query COLLATE "C";
++
++DROP FUNCTION run_explain_buffers_test;
++DROP TABLE flow_through_test;
++
++-- Validate buffer/WAL counting during abort
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_call_tab (a int, b char(20));
++CREATE TEMP TABLE pgss_call_tab2 (a int, b char(20));
++INSERT INTO pgss_call_tab VALUES (0, 'zzz');
++
++CREATE PROCEDURE pgss_call_rollback_proc() AS $$
++DECLARE
++    v int;
++BEGIN
++    EXPLAIN ANALYZE WITH ins AS (INSERT INTO pgss_call_tab2 SELECT * FROM pgss_call_tab RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++CALL pgss_call_rollback_proc();
++
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_call_rollback_proc%'
++ORDER BY query COLLATE "C";
++
++DROP TABLE pgss_call_tab2;
++DROP TABLE pgss_call_tab;
++DROP PROCEDURE pgss_call_rollback_proc;
++SET pg_stat_statements.track = 'top';
++
+ -- CALL
+ CREATE OR REPLACE PROCEDURE sum_one(i int) AS $$
+ DECLARE
+diff --git a/contrib/pg_stat_statements/sql/wal.sql b/contrib/pg_stat_statements/sql/wal.sql
+index 1dc1552a81e..467e321b206 100644
+--- a/contrib/pg_stat_statements/sql/wal.sql
++++ b/contrib/pg_stat_statements/sql/wal.sql
+@@ -18,3 +18,36 @@ wal_records > 0 as wal_records_generated,
+ wal_records >= rows as wal_records_ge_rows
+ FROM pg_stat_statements ORDER BY query COLLATE "C";
+ SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++--
++-- Validate buffer/WAL counting with caught exception in PL/pgSQL
++--
++CREATE TEMP TABLE pgss_error_tab (a int, b char(20));
++INSERT INTO pgss_error_tab VALUES (0, 'zzz');
++
++CREATE FUNCTION pgss_error_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO pgss_error_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++SELECT pgss_error_func();
++
++-- Buffer/WAL usage from the wCTE INSERT should survive the exception
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_error_func%'
++ORDER BY query COLLATE "C";
++
++DROP TABLE pgss_error_tab;
++DROP FUNCTION pgss_error_func;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
+diff --git a/src/test/regress/expected/explain.out b/src/test/regress/expected/explain.out
+index 74a4d87801e..f464baea4c8 100644
+--- a/src/test/regress/expected/explain.out
++++ b/src/test/regress/expected/explain.out
+@@ -832,3 +832,191 @@ select explain_filter('explain (analyze,buffers off,costs off) select sum(n) ove
+ (9 rows)
+ 
+ reset work_mem;
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage from PL/pgSQL
++-- EXCEPTION blocks, even after subtransaction rollback.
++CREATE TEMP TABLE explain_exc_tab (a int, b char(20));
++INSERT INTO explain_exc_tab VALUES (0, 'zzz');
++CREATE FUNCTION explain_exc_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO explain_exc_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_explain_exception_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT explain_exc_func()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_explain_exception_buffers() AS exception_buffers_visible;
++ exception_buffers_visible 
++---------------------------
++ t
++(1 row)
++
++-- Also test with nested EXPLAIN ANALYZE (two levels of instrumentation)
++CREATE FUNCTION check_explain_exception_buffers_nested() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT check_explain_exception_buffers()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
++ exception_buffers_nested_visible 
++----------------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_explain_exception_buffers_nested;
++DROP FUNCTION check_explain_exception_buffers;
++DROP FUNCTION explain_exc_func;
++DROP TABLE explain_exc_tab;
++-- Cursor instrumentation test.
++-- Verify that buffer usage is correctly tracked through cursor execution paths.
++-- Non-scrollable cursors exercise ExecShutdownNode after each ExecutorRun
++-- (EXEC_FLAG_BACKWARD is not set), while scrollable cursors only shut down
++-- nodes in ExecutorFinish. In both cases, buffer usage from the inner cursor
++-- scan should be correctly reported.
++CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
++CREATE FUNCTION cursor_noscroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur NO SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION cursor_scroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_cursor_explain_buffers() RETURNS TABLE(noscroll_ok boolean, scroll_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    direct_buf int;
++    noscroll_buf int;
++    scroll_buf int;
++BEGIN
++    -- Direct scan: get leaf Seq Scan node buffers as baseline
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT * FROM cursor_buf_test' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        node := node->'Plans'->0;
++    END LOOP;
++    direct_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Non-scrollable cursor path: ExecShutdownNode runs after each ExecutorRun
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_noscroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    noscroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Scrollable cursor path: ExecShutdownNode is skipped
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_scroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    scroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Both cursor paths should report buffer counts about as high as
++    -- the direct scan (same data plus minor catalog overhead), and not
++    -- double-counted (< 2x the direct scan)
++    RETURN QUERY SELECT
++        (noscroll_buf >= direct_buf * 0.5 AND noscroll_buf < direct_buf * 2),
++        (scroll_buf >= direct_buf * 0.5 AND scroll_buf < direct_buf * 2);
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_cursor_explain_buffers();
++ noscroll_ok | scroll_ok 
++-------------+-----------
++ t           | t
++(1 row)
++
++DROP FUNCTION check_cursor_explain_buffers;
++DROP FUNCTION cursor_noscroll_scan;
++DROP FUNCTION cursor_scroll_scan;
++DROP TABLE cursor_buf_test;
++-- Test trigger instrumentation.
++CREATE TEMP TABLE trig_test_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int);
++INSERT INTO trig_work_tab VALUES (1);
++CREATE FUNCTION trig_test_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++CREATE FUNCTION check_trigger_explain_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    trig json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
++    trig := plan_json->0->'Triggers'->0;
++    RETURN COALESCE((trig->>'Calls')::int, 0) > 0;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_trigger_explain_buffers() AS trigger_buffers_visible;
++ trigger_buffers_visible 
++-------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_trigger_explain_buffers;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++DROP FUNCTION trig_test_func;
++DROP TABLE trig_test_tab;
++DROP TABLE trig_work_tab;
+diff --git a/src/test/regress/sql/explain.sql b/src/test/regress/sql/explain.sql
+index 2f163c64bf6..101914b6d5b 100644
+--- a/src/test/regress/sql/explain.sql
++++ b/src/test/regress/sql/explain.sql
+@@ -191,3 +191,191 @@ select explain_filter('explain (analyze,buffers off,costs off) select sum(n) ove
+ -- Test tuplestore storage usage in Window aggregate (memory and disk case, final result is disk)
+ select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over(partition by m) from (SELECT n < 3 as m, n from generate_series(1,2500) a(n))');
+ reset work_mem;
++
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage from PL/pgSQL
++-- EXCEPTION blocks, even after subtransaction rollback.
++CREATE TEMP TABLE explain_exc_tab (a int, b char(20));
++INSERT INTO explain_exc_tab VALUES (0, 'zzz');
++
++CREATE FUNCTION explain_exc_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO explain_exc_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION check_explain_exception_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT explain_exc_func()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_explain_exception_buffers() AS exception_buffers_visible;
++
++-- Also test with nested EXPLAIN ANALYZE (two levels of instrumentation)
++CREATE FUNCTION check_explain_exception_buffers_nested() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT check_explain_exception_buffers()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
++
++DROP FUNCTION check_explain_exception_buffers_nested;
++DROP FUNCTION check_explain_exception_buffers;
++DROP FUNCTION explain_exc_func;
++DROP TABLE explain_exc_tab;
++
++-- Cursor instrumentation test.
++-- Verify that buffer usage is correctly tracked through cursor execution paths.
++-- Non-scrollable cursors exercise ExecShutdownNode after each ExecutorRun
++-- (EXEC_FLAG_BACKWARD is not set), while scrollable cursors only shut down
++-- nodes in ExecutorFinish. In both cases, buffer usage from the inner cursor
++-- scan should be correctly reported.
++
++CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
++
++CREATE FUNCTION cursor_noscroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur NO SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION cursor_scroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION check_cursor_explain_buffers() RETURNS TABLE(noscroll_ok boolean, scroll_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    direct_buf int;
++    noscroll_buf int;
++    scroll_buf int;
++BEGIN
++    -- Direct scan: get leaf Seq Scan node buffers as baseline
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT * FROM cursor_buf_test' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        node := node->'Plans'->0;
++    END LOOP;
++    direct_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Non-scrollable cursor path: ExecShutdownNode runs after each ExecutorRun
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_noscroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    noscroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Scrollable cursor path: ExecShutdownNode is skipped
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_scroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    scroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Both cursor paths should report buffer counts about as high as
++    -- the direct scan (same data plus minor catalog overhead), and not
++    -- double-counted (< 2x the direct scan)
++    RETURN QUERY SELECT
++        (noscroll_buf >= direct_buf * 0.5 AND noscroll_buf < direct_buf * 2),
++        (scroll_buf >= direct_buf * 0.5 AND scroll_buf < direct_buf * 2);
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_cursor_explain_buffers();
++
++DROP FUNCTION check_cursor_explain_buffers;
++DROP FUNCTION cursor_noscroll_scan;
++DROP FUNCTION cursor_scroll_scan;
++DROP TABLE cursor_buf_test;
++
++-- Test trigger instrumentation.
++CREATE TEMP TABLE trig_test_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int);
++INSERT INTO trig_work_tab VALUES (1);
++
++CREATE FUNCTION trig_test_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++
++CREATE FUNCTION check_trigger_explain_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    trig json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
++    trig := plan_json->0->'Triggers'->0;
++    RETURN COALESCE((trig->>'Calls')::int, 0) > 0;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_trigger_explain_buffers() AS trigger_buffers_visible;
++
++DROP FUNCTION check_trigger_explain_buffers;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++DROP FUNCTION trig_test_func;
++DROP TABLE trig_test_tab;
++DROP TABLE trig_work_tab;
+-- 
+2.47.1
+

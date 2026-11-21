@@ -1,0 +1,1031 @@
+From 916016996e9292c9726ef9d2afce044faab6e906 Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 7 Mar 2026 11:46:41 -0800
+Subject: [PATCH v18 8/9] Add test_session_buffer_usage test module
+
+This is intended for testing instrumentation related logic as it pertains
+to the top level stack that is maintained as a running total. There is
+currently no in-core user that utilizes the top-level values in this
+manner, and especially during abort situations this helps ensure we don't
+lose activity due to incorrect handling of unfinalized node stacks.
+---
+ src/test/modules/Makefile                     |   1 +
+ src/test/modules/meson.build                  |   1 +
+ .../test_session_buffer_usage/Makefile        |  23 +
+ .../expected/test_session_buffer_usage.out    | 401 ++++++++++++++++++
+ .../test_session_buffer_usage/meson.build     |  33 ++
+ .../sql/test_session_buffer_usage.sql         | 286 +++++++++++++
+ .../test_session_buffer_usage--1.0.sql        |  31 ++
+ .../test_session_buffer_usage.c               | 154 +++++++
+ .../test_session_buffer_usage.control         |   5 +
+ 9 files changed, 935 insertions(+)
+ create mode 100644 src/test/modules/test_session_buffer_usage/Makefile
+ create mode 100644 src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out
+ create mode 100644 src/test/modules/test_session_buffer_usage/meson.build
+ create mode 100644 src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql
+ create mode 100644 src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql
+ create mode 100644 src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
+ create mode 100644 src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control
+
+diff --git a/src/test/modules/Makefile b/src/test/modules/Makefile
+index 6c1504ac932..e4b6b02023f 100644
+--- a/src/test/modules/Makefile
++++ b/src/test/modules/Makefile
+@@ -50,6 +50,7 @@ SUBDIRS = \
+ 		  test_resowner \
+ 		  test_rls_hooks \
+ 		  test_saslprep \
++		  test_session_buffer_usage \
+ 		  test_shmem \
+ 		  test_shm_mq \
+ 		  test_slru \
+diff --git a/src/test/modules/meson.build b/src/test/modules/meson.build
+index ef3cdb8faf9..49a47c678ab 100644
+--- a/src/test/modules/meson.build
++++ b/src/test/modules/meson.build
+@@ -52,6 +52,7 @@ subdir('test_regex')
+ subdir('test_resowner')
+ subdir('test_rls_hooks')
+ subdir('test_saslprep')
++subdir('test_session_buffer_usage')
+ subdir('test_shmem')
+ subdir('test_shm_mq')
+ subdir('test_slru')
+diff --git a/src/test/modules/test_session_buffer_usage/Makefile b/src/test/modules/test_session_buffer_usage/Makefile
+new file mode 100644
+index 00000000000..1252b222cb9
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/Makefile
+@@ -0,0 +1,23 @@
++# src/test/modules/test_session_buffer_usage/Makefile
++
++MODULE_big = test_session_buffer_usage
++OBJS = \
++	$(WIN32RES) \
++	test_session_buffer_usage.o
++
++EXTENSION = test_session_buffer_usage
++DATA = test_session_buffer_usage--1.0.sql
++PGFILEDESC = "test_session_buffer_usage - show buffer usage statistics for the current session"
++
++REGRESS = test_session_buffer_usage
++
++ifdef USE_PGXS
++PG_CONFIG = pg_config
++PGXS := $(shell $(PG_CONFIG) --pgxs)
++include $(PGXS)
++else
++subdir = src/test/modules/test_session_buffer_usage
++top_builddir = ../../../..
++include $(top_builddir)/src/Makefile.global
++include $(top_srcdir)/contrib/contrib-global.mk
++endif
+diff --git a/src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out b/src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out
+new file mode 100644
+index 00000000000..b3ee0a49dc2
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out
+@@ -0,0 +1,401 @@
++LOAD 'test_session_buffer_usage';
++CREATE EXTENSION test_session_buffer_usage;
++-- Verify all columns are non-negative
++SELECT count(*) = 1 AS ok FROM test_session_buffer_usage()
++WHERE shared_blks_hit >= 0 AND shared_blks_read >= 0
++  AND shared_blks_dirtied >= 0 AND shared_blks_written >= 0
++  AND local_blks_hit >= 0 AND local_blks_read >= 0
++  AND local_blks_dirtied >= 0 AND local_blks_written >= 0
++  AND temp_blks_read >= 0 AND temp_blks_written >= 0
++  AND shared_blk_read_time >= 0 AND shared_blk_write_time >= 0
++  AND local_blk_read_time >= 0 AND local_blk_write_time >= 0
++  AND temp_blk_read_time >= 0 AND temp_blk_write_time >= 0;
++ ok 
++----
++ t
++(1 row)
++
++-- Verify counters increase after buffer activity
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++CREATE TEMP TABLE test_buf_activity (id int, data text);
++INSERT INTO test_buf_activity SELECT i, repeat('x', 100) FROM generate_series(1, 1000) AS i;
++SELECT count(*) FROM test_buf_activity;
++ count 
++-------
++  1000
++(1 row)
++
++SELECT local_blks_hit + local_blks_read > 0 AS blocks_increased
++FROM test_session_buffer_usage();
++ blocks_increased 
++------------------
++ t
++(1 row)
++
++DROP TABLE test_buf_activity;
++-- Parallel query test
++CREATE TABLE par_dc_tab (a int, b char(200));
++INSERT INTO par_dc_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++SELECT count(*) FROM par_dc_tab;
++ count 
++-------
++  5000
++(1 row)
++
++-- Measure serial scan delta (leader does all the work)
++SET max_parallel_workers_per_gather = 0;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM par_dc_tab;
++ count 
++-------
++  5000
++(1 row)
++
++CREATE TEMP TABLE dc_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++-- Measure parallel scan delta with leader NOT participating in scanning.
++-- Workers do all table scanning; leader only runs the Gather node.
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM par_dc_tab;
++ count 
++-------
++  5000
++(1 row)
++
++-- Confirm we got a similar hit counter through parallel worker accumulation
++SELECT shared_blks_hit > s.serial_delta / 2 AND shared_blks_hit < s.serial_delta * 2
++       AS leader_buffers_match
++FROM test_session_buffer_usage(), dc_serial_result s;
++ leader_buffers_match 
++----------------------
++ t
++(1 row)
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++DROP TABLE par_dc_tab, dc_serial_result;
++--
++-- Abort/exception tests: verify buffer usage survives various error paths.
++--
++-- Rolled-back divide-by-zero under EXPLAIN ANALYZE
++CREATE TEMP TABLE exc_tab (a int, b char(20));
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++        WITH ins AS (INSERT INTO exc_tab VALUES (1, 'aaa') RETURNING a)
++        SELECT a / 0 FROM ins;
++ERROR:  division by zero
++SELECT local_blks_dirtied > 0 AS exception_buffers_visible
++FROM test_session_buffer_usage();
++ exception_buffers_visible 
++---------------------------
++ t
++(1 row)
++
++DROP TABLE exc_tab;
++-- Unique constraint violation in regular query
++CREATE TEMP TABLE unique_tab (a int UNIQUE, b char(20));
++INSERT INTO unique_tab VALUES (1, 'first');
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++INSERT INTO unique_tab VALUES (1, 'duplicate');
++ERROR:  duplicate key value violates unique constraint "unique_tab_a_key"
++DETAIL:  Key (a)=(1) already exists.
++SELECT local_blks_hit > 0 AS unique_violation_buffers_visible
++FROM test_session_buffer_usage();
++ unique_violation_buffers_visible 
++----------------------------------
++ t
++(1 row)
++
++DROP TABLE unique_tab;
++-- Caught exception in PL/pgSQL subtransaction (BEGIN...EXCEPTION)
++CREATE TEMP TABLE subxact_tab (a int, b char(20));
++CREATE FUNCTION subxact_exc_func() RETURNS text AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++            WITH ins AS (INSERT INTO subxact_tab VALUES (1, ''aaa'') RETURNING a)
++            SELECT a / 0 FROM ins';
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT subxact_exc_func();
++ subxact_exc_func 
++------------------
++ caught
++(1 row)
++
++SELECT local_blks_dirtied > 0 AS subxact_buffers_visible
++FROM test_session_buffer_usage();
++ subxact_buffers_visible 
++-------------------------
++ t
++(1 row)
++
++DROP FUNCTION subxact_exc_func;
++DROP TABLE subxact_tab;
++-- Cursor (FOR loop) in aborted subtransaction; verify post-exception tracking
++CREATE TEMP TABLE cursor_tab (a int, b char(200));
++INSERT INTO cursor_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++CREATE FUNCTION cursor_exc_func() RETURNS text AS $$
++DECLARE
++    rec record;
++    cnt int := 0;
++BEGIN
++    BEGIN
++        FOR rec IN SELECT * FROM cursor_tab LOOP
++            cnt := cnt + 1;
++            IF cnt = 250 THEN
++                PERFORM 1 / 0;
++            END IF;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught after ' || cnt || ' rows';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT cursor_exc_func();
++    cursor_exc_func    
++-----------------------
++ caught after 250 rows
++(1 row)
++
++SELECT local_blks_hit + local_blks_read > 0
++       AS cursor_subxact_buffers_visible
++FROM test_session_buffer_usage();
++ cursor_subxact_buffers_visible 
++--------------------------------
++ t
++(1 row)
++
++DROP FUNCTION cursor_exc_func;
++DROP TABLE cursor_tab;
++-- Trigger abort under EXPLAIN ANALYZE: verify that buffer activity from a
++-- trigger that throws an error is still properly propagated.
++CREATE TEMP TABLE trig_err_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int, b char(200));
++INSERT INTO trig_work_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++-- Warm local buffers so trig_work_tab reads become hits
++SELECT count(*) FROM trig_work_tab;
++ count 
++-------
++   500
++(1 row)
++
++CREATE FUNCTION trig_err_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM trig_work_tab;
++    RAISE EXCEPTION 'trigger error';
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER trig_err BEFORE INSERT ON trig_err_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_err_func();
++-- Measure how many local buffer hits a scan of trig_work_tab produces
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM trig_work_tab;
++ count 
++-------
++   500
++(1 row)
++
++CREATE TEMP TABLE trig_serial_result AS
++SELECT local_blks_hit AS serial_hits FROM test_session_buffer_usage();
++-- Now trigger the same scan via a trigger that errors
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++    INSERT INTO trig_err_tab VALUES (1);
++ERROR:  trigger error
++CONTEXT:  PL/pgSQL function trig_err_func() line 4 at RAISE
++-- The trigger scanned trig_work_tab but errored before InstrStopTrigger ran,
++-- so its entry was never finalized.  The query's QueryInstrumentation keeps
++-- such entries in its unfinalized list, and the resource owner cleanup on
++-- abort accumulates them, so the buffer data is still propagated.
++SELECT local_blks_hit >= s.serial_hits / 2
++       AS trigger_abort_buffers_propagated
++FROM test_session_buffer_usage(), trig_serial_result s;
++ trigger_abort_buffers_propagated 
++----------------------------------
++ t
++(1 row)
++
++DROP TABLE trig_err_tab, trig_work_tab, trig_serial_result;
++DROP FUNCTION trig_err_func;
++-- Parallel worker abort: worker buffer activity is currently NOT propagated on abort.
++--
++-- When a parallel worker aborts, InstrEndParallelQuery and
++-- ExecParallelReportInstrumentation never run, so the worker's buffer
++-- activity is never written to shared memory, despite the information having been
++-- captured by the res owner release instrumentation handling.
++CREATE TABLE par_abort_tab (a int, b char(200));
++INSERT INTO par_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM par_abort_tab;
++ count 
++-------
++  5000
++(1 row)
++
++-- Measure serial scan delta as a reference (leader reads all blocks)
++SET max_parallel_workers_per_gather = 0;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT b::int2 FROM par_abort_tab WHERE a > 1000;
++ERROR:  invalid input syntax for type smallint: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++CREATE TABLE par_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++-- Now force parallel with leader NOT participating in scanning
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++SET debug_parallel_query = on; -- Ensure we get CONTEXT line consistently
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT b::int2 FROM par_abort_tab WHERE a > 1000;
++ERROR:  invalid input syntax for type smallint: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++CONTEXT:  parallel worker
++RESET debug_parallel_query;
++-- Workers scanned the table but aborted before reporting stats back.
++-- The leader's delta should be much less than a serial scan, documenting
++-- that worker buffer activity is lost on abort.
++SELECT shared_blks_hit < s.serial_delta / 2
++       AS worker_abort_buffers_not_propagated
++FROM test_session_buffer_usage(), par_abort_serial_result s;
++ worker_abort_buffers_not_propagated 
++-------------------------------------
++ t
++(1 row)
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++DROP TABLE par_abort_tab, par_abort_serial_result;
++-- Cursor fetched inside a transaction that then aborts, with query-level
++-- instrumentation on the cursor's own query (as it would be with
++-- pg_stat_statements loaded).
++--
++-- The fetches accumulate into the cursor query's QueryInstrumentation, which
++-- only reaches the session totals when it is finalized: at ExecutorFinish in
++-- the normal case, or through the resource owner cleanup on abort.  Here the
++-- portal is dropped as failed without ExecutorFinish ever running, so the
++-- buffer activity of the fetches must be recovered by the abort cleanup.
++SET test_session_buffer_usage.track_queries = on;
++CREATE TABLE cursor_abort_tab (a int, b char(200));
++INSERT INTO cursor_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM cursor_abort_tab;
++ count 
++-------
++  5000
++(1 row)
++
++-- Reference: a complete scan outside of a cursor
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM cursor_abort_tab;
++ count 
++-------
++  5000
++(1 row)
++
++CREATE TABLE cursor_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++-- Same scan through a cursor, in a transaction that aborts after the fetch
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++BEGIN;
++DECLARE cursor_abort_cur CURSOR FOR SELECT * FROM cursor_abort_tab;
++MOVE ALL IN cursor_abort_cur;
++SELECT 1 / 0;
++ERROR:  division by zero
++ROLLBACK;
++SELECT shared_blks_hit >= s.serial_delta / 2
++       AS cursor_abort_buffers_visible
++FROM test_session_buffer_usage(), cursor_abort_serial_result s;
++ cursor_abort_buffers_visible 
++------------------------------
++ t
++(1 row)
++
++RESET test_session_buffer_usage.track_queries;
++DROP TABLE cursor_abort_tab, cursor_abort_serial_result;
++-- Cleanup
++DROP EXTENSION test_session_buffer_usage;
+diff --git a/src/test/modules/test_session_buffer_usage/meson.build b/src/test/modules/test_session_buffer_usage/meson.build
+new file mode 100644
+index 00000000000..b96f67dc7fe
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/meson.build
+@@ -0,0 +1,33 @@
++# Copyright (c) 2026, PostgreSQL Global Development Group
++
++test_session_buffer_usage_sources = files(
++  'test_session_buffer_usage.c',
++)
++
++if host_system == 'windows'
++  test_session_buffer_usage_sources += rc_lib_gen.process(win32ver_rc, extra_args: [
++    '--NAME', 'test_session_buffer_usage',
++    '--FILEDESC', 'test_session_buffer_usage - show buffer usage statistics for the current session',])
++endif
++
++test_session_buffer_usage = shared_module('test_session_buffer_usage',
++  test_session_buffer_usage_sources,
++  kwargs: pg_test_mod_args,
++)
++test_install_libs += test_session_buffer_usage
++
++test_install_data += files(
++  'test_session_buffer_usage.control',
++  'test_session_buffer_usage--1.0.sql',
++)
++
++tests += {
++  'name': 'test_session_buffer_usage',
++  'sd': meson.current_source_dir(),
++  'bd': meson.current_build_dir(),
++  'regress': {
++    'sql': [
++      'test_session_buffer_usage',
++    ],
++  },
++}
+diff --git a/src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql b/src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql
+new file mode 100644
+index 00000000000..0a3c3aff45e
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql
+@@ -0,0 +1,286 @@
++LOAD 'test_session_buffer_usage';
++CREATE EXTENSION test_session_buffer_usage;
++
++-- Verify all columns are non-negative
++SELECT count(*) = 1 AS ok FROM test_session_buffer_usage()
++WHERE shared_blks_hit >= 0 AND shared_blks_read >= 0
++  AND shared_blks_dirtied >= 0 AND shared_blks_written >= 0
++  AND local_blks_hit >= 0 AND local_blks_read >= 0
++  AND local_blks_dirtied >= 0 AND local_blks_written >= 0
++  AND temp_blks_read >= 0 AND temp_blks_written >= 0
++  AND shared_blk_read_time >= 0 AND shared_blk_write_time >= 0
++  AND local_blk_read_time >= 0 AND local_blk_write_time >= 0
++  AND temp_blk_read_time >= 0 AND temp_blk_write_time >= 0;
++
++-- Verify counters increase after buffer activity
++SELECT test_session_buffer_usage_reset();
++
++CREATE TEMP TABLE test_buf_activity (id int, data text);
++INSERT INTO test_buf_activity SELECT i, repeat('x', 100) FROM generate_series(1, 1000) AS i;
++SELECT count(*) FROM test_buf_activity;
++
++SELECT local_blks_hit + local_blks_read > 0 AS blocks_increased
++FROM test_session_buffer_usage();
++
++DROP TABLE test_buf_activity;
++
++-- Parallel query test
++CREATE TABLE par_dc_tab (a int, b char(200));
++INSERT INTO par_dc_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++
++SELECT count(*) FROM par_dc_tab;
++
++-- Measure serial scan delta (leader does all the work)
++SET max_parallel_workers_per_gather = 0;
++
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM par_dc_tab;
++
++CREATE TEMP TABLE dc_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++
++-- Measure parallel scan delta with leader NOT participating in scanning.
++-- Workers do all table scanning; leader only runs the Gather node.
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM par_dc_tab;
++
++-- Confirm we got a similar hit counter through parallel worker accumulation
++SELECT shared_blks_hit > s.serial_delta / 2 AND shared_blks_hit < s.serial_delta * 2
++       AS leader_buffers_match
++FROM test_session_buffer_usage(), dc_serial_result s;
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++
++DROP TABLE par_dc_tab, dc_serial_result;
++
++--
++-- Abort/exception tests: verify buffer usage survives various error paths.
++--
++
++-- Rolled-back divide-by-zero under EXPLAIN ANALYZE
++CREATE TEMP TABLE exc_tab (a int, b char(20));
++
++SELECT test_session_buffer_usage_reset();
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++        WITH ins AS (INSERT INTO exc_tab VALUES (1, 'aaa') RETURNING a)
++        SELECT a / 0 FROM ins;
++
++SELECT local_blks_dirtied > 0 AS exception_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP TABLE exc_tab;
++
++-- Unique constraint violation in regular query
++CREATE TEMP TABLE unique_tab (a int UNIQUE, b char(20));
++INSERT INTO unique_tab VALUES (1, 'first');
++
++SELECT test_session_buffer_usage_reset();
++INSERT INTO unique_tab VALUES (1, 'duplicate');
++
++SELECT local_blks_hit > 0 AS unique_violation_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP TABLE unique_tab;
++
++-- Caught exception in PL/pgSQL subtransaction (BEGIN...EXCEPTION)
++CREATE TEMP TABLE subxact_tab (a int, b char(20));
++
++CREATE FUNCTION subxact_exc_func() RETURNS text AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++            WITH ins AS (INSERT INTO subxact_tab VALUES (1, ''aaa'') RETURNING a)
++            SELECT a / 0 FROM ins';
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT test_session_buffer_usage_reset();
++SELECT subxact_exc_func();
++
++SELECT local_blks_dirtied > 0 AS subxact_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP FUNCTION subxact_exc_func;
++DROP TABLE subxact_tab;
++
++-- Cursor (FOR loop) in aborted subtransaction; verify post-exception tracking
++CREATE TEMP TABLE cursor_tab (a int, b char(200));
++INSERT INTO cursor_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++
++CREATE FUNCTION cursor_exc_func() RETURNS text AS $$
++DECLARE
++    rec record;
++    cnt int := 0;
++BEGIN
++    BEGIN
++        FOR rec IN SELECT * FROM cursor_tab LOOP
++            cnt := cnt + 1;
++            IF cnt = 250 THEN
++                PERFORM 1 / 0;
++            END IF;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught after ' || cnt || ' rows';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT test_session_buffer_usage_reset();
++SELECT cursor_exc_func();
++
++SELECT local_blks_hit + local_blks_read > 0
++       AS cursor_subxact_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP FUNCTION cursor_exc_func;
++DROP TABLE cursor_tab;
++
++-- Trigger abort under EXPLAIN ANALYZE: verify that buffer activity from a
++-- trigger that throws an error is still properly propagated.
++CREATE TEMP TABLE trig_err_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int, b char(200));
++INSERT INTO trig_work_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++
++-- Warm local buffers so trig_work_tab reads become hits
++SELECT count(*) FROM trig_work_tab;
++
++CREATE FUNCTION trig_err_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM trig_work_tab;
++    RAISE EXCEPTION 'trigger error';
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE TRIGGER trig_err BEFORE INSERT ON trig_err_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_err_func();
++
++-- Measure how many local buffer hits a scan of trig_work_tab produces
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM trig_work_tab;
++
++CREATE TEMP TABLE trig_serial_result AS
++SELECT local_blks_hit AS serial_hits FROM test_session_buffer_usage();
++
++-- Now trigger the same scan via a trigger that errors
++SELECT test_session_buffer_usage_reset();
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++    INSERT INTO trig_err_tab VALUES (1);
++
++-- The trigger scanned trig_work_tab but errored before InstrStopTrigger ran,
++-- so its entry was never finalized.  The query's QueryInstrumentation keeps
++-- such entries in its unfinalized list, and the resource owner cleanup on
++-- abort accumulates them, so the buffer data is still propagated.
++SELECT local_blks_hit >= s.serial_hits / 2
++       AS trigger_abort_buffers_propagated
++FROM test_session_buffer_usage(), trig_serial_result s;
++
++DROP TABLE trig_err_tab, trig_work_tab, trig_serial_result;
++DROP FUNCTION trig_err_func;
++
++-- Parallel worker abort: worker buffer activity is currently NOT propagated on abort.
++--
++-- When a parallel worker aborts, InstrEndParallelQuery and
++-- ExecParallelReportInstrumentation never run, so the worker's buffer
++-- activity is never written to shared memory, despite the information having been
++-- captured by the res owner release instrumentation handling.
++CREATE TABLE par_abort_tab (a int, b char(200));
++INSERT INTO par_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM par_abort_tab;
++
++-- Measure serial scan delta as a reference (leader reads all blocks)
++SET max_parallel_workers_per_gather = 0;
++
++SELECT test_session_buffer_usage_reset();
++SELECT b::int2 FROM par_abort_tab WHERE a > 1000;
++
++CREATE TABLE par_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++
++-- Now force parallel with leader NOT participating in scanning
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++SET debug_parallel_query = on; -- Ensure we get CONTEXT line consistently
++
++SELECT test_session_buffer_usage_reset();
++SELECT b::int2 FROM par_abort_tab WHERE a > 1000;
++
++RESET debug_parallel_query;
++
++-- Workers scanned the table but aborted before reporting stats back.
++-- The leader's delta should be much less than a serial scan, documenting
++-- that worker buffer activity is lost on abort.
++SELECT shared_blks_hit < s.serial_delta / 2
++       AS worker_abort_buffers_not_propagated
++FROM test_session_buffer_usage(), par_abort_serial_result s;
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++
++DROP TABLE par_abort_tab, par_abort_serial_result;
++
++-- Cursor fetched inside a transaction that then aborts, with query-level
++-- instrumentation on the cursor's own query (as it would be with
++-- pg_stat_statements loaded).
++--
++-- The fetches accumulate into the cursor query's QueryInstrumentation, which
++-- only reaches the session totals when it is finalized: at ExecutorFinish in
++-- the normal case, or through the resource owner cleanup on abort.  Here the
++-- portal is dropped as failed without ExecutorFinish ever running, so the
++-- buffer activity of the fetches must be recovered by the abort cleanup.
++SET test_session_buffer_usage.track_queries = on;
++
++CREATE TABLE cursor_abort_tab (a int, b char(200));
++INSERT INTO cursor_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM cursor_abort_tab;
++
++-- Reference: a complete scan outside of a cursor
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM cursor_abort_tab;
++
++CREATE TABLE cursor_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++
++-- Same scan through a cursor, in a transaction that aborts after the fetch
++SELECT test_session_buffer_usage_reset();
++BEGIN;
++DECLARE cursor_abort_cur CURSOR FOR SELECT * FROM cursor_abort_tab;
++MOVE ALL IN cursor_abort_cur;
++SELECT 1 / 0;
++ROLLBACK;
++
++SELECT shared_blks_hit >= s.serial_delta / 2
++       AS cursor_abort_buffers_visible
++FROM test_session_buffer_usage(), cursor_abort_serial_result s;
++
++RESET test_session_buffer_usage.track_queries;
++DROP TABLE cursor_abort_tab, cursor_abort_serial_result;
++
++-- Cleanup
++DROP EXTENSION test_session_buffer_usage;
+diff --git a/src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql
+new file mode 100644
+index 00000000000..e9833be470a
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql
+@@ -0,0 +1,31 @@
++/* src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql */
++
++-- complain if script is sourced in psql, rather than via CREATE EXTENSION
++\echo Use "CREATE EXTENSION test_session_buffer_usage" to load this file. \quit
++
++CREATE FUNCTION test_session_buffer_usage(
++    OUT shared_blks_hit bigint,
++    OUT shared_blks_read bigint,
++    OUT shared_blks_dirtied bigint,
++    OUT shared_blks_written bigint,
++    OUT local_blks_hit bigint,
++    OUT local_blks_read bigint,
++    OUT local_blks_dirtied bigint,
++    OUT local_blks_written bigint,
++    OUT temp_blks_read bigint,
++    OUT temp_blks_written bigint,
++    OUT shared_blk_read_time double precision,
++    OUT shared_blk_write_time double precision,
++    OUT local_blk_read_time double precision,
++    OUT local_blk_write_time double precision,
++    OUT temp_blk_read_time double precision,
++    OUT temp_blk_write_time double precision
++)
++RETURNS record
++AS 'MODULE_PATHNAME', 'test_session_buffer_usage'
++LANGUAGE C PARALLEL RESTRICTED;
++
++CREATE FUNCTION test_session_buffer_usage_reset()
++RETURNS void
++AS 'MODULE_PATHNAME', 'test_session_buffer_usage_reset'
++LANGUAGE C PARALLEL RESTRICTED;
+diff --git a/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
+new file mode 100644
+index 00000000000..b8ff46aabf2
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
+@@ -0,0 +1,154 @@
++/*-------------------------------------------------------------------------
++ *
++ * test_session_buffer_usage.c
++ *	  show buffer usage statistics for the current session
++ *
++ * Copyright (c) 2026, PostgreSQL Global Development Group
++ *
++ *	  src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
++ *-------------------------------------------------------------------------
++ */
++#include "postgres.h"
++
++#include "access/htup_details.h"
++#include "executor/executor.h"
++#include "executor/instrument.h"
++#include "funcapi.h"
++#include "miscadmin.h"
++#include "utils/guc.h"
++#include "utils/memutils.h"
++
++PG_MODULE_MAGIC_EXT(
++					.name = "test_session_buffer_usage",
++					.version = PG_VERSION
++);
++
++#define NUM_BUFFER_USAGE_COLUMNS 16
++
++PG_FUNCTION_INFO_V1(test_session_buffer_usage);
++PG_FUNCTION_INFO_V1(test_session_buffer_usage_reset);
++
++/*
++ * test_session_buffer_usage.track_queries
++ *
++ * When on, request query-level buffer/WAL instrumentation for every query
++ * executed in this session, the same way pg_stat_statements does.  This lets
++ * the tests exercise the QueryInstrumentation code paths (resource owner
++ * registration, abort handling, accumulation into the session totals)
++ * without depending on a contrib module.
++ */
++static bool track_queries = false;
++
++static ExecutorStart_hook_type prev_ExecutorStart = NULL;
++
++static void
++tsbu_ExecutorStart(QueryDesc *queryDesc, int eflags)
++{
++	if (track_queries)
++		queryDesc->query_instr_options |= INSTRUMENT_BUFFERS | INSTRUMENT_WAL;
++
++	if (prev_ExecutorStart)
++		prev_ExecutorStart(queryDesc, eflags);
++	else
++		standard_ExecutorStart(queryDesc, eflags);
++}
++
++void
++_PG_init(void)
++{
++	DefineCustomBoolVariable("test_session_buffer_usage.track_queries",
++							 "Request query-level buffer/WAL instrumentation for all queries.",
++							 NULL,
++							 &track_queries,
++							 false,
++							 PGC_USERSET,
++							 0,
++							 NULL, NULL, NULL);
++
++	MarkGUCPrefixReserved("test_session_buffer_usage");
++
++	prev_ExecutorStart = ExecutorStart_hook;
++	ExecutorStart_hook = tsbu_ExecutorStart;
++}
++
++#define HAVE_INSTR_STACK 1		/* Change to 0 when testing before stack
++								 * change */
++
++/*
++ * Snapshot of the session counters taken by test_session_buffer_usage_reset().
++ *
++ * The session-level totals must never be reset, since the cumulative stats
++ * system (pg_stat_database I/O timings) relies on them only ever increasing,
++ * so report everything relative to this baseline instead.
++ */
++static BufferUsage baseline;
++
++#define DIFF_COUNTER(fld) ((int64) (usage->fld - baseline.fld))
++#define DIFF_TIME_MS(fld) \
++	(INSTR_TIME_GET_MILLISEC(usage->fld) - INSTR_TIME_GET_MILLISEC(baseline.fld))
++
++/*
++ * SQL function: test_session_buffer_usage()
++ *
++ * Returns a single row with all BufferUsage counters accumulated since the
++ * start of the session, or since the last call to
++ * test_session_buffer_usage_reset(). Excludes any usage not yet added to the
++ * top of the stack (e.g. if this gets called inside a statement that also had
++ * buffer activity).
++ */
++Datum
++test_session_buffer_usage(PG_FUNCTION_ARGS)
++{
++	TupleDesc	tupdesc;
++	Datum		values[NUM_BUFFER_USAGE_COLUMNS];
++	bool		nulls[NUM_BUFFER_USAGE_COLUMNS];
++	BufferUsage *usage;
++
++	if (get_call_result_type(fcinfo, NULL, &tupdesc) != TYPEFUNC_COMPOSITE)
++		elog(ERROR, "return type must be a row type");
++
++	memset(nulls, 0, sizeof(nulls));
++
++#if HAVE_INSTR_STACK
++	usage = &instr_top.bufusage;
++#else
++	usage = &pgBufferUsage;
++#endif
++
++	values[0] = Int64GetDatum(DIFF_COUNTER(shared_blks_hit));
++	values[1] = Int64GetDatum(DIFF_COUNTER(shared_blks_read));
++	values[2] = Int64GetDatum(DIFF_COUNTER(shared_blks_dirtied));
++	values[3] = Int64GetDatum(DIFF_COUNTER(shared_blks_written));
++	values[4] = Int64GetDatum(DIFF_COUNTER(local_blks_hit));
++	values[5] = Int64GetDatum(DIFF_COUNTER(local_blks_read));
++	values[6] = Int64GetDatum(DIFF_COUNTER(local_blks_dirtied));
++	values[7] = Int64GetDatum(DIFF_COUNTER(local_blks_written));
++	values[8] = Int64GetDatum(DIFF_COUNTER(temp_blks_read));
++	values[9] = Int64GetDatum(DIFF_COUNTER(temp_blks_written));
++	values[10] = Float8GetDatum(DIFF_TIME_MS(shared_blk_read_time));
++	values[11] = Float8GetDatum(DIFF_TIME_MS(shared_blk_write_time));
++	values[12] = Float8GetDatum(DIFF_TIME_MS(local_blk_read_time));
++	values[13] = Float8GetDatum(DIFF_TIME_MS(local_blk_write_time));
++	values[14] = Float8GetDatum(DIFF_TIME_MS(temp_blk_read_time));
++	values[15] = Float8GetDatum(DIFF_TIME_MS(temp_blk_write_time));
++
++	PG_RETURN_DATUM(HeapTupleGetDatum(heap_form_tuple(tupdesc, values, nulls)));
++}
++
++/*
++ * SQL function: test_session_buffer_usage_reset()
++ *
++ * Makes test_session_buffer_usage() report counters relative to the current
++ * session totals. Useful in tests to avoid the baseline/delta pattern.
++ */
++Datum
++test_session_buffer_usage_reset(PG_FUNCTION_ARGS)
++{
++#if HAVE_INSTR_STACK
++	baseline = instr_top.bufusage;
++#else
++	baseline = pgBufferUsage;
++#endif
++
++	PG_RETURN_VOID();
++}
+diff --git a/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control
+new file mode 100644
+index 00000000000..41cfb15a765
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control
+@@ -0,0 +1,5 @@
++# test_session_buffer_usage extension
++comment = 'show buffer usage statistics for the current session'
++default_version = '1.0'
++module_pathname = '$libdir/test_session_buffer_usage'
++relocatable = true
+-- 
+2.47.1
+
