@@ -1,0 +1,872 @@
+From 5a4d7eb6fd7de600a24b1ae51c9bc1702c24e08e Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 5 Dec 2026 16:34:53 -0800
+Subject: [PATCH v19 13/14] instrumentation: Fix buffer/WAL attribution for
+ cursors and portals
+
+Since the previous commit, a query entry passes on its usage once, when
+it is finalized.  That is wrong for statements that are run in steps, or
+finalized later than they are run.
+
+For cursors, including SPI cursors such as PL/pgSQL FOR loops over
+queries, and lazily evaluated set-returning SQL functions, pass on usage
+after each run: with the new EXEC_FLAG_INSTR_EACH_RUN, the query entry
+passes on what each ExecutorRun call did to the entry current then, i.e.
+the FETCH or the plan node that caused the run.  Consumers still read
+totals at finalization.  Only child entries that the plan node wrappers
+marked as touched are visited, to keep small fetches cheap.
+
+A portal of the extended query protocol is normally run by Execute
+messages from the top level, so exec_bind_message starts it with the new
+EXEC_FLAG_INSTR_TOP_LEVEL, and its entry passes its total straight to the
+session totals, whatever drops it.  That costs nothing when one Execute
+runs the query to completion.  A statement that runs such a portal
+itself, as FETCH can, is still not shown with what that took.
+
+This puts back the pg_stat_statements expected output that the previous
+commit adjusted.  See "Statement Totals" in README.instrument.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion:
+---
+ .../pg_stat_statements/expected/cursors.out   |   8 +-
+ contrib/pg_stat_statements/expected/dml.out   |   4 +-
+ .../expected/level_tracking.out               |   2 +-
+ .../pg_stat_statements/expected/parallel.out  |   4 +-
+ src/backend/commands/portalcmds.c             |   2 +-
+ src/backend/executor/README.instrument        |  39 ++-
+ src/backend/executor/execMain.c               |  27 ++
+ src/backend/executor/execProcnode.c           |   2 +-
+ src/backend/executor/functions.c              |  12 +
+ src/backend/executor/instrument.c             | 279 ++++++++++++++++--
+ src/backend/executor/spi.c                    |   2 +-
+ src/backend/tcop/postgres.c                   |   9 +-
+ src/backend/utils/activity/pgstat_database.c  |   3 +-
+ src/backend/utils/activity/pgstat_wal.c       |  15 +-
+ src/include/executor/executor.h               |  10 +
+ src/include/executor/instrument.h             |  34 ++-
+ 16 files changed, 398 insertions(+), 54 deletions(-)
+
+diff --git a/contrib/pg_stat_statements/expected/cursors.out b/contrib/pg_stat_statements/expected/cursors.out
+index 6773df5ba36..e31eed2b83c 100644
+--- a/contrib/pg_stat_statements/expected/cursors.out
++++ b/contrib/pg_stat_statements/expected/cursors.out
+@@ -241,10 +241,10 @@ SELECT query, calls, local_blks_hit + local_blks_read > 0 AS local_blks
+   ORDER BY query COLLATE "C";
+          query         | calls | local_blks 
+ -----------------------+-------+------------
+- CLOSE pgss_cursor     |     1 | t
++ CLOSE pgss_cursor     |     1 | f
+  COMMIT                |     1 | f
+- FETCH $1 pgss_cursor  |     1 | f
+- FETCH ALL pgss_cursor |     1 | f
++ FETCH $1 pgss_cursor  |     1 | t
++ FETCH ALL pgss_cursor |     1 | t
+ (4 rows)
+ 
+ SELECT sum(local_blks_hit + local_blks_read) =
+@@ -254,7 +254,7 @@ SELECT sum(local_blks_hit + local_blks_read) =
+   WHERE query LIKE 'FETCH%';
+  fetches_cover_table 
+ ---------------------
+- f
++ t
+ (1 row)
+ 
+ DROP TABLE pgss_cursor_tab;
+diff --git a/contrib/pg_stat_statements/expected/dml.out b/contrib/pg_stat_statements/expected/dml.out
+index c5ce809d7bf..5755630199e 100644
+--- a/contrib/pg_stat_statements/expected/dml.out
++++ b/contrib/pg_stat_statements/expected/dml.out
+@@ -262,8 +262,8 @@ SELECT query, calls,
+   ORDER BY query COLLATE "C";
+              query              | calls | has_half_block_accesses 
+ --------------------------------+-------+-------------------------
+- SELECT pgss_cursor_move_rest() |     1 | f
+- SELECT pgss_cursor_open_half() |     1 | f
++ SELECT pgss_cursor_move_rest() |     1 | t
++ SELECT pgss_cursor_open_half() |     1 | t
+ (2 rows)
+ 
+ SELECT sum(local_blks_hit + local_blks_read) >=
+diff --git a/contrib/pg_stat_statements/expected/level_tracking.out b/contrib/pg_stat_statements/expected/level_tracking.out
+index 1fe48c24a91..8b5d195a14b 100644
+--- a/contrib/pg_stat_statements/expected/level_tracking.out
++++ b/contrib/pg_stat_statements/expected/level_tracking.out
+@@ -1664,7 +1664,7 @@ SELECT toplevel, calls, local_blks_hit + local_blks_read > 0 AS local_blks, quer
+  toplevel | calls | local_blks |               query                
+ ----------+-------+------------+------------------------------------
+  f        |     1 | t          | SELECT a FROM pgss_srf_tab
+- t        |     1 | f          | SELECT pg_temp.pgss_srf() LIMIT $1
++ t        |     1 | t          | SELECT pg_temp.pgss_srf() LIMIT $1
+ (2 rows)
+ 
+ DROP FUNCTION pg_temp.pgss_srf();
+diff --git a/contrib/pg_stat_statements/expected/parallel.out b/contrib/pg_stat_statements/expected/parallel.out
+index c71d059618b..7563511cf85 100644
+--- a/contrib/pg_stat_statements/expected/parallel.out
++++ b/contrib/pg_stat_statements/expected/parallel.out
+@@ -246,8 +246,8 @@ SELECT query, calls,
+   ORDER BY query COLLATE "C";
+               query              | calls | has_worker_block_accesses 
+ ---------------------------------+-------+---------------------------
+- CLOSE pgss_parallel_cur         |     1 | t
+- FETCH $1 FROM pgss_parallel_cur |     2 | f
++ CLOSE pgss_parallel_cur         |     1 | f
++ FETCH $1 FROM pgss_parallel_cur |     2 | t
+ (2 rows)
+ 
+ SET pg_stat_statements.track_utility = FALSE;
+diff --git a/src/backend/commands/portalcmds.c b/src/backend/commands/portalcmds.c
+index 01efac3319e..9c9e317b7fb 100644
+--- a/src/backend/commands/portalcmds.c
++++ b/src/backend/commands/portalcmds.c
+@@ -154,7 +154,7 @@ PerformCursorOpen(ParseState *pstate, DeclareCursorStmt *cstmt, ParamListInfo pa
+ 	/*
+ 	 * Start execution, inserting parameters if any.
+ 	 */
+-	PortalStart(portal, params, 0, GetActiveSnapshot());
++	PortalStart(portal, params, EXEC_FLAG_INSTR_EACH_RUN, GetActiveSnapshot());
+ 
+ 	Assert(portal->strategy == PORTAL_ONE_SELECT);
+ 
+diff --git a/src/backend/executor/README.instrument b/src/backend/executor/README.instrument
+index 847dd2902dc..c3403e38c35 100644
+--- a/src/backend/executor/README.instrument
++++ b/src/backend/executor/README.instrument
+@@ -111,11 +111,35 @@ statement that nobody asked to instrument has no entry: its activity goes
+ straight to the entry that is current while it runs, which is the same entry
+ that a total would have been passed on to.
+ 
+-This assumes that a statement is finalized by what ran it.  That does not
+-hold for a statement that is run in several steps by different statements,
+-like a cursor's query, each FETCH from which runs it a bit further, or that
+-is only shut down after what ran it has ended.  For now, the usage of such a
+-statement goes to whatever is current when it is finalized.
++A statement can also be run in several steps: each FETCH from a cursor runs
++the cursor's query a bit further, with other statements running in between.
++Whoever starts such a query passes EXEC_FLAG_INSTR_EACH_RUN, for which the
++executor has its query entry pass on its usage whenever it is popped at the
++end of a step, so that the activity of each step goes to the statement that
++caused it, as it would for a statement without an entry.  To keep this cheap
++for a query that is run in many small steps, only the child entries that
++were pushed during the step are visited, as recognized by their touched
++flag.  Their counters, and the entry's own, are zeroed once passed on, with
++what was passed on so far kept aside, and put back when the entry is
++finalized.  Thus, the counters of such an entry and of its child entries
++only hold their totals once the entry is finalized, which is when consumers
++read them anyway.
++
++A lazily evaluated set-returning SQL function is run this way as well: it
++returns one row per call, and if its caller stops reading early, its query
++is only shut down when the calling query ends, after that query's entry was
++finalized and read.  Other statements are finalized by what ran them, and
++pass on their total only once at that point, which has the same result and
++is cheaper.
++
++A portal of the extended query protocol is the exception.  It is normally
++run from the top level, by Execute messages, but if one of them leaves it
++suspended, it can end up being dropped, and thereby finalized, by a
++statement such as CLOSE.  Its entry therefore passes on its total to the
++session entry directly, whatever is current at that point (see
++InstrQueryPassOnToSession).  The price is that a statement which runs such
++a portal itself, as FETCH or a PL/pgSQL cursor variable holding the
++portal's name can, is not shown with what that took.
+ 
+ Utility statements are measured by their consumer, e.g. pg_stat_statements,
+ with a query entry that lives in the consumer's stack frame rather than
+@@ -262,6 +286,11 @@ Rules
+   query entry has been finalized: the entry's own counters do not include
+   its children before that, and never include the worker part.
+ 
++* Read a child entry's counters, e.g. those of a plan node, only once its
++  query entry has been finalized.  Until then, the child entries of a query
++  that passes on its usage after each run, e.g. a cursor's, only hold what
++  has not been passed on yet, see InstrQueryPassOnEachRun.
++
+ * Only register entries that describe this process' activity as children,
+   never copies of what other processes measured.
+ 
+diff --git a/src/backend/executor/execMain.c b/src/backend/executor/execMain.c
+index 831d1be1be8..f66a526a425 100644
+--- a/src/backend/executor/execMain.c
++++ b/src/backend/executor/execMain.c
+@@ -144,6 +144,8 @@ standard_ExecutorStart(QueryDesc *queryDesc, int eflags)
+ {
+ 	EState	   *estate;
+ 	MemoryContext oldcontext;
++	bool		instr_each_run;
++	bool		instr_top_level;
+ 
+ 	/* sanity checks: queryDesc must not be started already */
+ 	Assert(queryDesc != NULL);
+@@ -246,6 +248,10 @@ standard_ExecutorStart(QueryDesc *queryDesc, int eflags)
+ 	 */
+ 	estate->es_snapshot = RegisterSnapshot(queryDesc->snapshot);
+ 	estate->es_crosscheck_snapshot = RegisterSnapshot(queryDesc->crosscheck_snapshot);
++	instr_each_run = (eflags & EXEC_FLAG_INSTR_EACH_RUN) != 0;
++	instr_top_level = (eflags & EXEC_FLAG_INSTR_TOP_LEVEL) != 0;
++	/* these are only of interest here */
++	eflags &= ~(EXEC_FLAG_INSTR_EACH_RUN | EXEC_FLAG_INSTR_TOP_LEVEL);
+ 	estate->es_top_eflags = eflags;
+ 	estate->es_instrument = queryDesc->instrument_options;
+ 	estate->es_jit_flags = queryDesc->plannedstmt->jitFlags;
+@@ -270,6 +276,27 @@ standard_ExecutorStart(QueryDesc *queryDesc, int eflags)
+ 		estate->es_query_instr = InstrQueryAlloc(queryDesc->instrument_options |
+ 												 queryDesc->query_instr_options);
+ 		queryDesc->query_instr = estate->es_query_instr;
++
++		/*
++		 * A cursor's query is run piecemeal by different statements (e.g.
++		 * each FETCH), so pass on its usage after every run, to have it
++		 * attributed to the statement that caused it.  The same goes for a
++		 * lazily evaluated set-returning SQL function, whose query may only
++		 * be shut down after its caller is done.  Other queries are finalized
++		 * by what ran them, and pass on their usage once at that point, with
++		 * the same result.
++		 */
++		if (instr_each_run)
++			InstrQueryPassOnEachRun(estate->es_query_instr);
++
++		/*
++		 * A portal of the extended query protocol is normally run from the
++		 * top level, but can be dropped by a statement, e.g. CLOSE, if it was
++		 * left suspended.  Its usage goes to the session totals whatever is
++		 * current when it is finalized.
++		 */
++		if (instr_top_level)
++			InstrQueryPassOnToSession(estate->es_query_instr);
+ 	}
+ 
+ 	/*
+diff --git a/src/backend/executor/execProcnode.c b/src/backend/executor/execProcnode.c
+index 455848416e6..8e528a1a9fb 100644
+--- a/src/backend/executor/execProcnode.c
++++ b/src/backend/executor/execProcnode.c
+@@ -775,7 +775,7 @@ ExecShutdownNode_walker(PlanState *node, void *context)
+ 	 * it appear that it has.
+ 	 */
+ 	if (node->instrument && node->instrument->running)
+-		InstrStartNode(node->instrument);
++		InstrStartNodeShutdown(node->instrument);
+ 
+ 	planstate_tree_walker(node, ExecShutdownNode_walker, context);
+ 
+diff --git a/src/backend/executor/functions.c b/src/backend/executor/functions.c
+index 8fec79a2f76..33b48a5d96b 100644
+--- a/src/backend/executor/functions.c
++++ b/src/backend/executor/functions.c
+@@ -1387,6 +1387,18 @@ postquel_start(execution_state *es, SQLFunctionCachePtr fcache)
+ 			eflags = EXEC_FLAG_SKIP_TRIGGERS;
+ 		else
+ 			eflags = 0;			/* default run-to-completion flags */
++
++		/*
++		 * A lazily evaluated set-returning function is run one row at a time
++		 * like a cursor, and if its caller stops reading early, the query is
++		 * only shut down once the calling query ends (ShutdownSQLFunction).
++		 * Have the executor attribute what each call did right away, since
++		 * that would be too late for the calling query's instrumentation.
++		 * Other functions always complete their queries before returning.
++		 */
++		if (es->lazyEval && fcache->func->returnsSet)
++			eflags |= EXEC_FLAG_INSTR_EACH_RUN;
++
+ 		ExecutorStart(es->qd, eflags);
+ 	}
+ 
+diff --git a/src/backend/executor/instrument.c b/src/backend/executor/instrument.c
+index adf9935271e..37949bb143a 100644
+--- a/src/backend/executor/instrument.c
++++ b/src/backend/executor/instrument.c
+@@ -253,6 +253,30 @@ InstrStackFinalizeAll(void)
+ 	instr_stack.current = &instr_top;
+ }
+ 
++/*
++ * Add the counters of 'src' to those of 'dst' and to 'passed', and, if given,
++ * to 'src_passed'; then zero them in 'src' if 'zero' is set.
++ */
++static void
++InstrUsagePassOn(Instrumentation *src, Instrumentation *dst,
++				 InstrUsage *passed, InstrUsage *src_passed, bool zero)
++{
++	BufferUsageAdd(&dst->bufusage, &src->bufusage);
++	WalUsageAdd(&dst->walusage, &src->walusage);
++	BufferUsageAdd(&passed->bufusage, &src->bufusage);
++	WalUsageAdd(&passed->walusage, &src->walusage);
++	if (src_passed != NULL)
++	{
++		BufferUsageAdd(&src_passed->bufusage, &src->bufusage);
++		WalUsageAdd(&src_passed->walusage, &src->walusage);
++	}
++	if (zero)
++	{
++		memset(&src->bufusage, 0, sizeof(BufferUsage));
++		memset(&src->walusage, 0, sizeof(WalUsage));
++	}
++}
++
+ /* Query instrumentation handling */
+ 
+ /*
+@@ -335,16 +359,20 @@ InstrAccumStack(Instrumentation *dst, Instrumentation *add)
+ 
+ /*
+  * Pass on the worker part of a query entry, i.e. what parallel workers did on
+- * the statement's behalf: to the worker part of the statement it is nested in
+- * (the innermost running query entry), and to the display-only worker part of
+- * the entry that ran it.  Without an enclosing statement, nobody is
+- * interested in it.
++ * the statement's behalf since it was last passed on: to the worker part of
++ * the statement it is nested in (the innermost running query entry), and to
++ * the display-only worker part of the entry that ran it.  Without an
++ * enclosing statement, nobody is interested in it.  Like the entry's own
++ * counters, the worker part is zeroed once passed on, with what was passed on
++ * so far kept in worker_passed, see InstrQueryPassOnUsage; unless 'once' is
++ * set, for an entry that passes on its usage only once, whose worker part is
++ * its total already and stays as it is.
+  *
+  * The entry must have been popped off the stack, and must no longer be the
+  * innermost running query entry.
+  */
+ static void
+-InstrQueryPassOnWorkerUsage(QueryInstrumentation *qinstr)
++InstrQueryPassOnWorkerUsage(QueryInstrumentation *qinstr, bool once)
+ {
+ 	QueryInstrumentation *parent = instr_stack.current_query;
+ 
+@@ -362,13 +390,78 @@ InstrQueryPassOnWorkerUsage(QueryInstrumentation *qinstr)
+ 								  &qinstr->worker_usage.bufusage,
+ 								  &qinstr->worker_usage.walusage);
+ 	}
++
++	if (once)
++		return;
++
++	BufferUsageAdd(&qinstr->worker_passed.bufusage, &qinstr->worker_usage.bufusage);
++	WalUsageAdd(&qinstr->worker_passed.walusage, &qinstr->worker_usage.walusage);
++	memset(&qinstr->worker_usage, 0, sizeof(InstrUsage));
+ }
+ 
+ /*
+- * Pass on what a query entry that is being finalized did: its own counters
+- * and those of all its children, to the entry that is now current.
+- * Afterwards, the entry's counters hold the statement's total, including what
+- * its children did; the child entries are left as they are.
++ * Pass on what a query entry did since it last passed anything on: its own
++ * counters and those of all its children.  It goes to the entry that is now
++ * current, and is added to what the entry passed on before.  If the entry
++ * passes on usage after each run, the counters are zeroed afterwards, see
++ * QueryInstrumentation.passed.
++ *
++ * Called when the entry is finalized, including in the abort cleanup, with
++ * 'final' set, and for an entry that passes on its usage after each run,
++ * also each time it is stopped.  The entry must have been popped off the
++ * stack, and must no longer be the innermost running query entry.
++ */
++static void
++InstrQueryPassOnRun(QueryInstrumentation *qinstr, bool final)
++{
++	Instrumentation *cur = instr_stack.current;
++	Instrumentation **children = qinstr->children;
++	int			nchildren = qinstr->nchildren;
++	InstrUsage *child_passed;
++
++	Assert(!qinstr->on_stack);
++
++	/*
++	 * When the entry is stopped, set up what's needed to keep track of the
++	 * children's counters across runs, before passing anything on, so that an
++	 * error here can't make us lose or double count anything.  At
++	 * finalization, without this, the children's counters stay as they are,
++	 * as their totals.
++	 */
++	if (!final && qinstr->child_passed == NULL && nchildren > 0)
++		qinstr->child_passed = MemoryContextAllocZero(InstrQueryGetContext(qinstr),
++													  qinstr->children_space * sizeof(InstrUsage));
++	child_passed = qinstr->child_passed;
++
++	/* The entry's own counters */
++	InstrUsagePassOn(&qinstr->instr, cur, &qinstr->passed, NULL, true);
++
++	/*
++	 * When the entry is stopped, the children that ran; at finalization, all
++	 * children, as they may also have done something while not marked as
++	 * touched (see InstrStartNodeShutdown).
++	 */
++	for (int i = 0; i < nchildren; i++)
++	{
++		if (!final && !children[i]->touched)
++			continue;
++		children[i]->touched = false;
++
++		if (child_passed != NULL)
++			InstrUsagePassOn(children[i], cur, &qinstr->passed,
++							 &child_passed[i], true);
++		else
++			InstrUsagePassOn(children[i], cur, &qinstr->passed, NULL, false);
++	}
++
++	InstrQueryPassOnWorkerUsage(qinstr, false);
++}
++
++/*
++ * Pass on what a query entry that is being finalized has not passed on yet,
++ * see InstrQueryPassOnRun.  Afterwards, the entry's counters hold the
++ * statement's total, including what its children did, and its worker part
++ * the total of that; the child entries hold their own totals.
+  *
+  * This is only ever done once for an entry, however often it is finalized.
+  * The entry must have been popped off the stack, and must no longer be the
+@@ -382,20 +475,57 @@ InstrQueryPassOnUsage(QueryInstrumentation *qinstr)
+ 	if (qinstr->finalized)
+ 		return;
+ 
+-	/* Add up the statement's total in place, and pass that on */
+-	for (int i = 0; i < qinstr->nchildren; i++)
++	/*
++	 * An entry that passes on its usage only once has not passed on anything
++	 * so far, so its counters and those of its children are their totals
++	 * already.  Add up the statement's total in place and pass that on, which
++	 * saves the bookkeeping InstrQueryPassOnRun needs for the other case.
++	 */
++	if (!qinstr->pass_on_each_run)
+ 	{
+-		const Instrumentation *child = qinstr->children[i];
++		for (int i = 0; i < qinstr->nchildren; i++)
++		{
++			const Instrumentation *child = qinstr->children[i];
+ 
+-		BufferUsageAdd(&qinstr->instr.bufusage, &child->bufusage);
+-		WalUsageAdd(&qinstr->instr.walusage, &child->walusage);
+-	}
++			BufferUsageAdd(&qinstr->instr.bufusage, &child->bufusage);
++			WalUsageAdd(&qinstr->instr.walusage, &child->walusage);
++		}
+ 
+-	InstrAccumStack(instr_stack.current, &qinstr->instr);
++		/*
++		 * A statement that is normally run from the top level is treated as
++		 * having no enclosing statement: its usage goes to the session
++		 * totals, and its worker part is not passed on, whatever is current
++		 * now (see InstrQueryPassOnToSession).
++		 */
++		if (qinstr->pass_on_to_session)
++			InstrAccumStack(&instr_top, &qinstr->instr);
++		else
++		{
++			InstrAccumStack(instr_stack.current, &qinstr->instr);
+ 
+-	/* Likewise for what was imported from parallel workers */
+-	InstrQueryPassOnWorkerUsage(qinstr);
++			/* Likewise for what was imported from parallel workers */
++			InstrQueryPassOnWorkerUsage(qinstr, true);
++		}
+ 
++		qinstr->finalized = true;
++		return;
++	}
++
++	/* Pass on what wasn't passed on when the entry was last stopped */
++	InstrQueryPassOnRun(qinstr, true);
++
++	/* From now on, the counters hold the totals again */
++	qinstr->instr.bufusage = qinstr->passed.bufusage;
++	qinstr->instr.walusage = qinstr->passed.walusage;
++	if (qinstr->child_passed != NULL)
++	{
++		for (int i = 0; i < qinstr->nchildren; i++)
++		{
++			qinstr->children[i]->bufusage = qinstr->child_passed[i].bufusage;
++			qinstr->children[i]->walusage = qinstr->child_passed[i].walusage;
++		}
++	}
++	qinstr->worker_usage = qinstr->worker_passed;
+ 	qinstr->finalized = true;
+ }
+ 
+@@ -454,6 +584,48 @@ InstrQueryStop(QueryInstrumentation *qinstr)
+ 	InstrStop(&qinstr->instr);
+ 	qinstr->on_stack = false;
+ 	instr_stack.current_query = qinstr->parent_query;
++
++	/* If requested, pass on what this run (e.g. a FETCH from a cursor) did */
++	if (qinstr->pass_on_each_run)
++		InstrQueryPassOnRun(qinstr, false);
++}
++
++/*
++ * Have a query entry pass on its usage each time it is stopped, rather than
++ * only when it is finalized.  This is for statements that are run piecemeal
++ * by other statements, such as cursors, so that what each run did is
++ * attributed to the statement that caused it.  For other statements, passing
++ * on usage once at the end has the same result, as the same entry is current
++ * when the entry is stopped and when it is finalized, and is cheaper.  (See
++ * InstrQueryPassOnToSession for the one case where that is not so.)
++ */
++void
++InstrQueryPassOnEachRun(QueryInstrumentation *qinstr)
++{
++	/* children registered before this would not be tracked */
++	Assert(qinstr->nchildren == 0);
++	Assert(!qinstr->pass_on_to_session);
++	qinstr->pass_on_each_run = true;
++}
++
++/*
++ * Have a query entry pass on its usage to the session totals when it is
++ * finalized, rather than to the entry that is current at that point.  This is
++ * for a statement that is normally run from the top level, but may be
++ * finalized while another statement runs: a portal of the extended query
++ * protocol that an Execute message left suspended, and that is then dropped
++ * by e.g. CLOSE.  The statement that drops it must not be shown with what the
++ * portal did.
++ *
++ * Such a portal can also be run by a statement, as FETCH or a PL/pgSQL cursor
++ * variable holding its name can find any portal.  That statement is then not
++ * shown with what the run did either.
++ */
++void
++InstrQueryPassOnToSession(QueryInstrumentation *qinstr)
++{
++	Assert(!qinstr->pass_on_each_run);
++	qinstr->pass_on_to_session = true;
+ }
+ 
+ void
+@@ -711,11 +883,18 @@ InstrQueryRememberChild(QueryInstrumentation *parent, Instrumentation *child)
+ 			new_space = parent->children_space * 2;
+ 			parent->children = repalloc(parent->children,
+ 										new_space * sizeof(Instrumentation *));
++			if (parent->child_passed != NULL)
++				parent->child_passed = repalloc0(parent->child_passed,
++												 parent->children_space * sizeof(InstrUsage),
++												 new_space * sizeof(InstrUsage));
+ 		}
+ 
+ 		parent->children_space = new_space;
+ 	}
+ 
++	/* Only children of such entries need to tell which of them ran */
++	child->track_touched = parent->pass_on_each_run;
++
+ 	parent->children[parent->nchildren++] = child;
+ }
+ 
+@@ -774,6 +953,36 @@ InstrInitNode(NodeInstrumentation *instr, int instrument_options, bool async_mod
+ 	instr->async_mode = async_mode;
+ }
+ 
++/* Push without setting the touched flag */
++static inline void
++InstrPushStackNoMark(Instrumentation *instr)
++{
++	if (unlikely(instr_stack.stack_size == instr_stack.stack_space))
++		InstrStackGrow();
++	instr_stack.entries[instr_stack.stack_size++] = instr;
++	instr_stack.current = instr;
++}
++
++/*
++ * Like InstrStartNode, for ExecShutdownNode, but without marking the node as
++ * having run since its usage was last passed on.  Otherwise, passing on usage
++ * after every fetch from a non-scrollable cursor, which shuts the plan down
++ * after every fetch, would process every node that has run so far.  Whatever
++ * little the node does while being shut down is passed on later, at the
++ * latest when the statement is finalized, which processes all children.
++ */
++void
++InstrStartNodeShutdown(NodeInstrumentation *instr)
++{
++	Instrumentation *base = &instr->instr;
++
++	if (base->need_timer)
++		InstrStartTimer(base);
++
++	if (base->need_stack)
++		InstrPushStackNoMark(base);
++}
++
+ /* Entry to a plan node. If you modify this, check ExecProcNodeInstr. */
+ void
+ InstrStartNode(NodeInstrumentation *instr)
+@@ -858,14 +1067,18 @@ InstrPopStackTo(Instrumentation *instr, Instrumentation *prev)
+ }
+ 
+ static pg_always_inline TupleTableSlot *
+-ExecProcNodeInstr(PlanState *node, bool need_timer, bool need_stack)
++ExecProcNodeInstr(PlanState *node, bool need_timer, bool need_stack, bool mark)
+ {
+ 	NodeInstrumentation *instr = node->instrument;
+ 	Instrumentation *prev = instr_stack.current;
+ 	TupleTableSlot *result;
+ 
+ 	if (need_stack)
+-		InstrPushStack(&instr->instr);
++	{
++		InstrPushStackNoMark(&instr->instr);
++		if (mark)
++			instr->instr.touched = true;
++	}
+ 	if (need_timer)
+ 		InstrStartTimer(&instr->instr);
+ 
+@@ -884,25 +1097,38 @@ ExecProcNodeInstr(PlanState *node, bool need_timer, bool need_stack)
+ static TupleTableSlot *
+ ExecProcNodeInstrFull(PlanState *node)
+ {
+-	return ExecProcNodeInstr(node, true, true);
++	return ExecProcNodeInstr(node, true, true, false);
+ }
+ 
+ static TupleTableSlot *
+ ExecProcNodeInstrRowsStackOnly(PlanState *node)
+ {
+-	return ExecProcNodeInstr(node, false, true);
++	return ExecProcNodeInstr(node, false, true, false);
+ }
+ 
+ static TupleTableSlot *
+ ExecProcNodeInstrRowsTimerOnly(PlanState *node)
+ {
+-	return ExecProcNodeInstr(node, true, false);
++	return ExecProcNodeInstr(node, true, false, false);
+ }
+ 
+ static TupleTableSlot *
+ ExecProcNodeInstrRowsOnly(PlanState *node)
+ {
+-	return ExecProcNodeInstr(node, false, false);
++	return ExecProcNodeInstr(node, false, false, false);
++}
++
++/* Variants for nodes of queries that pass on usage after each run */
++static TupleTableSlot *
++ExecProcNodeInstrFullMark(PlanState *node)
++{
++	return ExecProcNodeInstr(node, true, true, true);
++}
++
++static TupleTableSlot *
++ExecProcNodeInstrRowsStackOnlyMark(PlanState *node)
++{
++	return ExecProcNodeInstr(node, false, true, true);
+ }
+ 
+ /*
+@@ -914,11 +1140,12 @@ InstrNodeSetupExecProcNode(NodeInstrumentation *instr)
+ {
+ 	bool		need_timer = instr->instr.need_timer;
+ 	bool		need_stack = instr->instr.need_stack;
++	bool		mark = instr->instr.track_touched;
+ 
+ 	if (need_timer && need_stack)
+-		return ExecProcNodeInstrFull;
++		return mark ? ExecProcNodeInstrFullMark : ExecProcNodeInstrFull;
+ 	else if (need_stack)
+-		return ExecProcNodeInstrRowsStackOnly;
++		return mark ? ExecProcNodeInstrRowsStackOnlyMark : ExecProcNodeInstrRowsStackOnly;
+ 	else if (need_timer)
+ 		return ExecProcNodeInstrRowsTimerOnly;
+ 	else
+diff --git a/src/backend/executor/spi.c b/src/backend/executor/spi.c
+index 86e55109909..d774e18f206 100644
+--- a/src/backend/executor/spi.c
++++ b/src/backend/executor/spi.c
+@@ -1788,7 +1788,7 @@ SPI_cursor_open_internal(const char *name, SPIPlanPtr plan,
+ 	/*
+ 	 * Start portal execution.
+ 	 */
+-	PortalStart(portal, paramLI, 0, snapshot);
++	PortalStart(portal, paramLI, EXEC_FLAG_INSTR_EACH_RUN, snapshot);
+ 
+ 	Assert(portal->strategy != PORTAL_MULTI_QUERY);
+ 
+diff --git a/src/backend/tcop/postgres.c b/src/backend/tcop/postgres.c
+index 1361dfa5526..67cfeaf0f6b 100644
+--- a/src/backend/tcop/postgres.c
++++ b/src/backend/tcop/postgres.c
+@@ -41,6 +41,7 @@
+ #include "commands/prepare.h"
+ #include "commands/repack.h"
+ #include "common/pg_prng.h"
++#include "executor/executor.h"
+ #include "jit/jit.h"
+ #include "libpq/libpq.h"
+ #include "libpq/pqformat.h"
+@@ -2101,8 +2102,14 @@ exec_bind_message(StringInfo input_message)
+ 
+ 	/*
+ 	 * And we're ready to start portal execution.
++	 *
++	 * The portal is normally run from the top level, by Execute messages (see
++	 * exec_execute_message), but if one of them leaves it suspended, a
++	 * statement such as CLOSE can end up dropping it.  Make sure its
++	 * instrumentation goes to the session totals, and not to whatever drops
++	 * the portal.
+ 	 */
+-	PortalStart(portal, params, 0, InvalidSnapshot);
++	PortalStart(portal, params, EXEC_FLAG_INSTR_TOP_LEVEL, InvalidSnapshot);
+ 
+ 	/*
+ 	 * Apply the result format requests to the portal.
+diff --git a/src/backend/utils/activity/pgstat_database.c b/src/backend/utils/activity/pgstat_database.c
+index 836582d1461..d022c1fa678 100644
+--- a/src/backend/utils/activity/pgstat_database.c
++++ b/src/backend/utils/activity/pgstat_database.c
+@@ -367,7 +367,8 @@ pgstat_update_dbstats(TimestampTz ts)
+ 	 * in instr_top, which only count shared and local blocks (not temporary
+ 	 * files).  These totals are updated directly while no entry is on the
+ 	 * instrumentation stack, and are passed on what query entries measured
+-	 * when they are finalized.  The stack is empty at the points where
++	 * when they are finalized (or stopped, for those that pass on their usage
++	 * after each run).  The stack is empty at the points where
+ 	 * pgstat_report_stat() gets called, so this reflects the activity so far,
+ 	 * other than that of a statement which is suspended at that point and
+ 	 * only passes on its usage once it is finalized; that arrives later.
+diff --git a/src/backend/utils/activity/pgstat_wal.c b/src/backend/utils/activity/pgstat_wal.c
+index df0ec95c16d..df9fc16fb38 100644
+--- a/src/backend/utils/activity/pgstat_wal.c
++++ b/src/backend/utils/activity/pgstat_wal.c
+@@ -28,13 +28,14 @@
+  * previous counters from the current ones.
+  *
+  * instr_top is updated directly while no entry is on the instrumentation
+- * stack, and is passed on what query entries measured when they are
+- * finalized.  The stack is empty at the points where the WAL statistics get
+- * flushed (between transactions, when idle, in auxiliary processes, and at
+- * process exit after the stack was finalized), so the totals reflect the
+- * activity so far, other than that of a statement which is suspended at that
+- * point and only passes on its usage once it is finalized.  Nothing is lost
+- * in that case, it only arrives later.
++ * stack, and is passed on what query entries measured when they are finalized
++ * (or stopped, for those that pass on their usage after each run).  The
++ * stack is empty at the points where the WAL statistics get flushed (between
++ * transactions, when idle, in auxiliary processes, and at process exit after
++ * the stack was finalized), so the totals reflect the activity so far, other
++ * than that of a statement which is suspended at that point and only passes
++ * on its usage once it is finalized.  Nothing is lost in that case, it only
++ * arrives later.
+  *
+  * The totals only describe this process' own activity: what a parallel query
+  * leader imports from its workers, which report themselves, never reaches
+diff --git a/src/include/executor/executor.h b/src/include/executor/executor.h
+index 7d1c62eff17..a184b65abd7 100644
+--- a/src/include/executor/executor.h
++++ b/src/include/executor/executor.h
+@@ -65,6 +65,13 @@ typedef struct FullTransactionId FullTransactionId;
+  * WITH_NO_DATA indicates that we are performing REFRESH MATERIALIZED VIEW
+  * ... WITH NO DATA.  Currently, the only effect is to suppress errors about
+  * scanning unpopulated materialized views.
++ *
++ * INSTR_EACH_RUN tells ExecutorStart to have the query's instrumentation
++ * passed on to what ran it after each ExecutorRun call, rather than once when
++ * the query is finished (see InstrQueryPassOnEachRun).  A caller must set
++ * this if the query can be run in several steps on behalf of different
++ * statements or plan nodes, or be shut down only after what ran it has ended,
++ * as is the case for a cursor.
+  */
+ #define EXEC_FLAG_EXPLAIN_ONLY		0x0001	/* EXPLAIN, no ANALYZE */
+ #define EXEC_FLAG_EXPLAIN_GENERIC	0x0002	/* EXPLAIN (GENERIC_PLAN) */
+@@ -73,6 +80,9 @@ typedef struct FullTransactionId FullTransactionId;
+ #define EXEC_FLAG_MARK				0x0010	/* need mark/restore */
+ #define EXEC_FLAG_SKIP_TRIGGERS		0x0020	/* skip AfterTrigger setup */
+ #define EXEC_FLAG_WITH_NO_DATA		0x0040	/* REFRESH ... WITH NO DATA */
++#define EXEC_FLAG_INSTR_EACH_RUN	0x0080	/* pass on instrumentation per run */
++#define EXEC_FLAG_INSTR_TOP_LEVEL	0x0100	/* instrumentation goes to the
++											 * session totals */
+ 
+ 
+ /* Hook for plugins to get control in ExecutorStart() */
+diff --git a/src/include/executor/instrument.h b/src/include/executor/instrument.h
+index 7001ee94761..5c68d137462 100644
+--- a/src/include/executor/instrument.h
++++ b/src/include/executor/instrument.h
+@@ -22,7 +22,9 @@
+  * The session totals in instr_top keep being incremented infinitely, i.e.,
+  * must never be reset to zero, so that we can calculate how much the counters
+  * are incremented in an arbitrary period.  The counters of other
+- * instrumentation entries start out as zero.
++ * instrumentation entries start out as zero, and those of an entry that
++ * passes on its usage after each run are zeroed in between (see
++ * InstrQueryPassOnEachRun).
+  */
+ typedef struct BufferUsage
+ {
+@@ -107,7 +109,10 @@ typedef struct Instrumentation
+ 								 * (always set for query entries) */
+ 	bool		nested_workers; /* true if nested_worker_usage is wanted, see
+ 								 * below */
++	bool		track_touched;	/* child of an entry that passes on usage
++								 * after each run, see InstrQueryPassOnRun */
+ 	/* Internal state keeping: */
++	bool		touched;		/* pushed since its usage was last passed on */
+ 	instr_time	starttime;		/* start time of last InstrStart */
+ 	/* Accumulated statistics: */
+ 	instr_time	total;			/* total runtime */
+@@ -153,13 +158,34 @@ typedef struct QueryInstrumentation
+ {
+ 	Instrumentation instr;
+ 
+-	/* Usage imported from parallel workers, see InstrQueryAddWorkerUsage */
++	/*
++	 * Usage imported from parallel workers, see InstrQueryAddWorkerUsage. For
++	 * an entry that passes on its usage after each run, this only holds what
++	 * has not been passed on yet while the statement runs, and the total once
++	 * it is finalized.
++	 */
+ 	InstrUsage	worker_usage;
+ 	bool		has_worker_usage;	/* anything in worker_usage? */
+ 
++	/*
++	 * For an entry that passes on its usage after each run (see
++	 * InstrQueryPassOnEachRun), what has been passed on so far: the
++	 * statement's total, its worker part, and, parallel to children, each
++	 * child's counters.  While the statement runs, the counters of the entry
++	 * itself and of its children only hold what has not been passed on yet;
++	 * finalization puts the totals back.  child_passed is only set up once
++	 * such an entry is stopped with children.
++	 */
++	InstrUsage	passed;
++	InstrUsage	worker_passed;
++	InstrUsage *child_passed;
++
+ 	/* total computed and passed on, see InstrQueryPassOnUsage */
+ 	bool		finalized;
+ 
++	bool		pass_on_each_run;	/* see InstrQueryPassOnEachRun */
++	bool		pass_on_to_session; /* see InstrQueryPassOnToSession */
++
+ 	bool		started;		/* InstrQueryStart has been called */
+ 	bool		in_context;		/* entry is allocated in instr_cxt, see
+ 								 * InstrQueryAllocInContext */
+@@ -305,6 +331,7 @@ InstrPushStack(Instrumentation *instr)
+ 
+ 	instr_stack.entries[instr_stack.stack_size++] = instr;
+ 	instr_stack.current = instr;
++	instr->touched = true;
+ }
+ 
+ /*
+@@ -340,6 +367,8 @@ extern void InstrQueryInit(QueryInstrumentation *qinstr,
+ extern void InstrQueryStart(QueryInstrumentation *qinstr);
+ extern void InstrQueryStop(QueryInstrumentation *qinstr);
+ extern void InstrQueryStopFinalize(QueryInstrumentation *qinstr);
++extern void InstrQueryPassOnEachRun(QueryInstrumentation *qinstr);
++extern void InstrQueryPassOnToSession(QueryInstrumentation *qinstr);
+ extern void InstrQueryUsage(const QueryInstrumentation *qinstr,
+ 							BufferUsage *bufusage, WalUsage *walusage,
+ 							bool include_workers);
+@@ -354,6 +383,7 @@ extern NodeInstrumentation *InstrAllocNode(QueryInstrumentation *qinstr,
+ extern void InstrInitNode(NodeInstrumentation *instr, int instrument_options,
+ 						  bool async_mode);
+ extern void InstrStartNode(NodeInstrumentation *instr);
++extern void InstrStartNodeShutdown(NodeInstrumentation *instr);
+ extern void InstrStopNode(NodeInstrumentation *instr, double nTuples);
+ extern void InstrUpdateTupleCount(NodeInstrumentation *instr, double nTuples);
+ extern void InstrEndLoop(NodeInstrumentation *instr);
+-- 
+2.47.1
+

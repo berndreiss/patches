@@ -1,0 +1,1804 @@
+From 5227e25086fd7a175f796068a3c8b2655d94953e Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sun, 5 Apr 2026 03:48:32 -0700
+Subject: [PATCH v19 03/14] instrumentation: Add additional regression tests
+ covering buffer usage
+
+This adds regression tests that cover some of the expected behaviour
+around the buffer and WAL statistics reported in EXPLAIN ANALYZE,
+pg_stat_statements and the cumulative statistics, specifically how they
+behave in parallel query, nested function calls, cursors, set-returning
+functions that are not read to the end, procedures that commit,
+serialization and abort situations.
+
+Testing this is challenging because there can be different sources of
+buffer activity, so we rely on temporary tables where we can to prove
+that activity was captured and not lost. This supports a future commit
+that will rework some of the instrumentation logic that could cause
+areas covered by these tests to fail.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion: https://postgr.es/m/CAP53PkzdBK8VJ1fS4AZ481LgMN8f9mJiC39ZRHqkFUSYq6KWmg%40mail.gmail.com
+---
+ .../pg_stat_statements/expected/cursors.out   |  54 +++
+ contrib/pg_stat_statements/expected/dml.out   | 160 ++++++++
+ .../expected/level_tracking.out               |  38 ++
+ .../pg_stat_statements/expected/parallel.out  |  40 ++
+ .../pg_stat_statements/expected/utility.out   | 136 +++++++
+ contrib/pg_stat_statements/expected/wal.out   |  50 +++
+ contrib/pg_stat_statements/sql/cursors.sql    |  26 ++
+ contrib/pg_stat_statements/sql/dml.sql        | 114 ++++++
+ .../pg_stat_statements/sql/level_tracking.sql |  18 +
+ contrib/pg_stat_statements/sql/parallel.sql   |  30 ++
+ contrib/pg_stat_statements/sql/utility.sql    | 109 ++++++
+ contrib/pg_stat_statements/sql/wal.sql        |  35 ++
+ src/test/regress/expected/explain.out         | 369 ++++++++++++++++++
+ src/test/regress/expected/stats.out           |  33 ++
+ src/test/regress/sql/explain.sql              | 363 +++++++++++++++++
+ src/test/regress/sql/stats.sql                |  23 ++
+ 16 files changed, 1598 insertions(+)
+
+diff --git a/contrib/pg_stat_statements/expected/cursors.out b/contrib/pg_stat_statements/expected/cursors.out
+index 6afb48ace92..e31eed2b83c 100644
+--- a/contrib/pg_stat_statements/expected/cursors.out
++++ b/contrib/pg_stat_statements/expected/cursors.out
+@@ -205,3 +205,57 @@ SELECT calls, query FROM pg_stat_statements ORDER BY query COLLATE "C";
+      1 | SELECT pg_stat_statements_reset() IS NOT NULL AS t
+ (16 rows)
+ 
++-- Buffer usage of a cursor's query is attributed to the statements that
++-- fetch from it, rather than to the one that closes it.
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_cursor_tab AS SELECT a FROM generate_series(1, 1000) a;
++-- Scan the table once: the first scan of a table also updates the visibility
++-- map, which would add to the block accesses of the scan below
++SELECT count(*) FROM pgss_cursor_tab;
++ count 
++-------
++  1000
++(1 row)
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++BEGIN;
++DECLARE pgss_cursor CURSOR FOR SELECT FROM pgss_cursor_tab;
++FETCH 500 pgss_cursor;
++--
++(500 rows)
++
++FETCH ALL pgss_cursor;
++--
++(500 rows)
++
++CLOSE pgss_cursor;
++COMMIT;
++SELECT query, calls, local_blks_hit + local_blks_read > 0 AS local_blks
++  FROM pg_stat_statements
++  WHERE query LIKE 'FETCH%' OR query LIKE 'CLOSE%' OR query LIKE 'COMMIT%'
++  ORDER BY query COLLATE "C";
++         query         | calls | local_blks 
++-----------------------+-------+------------
++ CLOSE pgss_cursor     |     1 | f
++ COMMIT                |     1 | f
++ FETCH $1 pgss_cursor  |     1 | t
++ FETCH ALL pgss_cursor |     1 | t
++(4 rows)
++
++SELECT sum(local_blks_hit + local_blks_read) =
++       pg_relation_size('pgss_cursor_tab') / current_setting('block_size')::int
++       AS fetches_cover_table
++  FROM pg_stat_statements
++  WHERE query LIKE 'FETCH%';
++ fetches_cover_table 
++---------------------
++ t
++(1 row)
++
++DROP TABLE pgss_cursor_tab;
++RESET pg_stat_statements.track;
+diff --git a/contrib/pg_stat_statements/expected/dml.out b/contrib/pg_stat_statements/expected/dml.out
+index 347cb8699e4..5755630199e 100644
+--- a/contrib/pg_stat_statements/expected/dml.out
++++ b/contrib/pg_stat_statements/expected/dml.out
+@@ -172,3 +172,163 @@ SELECT pg_stat_statements_reset() IS NOT NULL AS t;
+  t
+ (1 row)
+ 
++-- Buffer usage of an AFTER trigger should be counted towards the statement
++-- that fired it.  AFTER triggers run once the plan has finished executing, so
++-- this usage is not part of any plan node.  The trigger scans a multi-page
++-- temporary table, so the statement must show at least one local block access
++-- per page of it.
++CREATE TEMP TABLE pgss_trig_tab (a int);
++CREATE TEMP TABLE pgss_trig_work_tab (a int);
++INSERT INTO pgss_trig_work_tab SELECT generate_series(1, 10000);
++CREATE FUNCTION pgss_trig_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM pgss_trig_work_tab;
++    RETURN NULL;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER pgss_trig AFTER INSERT ON pgss_trig_tab
++    FOR EACH ROW EXECUTE FUNCTION pgss_trig_func();
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++INSERT INTO pgss_trig_tab VALUES (1);
++SELECT query, calls,
++  local_blks_hit + local_blks_read >=
++    pg_relation_size('pgss_trig_work_tab') / current_setting('block_size')::int
++    AS has_trigger_block_accesses
++  FROM pg_stat_statements
++  WHERE query LIKE 'INSERT INTO pgss_trig_tab%'
++  ORDER BY query COLLATE "C";
++                 query                 | calls | has_trigger_block_accesses 
++---------------------------------------+-------+----------------------------
++ INSERT INTO pgss_trig_tab VALUES ($1) |     1 | t
++(1 row)
++
++-- Buffer usage of a cursor's query should be counted towards the statement
++-- that fetched from the cursor, also when the cursor's query is tracked
++-- itself (track = all), and different statements fetch from the same cursor.
++-- Each of the two statements moves through half of the table's rows, so each
++-- must show between a quarter and three quarters of its pages, and both
++-- together at least all of them.  (Bounds rather than exact counts, as the
++-- scan need not stop at exactly half of the pages; they still catch usage
++-- that is lost or attributed to the wrong statement.)
++SET pg_stat_statements.track = 'all';
++CREATE FUNCTION pgss_cursor_open_half() RETURNS void AS $$
++DECLARE
++    cur refcursor := 'pgss_split_cursor';
++BEGIN
++    OPEN cur NO SCROLL FOR SELECT * FROM pgss_trig_work_tab;
++    MOVE FORWARD 5000 IN cur;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION pgss_cursor_move_rest() RETURNS void AS $$
++DECLARE
++    cur refcursor := 'pgss_split_cursor';
++BEGIN
++    MOVE FORWARD ALL IN cur;
++    CLOSE cur;
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++BEGIN;
++SELECT pgss_cursor_open_half();
++ pgss_cursor_open_half 
++-----------------------
++ 
++(1 row)
++
++SELECT pgss_cursor_move_rest();
++ pgss_cursor_move_rest 
++-----------------------
++ 
++(1 row)
++
++COMMIT;
++SELECT query, calls,
++  local_blks_hit + local_blks_read BETWEEN pages / 4 AND pages * 3 / 4
++    AS has_half_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('pgss_trig_work_tab') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'SELECT pgss_cursor_%'
++  ORDER BY query COLLATE "C";
++             query              | calls | has_half_block_accesses 
++--------------------------------+-------+-------------------------
++ SELECT pgss_cursor_move_rest() |     1 | t
++ SELECT pgss_cursor_open_half() |     1 | t
++(2 rows)
++
++SELECT sum(local_blks_hit + local_blks_read) >=
++    pg_relation_size('pgss_trig_work_tab') / current_setting('block_size')::int
++    AS has_all_block_accesses
++  FROM pg_stat_statements
++  WHERE query LIKE 'SELECT pgss_cursor_%';
++ has_all_block_accesses 
++------------------------
++ t
++(1 row)
++
++DROP FUNCTION pgss_cursor_open_half;
++DROP FUNCTION pgss_cursor_move_rest;
++-- Likewise when the cursor's query fails after an earlier fetch has
++-- completed, and the error is caught.  The first fetch moves through half of
++-- the table, the second one through the rest before it fails at the last row.
++-- The statement must show clearly more than half of the table's pages (none
++-- lost) and clearly less than one and a half times them (none counted twice).
++CREATE FUNCTION pgss_cursor_fail_func() RETURNS void AS $$
++DECLARE
++    cur CURSOR FOR SELECT a, 1 / (a - 10000) FROM pgss_trig_work_tab;
++BEGIN
++    OPEN cur;
++    MOVE FORWARD 5000 IN cur;
++    BEGIN
++        MOVE FORWARD ALL IN cur;
++    EXCEPTION WHEN division_by_zero THEN
++        NULL;
++    END;
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++SELECT pgss_cursor_fail_func();
++ pgss_cursor_fail_func 
++-----------------------
++ 
++(1 row)
++
++SELECT query, calls,
++  local_blks_hit + local_blks_read BETWEEN pages * 3 / 4 AND pages * 5 / 4
++    AS has_cursor_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('pgss_trig_work_tab') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'SELECT pgss_cursor_fail_func%'
++  ORDER BY query COLLATE "C";
++             query              | calls | has_cursor_block_accesses 
++--------------------------------+-------+---------------------------
++ SELECT pgss_cursor_fail_func() |     1 | t
++(1 row)
++
++RESET pg_stat_statements.track;
++DROP FUNCTION pgss_cursor_fail_func;
++DROP TABLE pgss_trig_tab;
++DROP TABLE pgss_trig_work_tab;
++DROP FUNCTION pgss_trig_func;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
+diff --git a/contrib/pg_stat_statements/expected/level_tracking.out b/contrib/pg_stat_statements/expected/level_tracking.out
+index ccebf8b2960..8b5d195a14b 100644
+--- a/contrib/pg_stat_statements/expected/level_tracking.out
++++ b/contrib/pg_stat_statements/expected/level_tracking.out
+@@ -1631,6 +1631,44 @@ SELECT toplevel, calls, rows, plans, query FROM pg_stat_statements
+ DROP TRIGGER audit_after_trigger ON test_trigger;
+ DROP FUNCTION audit_trigger_func();
+ DROP TABLE audit_table, test_trigger;
++-- Buffer usage of a set-returning SQL function is attributed to the statement
++-- that called it, even if that does not read all of the function's rows.
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_srf_tab AS SELECT a FROM generate_series(1, 1000) a;
++-- Scan the table once: the first scan of a table also updates the visibility
++-- map, which would add to the block accesses of the scan below
++SELECT count(*) FROM pgss_srf_tab;
++ count 
++-------
++  1000
++(1 row)
++
++CREATE FUNCTION pg_temp.pgss_srf() RETURNS SETOF int
++  LANGUAGE sql AS 'SELECT a FROM pgss_srf_tab';
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++SELECT pg_temp.pgss_srf() LIMIT 1;
++ pgss_srf 
++----------
++        1
++(1 row)
++
++SELECT toplevel, calls, local_blks_hit + local_blks_read > 0 AS local_blks, query
++  FROM pg_stat_statements
++  WHERE query LIKE '%pgss_srf%'
++  ORDER BY query COLLATE "C";
++ toplevel | calls | local_blks |               query                
++----------+-------+------------+------------------------------------
++ f        |     1 | t          | SELECT a FROM pgss_srf_tab
++ t        |     1 | t          | SELECT pg_temp.pgss_srf() LIMIT $1
++(2 rows)
++
++DROP FUNCTION pg_temp.pgss_srf();
++DROP TABLE pgss_srf_tab;
+ --
+ -- pg_stat_statements.track = none
+ --
+diff --git a/contrib/pg_stat_statements/expected/parallel.out b/contrib/pg_stat_statements/expected/parallel.out
+index 8af3bd2c915..05ee223c0c3 100644
+--- a/contrib/pg_stat_statements/expected/parallel.out
++++ b/contrib/pg_stat_statements/expected/parallel.out
+@@ -31,4 +31,44 @@ SELECT query,
+  SELECT count(*) FROM pgss_parallel_tab | t                     | t
+ (1 row)
+ 
++-- Buffer usage of parallel workers launched by a nested statement should be
++-- counted towards the top-level statement.  With the leader not
++-- participating, the workers read the whole table, so the top-level entry
++-- must show at least one block access per page.  The table is spread out over
++-- many pages, so that this clearly exceeds what a statement accesses
++-- otherwise, e.g. for catalog lookups.
++ALTER TABLE pgss_parallel_tab SET (fillfactor = 10);
++INSERT INTO pgss_parallel_tab SELECT generate_series(1, 10000);
++CREATE FUNCTION pgss_parallel_nested_count() RETURNS bigint
++  LANGUAGE plpgsql AS $$
++BEGIN
++  RETURN (SELECT count(*) FROM pgss_parallel_tab);
++END $$;
++SET parallel_leader_participation = off;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++SELECT pgss_parallel_nested_count();
++ pgss_parallel_nested_count 
++----------------------------
++                      10000
++(1 row)
++
++SELECT query, toplevel,
++  shared_blks_hit + shared_blks_read >=
++    pg_relation_size('pgss_parallel_tab') / current_setting('block_size')::int
++    AS has_worker_block_accesses
++  FROM pg_stat_statements
++  WHERE query ~ 'pgss_parallel_nested_count'
++  ORDER BY query COLLATE "C";
++                query                | toplevel | has_worker_block_accesses 
++-------------------------------------+----------+---------------------------
++ SELECT pgss_parallel_nested_count() | t        | t
++(1 row)
++
++RESET parallel_leader_participation;
++DROP FUNCTION pgss_parallel_nested_count();
+ DROP TABLE pgss_parallel_tab;
+diff --git a/contrib/pg_stat_statements/expected/utility.out b/contrib/pg_stat_statements/expected/utility.out
+index 0762adbe94a..6d8afb7b2f9 100644
+--- a/contrib/pg_stat_statements/expected/utility.out
++++ b/contrib/pg_stat_statements/expected/utility.out
+@@ -289,6 +289,142 @@ SELECT calls, rows, query FROM pg_stat_statements ORDER BY query COLLATE "C";
+      1 |    1 | SELECT pg_stat_statements_reset() IS NOT NULL AS t
+ (3 rows)
+ 
++-- Buffer stats should flow through EXPLAIN ANALYZE
++CREATE TEMP TABLE flow_through_test (a int, b char(200));
++INSERT INTO flow_through_test SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++CREATE FUNCTION run_explain_buffers_test() RETURNS void AS $$
++DECLARE
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM flow_through_test';
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++SELECT run_explain_buffers_test();
++ run_explain_buffers_test 
++--------------------------
++ 
++(1 row)
++
++-- The statement that ran the EXPLAIN ANALYZE should have non-zero buffer stats
++SELECT query, local_blks_hit + local_blks_read > 0 as has_buffer_stats
++FROM pg_stat_statements
++WHERE query LIKE 'SELECT run_explain_buffers_test%'
++ORDER BY query COLLATE "C";
++               query               | has_buffer_stats 
++-----------------------------------+------------------
++ SELECT run_explain_buffers_test() | t
++(1 row)
++
++DROP FUNCTION run_explain_buffers_test;
++-- Buffer usage of a procedure that commits inside a FOR loop should be
++-- counted towards the CALL, whose measurement must survive the transactions
++-- ending underneath it.  The first COMMIT runs the loop's query to
++-- completion, so the CALL must show at least one local block access per page
++-- of the table, and not twice that.
++CREATE PROCEDURE pgss_commit_loop_proc() AS $$
++DECLARE
++    r record;
++    n int := 0;
++BEGIN
++    FOR r IN SELECT * FROM flow_through_test LOOP
++        n := n + 1;
++        IF n % 1000 = 0 THEN
++            COMMIT;
++        END IF;
++    END LOOP;
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++CALL pgss_commit_loop_proc();
++SELECT query, calls,
++  local_blks_hit + local_blks_read BETWEEN pages AND 2 * pages - 1
++    AS has_loop_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('flow_through_test') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'CALL pgss_commit_loop_proc%'
++  ORDER BY query COLLATE "C";
++            query             | calls | has_loop_block_accesses 
++------------------------------+-------+-------------------------
++ CALL pgss_commit_loop_proc() |     1 | t
++(1 row)
++
++-- Same with the loop's query tracked itself (track = all): the COMMIT then
++-- runs it to completion, and its activity must be counted towards the CALL as
++-- well.
++SET pg_stat_statements.track = 'all';
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++CALL pgss_commit_loop_proc();
++SELECT query, toplevel, calls,
++  local_blks_hit + local_blks_read BETWEEN pages AND 2 * pages - 1
++    AS has_loop_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('flow_through_test') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'CALL pgss_commit_loop_proc%' OR
++    query LIKE 'SELECT * FROM flow_through_test%'
++  ORDER BY query COLLATE "C";
++              query              | toplevel | calls | has_loop_block_accesses 
++---------------------------------+----------+-------+-------------------------
++ CALL pgss_commit_loop_proc()    | t        |     1 | t
++ SELECT * FROM flow_through_test | f        |     1 | t
++(2 rows)
++
++SET pg_stat_statements.track = 'top';
++DROP PROCEDURE pgss_commit_loop_proc;
++DROP TABLE flow_through_test;
++-- Validate buffer/WAL counting during abort
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_call_tab (a int, b char(20));
++CREATE TEMP TABLE pgss_call_tab2 (a int, b char(20));
++INSERT INTO pgss_call_tab VALUES (0, 'zzz');
++CREATE PROCEDURE pgss_call_rollback_proc() AS $$
++DECLARE
++    v int;
++BEGIN
++    EXPLAIN ANALYZE WITH ins AS (INSERT INTO pgss_call_tab2 SELECT * FROM pgss_call_tab RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++CALL pgss_call_rollback_proc();
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_call_rollback_proc%'
++ORDER BY query COLLATE "C";
++             query              | calls | local_hitread | wal_bytes_generated | wal_records_generated 
++--------------------------------+-------+---------------+---------------------+-----------------------
++ CALL pgss_call_rollback_proc() |     1 | t             | t                   | t
++(1 row)
++
++DROP TABLE pgss_call_tab2;
++DROP TABLE pgss_call_tab;
++DROP PROCEDURE pgss_call_rollback_proc;
++SET pg_stat_statements.track = 'top';
+ -- CALL
+ CREATE OR REPLACE PROCEDURE sum_one(i int) AS $$
+ DECLARE
+diff --git a/contrib/pg_stat_statements/expected/wal.out b/contrib/pg_stat_statements/expected/wal.out
+index 977e382d848..76706d444e2 100644
+--- a/contrib/pg_stat_statements/expected/wal.out
++++ b/contrib/pg_stat_statements/expected/wal.out
+@@ -28,3 +28,53 @@ SELECT pg_stat_statements_reset() IS NOT NULL AS t;
+  t
+ (1 row)
+ 
++--
++-- Validate buffer/WAL counting with caught exception in PL/pgSQL
++--
++CREATE TEMP TABLE pgss_error_tab (a int, b char(20));
++INSERT INTO pgss_error_tab VALUES (0, 'zzz');
++CREATE FUNCTION pgss_error_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO pgss_error_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++SELECT pgss_error_func();
++ pgss_error_func 
++-----------------
++ 
++(1 row)
++
++-- Buffer usage from the wCTE INSERT should survive the exception.  The
++-- table is temporary, so the INSERT itself is not WAL-logged; the WAL counted
++-- here is the abort record of the rolled back subtransaction.
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_error_func%'
++ORDER BY query COLLATE "C";
++          query           | calls | local_hitread | wal_bytes_generated | wal_records_generated 
++--------------------------+-------+---------------+---------------------+-----------------------
++ SELECT pgss_error_func() |     1 | t             | t                   | t
++(1 row)
++
++DROP TABLE pgss_error_tab;
++DROP FUNCTION pgss_error_func;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
+diff --git a/contrib/pg_stat_statements/sql/cursors.sql b/contrib/pg_stat_statements/sql/cursors.sql
+index 78bb4228433..f1b7bd21ac6 100644
+--- a/contrib/pg_stat_statements/sql/cursors.sql
++++ b/contrib/pg_stat_statements/sql/cursors.sql
+@@ -71,3 +71,29 @@ FETCH BACKWARD -1 pgss_cursor;
+ FETCH BACKWARD ALL pgss_cursor;
+ COMMIT;
+ SELECT calls, query FROM pg_stat_statements ORDER BY query COLLATE "C";
++
++-- Buffer usage of a cursor's query is attributed to the statements that
++-- fetch from it, rather than to the one that closes it.
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_cursor_tab AS SELECT a FROM generate_series(1, 1000) a;
++-- Scan the table once: the first scan of a table also updates the visibility
++-- map, which would add to the block accesses of the scan below
++SELECT count(*) FROM pgss_cursor_tab;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++BEGIN;
++DECLARE pgss_cursor CURSOR FOR SELECT FROM pgss_cursor_tab;
++FETCH 500 pgss_cursor;
++FETCH ALL pgss_cursor;
++CLOSE pgss_cursor;
++COMMIT;
++SELECT query, calls, local_blks_hit + local_blks_read > 0 AS local_blks
++  FROM pg_stat_statements
++  WHERE query LIKE 'FETCH%' OR query LIKE 'CLOSE%' OR query LIKE 'COMMIT%'
++  ORDER BY query COLLATE "C";
++SELECT sum(local_blks_hit + local_blks_read) =
++       pg_relation_size('pgss_cursor_tab') / current_setting('block_size')::int
++       AS fetches_cover_table
++  FROM pg_stat_statements
++  WHERE query LIKE 'FETCH%';
++DROP TABLE pgss_cursor_tab;
++RESET pg_stat_statements.track;
+diff --git a/contrib/pg_stat_statements/sql/dml.sql b/contrib/pg_stat_statements/sql/dml.sql
+index 9986b0a22d3..1688db3c50c 100644
+--- a/contrib/pg_stat_statements/sql/dml.sql
++++ b/contrib/pg_stat_statements/sql/dml.sql
+@@ -93,3 +93,117 @@ SELECT
+ FROM pg_stat_statements;
+ 
+ SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++-- Buffer usage of an AFTER trigger should be counted towards the statement
++-- that fired it.  AFTER triggers run once the plan has finished executing, so
++-- this usage is not part of any plan node.  The trigger scans a multi-page
++-- temporary table, so the statement must show at least one local block access
++-- per page of it.
++CREATE TEMP TABLE pgss_trig_tab (a int);
++CREATE TEMP TABLE pgss_trig_work_tab (a int);
++INSERT INTO pgss_trig_work_tab SELECT generate_series(1, 10000);
++CREATE FUNCTION pgss_trig_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM pgss_trig_work_tab;
++    RETURN NULL;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER pgss_trig AFTER INSERT ON pgss_trig_tab
++    FOR EACH ROW EXECUTE FUNCTION pgss_trig_func();
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++INSERT INTO pgss_trig_tab VALUES (1);
++
++SELECT query, calls,
++  local_blks_hit + local_blks_read >=
++    pg_relation_size('pgss_trig_work_tab') / current_setting('block_size')::int
++    AS has_trigger_block_accesses
++  FROM pg_stat_statements
++  WHERE query LIKE 'INSERT INTO pgss_trig_tab%'
++  ORDER BY query COLLATE "C";
++
++-- Buffer usage of a cursor's query should be counted towards the statement
++-- that fetched from the cursor, also when the cursor's query is tracked
++-- itself (track = all), and different statements fetch from the same cursor.
++-- Each of the two statements moves through half of the table's rows, so each
++-- must show between a quarter and three quarters of its pages, and both
++-- together at least all of them.  (Bounds rather than exact counts, as the
++-- scan need not stop at exactly half of the pages; they still catch usage
++-- that is lost or attributed to the wrong statement.)
++SET pg_stat_statements.track = 'all';
++CREATE FUNCTION pgss_cursor_open_half() RETURNS void AS $$
++DECLARE
++    cur refcursor := 'pgss_split_cursor';
++BEGIN
++    OPEN cur NO SCROLL FOR SELECT * FROM pgss_trig_work_tab;
++    MOVE FORWARD 5000 IN cur;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION pgss_cursor_move_rest() RETURNS void AS $$
++DECLARE
++    cur refcursor := 'pgss_split_cursor';
++BEGIN
++    MOVE FORWARD ALL IN cur;
++    CLOSE cur;
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++BEGIN;
++SELECT pgss_cursor_open_half();
++SELECT pgss_cursor_move_rest();
++COMMIT;
++
++SELECT query, calls,
++  local_blks_hit + local_blks_read BETWEEN pages / 4 AND pages * 3 / 4
++    AS has_half_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('pgss_trig_work_tab') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'SELECT pgss_cursor_%'
++  ORDER BY query COLLATE "C";
++SELECT sum(local_blks_hit + local_blks_read) >=
++    pg_relation_size('pgss_trig_work_tab') / current_setting('block_size')::int
++    AS has_all_block_accesses
++  FROM pg_stat_statements
++  WHERE query LIKE 'SELECT pgss_cursor_%';
++DROP FUNCTION pgss_cursor_open_half;
++DROP FUNCTION pgss_cursor_move_rest;
++
++-- Likewise when the cursor's query fails after an earlier fetch has
++-- completed, and the error is caught.  The first fetch moves through half of
++-- the table, the second one through the rest before it fails at the last row.
++-- The statement must show clearly more than half of the table's pages (none
++-- lost) and clearly less than one and a half times them (none counted twice).
++CREATE FUNCTION pgss_cursor_fail_func() RETURNS void AS $$
++DECLARE
++    cur CURSOR FOR SELECT a, 1 / (a - 10000) FROM pgss_trig_work_tab;
++BEGIN
++    OPEN cur;
++    MOVE FORWARD 5000 IN cur;
++    BEGIN
++        MOVE FORWARD ALL IN cur;
++    EXCEPTION WHEN division_by_zero THEN
++        NULL;
++    END;
++END;
++$$ LANGUAGE plpgsql;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++SELECT pgss_cursor_fail_func();
++
++SELECT query, calls,
++  local_blks_hit + local_blks_read BETWEEN pages * 3 / 4 AND pages * 5 / 4
++    AS has_cursor_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('pgss_trig_work_tab') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'SELECT pgss_cursor_fail_func%'
++  ORDER BY query COLLATE "C";
++RESET pg_stat_statements.track;
++DROP FUNCTION pgss_cursor_fail_func;
++
++DROP TABLE pgss_trig_tab;
++DROP TABLE pgss_trig_work_tab;
++DROP FUNCTION pgss_trig_func;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
+diff --git a/contrib/pg_stat_statements/sql/level_tracking.sql b/contrib/pg_stat_statements/sql/level_tracking.sql
+index cc14a9808dd..ca8c4ec2313 100644
+--- a/contrib/pg_stat_statements/sql/level_tracking.sql
++++ b/contrib/pg_stat_statements/sql/level_tracking.sql
+@@ -487,6 +487,24 @@ DROP TRIGGER audit_after_trigger ON test_trigger;
+ DROP FUNCTION audit_trigger_func();
+ DROP TABLE audit_table, test_trigger;
+ 
++-- Buffer usage of a set-returning SQL function is attributed to the statement
++-- that called it, even if that does not read all of the function's rows.
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_srf_tab AS SELECT a FROM generate_series(1, 1000) a;
++-- Scan the table once: the first scan of a table also updates the visibility
++-- map, which would add to the block accesses of the scan below
++SELECT count(*) FROM pgss_srf_tab;
++CREATE FUNCTION pg_temp.pgss_srf() RETURNS SETOF int
++  LANGUAGE sql AS 'SELECT a FROM pgss_srf_tab';
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++SELECT pg_temp.pgss_srf() LIMIT 1;
++SELECT toplevel, calls, local_blks_hit + local_blks_read > 0 AS local_blks, query
++  FROM pg_stat_statements
++  WHERE query LIKE '%pgss_srf%'
++  ORDER BY query COLLATE "C";
++DROP FUNCTION pg_temp.pgss_srf();
++DROP TABLE pgss_srf_tab;
++
+ --
+ -- pg_stat_statements.track = none
+ --
+diff --git a/contrib/pg_stat_statements/sql/parallel.sql b/contrib/pg_stat_statements/sql/parallel.sql
+index 4ce1573d132..d4f345f1ef6 100644
+--- a/contrib/pg_stat_statements/sql/parallel.sql
++++ b/contrib/pg_stat_statements/sql/parallel.sql
+@@ -23,4 +23,34 @@ SELECT query,
+   WHERE query ~ 'SELECT count'
+   ORDER BY query COLLATE "C";
+ 
++-- Buffer usage of parallel workers launched by a nested statement should be
++-- counted towards the top-level statement.  With the leader not
++-- participating, the workers read the whole table, so the top-level entry
++-- must show at least one block access per page.  The table is spread out over
++-- many pages, so that this clearly exceeds what a statement accesses
++-- otherwise, e.g. for catalog lookups.
++ALTER TABLE pgss_parallel_tab SET (fillfactor = 10);
++INSERT INTO pgss_parallel_tab SELECT generate_series(1, 10000);
++CREATE FUNCTION pgss_parallel_nested_count() RETURNS bigint
++  LANGUAGE plpgsql AS $$
++BEGIN
++  RETURN (SELECT count(*) FROM pgss_parallel_tab);
++END $$;
++SET parallel_leader_participation = off;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++SELECT pgss_parallel_nested_count();
++
++SELECT query, toplevel,
++  shared_blks_hit + shared_blks_read >=
++    pg_relation_size('pgss_parallel_tab') / current_setting('block_size')::int
++    AS has_worker_block_accesses
++  FROM pg_stat_statements
++  WHERE query ~ 'pgss_parallel_nested_count'
++  ORDER BY query COLLATE "C";
++
++RESET parallel_leader_participation;
++DROP FUNCTION pgss_parallel_nested_count();
++
+ DROP TABLE pgss_parallel_tab;
+diff --git a/contrib/pg_stat_statements/sql/utility.sql b/contrib/pg_stat_statements/sql/utility.sql
+index b159c1de1aa..9403c863587 100644
+--- a/contrib/pg_stat_statements/sql/utility.sql
++++ b/contrib/pg_stat_statements/sql/utility.sql
+@@ -152,6 +152,115 @@ EXPLAIN (costs off) SELECT a FROM generate_series(1,10) AS tab(a) WHERE a = 7;
+ 
+ SELECT calls, rows, query FROM pg_stat_statements ORDER BY query COLLATE "C";
+ 
++-- Buffer stats should flow through EXPLAIN ANALYZE
++CREATE TEMP TABLE flow_through_test (a int, b char(200));
++INSERT INTO flow_through_test SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++
++CREATE FUNCTION run_explain_buffers_test() RETURNS void AS $$
++DECLARE
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM flow_through_test';
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++SELECT run_explain_buffers_test();
++
++-- The statement that ran the EXPLAIN ANALYZE should have non-zero buffer stats
++SELECT query, local_blks_hit + local_blks_read > 0 as has_buffer_stats
++FROM pg_stat_statements
++WHERE query LIKE 'SELECT run_explain_buffers_test%'
++ORDER BY query COLLATE "C";
++
++DROP FUNCTION run_explain_buffers_test;
++
++-- Buffer usage of a procedure that commits inside a FOR loop should be
++-- counted towards the CALL, whose measurement must survive the transactions
++-- ending underneath it.  The first COMMIT runs the loop's query to
++-- completion, so the CALL must show at least one local block access per page
++-- of the table, and not twice that.
++CREATE PROCEDURE pgss_commit_loop_proc() AS $$
++DECLARE
++    r record;
++    n int := 0;
++BEGIN
++    FOR r IN SELECT * FROM flow_through_test LOOP
++        n := n + 1;
++        IF n % 1000 = 0 THEN
++            COMMIT;
++        END IF;
++    END LOOP;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++CALL pgss_commit_loop_proc();
++
++SELECT query, calls,
++  local_blks_hit + local_blks_read BETWEEN pages AND 2 * pages - 1
++    AS has_loop_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('flow_through_test') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'CALL pgss_commit_loop_proc%'
++  ORDER BY query COLLATE "C";
++
++-- Same with the loop's query tracked itself (track = all): the COMMIT then
++-- runs it to completion, and its activity must be counted towards the CALL as
++-- well.
++SET pg_stat_statements.track = 'all';
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++CALL pgss_commit_loop_proc();
++
++SELECT query, toplevel, calls,
++  local_blks_hit + local_blks_read BETWEEN pages AND 2 * pages - 1
++    AS has_loop_block_accesses
++  FROM pg_stat_statements,
++    (SELECT pg_relation_size('flow_through_test') /
++       current_setting('block_size')::int AS pages) s
++  WHERE query LIKE 'CALL pgss_commit_loop_proc%' OR
++    query LIKE 'SELECT * FROM flow_through_test%'
++  ORDER BY query COLLATE "C";
++SET pg_stat_statements.track = 'top';
++
++DROP PROCEDURE pgss_commit_loop_proc;
++DROP TABLE flow_through_test;
++
++-- Validate buffer/WAL counting during abort
++SET pg_stat_statements.track = 'all';
++CREATE TEMP TABLE pgss_call_tab (a int, b char(20));
++CREATE TEMP TABLE pgss_call_tab2 (a int, b char(20));
++INSERT INTO pgss_call_tab VALUES (0, 'zzz');
++
++CREATE PROCEDURE pgss_call_rollback_proc() AS $$
++DECLARE
++    v int;
++BEGIN
++    EXPLAIN ANALYZE WITH ins AS (INSERT INTO pgss_call_tab2 SELECT * FROM pgss_call_tab RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++CALL pgss_call_rollback_proc();
++
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_call_rollback_proc%'
++ORDER BY query COLLATE "C";
++
++DROP TABLE pgss_call_tab2;
++DROP TABLE pgss_call_tab;
++DROP PROCEDURE pgss_call_rollback_proc;
++SET pg_stat_statements.track = 'top';
++
+ -- CALL
+ CREATE OR REPLACE PROCEDURE sum_one(i int) AS $$
+ DECLARE
+diff --git a/contrib/pg_stat_statements/sql/wal.sql b/contrib/pg_stat_statements/sql/wal.sql
+index 1dc1552a81e..a092dc9e0c8 100644
+--- a/contrib/pg_stat_statements/sql/wal.sql
++++ b/contrib/pg_stat_statements/sql/wal.sql
+@@ -18,3 +18,38 @@ wal_records > 0 as wal_records_generated,
+ wal_records >= rows as wal_records_ge_rows
+ FROM pg_stat_statements ORDER BY query COLLATE "C";
+ SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++--
++-- Validate buffer/WAL counting with caught exception in PL/pgSQL
++--
++CREATE TEMP TABLE pgss_error_tab (a int, b char(20));
++INSERT INTO pgss_error_tab VALUES (0, 'zzz');
++
++CREATE FUNCTION pgss_error_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO pgss_error_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++SELECT pgss_error_func();
++
++-- Buffer usage from the wCTE INSERT should survive the exception.  The
++-- table is temporary, so the INSERT itself is not WAL-logged; the WAL counted
++-- here is the abort record of the rolled back subtransaction.
++SELECT query, calls,
++local_blks_hit + local_blks_read > 0 as local_hitread,
++wal_bytes > 0 as wal_bytes_generated,
++wal_records > 0 as wal_records_generated
++FROM pg_stat_statements
++WHERE query LIKE '%pgss_error_func%'
++ORDER BY query COLLATE "C";
++
++DROP TABLE pgss_error_tab;
++DROP FUNCTION pgss_error_func;
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
+diff --git a/src/test/regress/expected/explain.out b/src/test/regress/expected/explain.out
+index 1603c806876..a784e9ceed8 100644
+--- a/src/test/regress/expected/explain.out
++++ b/src/test/regress/expected/explain.out
+@@ -791,6 +791,36 @@ select explain_filter('explain (analyze,buffers off,serialize) create temp table
+  Execution Time: N.N ms
+ (4 rows)
+ 
++-- Buffer usage of serialization, here of detoasting the values, should be
++-- shown for serialization and not for the plan, which only reads the main
++-- table.  So serialization must show at least one local block access per
++-- page of the TOAST table, and the plan fewer than that.
++create temp table explain_serialize_tab as
++  select g as a, (select string_agg(md5((g * 10000 + i)::text), '')
++                  from generate_series(1, 1000) i) as t
++  from generate_series(1, 10) g;
++do $$
++declare
++    plan_json json;
++    toast_pages int;
++begin
++    select pg_relation_size(reltoastrelid) / current_setting('block_size')::int
++      into toast_pages
++      from pg_class where oid = 'explain_serialize_tab'::regclass;
++    execute 'explain (analyze, serialize, buffers, costs off, format json)
++             select * from explain_serialize_tab' into plan_json;
++    raise notice 'serialization buffers ok: %, plan buffers ok: %',
++        toast_pages > 0 AND
++        coalesce((plan_json->0->'Serialization'->>'Local Hit Blocks')::int, 0) +
++        coalesce((plan_json->0->'Serialization'->>'Local Read Blocks')::int, 0)
++          >= toast_pages,
++        coalesce((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        coalesce((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0)
++          < toast_pages;
++end
++$$;
++NOTICE:  serialization buffers ok: t, plan buffers ok: t
++drop table explain_serialize_tab;
+ -- Test tuplestore storage usage in Window aggregate (memory case)
+ select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,10) a(n)');
+                                   explain_filter                                  
+@@ -869,3 +899,342 @@ select explain_filter('explain (analyze,buffers off,costs off) select count(*) f
+ (5 rows)
+ 
+ reset work_mem;
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage from PL/pgSQL
++-- EXCEPTION blocks, even after subtransaction rollback.
++CREATE TEMP TABLE explain_exc_tab (a int, b char(20));
++INSERT INTO explain_exc_tab VALUES (0, 'zzz');
++CREATE FUNCTION explain_exc_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO explain_exc_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_explain_exception_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT explain_exc_func()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_explain_exception_buffers() AS exception_buffers_visible;
++ exception_buffers_visible 
++---------------------------
++ t
++(1 row)
++
++-- Also test with nested EXPLAIN ANALYZE (two levels of instrumentation)
++CREATE FUNCTION check_explain_exception_buffers_nested() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT check_explain_exception_buffers()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
++ exception_buffers_nested_visible 
++----------------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_explain_exception_buffers_nested;
++DROP FUNCTION check_explain_exception_buffers;
++DROP FUNCTION explain_exc_func;
++DROP TABLE explain_exc_tab;
++-- Cursor instrumentation test.
++-- Verify that buffer usage is correctly tracked through cursor execution paths.
++-- Non-scrollable cursors exercise ExecShutdownNode after each ExecutorRun
++-- (EXEC_FLAG_BACKWARD is not set), while for scrollable cursors
++-- ExecShutdownNode never runs and nodes are only cleaned up in ExecutorEnd.
++-- In both cases, buffer usage from the inner cursor scan should be
++-- correctly reported.  The table is temporary, so that its local buffer
++-- accesses can be told apart from the shared buffer accesses of catalog
++-- lookups, and compared exactly.
++CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
++CREATE FUNCTION cursor_noscroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur NO SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION cursor_scroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_cursor_explain_buffers() RETURNS TABLE(noscroll_ok boolean, scroll_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    direct_buf int;
++    noscroll_buf int;
++    scroll_buf int;
++    pages int;
++BEGIN
++    pages := pg_relation_size('cursor_buf_test') / current_setting('block_size')::int;
++
++    -- Direct scan: get leaf Seq Scan node buffers.  As the first scan of the
++    -- table this can access more blocks than the table has pages, since it
++    -- also updates the visibility map, which the later scans then do not
++    -- have to repeat.
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT * FROM cursor_buf_test' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        node := node->'Plans'->0;
++    END LOOP;
++    direct_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Non-scrollable cursor path: ExecShutdownNode runs after each ExecutorRun
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_noscroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    noscroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Scrollable cursor path: ExecShutdownNode is skipped
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_scroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    scroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Both cursor paths should report exactly one local buffer access per
++    -- page of the table, neither lost nor double-counted
++    RETURN QUERY SELECT
++        (direct_buf >= pages AND noscroll_buf = pages),
++        (direct_buf >= pages AND scroll_buf = pages);
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_cursor_explain_buffers();
++ noscroll_ok | scroll_ok 
++-------------+-----------
++ t           | t
++(1 row)
++
++-- Local buffer accesses of the top plan node of an EXPLAIN ANALYZE
++CREATE FUNCTION explain_local_blocks(query text) RETURNS int AS $$
++DECLARE
++    plan_json json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan_json;
++    RETURN COALESCE((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        COALESCE((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0);
++END;
++$$ LANGUAGE plpgsql;
++-- Buffer usage of an EXPLAIN ANALYZE that fails after scanning the whole
++-- table, with the error caught by an exception block, should be included in
++-- the statement that ran it: at least one local block access per page, and
++-- not twice that.  (The lower bound shows that nothing was lost, the upper
++-- one that nothing was counted twice, with room for the few additional
++-- blocks a statement can access.)
++CREATE FUNCTION explain_fail_after_scan() RETURNS void AS $$
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
++        SELECT 1 / (count(*) - 10000) FROM cursor_buf_test';
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++SELECT explain_local_blocks('SELECT explain_fail_after_scan()')
++    BETWEEN pages AND 2 * pages - 1 AS failed_explain_buffers_ok
++FROM (SELECT pg_relation_size('cursor_buf_test') /
++      current_setting('block_size')::int AS pages) s;
++ failed_explain_buffers_ok 
++---------------------------
++ t
++(1 row)
++
++DROP FUNCTION explain_fail_after_scan;
++DROP FUNCTION explain_local_blocks;
++DROP FUNCTION check_cursor_explain_buffers;
++DROP FUNCTION cursor_noscroll_scan;
++DROP FUNCTION cursor_scroll_scan;
++DROP TABLE cursor_buf_test;
++-- Test trigger instrumentation.
++-- Buffer usage of a BEFORE ROW trigger should be reported on the plan node
++-- that fired it.  The trigger scans a multi-page temporary table, so the
++-- ModifyTable node must show at least one local block access per page of it.
++CREATE TEMP TABLE trig_test_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int);
++INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
++CREATE FUNCTION trig_test_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++CREATE FUNCTION check_trigger_explain_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    trig json;
++    node_buf int;
++    pages int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
++    node := plan_json->0->'Plan';
++    trig := plan_json->0->'Triggers'->0;
++    node_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
++    RETURN COALESCE((trig->>'Calls')::int, 0) = 1 AND
++        pages > 1 AND node_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_trigger_explain_buffers() AS trigger_buffers_visible;
++ trigger_buffers_visible 
++-------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_trigger_explain_buffers;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++DROP FUNCTION trig_test_func;
++DROP TABLE trig_test_tab;
++DROP TABLE trig_work_tab;
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage of parallel workers
++-- launched by a nested statement on the plan node that ran the function.
++-- With the leader not participating, the workers do all the scanning, so the
++-- node must show at least one block access per page of the table (given a
++-- sequential scan, which is forced so that the page count is a known
++-- quantity).
++CREATE FUNCTION nested_parallel_count() RETURNS bigint AS $$
++BEGIN
++    RETURN (SELECT count(*) FROM tenk1);
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_nested_parallel_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    node_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = 0;
++    SET LOCAL parallel_tuple_cost = 0;
++    SET LOCAL min_parallel_table_scan_size = 0;
++    SET LOCAL max_parallel_workers_per_gather = 2;
++    SET LOCAL parallel_leader_participation = off;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT nested_parallel_count()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    node_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN node_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
++ nested_parallel_buffers_on_node 
++---------------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_nested_parallel_buffers;
++DROP FUNCTION nested_parallel_count;
++-- EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of a parallel
++-- scan on the scan node, combined across the leader and its workers.  Each
++-- page of the table is scanned by exactly one process, so with a sequential
++-- scan the node must show exactly one block access per page, however many
++-- workers were launched.  The Gather node above includes its children.
++CREATE FUNCTION check_parallel_scan_buffers()
++    RETURNS TABLE(is_parallel_scan boolean, scan_ok boolean, gather_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    gather json;
++    scan_buf int;
++    gather_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = 0;
++    SET LOCAL parallel_tuple_cost = 0;
++    SET LOCAL min_parallel_table_scan_size = 0;
++    SET LOCAL max_parallel_workers_per_gather = 2;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM tenk1' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        IF node->>'Node Type' = 'Gather' THEN
++            gather := node;
++        END IF;
++        node := node->'Plans'->0;
++    END LOOP;
++    scan_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++    gather_buf :=
++        COALESCE((gather->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((gather->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN QUERY SELECT
++        (node->>'Node Type' = 'Seq Scan' AND (node->>'Parallel Aware')::boolean),
++        scan_buf = pages,
++        gather_buf >= scan_buf;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_parallel_scan_buffers();
++ is_parallel_scan | scan_ok | gather_ok 
++------------------+---------+-----------
++ t                | t       | t
++(1 row)
++
++DROP FUNCTION check_parallel_scan_buffers;
+diff --git a/src/test/regress/expected/stats.out b/src/test/regress/expected/stats.out
+index 0e54cf0d394..7983b0eb4b0 100644
+--- a/src/test/regress/expected/stats.out
++++ b/src/test/regress/expected/stats.out
+@@ -1160,6 +1160,39 @@ SELECT stats_reset IS NOT NULL FROM pg_stat_get_backend_wal(pg_backend_pid());
+  t
+ (1 row)
+ 
++-- WAL generated by statements that fail should be counted as well, also
++-- when the error is caught by an exception block.  Each INSERT writes one WAL
++-- record per row before it fails at its last row.  They run under EXPLAIN
++-- ANALYZE, so that their WAL is also measured per plan node.
++CREATE TABLE test_stats_wal_abort (a int);
++SELECT wal_records AS backend_wal_records_before
++  FROM pg_stat_get_backend_wal(pg_backend_pid()) \gset
++EXPLAIN (ANALYZE, WAL, COSTS OFF, TIMING OFF, SUMMARY OFF)
++  INSERT INTO test_stats_wal_abort
++  SELECT 1 / (g - 1000) FROM generate_series(1, 1000) g;
++ERROR:  division by zero
++DO $$
++BEGIN
++  EXECUTE 'EXPLAIN (ANALYZE, WAL) INSERT INTO test_stats_wal_abort
++    SELECT 1 / (g - 1000) FROM generate_series(1, 1000) g';
++EXCEPTION WHEN division_by_zero THEN
++  NULL;
++END
++$$;
++SELECT pg_stat_force_next_flush();
++ pg_stat_force_next_flush 
++--------------------------
++ 
++(1 row)
++
++SELECT wal_records >= :backend_wal_records_before + 2 * 999
++  FROM pg_stat_get_backend_wal(pg_backend_pid());
++ ?column? 
++----------
++ t
++(1 row)
++
++DROP TABLE test_stats_wal_abort;
+ -- Test pg_stat_get_backend_idset() and some allied functions.
+ -- In particular, verify that their notion of backend ID matches
+ -- our temp schema index.
+diff --git a/src/test/regress/sql/explain.sql b/src/test/regress/sql/explain.sql
+index cb18f495343..cb2ee0e5e21 100644
+--- a/src/test/regress/sql/explain.sql
++++ b/src/test/regress/sql/explain.sql
+@@ -182,6 +182,35 @@ select explain_filter('explain (analyze,serialize text,buffers,timing off) selec
+ select explain_filter('explain (analyze,serialize binary,buffers,timing) select * from int8_tbl i8');
+ -- this tests an edge case where we have no data to return
+ select explain_filter('explain (analyze,buffers off,serialize) create temp table explain_temp as select * from int8_tbl i8');
++-- Buffer usage of serialization, here of detoasting the values, should be
++-- shown for serialization and not for the plan, which only reads the main
++-- table.  So serialization must show at least one local block access per
++-- page of the TOAST table, and the plan fewer than that.
++create temp table explain_serialize_tab as
++  select g as a, (select string_agg(md5((g * 10000 + i)::text), '')
++                  from generate_series(1, 1000) i) as t
++  from generate_series(1, 10) g;
++do $$
++declare
++    plan_json json;
++    toast_pages int;
++begin
++    select pg_relation_size(reltoastrelid) / current_setting('block_size')::int
++      into toast_pages
++      from pg_class where oid = 'explain_serialize_tab'::regclass;
++    execute 'explain (analyze, serialize, buffers, costs off, format json)
++             select * from explain_serialize_tab' into plan_json;
++    raise notice 'serialization buffers ok: %, plan buffers ok: %',
++        toast_pages > 0 AND
++        coalesce((plan_json->0->'Serialization'->>'Local Hit Blocks')::int, 0) +
++        coalesce((plan_json->0->'Serialization'->>'Local Read Blocks')::int, 0)
++          >= toast_pages,
++        coalesce((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        coalesce((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0)
++          < toast_pages;
++end
++$$;
++drop table explain_serialize_tab;
+ 
+ -- Test tuplestore storage usage in Window aggregate (memory case)
+ select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,10) a(n)');
+@@ -199,3 +228,337 @@ select explain_filter('explain (analyze,buffers off,costs off) select count(*) f
+ -- one tuplestore per function
+ select explain_filter('explain (analyze,buffers off,costs off) select count(*) from rows from (generate_series(1,2500), generate_series(1,2500)) a(n,m)');
+ reset work_mem;
++
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage from PL/pgSQL
++-- EXCEPTION blocks, even after subtransaction rollback.
++CREATE TEMP TABLE explain_exc_tab (a int, b char(20));
++INSERT INTO explain_exc_tab VALUES (0, 'zzz');
++
++CREATE FUNCTION explain_exc_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO explain_exc_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION check_explain_exception_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT explain_exc_func()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_explain_exception_buffers() AS exception_buffers_visible;
++
++-- Also test with nested EXPLAIN ANALYZE (two levels of instrumentation)
++CREATE FUNCTION check_explain_exception_buffers_nested() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT check_explain_exception_buffers()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > 0;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
++
++DROP FUNCTION check_explain_exception_buffers_nested;
++DROP FUNCTION check_explain_exception_buffers;
++DROP FUNCTION explain_exc_func;
++DROP TABLE explain_exc_tab;
++
++-- Cursor instrumentation test.
++-- Verify that buffer usage is correctly tracked through cursor execution paths.
++-- Non-scrollable cursors exercise ExecShutdownNode after each ExecutorRun
++-- (EXEC_FLAG_BACKWARD is not set), while for scrollable cursors
++-- ExecShutdownNode never runs and nodes are only cleaned up in ExecutorEnd.
++-- In both cases, buffer usage from the inner cursor scan should be
++-- correctly reported.  The table is temporary, so that its local buffer
++-- accesses can be told apart from the shared buffer accesses of catalog
++-- lookups, and compared exactly.
++
++CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
++
++CREATE FUNCTION cursor_noscroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur NO SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION cursor_scroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := 0;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION check_cursor_explain_buffers() RETURNS TABLE(noscroll_ok boolean, scroll_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    direct_buf int;
++    noscroll_buf int;
++    scroll_buf int;
++    pages int;
++BEGIN
++    pages := pg_relation_size('cursor_buf_test') / current_setting('block_size')::int;
++
++    -- Direct scan: get leaf Seq Scan node buffers.  As the first scan of the
++    -- table this can access more blocks than the table has pages, since it
++    -- also updates the visibility map, which the later scans then do not
++    -- have to repeat.
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT * FROM cursor_buf_test' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        node := node->'Plans'->0;
++    END LOOP;
++    direct_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Non-scrollable cursor path: ExecShutdownNode runs after each ExecutorRun
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_noscroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    noscroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Scrollable cursor path: ExecShutdownNode is skipped
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_scroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    scroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Both cursor paths should report exactly one local buffer access per
++    -- page of the table, neither lost nor double-counted
++    RETURN QUERY SELECT
++        (direct_buf >= pages AND noscroll_buf = pages),
++        (direct_buf >= pages AND scroll_buf = pages);
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_cursor_explain_buffers();
++
++-- Local buffer accesses of the top plan node of an EXPLAIN ANALYZE
++CREATE FUNCTION explain_local_blocks(query text) RETURNS int AS $$
++DECLARE
++    plan_json json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan_json;
++    RETURN COALESCE((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        COALESCE((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0);
++END;
++$$ LANGUAGE plpgsql;
++
++-- Buffer usage of an EXPLAIN ANALYZE that fails after scanning the whole
++-- table, with the error caught by an exception block, should be included in
++-- the statement that ran it: at least one local block access per page, and
++-- not twice that.  (The lower bound shows that nothing was lost, the upper
++-- one that nothing was counted twice, with room for the few additional
++-- blocks a statement can access.)
++CREATE FUNCTION explain_fail_after_scan() RETURNS void AS $$
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
++        SELECT 1 / (count(*) - 10000) FROM cursor_buf_test';
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT explain_local_blocks('SELECT explain_fail_after_scan()')
++    BETWEEN pages AND 2 * pages - 1 AS failed_explain_buffers_ok
++FROM (SELECT pg_relation_size('cursor_buf_test') /
++      current_setting('block_size')::int AS pages) s;
++
++DROP FUNCTION explain_fail_after_scan;
++DROP FUNCTION explain_local_blocks;
++DROP FUNCTION check_cursor_explain_buffers;
++DROP FUNCTION cursor_noscroll_scan;
++DROP FUNCTION cursor_scroll_scan;
++DROP TABLE cursor_buf_test;
++
++-- Test trigger instrumentation.
++-- Buffer usage of a BEFORE ROW trigger should be reported on the plan node
++-- that fired it.  The trigger scans a multi-page temporary table, so the
++-- ModifyTable node must show at least one local block access per page of it.
++CREATE TEMP TABLE trig_test_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int);
++INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
++
++CREATE FUNCTION trig_test_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++
++CREATE FUNCTION check_trigger_explain_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    trig json;
++    node_buf int;
++    pages int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
++    node := plan_json->0->'Plan';
++    trig := plan_json->0->'Triggers'->0;
++    node_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
++    RETURN COALESCE((trig->>'Calls')::int, 0) = 1 AND
++        pages > 1 AND node_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_trigger_explain_buffers() AS trigger_buffers_visible;
++
++DROP FUNCTION check_trigger_explain_buffers;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++DROP FUNCTION trig_test_func;
++DROP TABLE trig_test_tab;
++DROP TABLE trig_work_tab;
++
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage of parallel workers
++-- launched by a nested statement on the plan node that ran the function.
++-- With the leader not participating, the workers do all the scanning, so the
++-- node must show at least one block access per page of the table (given a
++-- sequential scan, which is forced so that the page count is a known
++-- quantity).
++CREATE FUNCTION nested_parallel_count() RETURNS bigint AS $$
++BEGIN
++    RETURN (SELECT count(*) FROM tenk1);
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION check_nested_parallel_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    node_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = 0;
++    SET LOCAL parallel_tuple_cost = 0;
++    SET LOCAL min_parallel_table_scan_size = 0;
++    SET LOCAL max_parallel_workers_per_gather = 2;
++    SET LOCAL parallel_leader_participation = off;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT nested_parallel_count()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    node_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN node_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
++
++DROP FUNCTION check_nested_parallel_buffers;
++DROP FUNCTION nested_parallel_count;
++
++-- EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of a parallel
++-- scan on the scan node, combined across the leader and its workers.  Each
++-- page of the table is scanned by exactly one process, so with a sequential
++-- scan the node must show exactly one block access per page, however many
++-- workers were launched.  The Gather node above includes its children.
++CREATE FUNCTION check_parallel_scan_buffers()
++    RETURNS TABLE(is_parallel_scan boolean, scan_ok boolean, gather_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    gather json;
++    scan_buf int;
++    gather_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = 0;
++    SET LOCAL parallel_tuple_cost = 0;
++    SET LOCAL min_parallel_table_scan_size = 0;
++    SET LOCAL max_parallel_workers_per_gather = 2;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM tenk1' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        IF node->>'Node Type' = 'Gather' THEN
++            gather := node;
++        END IF;
++        node := node->'Plans'->0;
++    END LOOP;
++    scan_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++    gather_buf :=
++        COALESCE((gather->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((gather->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN QUERY SELECT
++        (node->>'Node Type' = 'Seq Scan' AND (node->>'Parallel Aware')::boolean),
++        scan_buf = pages,
++        gather_buf >= scan_buf;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_parallel_scan_buffers();
++
++DROP FUNCTION check_parallel_scan_buffers;
+diff --git a/src/test/regress/sql/stats.sql b/src/test/regress/sql/stats.sql
+index f4931fd84de..8a463fb6450 100644
+--- a/src/test/regress/sql/stats.sql
++++ b/src/test/regress/sql/stats.sql
+@@ -538,6 +538,29 @@ SELECT wal_bytes >= :wal_bytes_before_reset FROM pg_stat_wal;
+ -- reset timestamp should be set
+ SELECT stats_reset IS NOT NULL FROM pg_stat_get_backend_wal(pg_backend_pid());
+ 
++-- WAL generated by statements that fail should be counted as well, also
++-- when the error is caught by an exception block.  Each INSERT writes one WAL
++-- record per row before it fails at its last row.  They run under EXPLAIN
++-- ANALYZE, so that their WAL is also measured per plan node.
++CREATE TABLE test_stats_wal_abort (a int);
++SELECT wal_records AS backend_wal_records_before
++  FROM pg_stat_get_backend_wal(pg_backend_pid()) \gset
++EXPLAIN (ANALYZE, WAL, COSTS OFF, TIMING OFF, SUMMARY OFF)
++  INSERT INTO test_stats_wal_abort
++  SELECT 1 / (g - 1000) FROM generate_series(1, 1000) g;
++DO $$
++BEGIN
++  EXECUTE 'EXPLAIN (ANALYZE, WAL) INSERT INTO test_stats_wal_abort
++    SELECT 1 / (g - 1000) FROM generate_series(1, 1000) g';
++EXCEPTION WHEN division_by_zero THEN
++  NULL;
++END
++$$;
++SELECT pg_stat_force_next_flush();
++SELECT wal_records >= :backend_wal_records_before + 2 * 999
++  FROM pg_stat_get_backend_wal(pg_backend_pid());
++DROP TABLE test_stats_wal_abort;
++
+ -- Test pg_stat_get_backend_idset() and some allied functions.
+ -- In particular, verify that their notion of backend ID matches
+ -- our temp schema index.
+-- 
+2.47.1
+

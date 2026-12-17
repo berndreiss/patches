@@ -1,0 +1,213 @@
+From c3e1036b72191536ef3add4755d0518713a43d3b Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 5 Dec 2026 13:12:59 -0800
+Subject: [PATCH v19 09/14] pgstat: Derive pg_stat_database I/O timings from
+ instrumentation
+
+pg_stat_database's blk_read_time and blk_write_time were accumulated in
+the backend-local pgStatBlockReadTime and pgStatBlockWriteTime counters,
+alongside the same fields of pgBufferUsage.  As is already done for the
+WAL statistics, derive them from the buffer usage counters instead:
+pgstat_update_dbstats() now reports the increase of the shared and local
+block read/write times since the previous report.  As pgBufferUsage only
+describes this process' own activity, that covers the same activity as
+before.
+Remove the counters and the pgstat_count_buffer_read_time() and
+pgstat_count_buffer_write_time() macros.
+
+The times already reported are remembered as instr_time, and only the
+increase is converted to microseconds, so that a change of
+timing_clock_source between two reports does not convert what was measured
+earlier with a different factor.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion: https://postgr.es/m/CAP53PkzdBK8VJ1fS4AZ481LgMN8f9mJiC39ZRHqkFUSYq6KWmg%40mail.gmail.com
+---
+ src/backend/utils/activity/pgstat_database.c | 65 +++++++++++++++++---
+ src/backend/utils/activity/pgstat_io.c       | 15 ++---
+ src/include/pgstat.h                         |  8 ---
+ 3 files changed, 63 insertions(+), 25 deletions(-)
+
+diff --git a/src/backend/utils/activity/pgstat_database.c b/src/backend/utils/activity/pgstat_database.c
+index 7f3bc016593..53b3db201ac 100644
+--- a/src/backend/utils/activity/pgstat_database.c
++++ b/src/backend/utils/activity/pgstat_database.c
+@@ -17,21 +17,34 @@
+ 
+ #include "postgres.h"
+ 
++#include "executor/instrument.h"
+ #include "storage/standby.h"
+ #include "utils/pgstat_internal.h"
+ #include "utils/timestamp.h"
+ 
+ 
+ static bool pgstat_should_report_connstat(void);
++static instr_time pgstat_block_io_time(const instr_time *shared_time,
++									   const instr_time *local_time);
+ 
+ 
+-PgStat_Counter pgStatBlockReadTime = 0;
+-PgStat_Counter pgStatBlockWriteTime = 0;
+ PgStat_Counter pgStatActiveTime = 0;
+ PgStat_Counter pgStatTransactionIdleTime = 0;
+ SessionEndType pgStatSessionEndCause = DISCONNECT_NORMAL;
+ 
+ 
++/*
++ * Block I/O timings of this process' own activity already reported to
++ * pg_stat_database, so that pgstat_update_dbstats() can compute how much they
++ * have increased since the previous report.  These are kept as instr_time,
++ * like the totals they are compared with, and only the increase is converted
++ * to microseconds: the conversion depends on timing_clock_source, so
++ * converting the totals themselves would give inconsistent results when that
++ * setting changes between two reports.
++ */
++static instr_time prevBlockReadTime;
++static instr_time prevBlockWriteTime;
++
+ static int	pgStatXactCommit = 0;
+ static int	pgStatXactRollback = 0;
+ static PgStat_Counter pgLastSessionReportTime = 0;
+@@ -344,13 +357,38 @@ pgstat_update_dbstats(TimestampTz ts)
+ 	dbentry = pgstat_prep_database_pending(MyDatabaseId);
+ 
+ 	/*
+-	 * Accumulate xact commit/rollback and I/O timings to stats entry of the
+-	 * current database.
++	 * Accumulate xact commit/rollback to stats entry of the current database.
+ 	 */
+ 	dbentry->xact_commit += pgStatXactCommit;
+ 	dbentry->xact_rollback += pgStatXactRollback;
+-	dbentry->blk_read_time += pgStatBlockReadTime;
+-	dbentry->blk_write_time += pgStatBlockWriteTime;
++
++	/*
++	 * Accumulate block I/O timings from the buffer usage counters, which only
++	 * count shared and local blocks here (not temporary files). pgBufferUsage
++	 * describes this process' own activity: what a parallel query leader
++	 * imports from its workers, which report themselves, never reaches it.
++	 */
++	{
++		instr_time	read_time,
++					write_time,
++					diff;
++
++		read_time = pgstat_block_io_time(&pgBufferUsage.shared_blk_read_time,
++										 &pgBufferUsage.local_blk_read_time);
++		write_time = pgstat_block_io_time(&pgBufferUsage.shared_blk_write_time,
++										  &pgBufferUsage.local_blk_write_time);
++
++		diff = read_time;
++		INSTR_TIME_SUBTRACT(diff, prevBlockReadTime);
++		dbentry->blk_read_time += INSTR_TIME_GET_MICROSEC(diff);
++
++		diff = write_time;
++		INSTR_TIME_SUBTRACT(diff, prevBlockWriteTime);
++		dbentry->blk_write_time += INSTR_TIME_GET_MICROSEC(diff);
++
++		prevBlockReadTime = read_time;
++		prevBlockWriteTime = write_time;
++	}
+ 
+ 	if (pgstat_should_report_connstat())
+ 	{
+@@ -370,8 +408,6 @@ pgstat_update_dbstats(TimestampTz ts)
+ 
+ 	pgStatXactCommit = 0;
+ 	pgStatXactRollback = 0;
+-	pgStatBlockReadTime = 0;
+-	pgStatBlockWriteTime = 0;
+ 	pgStatActiveTime = 0;
+ 	pgStatTransactionIdleTime = 0;
+ }
+@@ -389,6 +425,19 @@ pgstat_should_report_connstat(void)
+ 	return MyBackendType == B_BACKEND;
+ }
+ 
++/*
++ * Total of the given shared and local block I/O times, which is what
++ * pg_stat_database counts as block read/write time.
++ */
++static instr_time
++pgstat_block_io_time(const instr_time *shared_time, const instr_time *local_time)
++{
++	instr_time	total = *shared_time;
++
++	INSTR_TIME_ADD(total, *local_time);
++	return total;
++}
++
+ /*
+  * Find or create a local PgStat_StatDBEntry entry for dboid.
+  */
+diff --git a/src/backend/utils/activity/pgstat_io.c b/src/backend/utils/activity/pgstat_io.c
+index 1c2daefdf6f..9ab0ba15659 100644
+--- a/src/backend/utils/activity/pgstat_io.c
++++ b/src/backend/utils/activity/pgstat_io.c
+@@ -102,13 +102,12 @@ pgstat_prepare_io_time(bool track_io_guc)
+ /*
+  * Like pgstat_count_io_op() except it also accumulates time.
+  *
+- * The calls related to pgstat_count_buffer_*() are for pgstat_database.  As
+- * pg_stat_database only counts block read and write times, these are done for
+- * IOOP_READ, IOOP_WRITE and IOOP_EXTEND.
+- *
+- * pgBufferUsage is used for EXPLAIN.  pgBufferUsage has write and read stats
+- * for shared, local and temporary blocks.  pg_stat_io does not track the
+- * activity of temporary blocks, so these are ignored here.
++ * Buffer usage instrumentation tracks read and write times for shared and
++ * local blocks (IOOP_EXTEND counts as a write).  Besides EXPLAIN and
++ * pg_stat_statements, this also feeds pg_stat_database, which derives its
++ * blk_read_time/blk_write_time from the buffer usage counters at flush time,
++ * see pgstat_update_dbstats().  Buffer usage additionally tracks temporary
++ * file blocks, but pg_stat_io does not track those, so they are ignored here.
+  */
+ void
+ pgstat_count_io_op_time(IOObject io_object, IOContext io_context, IOOp io_op,
+@@ -125,7 +124,6 @@ pgstat_count_io_op_time(IOObject io_object, IOContext io_context, IOOp io_op,
+ 		{
+ 			if (io_op == IOOP_WRITE || io_op == IOOP_EXTEND)
+ 			{
+-				pgstat_count_buffer_write_time(INSTR_TIME_GET_MICROSEC(io_time));
+ 				if (io_object == IOOBJECT_RELATION)
+ 					INSTR_BUFUSAGE_TIME_ADD(shared_blk_write_time, io_time);
+ 				else if (io_object == IOOBJECT_TEMP_RELATION)
+@@ -133,7 +131,6 @@ pgstat_count_io_op_time(IOObject io_object, IOContext io_context, IOOp io_op,
+ 			}
+ 			else if (io_op == IOOP_READ)
+ 			{
+-				pgstat_count_buffer_read_time(INSTR_TIME_GET_MICROSEC(io_time));
+ 				if (io_object == IOOBJECT_RELATION)
+ 					INSTR_BUFUSAGE_TIME_ADD(shared_blk_read_time, io_time);
+ 				else if (io_object == IOOBJECT_TEMP_RELATION)
+diff --git a/src/include/pgstat.h b/src/include/pgstat.h
+index 2d4fde2651d..93319be5cea 100644
+--- a/src/include/pgstat.h
++++ b/src/include/pgstat.h
+@@ -742,10 +742,6 @@ extern void pgstat_report_connect(Oid dboid);
+ extern void pgstat_update_parallel_workers_stats(PgStat_Counter workers_to_launch,
+ 												 PgStat_Counter workers_launched);
+ 
+-#define pgstat_count_buffer_read_time(n)							\
+-	(pgStatBlockReadTime += (n))
+-#define pgstat_count_buffer_write_time(n)							\
+-	(pgStatBlockWriteTime += (n))
+ #define pgstat_count_conn_active_time(n)							\
+ 	(pgStatActiveTime += (n))
+ #define pgstat_count_conn_txn_idle_time(n)							\
+@@ -984,10 +980,6 @@ extern PGDLLIMPORT PgStat_CheckpointerStats PendingCheckpointerStats;
+  * Variables in pgstat_database.c
+  */
+ 
+-/* Updated by pgstat_count_buffer_*_time macros */
+-extern PGDLLIMPORT PgStat_Counter pgStatBlockReadTime;
+-extern PGDLLIMPORT PgStat_Counter pgStatBlockWriteTime;
+-
+ /*
+  * Updated by pgstat_count_conn_*_time macros, called by
+  * pgstat_report_activity().
+-- 
+2.47.1
+

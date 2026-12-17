@@ -1,0 +1,549 @@
+From 952a8b75a5bf6b3c408118e7e631a360eb67b70e Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 7 Nov 2026 10:57:38 -0800
+Subject: [PATCH v19 04/14] explain: Combine leader and worker per-node stats
+ at display time
+
+So far the leader merged the per-node stats that parallel workers report
+through shared memory into its own plan node entries when retrieving them
+(InstrAggNode in ExecParallelRetrieveInstrumentation), so that EXPLAIN
+could print each node's entry as the combined picture, and only kept the
+per-worker copies around for the per-worker details.
+
+Instead, leave the leader's entries alone, so that they only ever describe
+the leader's own activity, and have EXPLAIN compute what it shows. The
+per-worker details are taken from the per-worker copies as before.
+
+This also prepares for a following commit that changes the executor to
+keep per-node buffer/WAL counters exclusive of child nodes, which will
+make EXPLAIN responsible for producing the inclusive numbers it shows,
+by propagating each node's usage to its parents in the tree walk
+introduced here.
+
+Extensions need to be aware of this: planstate->instrument no longer
+includes the per-node statistics of parallel workers, so code that reads
+row counts, loops or filter counts from it, e.g. in an explain callback or
+in an ExecutorEnd hook, no longer sees what parallel workers contributed.
+Such code needs to call the new ExecGetNodeInstr() instead, which can
+include what parallel workers reported for the node, and which EXPLAIN
+uses as well.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion: https://postgr.es/m/CAP53PkzdBK8VJ1fS4AZ481LgMN8f9mJiC39ZRHqkFUSYq6KWmg%40mail.gmail.com
+---
+ src/backend/commands/explain.c       | 191 +++++++++++++++++++++------
+ src/backend/executor/execParallel.c  |   8 +-
+ src/backend/executor/execProcnode.c  |  47 +++++++
+ src/include/commands/explain_state.h |  18 +++
+ src/include/executor/executor.h      |   3 +
+ src/include/nodes/execnodes.h        |  12 +-
+ src/tools/pgindent/typedefs.list     |   2 +
+ 7 files changed, 235 insertions(+), 46 deletions(-)
+
+diff --git a/src/backend/commands/explain.c b/src/backend/commands/explain.c
+index 75e9ce569c4..61f2c7ddee8 100644
+--- a/src/backend/commands/explain.c
++++ b/src/backend/commands/explain.c
+@@ -64,6 +64,13 @@ explain_per_node_hook_type explain_per_node_hook = NULL;
+  */
+ #define BYTES_TO_KILOBYTES(b) (((b) + 1023) / 1024)
+ 
++/* What ExplainPreScanNode collects about a planstate tree */
++typedef struct ExplainPreScanContext
++{
++	Bitmapset  *rels_used;		/* RTEs referenced by the plan */
++	int			max_plan_node_id;	/* highest plan_node_id in the tree */
++} ExplainPreScanContext;
++
+ static void ExplainOneQuery(Query *query, int cursorOptions,
+ 							IntoClause *into, ExplainState *es,
+ 							ParseState *pstate, ParamListInfo params);
+@@ -74,7 +81,7 @@ static void ExplainPrintSerialize(ExplainState *es,
+ static void report_triggers(ResultRelInfo *rInfo, bool show_relname,
+ 							ExplainState *es);
+ static double elapsed_time(instr_time *starttime);
+-static bool ExplainPreScanNode(PlanState *planstate, Bitmapset **rels_used);
++static bool ExplainPreScanNode(PlanState *planstate, void *context);
+ static void ExplainNode(PlanState *planstate, List *ancestors,
+ 						const char *relationship, const char *plan_name,
+ 						ExplainState *es);
+@@ -168,6 +175,13 @@ static void ExplainSubPlans(List *plans, List *ancestors,
+ 							const char *relationship, ExplainState *es);
+ static void ExplainCustomChildren(CustomScanState *css,
+ 								  List *ancestors, ExplainState *es);
++static void ExplainComputeNodeInstr(ExplainState *es, PlanState *planstate,
++									ExplainPreScanContext *prescan);
++static bool ExplainComputeNodeInstr_walker(PlanState *planstate, void *context);
++static ExplainNodeInstrumentation *ExplainGetNodeInstr(ExplainState *es,
++													   PlanState *planstate);
++static NodeInstrumentation *ExplainGetCombinedInstr(ExplainState *es,
++													PlanState *planstate);
+ static ExplainWorkersState *ExplainCreateWorkersState(int num_workers);
+ static void ExplainOpenWorker(int n, ExplainState *es);
+ static void ExplainCloseWorker(int n, ExplainState *es);
+@@ -763,7 +777,7 @@ ExplainPrintSettings(ExplainState *es)
+ void
+ ExplainPrintPlan(ExplainState *es, QueryDesc *queryDesc)
+ {
+-	Bitmapset  *rels_used = NULL;
++	ExplainPreScanContext prescan = {.max_plan_node_id = -1};
+ 	PlanState  *ps;
+ 	ListCell   *lc;
+ 
+@@ -771,11 +785,14 @@ ExplainPrintPlan(ExplainState *es, QueryDesc *queryDesc)
+ 	Assert(queryDesc->plannedstmt != NULL);
+ 	es->pstmt = queryDesc->plannedstmt;
+ 	es->rtable = queryDesc->plannedstmt->rtable;
+-	ExplainPreScanNode(queryDesc->planstate, &rels_used);
+-	es->rtable_names = select_rtable_names_for_explain(es->rtable, rels_used);
++	ExplainPreScanNode(queryDesc->planstate, &prescan);
++	es->rtable_names = select_rtable_names_for_explain(es->rtable,
++													   prescan.rels_used);
+ 	es->deparse_cxt = deparse_context_for_plan_tree(queryDesc->plannedstmt,
+ 													es->rtable_names);
+ 	es->printed_subplans = NULL;
++	es->node_instr = NULL;
++	es->node_instr_size = 0;
+ 	es->rtable_size = list_length(es->rtable);
+ 	foreach(lc, es->rtable)
+ 	{
+@@ -803,6 +820,18 @@ ExplainPrintPlan(ExplainState *es, QueryDesc *queryDesc)
+ 		ps = outerPlanState(ps);
+ 		es->hide_workers = true;
+ 	}
++
++	/*
++	 * The executor keeps leader and worker stats apart, while EXPLAIN shows
++	 * every node with both combined.  Compute that up front, as ExplainNode
++	 * prints a node before recursing into its children.  This also ends each
++	 * node's current loop, which we have to do as we haven't done ExecutorEnd
++	 * yet.
++	 */
++	if (queryDesc->planstate->instrument &&
++		(es->analyze || es->buffers || es->wal))
++		ExplainComputeNodeInstr(es, queryDesc->planstate, &prescan);
++
+ 	ExplainNode(ps, NIL, NULL, NULL, es);
+ 
+ 	/*
+@@ -1176,18 +1205,29 @@ elapsed_time(instr_time *starttime)
+ 
+ /*
+  * ExplainPreScanNode -
+- *	  Prescan the planstate tree to identify which RTEs are referenced
++ *	  Prescan the planstate tree to collect what EXPLAIN needs to know
++ *	  before printing it
++ *
++ * The results are returned in the ExplainPreScanContext passed as context:
+  *
+- * Adds the relid of each referenced RTE to *rels_used.  The result controls
+- * which RTEs are assigned aliases by select_rtable_names_for_explain.
+- * This ensures that we don't confusingly assign un-suffixed aliases to RTEs
+- * that never appear in the EXPLAIN output (such as inheritance parents).
++ * rels_used gets the relid of each RTE referenced by the plan.  This controls
++ * which RTEs are assigned aliases by select_rtable_names_for_explain, and
++ * ensures that we don't confusingly assign un-suffixed aliases to RTEs that
++ * never appear in the EXPLAIN output (such as inheritance parents).
++ *
++ * max_plan_node_id is set to the highest plan_node_id in the tree, which
++ * ExplainComputeNodeInstr uses to size its per-node array.
+  */
+ static bool
+-ExplainPreScanNode(PlanState *planstate, Bitmapset **rels_used)
++ExplainPreScanNode(PlanState *planstate, void *context)
+ {
++	ExplainPreScanContext *prescan = (ExplainPreScanContext *) context;
++	Bitmapset **rels_used = &prescan->rels_used;
+ 	Plan	   *plan = planstate->plan;
+ 
++	prescan->max_plan_node_id = Max(prescan->max_plan_node_id,
++									plan->plan_node_id);
++
+ 	switch (nodeTag(plan))
+ 	{
+ 		case T_SeqScan:
+@@ -1242,7 +1282,7 @@ ExplainPreScanNode(PlanState *planstate, Bitmapset **rels_used)
+ 			break;
+ 	}
+ 
+-	return planstate_tree_walker(planstate, ExplainPreScanNode, rels_used);
++	return planstate_tree_walker(planstate, ExplainPreScanNode, context);
+ }
+ 
+ /*
+@@ -1372,6 +1412,7 @@ ExplainNode(PlanState *planstate, List *ancestors,
+ 	int			save_indent = es->indent;
+ 	bool		haschildren;
+ 	bool		isdisabled;
++	ExplainNodeInstrumentation *einstr = NULL;
+ 
+ 	/*
+ 	 * Prepare per-worker output buffers, if needed.  We'll append the data in
+@@ -1823,22 +1864,19 @@ ExplainNode(PlanState *planstate, List *ancestors,
+ 	}
+ 
+ 	/*
+-	 * We have to forcibly clean up the instrumentation state because we
+-	 * haven't done ExecutorEnd yet.  This is pretty grotty ...
+-	 *
+ 	 * Note: contrib/auto_explain could cause instrumentation to be set up
+ 	 * even though we didn't ask for it here.  Be careful not to print any
+-	 * instrumentation results the user didn't ask for.  But we do the
+-	 * InstrEndLoop call anyway, if possible, to reduce the number of cases
+-	 * auto_explain has to contend with.
++	 * instrumentation results the user didn't ask for.
+ 	 */
+-	if (planstate->instrument)
+-		InstrEndLoop(planstate->instrument);
++	if (planstate->instrument && (es->analyze || es->buffers || es->wal))
++	{
++		einstr = ExplainGetNodeInstr(es, planstate);
++		Assert(einstr != NULL);
++	}
+ 
+-	if (es->analyze &&
+-		planstate->instrument && planstate->instrument->nloops > 0)
++	if (es->analyze && einstr != NULL && einstr->combined.nloops > 0)
+ 	{
+-		NodeInstrumentation *instr = planstate->instrument;
++		NodeInstrumentation *instr = &einstr->combined;
+ 		double		nloops = instr->nloops;
+ 		double		startup_ms = INSTR_TIME_GET_MILLISEC(instr->startup) / nloops;
+ 		double		total_ms = INSTR_TIME_GET_MILLISEC(instr->instr.total) / nloops;
+@@ -2293,11 +2331,11 @@ ExplainNode(PlanState *planstate, List *ancestors,
+ 		}
+ 	}
+ 
+-	/* Show buffer/WAL usage */
+-	if (es->buffers && planstate->instrument)
+-		show_buffer_usage(es, &planstate->instrument->instr.bufusage);
+-	if (es->wal && planstate->instrument)
+-		show_wal_usage(es, &planstate->instrument->instr.walusage);
++	/* Show buffer/WAL usage, leader and workers combined */
++	if (es->buffers && einstr)
++		show_buffer_usage(es, &einstr->combined.instr.bufusage);
++	if (es->wal && einstr)
++		show_wal_usage(es, &einstr->combined.instr.walusage);
+ 
+ 	/* Prepare per-worker buffer/WAL usage */
+ 	if (es->workers_state && (es->buffers || es->wal) && es->verbose)
+@@ -4280,15 +4318,17 @@ show_instrumentation_count(const char *qlabel, int which,
+ {
+ 	double		nfiltered;
+ 	double		nloops;
++	NodeInstrumentation *instr;
+ 
+ 	if (!es->analyze || !planstate->instrument)
+ 		return;
+ 
++	instr = ExplainGetCombinedInstr(es, planstate);
+ 	if (which == 2)
+-		nfiltered = planstate->instrument->nfiltered2;
++		nfiltered = instr->nfiltered2;
+ 	else
+-		nfiltered = planstate->instrument->nfiltered1;
+-	nloops = planstate->instrument->nloops;
++		nfiltered = instr->nfiltered1;
++	nloops = instr->nloops;
+ 
+ 	/* In text mode, suppress zero counts; they're not interesting enough */
+ 	if (nfiltered > 0 || es->format != EXPLAIN_FORMAT_TEXT)
+@@ -5011,11 +5051,9 @@ show_modifytable_info(ModifyTableState *mtstate, List *ancestors,
+ 			double		insert_path;
+ 			double		other_path;
+ 
+-			InstrEndLoop(outerPlanState(mtstate)->instrument);
+-
+ 			/* count the number of source rows */
+-			total = outerPlanState(mtstate)->instrument->ntuples;
+-			other_path = mtstate->ps.instrument->ntuples2;
++			total = ExplainGetCombinedInstr(es, outerPlanState(mtstate))->ntuples;
++			other_path = ExplainGetCombinedInstr(es, &mtstate->ps)->ntuples2;
+ 			insert_path = total - other_path;
+ 
+ 			ExplainPropertyFloat("Tuples Inserted", NULL,
+@@ -5035,10 +5073,8 @@ show_modifytable_info(ModifyTableState *mtstate, List *ancestors,
+ 			double		delete_path;
+ 			double		skipped_path;
+ 
+-			InstrEndLoop(outerPlanState(mtstate)->instrument);
+-
+ 			/* count the number of source rows */
+-			total = outerPlanState(mtstate)->instrument->ntuples;
++			total = ExplainGetCombinedInstr(es, outerPlanState(mtstate))->ntuples;
+ 			insert_path = mtstate->mt_merge_inserted;
+ 			update_path = mtstate->mt_merge_updated;
+ 			delete_path = mtstate->mt_merge_deleted;
+@@ -5278,6 +5314,87 @@ ExplainCustomChildren(CustomScanState *css, List *ancestors, ExplainState *es)
+ 		ExplainNode((PlanState *) lfirst(cell), ancestors, label, NULL, es);
+ }
+ 
++/*
++ * Compute the combined instrumentation EXPLAIN shows for every plan node.
++ */
++static void
++ExplainComputeNodeInstr(ExplainState *es, PlanState *planstate,
++						ExplainPreScanContext *prescan)
++{
++	Assert(prescan->max_plan_node_id >= 0);
++
++	es->node_instr_size = prescan->max_plan_node_id + 1;
++	es->node_instr = palloc0_array(ExplainNodeInstrumentation, es->node_instr_size);
++
++	(void) ExplainComputeNodeInstr_walker(planstate, es);
++}
++
++static bool
++ExplainComputeNodeInstr_walker(PlanState *planstate, void *context)
++{
++	ExplainState *es = (ExplainState *) context;
++	ExplainNodeInstrumentation *einstr;
++
++	if (planstate == NULL)
++		return false;
++
++	/* The entries are indexed by plan_node_id, which is assumed unique */
++	einstr = &es->node_instr[planstate->plan->plan_node_id];
++
++	/*
++	 * Several SubPlan expressions can reference the same physical subplan,
++	 * and thus share one PlanState.  Compute its entry only once.
++	 */
++	if (einstr->valid)
++		return false;
++	einstr->valid = true;
++
++	/*
++	 * Get the node's stats, including what parallel workers reported for it.
++	 * A node without instrumentation gets an all-zero entry, which is never
++	 * looked up (see ExplainGetNodeInstr).
++	 */
++	(void) ExecGetNodeInstr(planstate, &einstr->combined, true);
++
++	return planstate_tree_walker(planstate, ExplainComputeNodeInstr_walker,
++								 context);
++}
++
++/*
++ * Look up the instrumentation computed for a plan node, or return NULL if
++ * there is none: the plan was not instrumented, or the node was not.
++ */
++static ExplainNodeInstrumentation *
++ExplainGetNodeInstr(ExplainState *es, PlanState *planstate)
++{
++	int			plan_node_id = planstate->plan->plan_node_id;
++	ExplainNodeInstrumentation *einstr;
++
++	if (es->node_instr == NULL || planstate->instrument == NULL)
++		return NULL;
++	if (plan_node_id < 0 || plan_node_id >= es->node_instr_size)
++		return NULL;
++
++	einstr = &es->node_instr[plan_node_id];
++	if (!einstr->valid)
++		return NULL;
++
++	return einstr;
++}
++
++/*
++ * Get the statistics EXPLAIN shows for a plan node, leader and parallel
++ * workers combined.  The node must be instrumented.
++ */
++static NodeInstrumentation *
++ExplainGetCombinedInstr(ExplainState *es, PlanState *planstate)
++{
++	ExplainNodeInstrumentation *einstr = ExplainGetNodeInstr(es, planstate);
++
++	Assert(einstr != NULL);
++	return &einstr->combined;
++}
++
+ /*
+  * Create a per-plan-node workspace for collecting per-worker data.
+  *
+diff --git a/src/backend/executor/execParallel.c b/src/backend/executor/execParallel.c
+index 5d81ae7f7c5..394f62cac0f 100644
+--- a/src/backend/executor/execParallel.c
++++ b/src/backend/executor/execParallel.c
+@@ -1115,7 +1115,6 @@ ExecParallelRetrieveInstrumentation(PlanState *planstate,
+ {
+ 	NodeInstrumentation *instrument;
+ 	int			i;
+-	int			n;
+ 	int			ibytes;
+ 	int			plan_node_id = planstate->plan->plan_node_id;
+ 	MemoryContext oldcontext;
+@@ -1127,14 +1126,13 @@ ExecParallelRetrieveInstrumentation(PlanState *planstate,
+ 	if (i >= instrumentation->num_plan_nodes)
+ 		elog(ERROR, "plan node %d not found", plan_node_id);
+ 
+-	/* Accumulate the statistics from all workers. */
+ 	instrument = GetInstrumentationArray(instrumentation);
+ 	instrument += i * instrumentation->num_workers;
+-	for (n = 0; n < instrumentation->num_workers; ++n)
+-		InstrAggNode(planstate->instrument, &instrument[n]);
+ 
+ 	/*
+-	 * Also store the per-worker detail.
++	 * Store the per-worker detail, for EXPLAIN to combine with the leader's
++	 * own per-node entry at display time.  The leader's entry is left alone:
++	 * it only describes the leader's activity.
+ 	 *
+ 	 * Worker instrumentation should be allocated in the same context as the
+ 	 * regular instrumentation information, which is the per-query context.
+diff --git a/src/backend/executor/execProcnode.c b/src/backend/executor/execProcnode.c
+index 7c4c66e323f..3db60c464ae 100644
+--- a/src/backend/executor/execProcnode.c
++++ b/src/backend/executor/execProcnode.c
+@@ -966,3 +966,50 @@ ExecSetTupleBound(int64 tuples_needed, PlanState *child_node)
+ 	 * it's unclear that any other cases are worth checking here.
+ 	 */
+ }
++
++/*
++ * ExecGetNodeInstr
++ *
++ * Get a plan node's statistics, optionally including what the query's
++ * parallel workers reported for it, which planstate->instrument itself does
++ * not contain.  Returns false, with *result zeroed, if the node is not
++ * instrumented.
++ *
++ * The workers' share is only available once the Gather or Gather Merge node
++ * above this node has been shut down: normally at the end of ExecutorRun,
++ * otherwise in ExecutorEnd.
++ *
++ * This ends the node's current loop (see InstrEndLoop), so it must not be
++ * called while the plan is still being run.
++ */
++bool
++ExecGetNodeInstr(PlanState *planstate, NodeInstrumentation *result,
++				 bool include_workers)
++{
++	if (planstate->instrument == NULL)
++	{
++		memset(result, 0, sizeof(NodeInstrumentation));
++		return false;
++	}
++
++	/* The node's current loop is ended here, so the plan must be done */
++	Assert(planstate->state->es_finished ||
++		   (planstate->state->es_top_eflags & EXEC_FLAG_EXPLAIN_ONLY));
++
++	InstrEndLoop(planstate->instrument);
++	*result = *planstate->instrument;
++
++	/*
++	 * The per-worker copies have had their loops ended by the worker before
++	 * being reported.
++	 */
++	if (include_workers && planstate->worker_instrument)
++	{
++		WorkerNodeInstrumentation *w = planstate->worker_instrument;
++
++		for (int n = 0; n < w->num_workers; n++)
++			InstrAggNode(result, &w->instrument[n]);
++	}
++
++	return true;
++}
+diff --git a/src/include/commands/explain_state.h b/src/include/commands/explain_state.h
+index 97bc7ed49f6..b47a5b44e21 100644
+--- a/src/include/commands/explain_state.h
++++ b/src/include/commands/explain_state.h
+@@ -13,6 +13,7 @@
+ #ifndef EXPLAIN_STATE_H
+ #define EXPLAIN_STATE_H
+ 
++#include "executor/instrument.h"
+ #include "nodes/parsenodes.h"
+ #include "nodes/plannodes.h"
+ #include "parser/parse_node.h"
+@@ -42,6 +43,19 @@ typedef struct ExplainWorkersState
+ 	StringInfo	prev_str;		/* saved output buffer while redirecting */
+ } ExplainWorkersState;
+ 
++/*
++ * Instrumentation of a plan node as shown by EXPLAIN.
++ *
++ * The executor keeps the leader's and each parallel worker's per-node stats
++ * apart.  ExplainPrintPlan computes one of these per node before printing the
++ * plan, combining leader and workers.
++ */
++typedef struct ExplainNodeInstrumentation
++{
++	bool		valid;			/* entry has been computed */
++	NodeInstrumentation combined;	/* combined leader + workers statistics */
++} ExplainNodeInstrumentation;
++
+ typedef struct ExplainState
+ {
+ 	StringInfo	str;			/* output buffer */
+@@ -71,6 +85,10 @@ typedef struct ExplainState
+ 	bool		hide_workers;	/* set if we find an invisible Gather */
+ 	int			rtable_size;	/* length of rtable excluding the RTE_GROUP
+ 								 * entry */
++	ExplainNodeInstrumentation *node_instr; /* per-node instrumentation as
++											 * shown, indexed by plan_node_id;
++											 * NULL if not shown */
++	int			node_instr_size;	/* length of node_instr */
+ 	/* state related to the current plan node */
+ 	ExplainWorkersState *workers_state; /* needed if parallel plan */
+ 	/* extensions */
+diff --git a/src/include/executor/executor.h b/src/include/executor/executor.h
+index 95498600aba..12c945b85a7 100644
+--- a/src/include/executor/executor.h
++++ b/src/include/executor/executor.h
+@@ -303,6 +303,9 @@ extern void ExecSetExecProcNode(PlanState *node, ExecProcNodeMtd function);
+ extern Node *MultiExecProcNode(PlanState *node);
+ extern void ExecEndNode(PlanState *node);
+ extern void ExecShutdownNode(PlanState *node);
++extern bool ExecGetNodeInstr(PlanState *planstate,
++							 NodeInstrumentation *result,
++							 bool include_workers);
+ extern void ExecSetTupleBound(int64 tuples_needed, PlanState *child_node);
+ 
+ /*
+diff --git a/src/include/nodes/execnodes.h b/src/include/nodes/execnodes.h
+index e4fd53c383b..ee248f53e14 100644
+--- a/src/include/nodes/execnodes.h
++++ b/src/include/nodes/execnodes.h
+@@ -1187,10 +1187,14 @@ typedef struct PlanState
+ 	ExecProcNodeMtd ExecProcNodeReal;	/* actual function, if above is a
+ 										 * wrapper */
+ 
+-	NodeInstrumentation *instrument;	/* Optional runtime stats for this
+-										 * node */
+-	WorkerNodeInstrumentation *worker_instrument;	/* per-worker
+-													 * instrumentation */
++	/*
++	 * Optional runtime stats for this node.  'instrument' does not include
++	 * what the query's parallel workers reported for this node: that is kept
++	 * separately, in the leader's 'worker_instrument'.  ExecGetNodeInstr()
++	 * returns the two combined.
++	 */
++	NodeInstrumentation *instrument;
++	WorkerNodeInstrumentation *worker_instrument;
+ 
+ 	/* Per-worker JIT instrumentation */
+ 	struct SharedJitInstrumentation *worker_jit_instrument;
+diff --git a/src/tools/pgindent/typedefs.list b/src/tools/pgindent/typedefs.list
+index 278b2f3194b..63198850a62 100644
+--- a/src/tools/pgindent/typedefs.list
++++ b/src/tools/pgindent/typedefs.list
+@@ -804,9 +804,11 @@ ExplainExtensionOption
+ ExplainForeignModify_function
+ ExplainForeignScan_function
+ ExplainFormat
++ExplainNodeInstrumentation
+ ExplainOneQuery_hook_type
+ ExplainOptionGUCCheckHandler
+ ExplainOptionHandler
++ExplainPreScanContext
+ ExplainSerializeOption
+ ExplainState
+ ExplainStmt
+-- 
+2.47.1
+

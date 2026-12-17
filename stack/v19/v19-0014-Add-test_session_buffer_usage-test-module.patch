@@ -1,0 +1,1916 @@
+From 24ee472bd556f366b6a60f327f9b7479f46b81c9 Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 5 Dec 2026 11:17:36 -0800
+Subject: [PATCH v19 14/14] Add test_session_buffer_usage test module
+
+This is intended for testing instrumentation related logic that is hard to
+observe otherwise.
+
+It exposes the session totals at the bottom of the instrumentation stack,
+i.e. the buffer and WAL usage of the process' own activity, without what a
+parallel leader imported from its workers.  The cumulative statistics
+system derives pg_stat_wal and the I/O timings in pg_stat_database from
+them, but only reports them in aggregate and with some delay.  Exposing
+them directly allows checking that each statement's activity is counted
+exactly once, also in abort situations, and that a leader does not report
+its workers' activity.
+
+It can also request per-node buffer instrumentation for every query, like
+auto_explain does for nested statements.  The tests use that to check that
+a plan node which runs a statement is shown with exactly what that
+statement did, whether or not the statement has plan nodes of its own on
+the instrumentation stack, including when the statement, a trigger it
+fired, or a fetch from its cursor fails with the error being caught, and
+when it used parallel workers.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion:
+---
+ src/test/modules/Makefile                     |   1 +
+ src/test/modules/meson.build                  |   1 +
+ .../test_session_buffer_usage/Makefile        |  23 +
+ .../expected/test_session_buffer_usage.out    | 810 ++++++++++++++++++
+ .../test_session_buffer_usage/meson.build     |  33 +
+ .../sql/test_session_buffer_usage.sql         | 627 ++++++++++++++
+ .../test_session_buffer_usage--1.0.sql        |  39 +
+ .../test_session_buffer_usage.c               | 263 ++++++
+ .../test_session_buffer_usage.control         |   5 +
+ 9 files changed, 1802 insertions(+)
+ create mode 100644 src/test/modules/test_session_buffer_usage/Makefile
+ create mode 100644 src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out
+ create mode 100644 src/test/modules/test_session_buffer_usage/meson.build
+ create mode 100644 src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql
+ create mode 100644 src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql
+ create mode 100644 src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
+ create mode 100644 src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control
+
+diff --git a/src/test/modules/Makefile b/src/test/modules/Makefile
+index 6c1504ac932..e4b6b02023f 100644
+--- a/src/test/modules/Makefile
++++ b/src/test/modules/Makefile
+@@ -50,6 +50,7 @@ SUBDIRS = \
+ 		  test_resowner \
+ 		  test_rls_hooks \
+ 		  test_saslprep \
++		  test_session_buffer_usage \
+ 		  test_shmem \
+ 		  test_shm_mq \
+ 		  test_slru \
+diff --git a/src/test/modules/meson.build b/src/test/modules/meson.build
+index ef3cdb8faf9..49a47c678ab 100644
+--- a/src/test/modules/meson.build
++++ b/src/test/modules/meson.build
+@@ -52,6 +52,7 @@ subdir('test_regex')
+ subdir('test_resowner')
+ subdir('test_rls_hooks')
+ subdir('test_saslprep')
++subdir('test_session_buffer_usage')
+ subdir('test_shmem')
+ subdir('test_shm_mq')
+ subdir('test_slru')
+diff --git a/src/test/modules/test_session_buffer_usage/Makefile b/src/test/modules/test_session_buffer_usage/Makefile
+new file mode 100644
+index 00000000000..1252b222cb9
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/Makefile
+@@ -0,0 +1,23 @@
++# src/test/modules/test_session_buffer_usage/Makefile
++
++MODULE_big = test_session_buffer_usage
++OBJS = \
++	$(WIN32RES) \
++	test_session_buffer_usage.o
++
++EXTENSION = test_session_buffer_usage
++DATA = test_session_buffer_usage--1.0.sql
++PGFILEDESC = "test_session_buffer_usage - show buffer usage statistics for the current session"
++
++REGRESS = test_session_buffer_usage
++
++ifdef USE_PGXS
++PG_CONFIG = pg_config
++PGXS := $(shell $(PG_CONFIG) --pgxs)
++include $(PGXS)
++else
++subdir = src/test/modules/test_session_buffer_usage
++top_builddir = ../../../..
++include $(top_builddir)/src/Makefile.global
++include $(top_srcdir)/contrib/contrib-global.mk
++endif
+diff --git a/src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out b/src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out
+new file mode 100644
+index 00000000000..fbbf022a23c
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/expected/test_session_buffer_usage.out
+@@ -0,0 +1,810 @@
++LOAD 'test_session_buffer_usage';
++CREATE EXTENSION test_session_buffer_usage;
++-- Verify all columns are non-negative
++SELECT count(*) = 1 AS ok FROM test_session_buffer_usage()
++WHERE shared_blks_hit >= 0 AND shared_blks_read >= 0
++  AND shared_blks_dirtied >= 0 AND shared_blks_written >= 0
++  AND local_blks_hit >= 0 AND local_blks_read >= 0
++  AND local_blks_dirtied >= 0 AND local_blks_written >= 0
++  AND temp_blks_read >= 0 AND temp_blks_written >= 0
++  AND shared_blk_read_time >= 0 AND shared_blk_write_time >= 0
++  AND local_blk_read_time >= 0 AND local_blk_write_time >= 0
++  AND temp_blk_read_time >= 0 AND temp_blk_write_time >= 0;
++ ok 
++----
++ t
++(1 row)
++
++-- Verify counters increase after buffer activity
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++CREATE TEMP TABLE test_buf_activity (id int, data text);
++INSERT INTO test_buf_activity SELECT i, repeat('x', 100) FROM generate_series(1, 1000) AS i;
++SELECT count(*) FROM test_buf_activity;
++ count 
++-------
++  1000
++(1 row)
++
++SELECT local_blks_hit + local_blks_read > 0 AS blocks_increased
++FROM test_session_buffer_usage();
++ blocks_increased 
++------------------
++ t
++(1 row)
++
++DROP TABLE test_buf_activity;
++-- Parallel query test
++--
++-- The tables of the parallel tests are sized so that scanning them dominates
++-- the leader's own catalog accesses by a wide margin: with
++-- RELCACHE_FORCE_RELEASE, every relation open rebuilds the relcache entry
++-- from the catalogs, which costs the leader a few hundred buffer hits per
++-- parallel query.
++CREATE TABLE par_dc_tab (a int, b char(200));
++INSERT INTO par_dc_tab SELECT i, repeat('x', 200) FROM generate_series(1, 100000) AS i;
++SELECT count(*) FROM par_dc_tab;
++ count  
++--------
++ 100000
++(1 row)
++
++-- Measure serial scan delta (leader does all the work)
++SET max_parallel_workers_per_gather = 0;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM par_dc_tab;
++ count  
++--------
++ 100000
++(1 row)
++
++CREATE TEMP TABLE dc_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++-- Measure parallel scan delta with leader NOT participating in scanning.
++-- Workers do all table scanning; leader only runs the Gather node.
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM par_dc_tab;
++ count  
++--------
++ 100000
++(1 row)
++
++-- The session totals only describe the leader's own activity, so the scan
++-- done by the workers must not show up here.
++SELECT shared_blks_hit < s.serial_delta / 2 AS leader_excludes_workers
++FROM test_session_buffer_usage(), dc_serial_result s;
++ leader_excludes_workers 
++-------------------------
++ t
++(1 row)
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++DROP TABLE par_dc_tab, dc_serial_result;
++--
++-- Abort/exception tests: verify buffer usage survives various error paths.
++--
++-- Rolled-back divide-by-zero under EXPLAIN ANALYZE
++CREATE TEMP TABLE exc_tab (a int, b char(20));
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++        WITH ins AS (INSERT INTO exc_tab VALUES (1, 'aaa') RETURNING a)
++        SELECT a / 0 FROM ins;
++ERROR:  division by zero
++SELECT local_blks_dirtied > 0 AS exception_buffers_visible
++FROM test_session_buffer_usage();
++ exception_buffers_visible 
++---------------------------
++ t
++(1 row)
++
++DROP TABLE exc_tab;
++-- Unique constraint violation in regular query
++CREATE TEMP TABLE unique_tab (a int UNIQUE, b char(20));
++INSERT INTO unique_tab VALUES (1, 'first');
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++INSERT INTO unique_tab VALUES (1, 'duplicate');
++ERROR:  duplicate key value violates unique constraint "unique_tab_a_key"
++DETAIL:  Key (a)=(1) already exists.
++SELECT local_blks_hit > 0 AS unique_violation_buffers_visible
++FROM test_session_buffer_usage();
++ unique_violation_buffers_visible 
++----------------------------------
++ t
++(1 row)
++
++DROP TABLE unique_tab;
++-- Caught exception in PL/pgSQL subtransaction (BEGIN...EXCEPTION)
++CREATE TEMP TABLE subxact_tab (a int, b char(20));
++CREATE FUNCTION subxact_exc_func() RETURNS text AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++            WITH ins AS (INSERT INTO subxact_tab VALUES (1, ''aaa'') RETURNING a)
++            SELECT a / 0 FROM ins';
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT subxact_exc_func();
++ subxact_exc_func 
++------------------
++ caught
++(1 row)
++
++SELECT local_blks_dirtied > 0 AS subxact_buffers_visible
++FROM test_session_buffer_usage();
++ subxact_buffers_visible 
++-------------------------
++ t
++(1 row)
++
++DROP FUNCTION subxact_exc_func;
++DROP TABLE subxact_tab;
++-- Cursor (FOR loop) in aborted subtransaction; verify post-exception tracking
++CREATE TEMP TABLE cursor_tab (a int, b char(200));
++INSERT INTO cursor_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++CREATE FUNCTION cursor_exc_func() RETURNS text AS $$
++DECLARE
++    rec record;
++    cnt int := 0;
++BEGIN
++    BEGIN
++        FOR rec IN SELECT * FROM cursor_tab LOOP
++            cnt := cnt + 1;
++            IF cnt = 250 THEN
++                PERFORM 1 / 0;
++            END IF;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught after ' || cnt || ' rows';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT cursor_exc_func();
++    cursor_exc_func    
++-----------------------
++ caught after 250 rows
++(1 row)
++
++SELECT local_blks_hit + local_blks_read > 0
++       AS cursor_subxact_buffers_visible
++FROM test_session_buffer_usage();
++ cursor_subxact_buffers_visible 
++--------------------------------
++ t
++(1 row)
++
++DROP FUNCTION cursor_exc_func;
++DROP TABLE cursor_tab;
++-- Trigger abort under EXPLAIN ANALYZE: verify that buffer activity from a
++-- trigger that throws an error is still properly propagated.
++CREATE TEMP TABLE trig_err_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int, b char(200));
++INSERT INTO trig_work_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++-- Warm local buffers so trig_work_tab reads become hits
++SELECT count(*) FROM trig_work_tab;
++ count 
++-------
++   500
++(1 row)
++
++CREATE FUNCTION trig_err_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM trig_work_tab;
++    RAISE EXCEPTION 'trigger error';
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER trig_err BEFORE INSERT ON trig_err_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_err_func();
++-- Measure how many local buffer hits a scan of trig_work_tab produces
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM trig_work_tab;
++ count 
++-------
++   500
++(1 row)
++
++CREATE TEMP TABLE trig_serial_result AS
++SELECT local_blks_hit AS serial_hits FROM test_session_buffer_usage();
++-- Now trigger the same scan via a trigger that errors
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++    INSERT INTO trig_err_tab VALUES (1);
++ERROR:  trigger error
++CONTEXT:  PL/pgSQL function trig_err_func() line 4 at RAISE
++-- The trigger scanned trig_work_tab but errored before it finished.  The
++-- session totals do not depend on any instrumentation entry, so the buffer
++-- data is there regardless.
++SELECT local_blks_hit >= s.serial_hits / 2
++       AS trigger_abort_buffers_propagated
++FROM test_session_buffer_usage(), trig_serial_result s;
++ trigger_abort_buffers_propagated 
++----------------------------------
++ t
++(1 row)
++
++DROP TABLE trig_err_tab, trig_work_tab, trig_serial_result;
++DROP FUNCTION trig_err_func;
++-- Parallel worker abort.  (The failing row is near the end of the table, so
++-- that the workers scan most of it before the error.)
++--
++-- The session totals only ever describe the leader's own activity; what the
++-- workers did is reported by the workers themselves.  That must hold when a
++-- worker errors out as well: nothing of the workers' activity may leak into
++-- the leader's totals, nor may the leader's instrumentation stop working
++-- afterwards.
++CREATE TABLE par_abort_tab (a int, b char(200));
++INSERT INTO par_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 100000) AS i;
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM par_abort_tab;
++ count  
++--------
++ 100000
++(1 row)
++
++-- Measure serial scan delta as a reference (leader reads all blocks)
++SET max_parallel_workers_per_gather = 0;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT b::int2 FROM par_abort_tab WHERE a > 99000;
++ERROR:  invalid input syntax for type smallint: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++CREATE TABLE par_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++-- Now force parallel with leader NOT participating in scanning
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++SET debug_parallel_query = on; -- Ensure we get CONTEXT line consistently
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT b::int2 FROM par_abort_tab WHERE a > 99000;
++ERROR:  invalid input syntax for type smallint: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
++CONTEXT:  parallel worker
++RESET debug_parallel_query;
++-- The workers scanned the table, but the leader's delta must be far less
++-- than a serial scan: the session totals only describe the leader's own
++-- activity, also after a worker error.
++SELECT shared_blks_hit < s.serial_delta / 2
++       AS worker_abort_leader_totals_only
++FROM test_session_buffer_usage(), par_abort_serial_result s;
++ worker_abort_leader_totals_only 
++---------------------------------
++ t
++(1 row)
++
++-- The leader's own instrumentation must be intact after the error: a serial
++-- full scan is tracked in full again, i.e. at least one hit per page.
++SET max_parallel_workers_per_gather = 0;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM par_abort_tab;
++ count  
++--------
++ 100000
++(1 row)
++
++CREATE TABLE par_abort_after_result AS
++SELECT shared_blks_hit AS count_delta FROM test_session_buffer_usage();
++SELECT count_delta >= pg_relation_size('par_abort_tab') / current_setting('block_size')::int
++       AS tracking_intact_after_worker_abort
++FROM par_abort_after_result;
++ tracking_intact_after_worker_abort 
++------------------------------------
++ t
++(1 row)
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++DROP TABLE par_abort_tab, par_abort_serial_result, par_abort_after_result;
++-- Cursor whose query fails in the middle of a fetch, with query-level
++-- instrumentation on the cursor's own query (as it would be with
++-- pg_stat_statements loaded).
++--
++-- A cursor's query entry passes on its usage at the end of each fetch.  Here
++-- the fetch never gets there: the error leaves the entry on the stack, and
++-- the portal is dropped as failed without ExecutorFinish ever running.  The
++-- abort cleanup must pass on the buffer activity of the failed fetch, so that
++-- it still is in the session totals.
++SET test_session_buffer_usage.track_queries = on;
++CREATE TABLE cursor_abort_tab (a int, b char(200));
++INSERT INTO cursor_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM cursor_abort_tab;
++ count 
++-------
++  5000
++(1 row)
++
++-- Reference: a complete scan outside of a cursor
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT count(*) FROM cursor_abort_tab;
++ count 
++-------
++  5000
++(1 row)
++
++CREATE TABLE cursor_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++-- Same scan through a cursor, failing on the last row of the table
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++BEGIN;
++DECLARE cursor_abort_cur CURSOR FOR
++    SELECT 1 / (a - 5000) FROM cursor_abort_tab;
++MOVE ALL IN cursor_abort_cur;
++ERROR:  division by zero
++ROLLBACK;
++SELECT shared_blks_hit >= s.serial_delta / 2
++       AS cursor_abort_buffers_visible
++FROM test_session_buffer_usage(), cursor_abort_serial_result s;
++ cursor_abort_buffers_visible 
++------------------------------
++ t
++(1 row)
++
++RESET test_session_buffer_usage.track_queries;
++DROP TABLE cursor_abort_tab, cursor_abort_serial_result;
++--
++-- Per-node attribution of nested statements.
++--
++-- A plan node that runs a statement, e.g. through a function, must be shown
++-- with what that statement did.  If the statement has no per-node buffer
++-- instrumentation of its own, its activity goes straight to the calling
++-- node.  If it has, as with auto_explain.log_nested_statements, its own plan
++-- nodes take the activity, and the calling node is given it when each call
++-- into the statement ends, or when the abort of a subtransaction abandons
++-- it.  Either way the calling node must show exactly the same numbers, so
++-- each case below is run both ways and compared.
++--
++-- Buffer hits EXPLAIN shows for the top plan node of a query, i.e. including
++-- everything below it
++CREATE FUNCTION node_hits(query text) RETURNS bigint AS $$
++DECLARE
++    plan json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || query INTO plan;
++    RETURN (plan->0->'Plan'->>'Shared Hit Blocks')::bigint
++         + (plan->0->'Plan'->>'Local Hit Blocks')::bigint;
++END;
++$$ LANGUAGE plpgsql;
++-- Run a query without and with per-node instrumentation of nested
++-- statements, after warming up, and report whether its top plan node shows
++-- the same number of hits, and at least 'min_hits' of them.
++CREATE FUNCTION check_nested_attribution(query text, min_hits bigint,
++                                         OUT same_hits bool, OUT enough_hits bool) AS $$
++DECLARE
++    plain bigint;
++    nested bigint;
++BEGIN
++    PERFORM node_hits(query);
++    SET LOCAL test_session_buffer_usage.track_nodes = off;
++    plain := node_hits(query);
++    SET LOCAL test_session_buffer_usage.track_nodes = on;
++    nested := node_hits(query);
++    SET LOCAL test_session_buffer_usage.track_nodes = off;
++    same_hits := (plain = nested);
++    enough_hits := (plain >= min_hits);
++    IF NOT same_hits THEN
++        RAISE NOTICE 'plain: %, nested: %', plain, nested;
++    END IF;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TEMP TABLE nest_tab (a int, b char(200));
++INSERT INTO nest_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++SELECT pg_relation_size('nest_tab') / current_setting('block_size')::int AS nest_pages \gset
++-- Nested statement that completes
++CREATE FUNCTION nest_ok() RETURNS int AS $$
++BEGIN
++    PERFORM count(*) FROM nest_tab;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_ok()', :nest_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- Nested statement that scans the whole table, fails on its last row, with
++-- the error caught by the function
++CREATE FUNCTION nest_caught() RETURNS int AS $$
++BEGIN
++    BEGIN
++        PERFORM count(*) FROM nest_tab WHERE 1 / (5000 - a) >= 0;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN -1;
++    END;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++SELECT nest_caught();
++ nest_caught 
++-------------
++          -1
++(1 row)
++
++SELECT * FROM check_nested_attribution('SELECT nest_caught()', :nest_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- The same from within another nested statement, several times, so that
++-- statements nested two levels deep are abandoned and the statement in
++-- between goes on running
++CREATE FUNCTION nest_caught_deep() RETURNS int AS $$
++DECLARE
++    n int;
++BEGIN
++    SELECT sum(nest_caught()) INTO n FROM generate_series(1, 3);
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_caught_deep()', 3 * :nest_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- Error caught two levels up, so that one abort abandons several nested
++-- statements at once
++CREATE FUNCTION nest_fail() RETURNS int AS $$
++BEGIN
++    PERFORM count(*) FROM nest_tab WHERE 1 / (5000 - a) >= 0;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION nest_caught_outer() RETURNS int AS $$
++DECLARE
++    n int;
++BEGIN
++    BEGIN
++        SELECT sum(nest_fail()) INTO n FROM generate_series(1, 3);
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN -1;
++    END;
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_caught_outer()', :nest_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- Cursor opened outside of a subtransaction and fetched from within one that
++-- fails: what the fetches did belongs to the calling node as well
++CREATE FUNCTION nest_cursor() RETURNS int AS $$
++DECLARE
++    c CURSOR FOR SELECT a FROM nest_tab;
++    x int;
++    n int := 0;
++BEGIN
++    OPEN c;
++    BEGIN
++        LOOP
++            FETCH c INTO x;
++            EXIT WHEN NOT FOUND;
++            n := n + 1;
++            IF n = 4000 THEN
++                PERFORM 1 / 0;
++            END IF;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        NULL;
++    END;
++    CLOSE c;
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_cursor()', :nest_pages / 2);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- Cursor opened outside of a subtransaction, with a fetch from within one
++-- failing in the cursor's own query
++CREATE FUNCTION nest_cursor_fail() RETURNS int AS $$
++DECLARE
++    c CURSOR FOR SELECT 1 / (4000 - a) FROM nest_tab;
++    x int;
++    n int := 0;
++BEGIN
++    OPEN c;
++    BEGIN
++        LOOP
++            FETCH c INTO x;
++            EXIT WHEN NOT FOUND;
++            n := n + 1;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        NULL;
++    END;
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_cursor_fail()', :nest_pages / 2);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- Trigger of a nested statement, which has a stack entry of its own when the
++-- statement is instrumented per node: once completing, and once failing
++-- after its scan, with the error caught by the function
++CREATE TEMP TABLE nest_trig_tab (a int);
++CREATE FUNCTION nest_trig_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM nest_tab;
++    IF NEW.a < 0 THEN
++        RAISE EXCEPTION 'trigger error';
++    END IF;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER nest_trig BEFORE INSERT ON nest_trig_tab
++    FOR EACH ROW EXECUTE FUNCTION nest_trig_func();
++CREATE FUNCTION nest_trigger(val int) RETURNS int AS $$
++BEGIN
++    BEGIN
++        INSERT INTO nest_trig_tab VALUES (val);
++    EXCEPTION WHEN raise_exception THEN
++        RETURN -1;
++    END;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_trigger(1)', :nest_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++SELECT * FROM check_nested_attribution('SELECT nest_trigger(-1)', :nest_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- After all these aborts, a plain statement is still tracked in full, and
++-- nothing is left on the instrumentation stack
++SELECT node_hits('SELECT count(*) FROM nest_tab') >= :nest_pages AS tracking_intact;
++ tracking_intact 
++-----------------
++ t
++(1 row)
++
++-- Nested parallel queries, with the workers doing all of the scanning
++CREATE TABLE nest_par_tab (a int, b char(200));
++INSERT INTO nest_par_tab SELECT i, repeat('x', 200) FROM generate_series(1, 50000) AS i;
++VACUUM nest_par_tab;
++SELECT pg_relation_size('nest_par_tab') / current_setting('block_size')::int AS nest_par_pages \gset
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++CREATE FUNCTION nest_par_ok() RETURNS int AS $$
++BEGIN
++    PERFORM count(*) FROM nest_par_tab;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_par_ok()', :nest_par_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- Error caught after the workers of a nested statement have reported
++CREATE FUNCTION nest_par_caught() RETURNS int AS $$
++BEGIN
++    BEGIN
++        PERFORM count(*) FROM nest_par_tab;
++        PERFORM 1 / 0;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN -1;
++    END;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_nested_attribution('SELECT nest_par_caught()', :nest_par_pages);
++ same_hits | enough_hits 
++-----------+-------------
++ t         | t
++(1 row)
++
++-- The leader's session totals still exclude what the workers did, also when
++-- the plan nodes of the nested statement are on the instrumentation stack
++SET test_session_buffer_usage.track_nodes = on;
++SELECT test_session_buffer_usage_reset();
++ test_session_buffer_usage_reset 
++---------------------------------
++ 
++(1 row)
++
++SELECT nest_par_ok();
++ nest_par_ok 
++-------------
++           1
++(1 row)
++
++SELECT shared_blks_hit < :nest_par_pages / 2 AS leader_excludes_nested_workers
++FROM test_session_buffer_usage();
++ leader_excludes_nested_workers 
++--------------------------------
++ t
++(1 row)
++
++RESET test_session_buffer_usage.track_nodes;
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++DROP FUNCTION nest_ok, nest_caught, nest_caught_deep, nest_fail,
++     nest_caught_outer, nest_cursor, nest_cursor_fail, nest_trigger, nest_par_ok,
++     nest_par_caught, check_nested_attribution, node_hits;
++DROP TABLE nest_tab, nest_trig_tab, nest_par_tab;
++DROP FUNCTION nest_trig_func;
++--
++-- WAL written by parallel workers must not be reported by the leader.
++--
++-- The workers of a parallel vacuum write WAL for the indexes they process,
++-- and report it to the cumulative statistics system themselves.  The leader
++-- imports it for the totals of the statement, but its own WAL counters, which
++-- are what it reports, must only contain what it wrote itself.
++--
++-- How much the workers get to do varies, as the leader processes indexes as
++-- well.  So vacuum two identical tables, one of them without workers, and
++-- check that the leader's own WAL records and those it imported add up to
++-- what it takes to do all of the work alone.
++--
++CREATE TABLE wal_par_tab (a int, b int, c int, d int, e char(100))
++    WITH (autovacuum_enabled = off);
++INSERT INTO wal_par_tab SELECT i, i, i, i, 'x' FROM generate_series(1, 50000) AS i;
++CREATE INDEX ON wal_par_tab (a);
++CREATE INDEX ON wal_par_tab (b);
++CREATE INDEX ON wal_par_tab (c);
++CREATE INDEX ON wal_par_tab (d);
++CREATE TABLE wal_ser_tab (LIKE wal_par_tab INCLUDING INDEXES)
++    WITH (autovacuum_enabled = off);
++INSERT INTO wal_ser_tab SELECT * FROM wal_par_tab;
++DELETE FROM wal_par_tab WHERE a % 2 = 0;
++DELETE FROM wal_ser_tab WHERE a % 2 = 0;
++SET min_parallel_index_scan_size = 0;
++SET max_parallel_maintenance_workers = 4;
++SET test_session_buffer_usage.track_utility = on;
++SELECT pg_stat_force_next_flush();
++ pg_stat_force_next_flush 
++--------------------------
++ 
++(1 row)
++
++SELECT s.wal_records AS reported_0, u.own_wal_records AS own_0,
++       u.worker_wal_records AS worker_0
++FROM pg_stat_get_backend_wal(pg_backend_pid()) s, test_session_wal_usage() u \gset
++VACUUM (PARALLEL 0) wal_ser_tab;
++SELECT pg_stat_force_next_flush();
++ pg_stat_force_next_flush 
++--------------------------
++ 
++(1 row)
++
++SELECT s.wal_records AS reported_1, u.own_wal_records AS own_1,
++       u.worker_wal_records AS worker_1
++FROM pg_stat_get_backend_wal(pg_backend_pid()) s, test_session_wal_usage() u \gset
++VACUUM (PARALLEL 4) wal_par_tab;
++SELECT pg_stat_force_next_flush();
++ pg_stat_force_next_flush 
++--------------------------
++ 
++(1 row)
++
++SELECT s.wal_records AS reported_2, u.own_wal_records AS own_2,
++       u.worker_wal_records AS worker_2
++FROM pg_stat_get_backend_wal(pg_backend_pid()) s, test_session_wal_usage() u \gset
++-- Allow for a few records written by the statements above themselves
++SELECT :own_1 - :own_0 > 0 AS serial_wrote_wal,
++       :worker_1 - :worker_0 = 0 AS serial_imported_nothing,
++       abs((:own_2 - :own_1) + (:worker_2 - :worker_1) - (:own_1 - :own_0)) <= 20
++           AS own_and_imported_add_up,
++       abs((:reported_2 - :reported_1) - (:own_2 - :own_1)) <= 20
++           AS leader_reports_own_wal_only;
++ serial_wrote_wal | serial_imported_nothing | own_and_imported_add_up | leader_reports_own_wal_only 
++------------------+-------------------------+-------------------------+-----------------------------
++ t                | t                       | t                       | t
++(1 row)
++
++RESET test_session_buffer_usage.track_utility;
++RESET min_parallel_index_scan_size;
++RESET max_parallel_maintenance_workers;
++DROP TABLE wal_par_tab, wal_ser_tab;
++-- Cleanup
++DROP EXTENSION test_session_buffer_usage;
+diff --git a/src/test/modules/test_session_buffer_usage/meson.build b/src/test/modules/test_session_buffer_usage/meson.build
+new file mode 100644
+index 00000000000..b96f67dc7fe
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/meson.build
+@@ -0,0 +1,33 @@
++# Copyright (c) 2026, PostgreSQL Global Development Group
++
++test_session_buffer_usage_sources = files(
++  'test_session_buffer_usage.c',
++)
++
++if host_system == 'windows'
++  test_session_buffer_usage_sources += rc_lib_gen.process(win32ver_rc, extra_args: [
++    '--NAME', 'test_session_buffer_usage',
++    '--FILEDESC', 'test_session_buffer_usage - show buffer usage statistics for the current session',])
++endif
++
++test_session_buffer_usage = shared_module('test_session_buffer_usage',
++  test_session_buffer_usage_sources,
++  kwargs: pg_test_mod_args,
++)
++test_install_libs += test_session_buffer_usage
++
++test_install_data += files(
++  'test_session_buffer_usage.control',
++  'test_session_buffer_usage--1.0.sql',
++)
++
++tests += {
++  'name': 'test_session_buffer_usage',
++  'sd': meson.current_source_dir(),
++  'bd': meson.current_build_dir(),
++  'regress': {
++    'sql': [
++      'test_session_buffer_usage',
++    ],
++  },
++}
+diff --git a/src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql b/src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql
+new file mode 100644
+index 00000000000..ebfca36f8a7
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/sql/test_session_buffer_usage.sql
+@@ -0,0 +1,627 @@
++LOAD 'test_session_buffer_usage';
++CREATE EXTENSION test_session_buffer_usage;
++
++-- Verify all columns are non-negative
++SELECT count(*) = 1 AS ok FROM test_session_buffer_usage()
++WHERE shared_blks_hit >= 0 AND shared_blks_read >= 0
++  AND shared_blks_dirtied >= 0 AND shared_blks_written >= 0
++  AND local_blks_hit >= 0 AND local_blks_read >= 0
++  AND local_blks_dirtied >= 0 AND local_blks_written >= 0
++  AND temp_blks_read >= 0 AND temp_blks_written >= 0
++  AND shared_blk_read_time >= 0 AND shared_blk_write_time >= 0
++  AND local_blk_read_time >= 0 AND local_blk_write_time >= 0
++  AND temp_blk_read_time >= 0 AND temp_blk_write_time >= 0;
++
++-- Verify counters increase after buffer activity
++SELECT test_session_buffer_usage_reset();
++
++CREATE TEMP TABLE test_buf_activity (id int, data text);
++INSERT INTO test_buf_activity SELECT i, repeat('x', 100) FROM generate_series(1, 1000) AS i;
++SELECT count(*) FROM test_buf_activity;
++
++SELECT local_blks_hit + local_blks_read > 0 AS blocks_increased
++FROM test_session_buffer_usage();
++
++DROP TABLE test_buf_activity;
++
++-- Parallel query test
++--
++-- The tables of the parallel tests are sized so that scanning them dominates
++-- the leader's own catalog accesses by a wide margin: with
++-- RELCACHE_FORCE_RELEASE, every relation open rebuilds the relcache entry
++-- from the catalogs, which costs the leader a few hundred buffer hits per
++-- parallel query.
++CREATE TABLE par_dc_tab (a int, b char(200));
++INSERT INTO par_dc_tab SELECT i, repeat('x', 200) FROM generate_series(1, 100000) AS i;
++
++SELECT count(*) FROM par_dc_tab;
++
++-- Measure serial scan delta (leader does all the work)
++SET max_parallel_workers_per_gather = 0;
++
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM par_dc_tab;
++
++CREATE TEMP TABLE dc_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++
++-- Measure parallel scan delta with leader NOT participating in scanning.
++-- Workers do all table scanning; leader only runs the Gather node.
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM par_dc_tab;
++
++-- The session totals only describe the leader's own activity, so the scan
++-- done by the workers must not show up here.
++SELECT shared_blks_hit < s.serial_delta / 2 AS leader_excludes_workers
++FROM test_session_buffer_usage(), dc_serial_result s;
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++
++DROP TABLE par_dc_tab, dc_serial_result;
++
++--
++-- Abort/exception tests: verify buffer usage survives various error paths.
++--
++
++-- Rolled-back divide-by-zero under EXPLAIN ANALYZE
++CREATE TEMP TABLE exc_tab (a int, b char(20));
++
++SELECT test_session_buffer_usage_reset();
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++        WITH ins AS (INSERT INTO exc_tab VALUES (1, 'aaa') RETURNING a)
++        SELECT a / 0 FROM ins;
++
++SELECT local_blks_dirtied > 0 AS exception_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP TABLE exc_tab;
++
++-- Unique constraint violation in regular query
++CREATE TEMP TABLE unique_tab (a int UNIQUE, b char(20));
++INSERT INTO unique_tab VALUES (1, 'first');
++
++SELECT test_session_buffer_usage_reset();
++INSERT INTO unique_tab VALUES (1, 'duplicate');
++
++SELECT local_blks_hit > 0 AS unique_violation_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP TABLE unique_tab;
++
++-- Caught exception in PL/pgSQL subtransaction (BEGIN...EXCEPTION)
++CREATE TEMP TABLE subxact_tab (a int, b char(20));
++
++CREATE FUNCTION subxact_exc_func() RETURNS text AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++            WITH ins AS (INSERT INTO subxact_tab VALUES (1, ''aaa'') RETURNING a)
++            SELECT a / 0 FROM ins';
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT test_session_buffer_usage_reset();
++SELECT subxact_exc_func();
++
++SELECT local_blks_dirtied > 0 AS subxact_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP FUNCTION subxact_exc_func;
++DROP TABLE subxact_tab;
++
++-- Cursor (FOR loop) in aborted subtransaction; verify post-exception tracking
++CREATE TEMP TABLE cursor_tab (a int, b char(200));
++INSERT INTO cursor_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++
++CREATE FUNCTION cursor_exc_func() RETURNS text AS $$
++DECLARE
++    rec record;
++    cnt int := 0;
++BEGIN
++    BEGIN
++        FOR rec IN SELECT * FROM cursor_tab LOOP
++            cnt := cnt + 1;
++            IF cnt = 250 THEN
++                PERFORM 1 / 0;
++            END IF;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN 'caught after ' || cnt || ' rows';
++    END;
++    RETURN 'not reached';
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT test_session_buffer_usage_reset();
++SELECT cursor_exc_func();
++
++SELECT local_blks_hit + local_blks_read > 0
++       AS cursor_subxact_buffers_visible
++FROM test_session_buffer_usage();
++
++DROP FUNCTION cursor_exc_func;
++DROP TABLE cursor_tab;
++
++-- Trigger abort under EXPLAIN ANALYZE: verify that buffer activity from a
++-- trigger that throws an error is still properly propagated.
++CREATE TEMP TABLE trig_err_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int, b char(200));
++INSERT INTO trig_work_tab SELECT i, repeat('x', 200) FROM generate_series(1, 500) AS i;
++
++-- Warm local buffers so trig_work_tab reads become hits
++SELECT count(*) FROM trig_work_tab;
++
++CREATE FUNCTION trig_err_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM trig_work_tab;
++    RAISE EXCEPTION 'trigger error';
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE TRIGGER trig_err BEFORE INSERT ON trig_err_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_err_func();
++
++-- Measure how many local buffer hits a scan of trig_work_tab produces
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM trig_work_tab;
++
++CREATE TEMP TABLE trig_serial_result AS
++SELECT local_blks_hit AS serial_hits FROM test_session_buffer_usage();
++
++-- Now trigger the same scan via a trigger that errors
++SELECT test_session_buffer_usage_reset();
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
++    INSERT INTO trig_err_tab VALUES (1);
++
++-- The trigger scanned trig_work_tab but errored before it finished.  The
++-- session totals do not depend on any instrumentation entry, so the buffer
++-- data is there regardless.
++SELECT local_blks_hit >= s.serial_hits / 2
++       AS trigger_abort_buffers_propagated
++FROM test_session_buffer_usage(), trig_serial_result s;
++
++DROP TABLE trig_err_tab, trig_work_tab, trig_serial_result;
++DROP FUNCTION trig_err_func;
++
++-- Parallel worker abort.  (The failing row is near the end of the table, so
++-- that the workers scan most of it before the error.)
++--
++-- The session totals only ever describe the leader's own activity; what the
++-- workers did is reported by the workers themselves.  That must hold when a
++-- worker errors out as well: nothing of the workers' activity may leak into
++-- the leader's totals, nor may the leader's instrumentation stop working
++-- afterwards.
++CREATE TABLE par_abort_tab (a int, b char(200));
++INSERT INTO par_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 100000) AS i;
++
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM par_abort_tab;
++
++-- Measure serial scan delta as a reference (leader reads all blocks)
++SET max_parallel_workers_per_gather = 0;
++
++SELECT test_session_buffer_usage_reset();
++SELECT b::int2 FROM par_abort_tab WHERE a > 99000;
++
++CREATE TABLE par_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++
++-- Now force parallel with leader NOT participating in scanning
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++SET debug_parallel_query = on; -- Ensure we get CONTEXT line consistently
++
++SELECT test_session_buffer_usage_reset();
++SELECT b::int2 FROM par_abort_tab WHERE a > 99000;
++
++RESET debug_parallel_query;
++
++-- The workers scanned the table, but the leader's delta must be far less
++-- than a serial scan: the session totals only describe the leader's own
++-- activity, also after a worker error.
++SELECT shared_blks_hit < s.serial_delta / 2
++       AS worker_abort_leader_totals_only
++FROM test_session_buffer_usage(), par_abort_serial_result s;
++
++-- The leader's own instrumentation must be intact after the error: a serial
++-- full scan is tracked in full again, i.e. at least one hit per page.
++SET max_parallel_workers_per_gather = 0;
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM par_abort_tab;
++CREATE TABLE par_abort_after_result AS
++SELECT shared_blks_hit AS count_delta FROM test_session_buffer_usage();
++SELECT count_delta >= pg_relation_size('par_abort_tab') / current_setting('block_size')::int
++       AS tracking_intact_after_worker_abort
++FROM par_abort_after_result;
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++
++DROP TABLE par_abort_tab, par_abort_serial_result, par_abort_after_result;
++
++-- Cursor whose query fails in the middle of a fetch, with query-level
++-- instrumentation on the cursor's own query (as it would be with
++-- pg_stat_statements loaded).
++--
++-- A cursor's query entry passes on its usage at the end of each fetch.  Here
++-- the fetch never gets there: the error leaves the entry on the stack, and
++-- the portal is dropped as failed without ExecutorFinish ever running.  The
++-- abort cleanup must pass on the buffer activity of the failed fetch, so that
++-- it still is in the session totals.
++SET test_session_buffer_usage.track_queries = on;
++
++CREATE TABLE cursor_abort_tab (a int, b char(200));
++INSERT INTO cursor_abort_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++
++-- Warm shared buffers so all reads become hits
++SELECT count(*) FROM cursor_abort_tab;
++
++-- Reference: a complete scan outside of a cursor
++SELECT test_session_buffer_usage_reset();
++SELECT count(*) FROM cursor_abort_tab;
++
++CREATE TABLE cursor_abort_serial_result AS
++SELECT shared_blks_hit AS serial_delta FROM test_session_buffer_usage();
++
++-- Same scan through a cursor, failing on the last row of the table
++SELECT test_session_buffer_usage_reset();
++BEGIN;
++DECLARE cursor_abort_cur CURSOR FOR
++    SELECT 1 / (a - 5000) FROM cursor_abort_tab;
++MOVE ALL IN cursor_abort_cur;
++ROLLBACK;
++
++SELECT shared_blks_hit >= s.serial_delta / 2
++       AS cursor_abort_buffers_visible
++FROM test_session_buffer_usage(), cursor_abort_serial_result s;
++
++RESET test_session_buffer_usage.track_queries;
++DROP TABLE cursor_abort_tab, cursor_abort_serial_result;
++
++--
++-- Per-node attribution of nested statements.
++--
++-- A plan node that runs a statement, e.g. through a function, must be shown
++-- with what that statement did.  If the statement has no per-node buffer
++-- instrumentation of its own, its activity goes straight to the calling
++-- node.  If it has, as with auto_explain.log_nested_statements, its own plan
++-- nodes take the activity, and the calling node is given it when each call
++-- into the statement ends, or when the abort of a subtransaction abandons
++-- it.  Either way the calling node must show exactly the same numbers, so
++-- each case below is run both ways and compared.
++--
++
++-- Buffer hits EXPLAIN shows for the top plan node of a query, i.e. including
++-- everything below it
++CREATE FUNCTION node_hits(query text) RETURNS bigint AS $$
++DECLARE
++    plan json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || query INTO plan;
++    RETURN (plan->0->'Plan'->>'Shared Hit Blocks')::bigint
++         + (plan->0->'Plan'->>'Local Hit Blocks')::bigint;
++END;
++$$ LANGUAGE plpgsql;
++
++-- Run a query without and with per-node instrumentation of nested
++-- statements, after warming up, and report whether its top plan node shows
++-- the same number of hits, and at least 'min_hits' of them.
++CREATE FUNCTION check_nested_attribution(query text, min_hits bigint,
++                                         OUT same_hits bool, OUT enough_hits bool) AS $$
++DECLARE
++    plain bigint;
++    nested bigint;
++BEGIN
++    PERFORM node_hits(query);
++    SET LOCAL test_session_buffer_usage.track_nodes = off;
++    plain := node_hits(query);
++    SET LOCAL test_session_buffer_usage.track_nodes = on;
++    nested := node_hits(query);
++    SET LOCAL test_session_buffer_usage.track_nodes = off;
++    same_hits := (plain = nested);
++    enough_hits := (plain >= min_hits);
++    IF NOT same_hits THEN
++        RAISE NOTICE 'plain: %, nested: %', plain, nested;
++    END IF;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE TEMP TABLE nest_tab (a int, b char(200));
++INSERT INTO nest_tab SELECT i, repeat('x', 200) FROM generate_series(1, 5000) AS i;
++SELECT pg_relation_size('nest_tab') / current_setting('block_size')::int AS nest_pages \gset
++
++-- Nested statement that completes
++CREATE FUNCTION nest_ok() RETURNS int AS $$
++BEGIN
++    PERFORM count(*) FROM nest_tab;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_ok()', :nest_pages);
++
++-- Nested statement that scans the whole table, fails on its last row, with
++-- the error caught by the function
++CREATE FUNCTION nest_caught() RETURNS int AS $$
++BEGIN
++    BEGIN
++        PERFORM count(*) FROM nest_tab WHERE 1 / (5000 - a) >= 0;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN -1;
++    END;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT nest_caught();
++SELECT * FROM check_nested_attribution('SELECT nest_caught()', :nest_pages);
++
++-- The same from within another nested statement, several times, so that
++-- statements nested two levels deep are abandoned and the statement in
++-- between goes on running
++CREATE FUNCTION nest_caught_deep() RETURNS int AS $$
++DECLARE
++    n int;
++BEGIN
++    SELECT sum(nest_caught()) INTO n FROM generate_series(1, 3);
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_caught_deep()', 3 * :nest_pages);
++
++-- Error caught two levels up, so that one abort abandons several nested
++-- statements at once
++CREATE FUNCTION nest_fail() RETURNS int AS $$
++BEGIN
++    PERFORM count(*) FROM nest_tab WHERE 1 / (5000 - a) >= 0;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION nest_caught_outer() RETURNS int AS $$
++DECLARE
++    n int;
++BEGIN
++    BEGIN
++        SELECT sum(nest_fail()) INTO n FROM generate_series(1, 3);
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN -1;
++    END;
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_caught_outer()', :nest_pages);
++
++-- Cursor opened outside of a subtransaction and fetched from within one that
++-- fails: what the fetches did belongs to the calling node as well
++CREATE FUNCTION nest_cursor() RETURNS int AS $$
++DECLARE
++    c CURSOR FOR SELECT a FROM nest_tab;
++    x int;
++    n int := 0;
++BEGIN
++    OPEN c;
++    BEGIN
++        LOOP
++            FETCH c INTO x;
++            EXIT WHEN NOT FOUND;
++            n := n + 1;
++            IF n = 4000 THEN
++                PERFORM 1 / 0;
++            END IF;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        NULL;
++    END;
++    CLOSE c;
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_cursor()', :nest_pages / 2);
++
++-- Cursor opened outside of a subtransaction, with a fetch from within one
++-- failing in the cursor's own query
++CREATE FUNCTION nest_cursor_fail() RETURNS int AS $$
++DECLARE
++    c CURSOR FOR SELECT 1 / (4000 - a) FROM nest_tab;
++    x int;
++    n int := 0;
++BEGIN
++    OPEN c;
++    BEGIN
++        LOOP
++            FETCH c INTO x;
++            EXIT WHEN NOT FOUND;
++            n := n + 1;
++        END LOOP;
++    EXCEPTION WHEN division_by_zero THEN
++        NULL;
++    END;
++    RETURN n;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_cursor_fail()', :nest_pages / 2);
++
++-- Trigger of a nested statement, which has a stack entry of its own when the
++-- statement is instrumented per node: once completing, and once failing
++-- after its scan, with the error caught by the function
++CREATE TEMP TABLE nest_trig_tab (a int);
++
++CREATE FUNCTION nest_trig_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM nest_tab;
++    IF NEW.a < 0 THEN
++        RAISE EXCEPTION 'trigger error';
++    END IF;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE TRIGGER nest_trig BEFORE INSERT ON nest_trig_tab
++    FOR EACH ROW EXECUTE FUNCTION nest_trig_func();
++
++CREATE FUNCTION nest_trigger(val int) RETURNS int AS $$
++BEGIN
++    BEGIN
++        INSERT INTO nest_trig_tab VALUES (val);
++    EXCEPTION WHEN raise_exception THEN
++        RETURN -1;
++    END;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_trigger(1)', :nest_pages);
++SELECT * FROM check_nested_attribution('SELECT nest_trigger(-1)', :nest_pages);
++
++-- After all these aborts, a plain statement is still tracked in full, and
++-- nothing is left on the instrumentation stack
++SELECT node_hits('SELECT count(*) FROM nest_tab') >= :nest_pages AS tracking_intact;
++
++-- Nested parallel queries, with the workers doing all of the scanning
++CREATE TABLE nest_par_tab (a int, b char(200));
++INSERT INTO nest_par_tab SELECT i, repeat('x', 200) FROM generate_series(1, 50000) AS i;
++VACUUM nest_par_tab;
++SELECT pg_relation_size('nest_par_tab') / current_setting('block_size')::int AS nest_par_pages \gset
++
++SET parallel_setup_cost = 0;
++SET parallel_tuple_cost = 0;
++SET min_parallel_table_scan_size = 0;
++SET max_parallel_workers_per_gather = 2;
++SET parallel_leader_participation = off;
++
++CREATE FUNCTION nest_par_ok() RETURNS int AS $$
++BEGIN
++    PERFORM count(*) FROM nest_par_tab;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_par_ok()', :nest_par_pages);
++
++-- Error caught after the workers of a nested statement have reported
++CREATE FUNCTION nest_par_caught() RETURNS int AS $$
++BEGIN
++    BEGIN
++        PERFORM count(*) FROM nest_par_tab;
++        PERFORM 1 / 0;
++    EXCEPTION WHEN division_by_zero THEN
++        RETURN -1;
++    END;
++    RETURN 1;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_nested_attribution('SELECT nest_par_caught()', :nest_par_pages);
++
++-- The leader's session totals still exclude what the workers did, also when
++-- the plan nodes of the nested statement are on the instrumentation stack
++SET test_session_buffer_usage.track_nodes = on;
++SELECT test_session_buffer_usage_reset();
++SELECT nest_par_ok();
++SELECT shared_blks_hit < :nest_par_pages / 2 AS leader_excludes_nested_workers
++FROM test_session_buffer_usage();
++RESET test_session_buffer_usage.track_nodes;
++
++RESET parallel_setup_cost;
++RESET parallel_tuple_cost;
++RESET min_parallel_table_scan_size;
++RESET max_parallel_workers_per_gather;
++RESET parallel_leader_participation;
++
++DROP FUNCTION nest_ok, nest_caught, nest_caught_deep, nest_fail,
++     nest_caught_outer, nest_cursor, nest_cursor_fail, nest_trigger, nest_par_ok,
++     nest_par_caught, check_nested_attribution, node_hits;
++DROP TABLE nest_tab, nest_trig_tab, nest_par_tab;
++DROP FUNCTION nest_trig_func;
++
++--
++-- WAL written by parallel workers must not be reported by the leader.
++--
++-- The workers of a parallel vacuum write WAL for the indexes they process,
++-- and report it to the cumulative statistics system themselves.  The leader
++-- imports it for the totals of the statement, but its own WAL counters, which
++-- are what it reports, must only contain what it wrote itself.
++--
++-- How much the workers get to do varies, as the leader processes indexes as
++-- well.  So vacuum two identical tables, one of them without workers, and
++-- check that the leader's own WAL records and those it imported add up to
++-- what it takes to do all of the work alone.
++--
++CREATE TABLE wal_par_tab (a int, b int, c int, d int, e char(100))
++    WITH (autovacuum_enabled = off);
++INSERT INTO wal_par_tab SELECT i, i, i, i, 'x' FROM generate_series(1, 50000) AS i;
++CREATE INDEX ON wal_par_tab (a);
++CREATE INDEX ON wal_par_tab (b);
++CREATE INDEX ON wal_par_tab (c);
++CREATE INDEX ON wal_par_tab (d);
++CREATE TABLE wal_ser_tab (LIKE wal_par_tab INCLUDING INDEXES)
++    WITH (autovacuum_enabled = off);
++INSERT INTO wal_ser_tab SELECT * FROM wal_par_tab;
++DELETE FROM wal_par_tab WHERE a % 2 = 0;
++DELETE FROM wal_ser_tab WHERE a % 2 = 0;
++
++SET min_parallel_index_scan_size = 0;
++SET max_parallel_maintenance_workers = 4;
++SET test_session_buffer_usage.track_utility = on;
++
++SELECT pg_stat_force_next_flush();
++SELECT s.wal_records AS reported_0, u.own_wal_records AS own_0,
++       u.worker_wal_records AS worker_0
++FROM pg_stat_get_backend_wal(pg_backend_pid()) s, test_session_wal_usage() u \gset
++
++VACUUM (PARALLEL 0) wal_ser_tab;
++
++SELECT pg_stat_force_next_flush();
++SELECT s.wal_records AS reported_1, u.own_wal_records AS own_1,
++       u.worker_wal_records AS worker_1
++FROM pg_stat_get_backend_wal(pg_backend_pid()) s, test_session_wal_usage() u \gset
++
++VACUUM (PARALLEL 4) wal_par_tab;
++
++SELECT pg_stat_force_next_flush();
++SELECT s.wal_records AS reported_2, u.own_wal_records AS own_2,
++       u.worker_wal_records AS worker_2
++FROM pg_stat_get_backend_wal(pg_backend_pid()) s, test_session_wal_usage() u \gset
++
++-- Allow for a few records written by the statements above themselves
++SELECT :own_1 - :own_0 > 0 AS serial_wrote_wal,
++       :worker_1 - :worker_0 = 0 AS serial_imported_nothing,
++       abs((:own_2 - :own_1) + (:worker_2 - :worker_1) - (:own_1 - :own_0)) <= 20
++           AS own_and_imported_add_up,
++       abs((:reported_2 - :reported_1) - (:own_2 - :own_1)) <= 20
++           AS leader_reports_own_wal_only;
++
++RESET test_session_buffer_usage.track_utility;
++RESET min_parallel_index_scan_size;
++RESET max_parallel_maintenance_workers;
++DROP TABLE wal_par_tab, wal_ser_tab;
++
++-- Cleanup
++DROP EXTENSION test_session_buffer_usage;
+diff --git a/src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql
+new file mode 100644
+index 00000000000..2d5b815da77
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql
+@@ -0,0 +1,39 @@
++/* src/test/modules/test_session_buffer_usage/test_session_buffer_usage--1.0.sql */
++
++-- complain if script is sourced in psql, rather than via CREATE EXTENSION
++\echo Use "CREATE EXTENSION test_session_buffer_usage" to load this file. \quit
++
++CREATE FUNCTION test_session_buffer_usage(
++    OUT shared_blks_hit bigint,
++    OUT shared_blks_read bigint,
++    OUT shared_blks_dirtied bigint,
++    OUT shared_blks_written bigint,
++    OUT local_blks_hit bigint,
++    OUT local_blks_read bigint,
++    OUT local_blks_dirtied bigint,
++    OUT local_blks_written bigint,
++    OUT temp_blks_read bigint,
++    OUT temp_blks_written bigint,
++    OUT shared_blk_read_time double precision,
++    OUT shared_blk_write_time double precision,
++    OUT local_blk_read_time double precision,
++    OUT local_blk_write_time double precision,
++    OUT temp_blk_read_time double precision,
++    OUT temp_blk_write_time double precision
++)
++RETURNS record
++AS 'MODULE_PATHNAME', 'test_session_buffer_usage'
++LANGUAGE C PARALLEL RESTRICTED;
++
++CREATE FUNCTION test_session_buffer_usage_reset()
++RETURNS void
++AS 'MODULE_PATHNAME', 'test_session_buffer_usage_reset'
++LANGUAGE C PARALLEL RESTRICTED;
++
++CREATE FUNCTION test_session_wal_usage(
++    OUT own_wal_records bigint,
++    OUT worker_wal_records bigint
++)
++RETURNS record
++AS 'MODULE_PATHNAME', 'test_session_wal_usage'
++LANGUAGE C PARALLEL RESTRICTED;
+diff --git a/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
+new file mode 100644
+index 00000000000..73695bb4d2d
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
+@@ -0,0 +1,263 @@
++/*-------------------------------------------------------------------------
++ *
++ * test_session_buffer_usage.c
++ *	  show buffer usage statistics for the current session
++ *
++ * Copyright (c) 2026, PostgreSQL Global Development Group
++ *
++ *	  src/test/modules/test_session_buffer_usage/test_session_buffer_usage.c
++ *-------------------------------------------------------------------------
++ */
++#include "postgres.h"
++
++#include "access/htup_details.h"
++#include "executor/executor.h"
++#include "executor/instrument.h"
++#include "funcapi.h"
++#include "miscadmin.h"
++#include "tcop/utility.h"
++#include "utils/guc.h"
++#include "utils/memutils.h"
++
++PG_MODULE_MAGIC_EXT(
++					.name = "test_session_buffer_usage",
++					.version = PG_VERSION
++);
++
++#define NUM_BUFFER_USAGE_COLUMNS 16
++
++PG_FUNCTION_INFO_V1(test_session_buffer_usage);
++PG_FUNCTION_INFO_V1(test_session_buffer_usage_reset);
++PG_FUNCTION_INFO_V1(test_session_wal_usage);
++
++/*
++ * test_session_buffer_usage.track_queries
++ *
++ * When on, request query-level buffer/WAL instrumentation for every query
++ * executed in this session, the same way pg_stat_statements does.
++ *
++ * test_session_buffer_usage.track_nodes
++ *
++ * When on, request per-node buffer instrumentation for every query executed
++ * in this session, the same way auto_explain does with log_analyze and
++ * log_nested_statements.  The plan nodes of nested statements then go on the
++ * instrumentation stack, which lets the tests check that the plan node that
++ * ran such a statement is still attributed what the statement did.
++ *
++ * test_session_buffer_usage.track_utility
++ *
++ * When on, measure top-level utility statements with a query entry, the same
++ * way pg_stat_statements does, and remember how much WAL parallel workers
++ * wrote on their behalf (see test_session_wal_usage).
++ */
++static bool track_queries = false;
++static bool track_nodes = false;
++static bool track_utility = false;
++
++/* WAL records imported from the workers of tracked utility statements */
++static int64 utility_worker_wal_records = 0;
++
++/* nesting depth of tracked utility statements */
++static int	utility_nesting = 0;
++
++static ExecutorStart_hook_type prev_ExecutorStart = NULL;
++static ProcessUtility_hook_type prev_ProcessUtility = NULL;
++
++static void
++tsbu_ExecutorStart(QueryDesc *queryDesc, int eflags)
++{
++	if (track_queries)
++		queryDesc->query_instr_options |= INSTRUMENT_BUFFERS | INSTRUMENT_WAL;
++	if (track_nodes)
++		queryDesc->instrument_options |= INSTRUMENT_BUFFERS;
++
++	if (prev_ExecutorStart)
++		prev_ExecutorStart(queryDesc, eflags);
++	else
++		standard_ExecutorStart(queryDesc, eflags);
++}
++
++static void
++tsbu_ProcessUtility(PlannedStmt *pstmt, const char *queryString,
++					bool readOnlyTree,
++					ProcessUtilityContext context, ParamListInfo params,
++					QueryEnvironment *queryEnv,
++					DestReceiver *dest, QueryCompletion *qc)
++{
++	QueryInstrumentation instr;
++	bool		tracked = track_utility;
++
++	if (tracked)
++	{
++		/*
++		 * The command may end the transaction, so the entry lives in our
++		 * stack frame and must be finalized on error as well.
++		 */
++		InstrQueryInit(&instr, INSTRUMENT_WAL);
++		InstrQueryStart(&instr);
++		utility_nesting++;
++	}
++
++	PG_TRY();
++	{
++		if (prev_ProcessUtility)
++			prev_ProcessUtility(pstmt, queryString, readOnlyTree,
++								context, params, queryEnv,
++								dest, qc);
++		else
++			standard_ProcessUtility(pstmt, queryString, readOnlyTree,
++									context, params, queryEnv,
++									dest, qc);
++	}
++	PG_FINALLY();
++	{
++		if (tracked)
++		{
++			utility_nesting--;
++			InstrQueryStopFinalize(&instr);
++		}
++	}
++	PG_END_TRY();
++
++	/* nested statements' workers are part of the outer statement's */
++	if (tracked && utility_nesting == 0 && instr.has_worker_usage)
++		utility_worker_wal_records += instr.worker_usage.walusage.wal_records;
++}
++
++void
++_PG_init(void)
++{
++	DefineCustomBoolVariable("test_session_buffer_usage.track_queries",
++							 "Request query-level buffer/WAL instrumentation for all queries.",
++							 NULL,
++							 &track_queries,
++							 false,
++							 PGC_USERSET,
++							 0,
++							 NULL, NULL, NULL);
++
++	DefineCustomBoolVariable("test_session_buffer_usage.track_nodes",
++							 "Request per-node buffer instrumentation for all queries.",
++							 NULL,
++							 &track_nodes,
++							 false,
++							 PGC_USERSET,
++							 0,
++							 NULL, NULL, NULL);
++
++	DefineCustomBoolVariable("test_session_buffer_usage.track_utility",
++							 "Measure top-level utility statements with a query entry.",
++							 NULL,
++							 &track_utility,
++							 false,
++							 PGC_USERSET,
++							 0,
++							 NULL, NULL, NULL);
++
++	MarkGUCPrefixReserved("test_session_buffer_usage");
++
++	prev_ExecutorStart = ExecutorStart_hook;
++	ExecutorStart_hook = tsbu_ExecutorStart;
++	prev_ProcessUtility = ProcessUtility_hook;
++	ProcessUtility_hook = tsbu_ProcessUtility;
++}
++
++/*
++ * Snapshot of the session counters taken by test_session_buffer_usage_reset().
++ *
++ * The session-level totals must never be reset, since the cumulative
++ * statistics system relies on them only ever increasing, so report
++ * everything relative to this baseline instead.
++ */
++static BufferUsage baseline;
++
++#define DIFF_COUNTER(fld) ((int64) (usage.fld - baseline.fld))
++#define DIFF_TIME_MS(fld) \
++	(INSTR_TIME_GET_MILLISEC(usage.fld) - INSTR_TIME_GET_MILLISEC(baseline.fld))
++
++/*
++ * SQL function: test_session_buffer_usage()
++ *
++ * Returns a single row with all BufferUsage counters of this process' own
++ * activity, which never includes what it imported from parallel workers,
++ * accumulated since the start of the session, or since the last call to
++ * test_session_buffer_usage_reset().  Excludes any usage not yet added to
++ * the session totals at the bottom of the instrumentation stack, e.g. that
++ * of the statement that calls this.
++ */
++Datum
++test_session_buffer_usage(PG_FUNCTION_ARGS)
++{
++	TupleDesc	tupdesc;
++	Datum		values[NUM_BUFFER_USAGE_COLUMNS];
++	bool		nulls[NUM_BUFFER_USAGE_COLUMNS];
++	BufferUsage usage;
++
++	if (get_call_result_type(fcinfo, NULL, &tupdesc) != TYPEFUNC_COMPOSITE)
++		elog(ERROR, "return type must be a row type");
++
++	memset(nulls, 0, sizeof(nulls));
++
++	usage = instr_top.bufusage;
++
++	values[0] = Int64GetDatum(DIFF_COUNTER(shared_blks_hit));
++	values[1] = Int64GetDatum(DIFF_COUNTER(shared_blks_read));
++	values[2] = Int64GetDatum(DIFF_COUNTER(shared_blks_dirtied));
++	values[3] = Int64GetDatum(DIFF_COUNTER(shared_blks_written));
++	values[4] = Int64GetDatum(DIFF_COUNTER(local_blks_hit));
++	values[5] = Int64GetDatum(DIFF_COUNTER(local_blks_read));
++	values[6] = Int64GetDatum(DIFF_COUNTER(local_blks_dirtied));
++	values[7] = Int64GetDatum(DIFF_COUNTER(local_blks_written));
++	values[8] = Int64GetDatum(DIFF_COUNTER(temp_blks_read));
++	values[9] = Int64GetDatum(DIFF_COUNTER(temp_blks_written));
++	values[10] = Float8GetDatum(DIFF_TIME_MS(shared_blk_read_time));
++	values[11] = Float8GetDatum(DIFF_TIME_MS(shared_blk_write_time));
++	values[12] = Float8GetDatum(DIFF_TIME_MS(local_blk_read_time));
++	values[13] = Float8GetDatum(DIFF_TIME_MS(local_blk_write_time));
++	values[14] = Float8GetDatum(DIFF_TIME_MS(temp_blk_read_time));
++	values[15] = Float8GetDatum(DIFF_TIME_MS(temp_blk_write_time));
++
++	PG_RETURN_DATUM(HeapTupleGetDatum(heap_form_tuple(tupdesc, values, nulls)));
++}
++
++/*
++ * SQL function: test_session_buffer_usage_reset()
++ *
++ * Makes test_session_buffer_usage() report counters relative to the current
++ * session totals. Useful in tests to avoid the baseline/delta pattern.
++ */
++Datum
++test_session_buffer_usage_reset(PG_FUNCTION_ARGS)
++{
++	baseline = instr_top.bufusage;
++
++	PG_RETURN_VOID();
++}
++
++/*
++ * SQL function: test_session_wal_usage()
++ *
++ * Returns the number of WAL records this process has written itself since
++ * the start of the session, which is what it reports to the cumulative
++ * statistics system, and the number that the parallel workers of utility
++ * statements wrote on its behalf while
++ * test_session_buffer_usage.track_utility was on.
++ *
++ * Like test_session_buffer_usage(), the former excludes what is not yet part
++ * of the session totals, i.e. what the statement that calls this did.
++ */
++Datum
++test_session_wal_usage(PG_FUNCTION_ARGS)
++{
++	TupleDesc	tupdesc;
++	Datum		values[2];
++	bool		nulls[2] = {0};
++
++	if (get_call_result_type(fcinfo, NULL, &tupdesc) != TYPEFUNC_COMPOSITE)
++		elog(ERROR, "return type must be a row type");
++
++	values[0] = Int64GetDatum(instr_top.walusage.wal_records);
++	values[1] = Int64GetDatum(utility_worker_wal_records);
++
++	PG_RETURN_DATUM(HeapTupleGetDatum(heap_form_tuple(tupdesc, values, nulls)));
++}
+diff --git a/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control
+new file mode 100644
+index 00000000000..41cfb15a765
+--- /dev/null
++++ b/src/test/modules/test_session_buffer_usage/test_session_buffer_usage.control
+@@ -0,0 +1,5 @@
++# test_session_buffer_usage extension
++comment = 'show buffer usage statistics for the current session'
++default_version = '1.0'
++module_pathname = '$libdir/test_session_buffer_usage'
++relocatable = true
+-- 
+2.47.1
+

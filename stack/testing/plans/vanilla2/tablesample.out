@@ -1,0 +1,738 @@
+CREATE TABLE test_tablesample (id int, name text) WITH (fillfactor=10);
+-- use fillfactor so we don't have to load too much data to get multiple pages
+INSERT INTO test_tablesample
+  SELECT i, repeat(i::text, 200) FROM generate_series(0, 9) s(i);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_tablesample
+  SELECT i, repeat(i::text, 200) FROM generate_series(0, 9) s(i);
+Insert on test_tablesample  (cost=N..N rows=NN width=0)
+  ->  Function Scan on generate_series s  (cost=N..N rows=NN width=36)
+SELECT t.id FROM test_tablesample AS t TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+INFO:  duration: N ms  plan:
+Query Text: SELECT t.id FROM test_tablesample AS t TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+Sample Scan on test_tablesample t  (cost=N..N rows=NN width=4)
+  Sampling: system ('50'::real) REPEATABLE ('0'::double precision)
+ id 
+----
+  3
+  4
+  5
+  6
+  7
+  8
+(6 rows)
+
+SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (100.0/11) REPEATABLE (0);
+INFO:  duration: N ms  plan:
+Query Text: SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (100.0/11) REPEATABLE (0);
+Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+  Sampling: system ('9.090909'::real) REPEATABLE ('0'::double precision)
+ id 
+----
+(0 rows)
+
+SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+INFO:  duration: N ms  plan:
+Query Text: SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+  Sampling: system ('50'::real) REPEATABLE ('0'::double precision)
+ id 
+----
+  3
+  4
+  5
+  6
+  7
+  8
+(6 rows)
+
+SELECT id FROM test_tablesample TABLESAMPLE BERNOULLI (50) REPEATABLE (0);
+INFO:  duration: N ms  plan:
+Query Text: SELECT id FROM test_tablesample TABLESAMPLE BERNOULLI (50) REPEATABLE (0);
+Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+  Sampling: bernoulli ('50'::real) REPEATABLE ('0'::double precision)
+ id 
+----
+  4
+  5
+  6
+  7
+  8
+(5 rows)
+
+SELECT id FROM test_tablesample TABLESAMPLE BERNOULLI (5.5) REPEATABLE (0);
+INFO:  duration: N ms  plan:
+Query Text: SELECT id FROM test_tablesample TABLESAMPLE BERNOULLI (5.5) REPEATABLE (0);
+Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+  Sampling: bernoulli ('5.5'::real) REPEATABLE ('0'::double precision)
+ id 
+----
+  7
+(1 row)
+
+-- 100% should give repeatable count results (ie, all rows) in any case
+SELECT count(*) FROM test_tablesample TABLESAMPLE SYSTEM (100);
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*) FROM test_tablesample TABLESAMPLE SYSTEM (100);
+Aggregate  (cost=N..N rows=NN width=8)
+  ->  Sample Scan on test_tablesample  (cost=N..N rows=NN width=0)
+        Sampling: system ('100'::real)
+ count 
+-------
+    10
+(1 row)
+
+SELECT count(*) FROM test_tablesample TABLESAMPLE SYSTEM (100) REPEATABLE (1+2);
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*) FROM test_tablesample TABLESAMPLE SYSTEM (100) REPEATABLE (1+2);
+Aggregate  (cost=N..N rows=NN width=8)
+  ->  Sample Scan on test_tablesample  (cost=N..N rows=NN width=0)
+        Sampling: system ('100'::real) REPEATABLE ('3'::double precision)
+ count 
+-------
+    10
+(1 row)
+
+SELECT count(*) FROM test_tablesample TABLESAMPLE SYSTEM (100) REPEATABLE (0.4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*) FROM test_tablesample TABLESAMPLE SYSTEM (100) REPEATABLE (0.4);
+Aggregate  (cost=N..N rows=NN width=8)
+  ->  Sample Scan on test_tablesample  (cost=N..N rows=NN width=0)
+        Sampling: system ('100'::real) REPEATABLE ('0.4'::double precision)
+ count 
+-------
+    10
+(1 row)
+
+CREATE VIEW test_tablesample_v1 AS
+  SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (10*2) REPEATABLE (2);
+CREATE VIEW test_tablesample_v2 AS
+  SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (99);
+\d+ test_tablesample_v1
+INFO:  duration: N ms  plan:
+Query Text: /* Get matching relations to describe */
+SELECT c.oid,
+  n.nspname,
+  c.relname
+FROM pg_catalog.pg_class c
+     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relname OPERATOR(pg_catalog.~) '^(test_tablesample_v1)$' COLLATE pg_catalog.default
+  AND pg_catalog.pg_table_is_visible(c.oid)
+ORDER BY 2, 3;
+Sort  (cost=N..N rows=NN width=132)
+  Sort Key: n.nspname, c.relname
+  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+        Hash Cond: (n.oid = c.relnamespace)
+        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Hash  (cost=N..N rows=NN width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                    Index Cond: (relname = 'test_tablesample_v1'::text)
+                    Filter: ((relname ~ '^(test_tablesample_v1)$'::text) AND pg_table_is_visible(oid))
+INFO:  duration: N ms  plan:
+Query Text: /* Get general information about one relation */
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, pg_catalog.array_to_string(c.reloptions || array(select 'toast.' || x from pg_catalog.unnest(tc.reloptions) x), ', ')
+, c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+FROM pg_catalog.pg_class c
+ LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
+LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
+WHERE c.oid = '30097';
+Nested Loop Left Join  (cost=N..N rows=NN width=144)
+  Join Filter: (c.relam = am.oid)
+  ->  Nested Loop Left Join  (cost=N..N rows=NN width=121)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=76)
+              Index Cond: (oid = '30097'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class tc  (cost=N..N rows=NN width=53)
+              Index Cond: (oid = c.reltoastrelid)
+  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  SubPlan array_1
+    ->  Function Scan on unnest x  (cost=N..N rows=NN width=32)
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N..N rows=NN width=25)
+  Index Cond: ((objoid = '30097'::oid) AND (classoid = '1259'::oid) AND (objsubid = 1))
+INFO:  duration: N ms  plan:
+Query Text: /* Get per-column information for one relation */
+SELECT a.attname,
+  pg_catalog.format_type(a.atttypid, a.atttypmod),
+  (SELECT pg_catalog.pg_get_expr(d.adbin, d.adrelid, true)
+   FROM pg_catalog.pg_attrdef d
+   WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum AND a.atthasdef),
+  a.attnotnull,
+  (SELECT c.collname FROM pg_catalog.pg_collation c, pg_catalog.pg_type t
+   WHERE c.oid = a.attcollation AND t.oid = a.atttypid AND a.attcollation <> t.typcollation) AS attcollation,
+  a.attidentity,
+  a.attgenerated,
+  a.attstorage,
+  pg_catalog.col_description(a.attrelid, a.attnum)
+FROM pg_catalog.pg_attribute a
+WHERE a.attrelid = '30097' AND a.attnum > 0 AND NOT a.attisdropped
+ORDER BY a.attnum;
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=230)
+  Index Cond: ((attrelid = '30097'::oid) AND (attnum > 0))
+  Filter: (NOT attisdropped)
+  SubPlan expr_1
+    ->  Result  (cost=N..N rows=NN width=32)
+          One-Time Filter: a.atthasdef
+          ->  Seq Scan on pg_attrdef d  (cost=N..N rows=NN width=36)
+                Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
+  SubPlan expr_2
+    ->  Nested Loop  (cost=N..N rows=NN width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N..N rows=NN width=64)
+                Index Cond: (oid = a.attcollation)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=0)
+                Index Cond: (oid = a.atttypid)
+                Filter: (a.attcollation <> typcollation)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
+Query Parameters: $1 = ...
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N..N rows=NN width=734)
+  Index Cond: ((ev_class = '30097'::oid) AND (rulename = '_RETURN'::name))
+INFO:  duration: N ms  plan:
+Query Text: /* Get view's definition */
+SELECT pg_catalog.pg_get_viewdef('30097'::pg_catalog.oid, true);
+Result  (cost=N..N rows=NN width=32)
+INFO:  duration: N ms  plan:
+Query Text: /* Get rules for this view */
+SELECT r.rulename, trim(trailing ';' from pg_catalog.pg_get_ruledef(r.oid, true))
+FROM pg_catalog.pg_rewrite r
+WHERE r.ev_class = '30097' AND r.rulename != '_RETURN' ORDER BY 1;
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite r  (cost=N..N rows=NN width=96)
+  Index Cond: (ev_class = '30097'::oid)
+  Filter: (rulename <> '_RETURN'::name)
+                     View "public.test_tablesample_v1"
+ Column |  Type   | Collation | Nullable | Default | Storage | Description 
+--------+---------+-----------+----------+---------+---------+-------------
+ id     | integer |           |          |         | plain   | 
+View definition:
+ SELECT id
+   FROM test_tablesample TABLESAMPLE system ((10 * 2)) REPEATABLE (2);
+
+\d+ test_tablesample_v2
+INFO:  duration: N ms  plan:
+Query Text: /* Get matching relations to describe */
+SELECT c.oid,
+  n.nspname,
+  c.relname
+FROM pg_catalog.pg_class c
+     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relname OPERATOR(pg_catalog.~) '^(test_tablesample_v2)$' COLLATE pg_catalog.default
+  AND pg_catalog.pg_table_is_visible(c.oid)
+ORDER BY 2, 3;
+Sort  (cost=N..N rows=NN width=132)
+  Sort Key: n.nspname, c.relname
+  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+        Hash Cond: (n.oid = c.relnamespace)
+        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Hash  (cost=N..N rows=NN width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                    Index Cond: (relname = 'test_tablesample_v2'::text)
+                    Filter: ((relname ~ '^(test_tablesample_v2)$'::text) AND pg_table_is_visible(oid))
+INFO:  duration: N ms  plan:
+Query Text: /* Get general information about one relation */
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, pg_catalog.array_to_string(c.reloptions || array(select 'toast.' || x from pg_catalog.unnest(tc.reloptions) x), ', ')
+, c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+FROM pg_catalog.pg_class c
+ LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
+LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
+WHERE c.oid = '30101';
+Nested Loop Left Join  (cost=N..N rows=NN width=144)
+  Join Filter: (c.relam = am.oid)
+  ->  Nested Loop Left Join  (cost=N..N rows=NN width=121)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=76)
+              Index Cond: (oid = '30101'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class tc  (cost=N..N rows=NN width=53)
+              Index Cond: (oid = c.reltoastrelid)
+  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  SubPlan array_1
+    ->  Function Scan on unnest x  (cost=N..N rows=NN width=32)
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N..N rows=NN width=25)
+  Index Cond: ((objoid = '30101'::oid) AND (classoid = '1259'::oid) AND (objsubid = 1))
+INFO:  duration: N ms  plan:
+Query Text: /* Get per-column information for one relation */
+SELECT a.attname,
+  pg_catalog.format_type(a.atttypid, a.atttypmod),
+  (SELECT pg_catalog.pg_get_expr(d.adbin, d.adrelid, true)
+   FROM pg_catalog.pg_attrdef d
+   WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum AND a.atthasdef),
+  a.attnotnull,
+  (SELECT c.collname FROM pg_catalog.pg_collation c, pg_catalog.pg_type t
+   WHERE c.oid = a.attcollation AND t.oid = a.atttypid AND a.attcollation <> t.typcollation) AS attcollation,
+  a.attidentity,
+  a.attgenerated,
+  a.attstorage,
+  pg_catalog.col_description(a.attrelid, a.attnum)
+FROM pg_catalog.pg_attribute a
+WHERE a.attrelid = '30101' AND a.attnum > 0 AND NOT a.attisdropped
+ORDER BY a.attnum;
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=230)
+  Index Cond: ((attrelid = '30101'::oid) AND (attnum > 0))
+  Filter: (NOT attisdropped)
+  SubPlan expr_1
+    ->  Result  (cost=N..N rows=NN width=32)
+          One-Time Filter: a.atthasdef
+          ->  Seq Scan on pg_attrdef d  (cost=N..N rows=NN width=36)
+                Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
+  SubPlan expr_2
+    ->  Nested Loop  (cost=N..N rows=NN width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N..N rows=NN width=64)
+                Index Cond: (oid = a.attcollation)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=0)
+                Index Cond: (oid = a.atttypid)
+                Filter: (a.attcollation <> typcollation)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
+Query Parameters: $1 = ...
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N..N rows=NN width=734)
+  Index Cond: ((ev_class = '30101'::oid) AND (rulename = '_RETURN'::name))
+INFO:  duration: N ms  plan:
+Query Text: /* Get view's definition */
+SELECT pg_catalog.pg_get_viewdef('30101'::pg_catalog.oid, true);
+Result  (cost=N..N rows=NN width=32)
+INFO:  duration: N ms  plan:
+Query Text: /* Get rules for this view */
+SELECT r.rulename, trim(trailing ';' from pg_catalog.pg_get_ruledef(r.oid, true))
+FROM pg_catalog.pg_rewrite r
+WHERE r.ev_class = '30101' AND r.rulename != '_RETURN' ORDER BY 1;
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite r  (cost=N..N rows=NN width=96)
+  Index Cond: (ev_class = '30101'::oid)
+  Filter: (rulename <> '_RETURN'::name)
+                     View "public.test_tablesample_v2"
+ Column |  Type   | Collation | Nullable | Default | Storage | Description 
+--------+---------+-----------+----------+---------+---------+-------------
+ id     | integer |           |          |         | plain   | 
+View definition:
+ SELECT id
+   FROM test_tablesample TABLESAMPLE system (99);
+
+-- check a sampled query doesn't affect cursor in progress
+BEGIN;
+DECLARE tablesample_cur SCROLL CURSOR FOR
+  SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+FETCH FIRST FROM tablesample_cur;
+ id 
+----
+  3
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  4
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  5
+(1 row)
+
+SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+INFO:  duration: N ms  plan:
+Query Text: SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+  Sampling: system ('50'::real) REPEATABLE ('0'::double precision)
+ id 
+----
+  3
+  4
+  5
+  6
+  7
+  8
+(6 rows)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  6
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  7
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  8
+(1 row)
+
+FETCH FIRST FROM tablesample_cur;
+ id 
+----
+  3
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  4
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  5
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  6
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  7
+(1 row)
+
+FETCH NEXT FROM tablesample_cur;
+ id 
+----
+  8
+(1 row)
+
+CLOSE tablesample_cur;
+INFO:  duration: N ms  plan:
+Query Text: DECLARE tablesample_cur SCROLL CURSOR FOR
+  SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (0);
+Materialize  (cost=N..N rows=NN width=4)
+  ->  Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+        Sampling: system ('50'::real) REPEATABLE ('0'::double precision)
+END;
+EXPLAIN (COSTS OFF)
+  SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (2);
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+  SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (2);
+Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+  Sampling: system ('50'::real) REPEATABLE ('2'::double precision)
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Sample Scan on test_tablesample
+   Sampling: system ('50'::real) REPEATABLE ('2'::double precision)
+(2 rows)
+
+EXPLAIN (COSTS OFF)
+  SELECT * FROM test_tablesample_v1;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+  SELECT * FROM test_tablesample_v1;
+Sample Scan on test_tablesample  (cost=N..N rows=NN width=4)
+  Sampling: system ('20'::real) REPEATABLE ('2'::double precision)
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Sample Scan on test_tablesample
+   Sampling: system ('20'::real) REPEATABLE ('2'::double precision)
+(2 rows)
+
+-- check inheritance behavior
+explain (costs off)
+  select count(*) from person tablesample bernoulli (100);
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+  select count(*) from person tablesample bernoulli (100);
+Aggregate  (cost=N..N rows=NN width=8)
+  ->  Append  (cost=N..N rows=NN width=0)
+        ->  Sample Scan on person person_1  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+        ->  Sample Scan on emp person_2  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+        ->  Sample Scan on student person_3  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+        ->  Sample Scan on stud_emp person_4  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+                   QUERY PLAN                    
+-------------------------------------------------
+ Aggregate
+   ->  Append
+         ->  Sample Scan on person person_1
+               Sampling: bernoulli ('100'::real)
+         ->  Sample Scan on emp person_2
+               Sampling: bernoulli ('100'::real)
+         ->  Sample Scan on student person_3
+               Sampling: bernoulli ('100'::real)
+         ->  Sample Scan on stud_emp person_4
+               Sampling: bernoulli ('100'::real)
+(10 rows)
+
+select count(*) from person tablesample bernoulli (100);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from person tablesample bernoulli (100);
+Aggregate  (cost=N..N rows=NN width=8)
+  ->  Append  (cost=N..N rows=NN width=0)
+        ->  Sample Scan on person person_1  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+        ->  Sample Scan on emp person_2  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+        ->  Sample Scan on student person_3  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+        ->  Sample Scan on stud_emp person_4  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ('100'::real)
+ count 
+-------
+    58
+(1 row)
+
+select count(*) from person;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from person;
+Aggregate  (cost=N..N rows=NN width=8)
+  ->  Append  (cost=N..N rows=NN width=0)
+        ->  Seq Scan on person person_1  (cost=N..N rows=NN width=0)
+        ->  Seq Scan on emp person_2  (cost=N..N rows=NN width=0)
+        ->  Seq Scan on student person_3  (cost=N..N rows=NN width=0)
+        ->  Seq Scan on stud_emp person_4  (cost=N..N rows=NN width=0)
+ count 
+-------
+    58
+(1 row)
+
+-- check that collations get assigned within the tablesample arguments
+SELECT count(*) FROM test_tablesample TABLESAMPLE bernoulli (('1'::text < '0'::text)::int);
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*) FROM test_tablesample TABLESAMPLE bernoulli (('1'::text < '0'::text)::int);
+Aggregate  (cost=N..N rows=NN width=8)
+  ->  Sample Scan on test_tablesample  (cost=N..N rows=NN width=0)
+        Sampling: bernoulli ('0'::real)
+ count 
+-------
+     0
+(1 row)
+
+-- check behavior during rescans, as well as correct handling of min/max pct
+select * from
+  (values (0),(100)) v(pct),
+  lateral (select count(*) from tenk1 tablesample bernoulli (pct)) ss;
+INFO:  duration: N ms  plan:
+Query Text: select * from
+  (values (0),(100)) v(pct),
+  lateral (select count(*) from tenk1 tablesample bernoulli (pct)) ss;
+Nested Loop  (cost=N..N rows=NN width=12)
+  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+  ->  Aggregate  (cost=N..N rows=NN width=8)
+        ->  Sample Scan on tenk1  (cost=N..N rows=NN width=0)
+              Sampling: bernoulli ("*VALUES*".column1)
+ pct | count 
+-----+-------
+   0 |     0
+ 100 | 10000
+(2 rows)
+
+select * from
+  (values (0),(100)) v(pct),
+  lateral (select count(*) from tenk1 tablesample system (pct)) ss;
+INFO:  duration: N ms  plan:
+Query Text: select * from
+  (values (0),(100)) v(pct),
+  lateral (select count(*) from tenk1 tablesample system (pct)) ss;
+Nested Loop  (cost=N..N rows=NN width=12)
+  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+  ->  Aggregate  (cost=N..N rows=NN width=8)
+        ->  Sample Scan on tenk1  (cost=N..N rows=NN width=0)
+              Sampling: system ("*VALUES*".column1)
+ pct | count 
+-----+-------
+   0 |     0
+ 100 | 10000
+(2 rows)
+
+explain (costs off)
+select pct, count(unique1) from
+  (values (0),(100)) v(pct),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct;
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select pct, count(unique1) from
+  (values (0),(100)) v(pct),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct;
+HashAggregate  (cost=N..N rows=NN width=12)
+  Group Key: "*VALUES*".column1
+  ->  Nested Loop  (cost=N..N rows=NN width=8)
+        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+        ->  Sample Scan on tenk1  (cost=N..N rows=NN width=4)
+              Sampling: bernoulli ("*VALUES*".column1)
+                       QUERY PLAN                       
+--------------------------------------------------------
+ HashAggregate
+   Group Key: "*VALUES*".column1
+   ->  Nested Loop
+         ->  Values Scan on "*VALUES*"
+         ->  Sample Scan on tenk1
+               Sampling: bernoulli ("*VALUES*".column1)
+(6 rows)
+
+select pct, count(unique1) from
+  (values (0),(100)) v(pct),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct;
+INFO:  duration: N ms  plan:
+Query Text: select pct, count(unique1) from
+  (values (0),(100)) v(pct),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct;
+HashAggregate  (cost=N..N rows=NN width=12)
+  Group Key: "*VALUES*".column1
+  ->  Nested Loop  (cost=N..N rows=NN width=8)
+        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+        ->  Sample Scan on tenk1  (cost=N..N rows=NN width=4)
+              Sampling: bernoulli ("*VALUES*".column1)
+ pct | count 
+-----+-------
+ 100 | 10000
+(1 row)
+
+select pct, count(unique1) from
+  (values (0),(100)) v(pct),
+  lateral (select * from tenk1 tablesample system (pct)) ss
+  group by pct;
+INFO:  duration: N ms  plan:
+Query Text: select pct, count(unique1) from
+  (values (0),(100)) v(pct),
+  lateral (select * from tenk1 tablesample system (pct)) ss
+  group by pct;
+HashAggregate  (cost=N..N rows=NN width=12)
+  Group Key: "*VALUES*".column1
+  ->  Nested Loop  (cost=N..N rows=NN width=8)
+        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+        ->  Sample Scan on tenk1  (cost=N..N rows=NN width=4)
+              Sampling: system ("*VALUES*".column1)
+ pct | count 
+-----+-------
+ 100 | 10000
+(1 row)
+
+-- check that a join alias Var in a pulled-up LATERAL subquery's TABLESAMPLE
+-- clause gets flattened
+explain (costs off)
+select pct, count(unique1) from
+  ((values (0)) v(pct) full join (values (100)) w(pct) using (pct)),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct order by pct;
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select pct, count(unique1) from
+  ((values (0)) v(pct) full join (values (100)) w(pct) using (pct)),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct order by pct;
+GroupAggregate  (cost=N..N rows=NN width=12)
+  Group Key: (COALESCE((0), (100)))
+  ->  Sort  (cost=N..N rows=NN width=8)
+        Sort Key: (COALESCE((0), (100)))
+        ->  Nested Loop  (cost=N..N rows=NN width=8)
+              ->  Hash Full Join  (cost=N..N rows=NN width=8)
+                    Hash Cond: ((0) = (100))
+                    ->  Result  (cost=N..N rows=NN width=4)
+                    ->  Hash  (cost=N..N rows=NN width=4)
+                          ->  Result  (cost=N..N rows=NN width=4)
+              ->  Sample Scan on tenk1  (cost=N..N rows=NN width=4)
+                    Sampling: bernoulli (COALESCE((0), (100)))
+                           QUERY PLAN                           
+----------------------------------------------------------------
+ GroupAggregate
+   Group Key: (COALESCE((0), (100)))
+   ->  Sort
+         Sort Key: (COALESCE((0), (100)))
+         ->  Nested Loop
+               ->  Hash Full Join
+                     Hash Cond: ((0) = (100))
+                     ->  Result
+                     ->  Hash
+                           ->  Result
+               ->  Sample Scan on tenk1
+                     Sampling: bernoulli (COALESCE((0), (100)))
+(12 rows)
+
+select pct, count(unique1) from
+  ((values (0)) v(pct) full join (values (100)) w(pct) using (pct)),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct order by pct;
+INFO:  duration: N ms  plan:
+Query Text: select pct, count(unique1) from
+  ((values (0)) v(pct) full join (values (100)) w(pct) using (pct)),
+  lateral (select * from tenk1 tablesample bernoulli (pct)) ss
+  group by pct order by pct;
+GroupAggregate  (cost=N..N rows=NN width=12)
+  Group Key: (COALESCE((0), (100)))
+  ->  Sort  (cost=N..N rows=NN width=8)
+        Sort Key: (COALESCE((0), (100)))
+        ->  Nested Loop  (cost=N..N rows=NN width=8)
+              ->  Hash Full Join  (cost=N..N rows=NN width=8)
+                    Hash Cond: ((0) = (100))
+                    ->  Result  (cost=N..N rows=NN width=4)
+                    ->  Hash  (cost=N..N rows=NN width=4)
+                          ->  Result  (cost=N..N rows=NN width=4)
+              ->  Sample Scan on tenk1  (cost=N..N rows=NN width=4)
+                    Sampling: bernoulli (COALESCE((0), (100)))
+ pct | count 
+-----+-------
+ 100 | 10000
+(1 row)
+
+-- errors
+SELECT id FROM test_tablesample TABLESAMPLE FOOBAR (1);
+ERROR:  tablesample method foobar does not exist
+LINE 1: SELECT id FROM test_tablesample TABLESAMPLE FOOBAR (1);
+                                                    ^
+SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (NULL);
+ERROR:  TABLESAMPLE parameter cannot be null
+SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (50) REPEATABLE (NULL);
+ERROR:  TABLESAMPLE REPEATABLE parameter cannot be null
+SELECT id FROM test_tablesample TABLESAMPLE BERNOULLI (-1);
+ERROR:  sample percentage must be between 0 and 100
+SELECT id FROM test_tablesample TABLESAMPLE BERNOULLI (200);
+ERROR:  sample percentage must be between 0 and 100
+SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (-1);
+ERROR:  sample percentage must be between 0 and 100
+SELECT id FROM test_tablesample TABLESAMPLE SYSTEM (200);
+ERROR:  sample percentage must be between 0 and 100
+SELECT id FROM test_tablesample_v1 TABLESAMPLE BERNOULLI (1);
+ERROR:  TABLESAMPLE clause can only be applied to tables and materialized views
+LINE 1: SELECT id FROM test_tablesample_v1 TABLESAMPLE BERNOULLI (1)...
+                       ^
+INSERT INTO test_tablesample_v1 VALUES(1);
+ERROR:  cannot insert into view "test_tablesample_v1"
+DETAIL:  Views containing TABLESAMPLE are not automatically updatable.
+HINT:  To enable inserting into the view, provide an INSTEAD OF INSERT trigger or an unconditional ON INSERT DO INSTEAD rule.
+WITH query_select AS (SELECT * FROM test_tablesample)
+SELECT * FROM query_select TABLESAMPLE BERNOULLI (5.5) REPEATABLE (1);
+ERROR:  TABLESAMPLE clause can only be applied to tables and materialized views
+LINE 2: SELECT * FROM query_select TABLESAMPLE BERNOULLI (5.5) REPEA...
+                      ^
+SELECT q.* FROM (SELECT * FROM test_tablesample) as q TABLESAMPLE BERNOULLI (5);
+ERROR:  syntax error at or near "TABLESAMPLE"
+LINE 1: ...CT q.* FROM (SELECT * FROM test_tablesample) as q TABLESAMPL...
+                                                             ^
+-- check partitioned tables support tablesample
+create table parted_sample (a int) partition by list (a);
+create table parted_sample_1 partition of parted_sample for values in (1);
+create table parted_sample_2 partition of parted_sample for values in (2);
+explain (costs off)
+  select * from parted_sample tablesample bernoulli (100);
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+  select * from parted_sample tablesample bernoulli (100);
+Append  (cost=N..N rows=NN width=4)
+  ->  Sample Scan on parted_sample_1  (cost=N..N rows=NN width=4)
+        Sampling: bernoulli ('100'::real)
+  ->  Sample Scan on parted_sample_2  (cost=N..N rows=NN width=4)
+        Sampling: bernoulli ('100'::real)
+                QUERY PLAN                 
+-------------------------------------------
+ Append
+   ->  Sample Scan on parted_sample_1
+         Sampling: bernoulli ('100'::real)
+   ->  Sample Scan on parted_sample_2
+         Sampling: bernoulli ('100'::real)
+(5 rows)
+
+drop table parted_sample, parted_sample_1, parted_sample_2;

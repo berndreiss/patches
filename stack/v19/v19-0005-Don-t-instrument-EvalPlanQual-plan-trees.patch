@@ -1,0 +1,52 @@
+From 4e959f9a2648b3bdf5823225cf11b76433d13787 Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 5 Dec 2026 14:34:16 -0800
+Subject: [PATCH v19 05/14] Don't instrument EvalPlanQual plan trees
+
+EvalPlanQualStart copied es_instrument from the parent EState, so the
+plan nodes of an EPQ recheck were instrumented whenever the query was.
+Nothing ever looks at that instrumentation: EXPLAIN only shows the
+query's own plan tree, and the time and buffer/WAL usage of a recheck are
+included in the plan node that runs it, e.g. LockRows or ModifyTable.
+
+Stop copying es_instrument, which saves the overhead of collecting it.
+
+This is also in preparation for tracking the buffer/WAL usage of plan
+nodes with a stack of instrumentation entries, where an instrumented EPQ
+plan node would take that usage away from the node that runs the recheck.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion: https://postgr.es/m/CAP53PkzdBK8VJ1fS4AZ481LgMN8f9mJiC39ZRHqkFUSYq6KWmg%40mail.gmail.com
+---
+ src/backend/executor/execMain.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/src/backend/executor/execMain.c b/src/backend/executor/execMain.c
+index cfe1c2a801b..6716b172198 100644
+--- a/src/backend/executor/execMain.c
++++ b/src/backend/executor/execMain.c
+@@ -3094,6 +3094,12 @@ EvalPlanQualStart(EPQState *epqstate, Plan *planTree)
+ 	rcestate->es_output_cid = parentestate->es_output_cid;
+ 	rcestate->es_queryEnv = parentestate->es_queryEnv;
+ 
++	/*
++	 * es_instrument must NOT be copied. EPQ is intended to be called from
++	 * within other plan nodes, and we already track things on those plan
++	 * nodes themselves, if needed.
++	 */
++
+ 	/*
+ 	 * ResultRelInfos needed by subplans are initialized from scratch when the
+ 	 * subplans themselves are initialized.
+@@ -3101,7 +3107,6 @@ EvalPlanQualStart(EPQState *epqstate, Plan *planTree)
+ 	rcestate->es_result_relations = NULL;
+ 	/* es_trig_target_relations must NOT be copied */
+ 	rcestate->es_top_eflags = parentestate->es_top_eflags;
+-	rcestate->es_instrument = parentestate->es_instrument;
+ 	/* es_auxmodifytables must NOT be copied */
+ 
+ 	/*
+-- 
+2.47.1
+

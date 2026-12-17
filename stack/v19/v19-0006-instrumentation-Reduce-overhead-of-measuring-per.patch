@@ -1,0 +1,2445 @@
+From 5492de6d658090800ba22a475135a51036d5f6d5 Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 5 Dec 2026 13:12:58 -0800
+Subject: [PATCH v19 06/14] instrumentation: Reduce overhead of measuring
+ per-node buffer/WAL usage
+
+Previously, in order to determine the buffer/WAL usage of a given code
+section, we utilized continuously incrementing global counters that get
+updated when the actual activity (e.g. shared block read) occurred, and
+then calculated a diff when the code section ended. This resulted in a
+bottleneck for executor node instrumentation specifically, with profiles
+showing BufferUsageAccumDiff in EXPLAIN (ANALYZE, BUFFERS) runs.
+
+Instead, for executor nodes, introduce a stack-based mechanism: each node
+with buffer/WAL usage requested gets a stack entry that is pushed at
+InstrStartNode and popped at InstrStopNode, and the actual activity is
+written to the current stack entry directly, in addition to the global
+counters.  Stack entries are zero initialized, which avoids the diff
+mechanism.
+
+Stack entries are for display only.  The totals of a statement, or of any
+other section of code, are still measured by diffing the global counters,
+which is unaffected by errors and needs nothing to be passed on between
+nested statements.  An Instrumentation used on its own keeps working as
+before: only the entries of plan nodes have the new need_stack flag set
+and go on the stack.
+
+Node counters now only cover what happened while the node itself was the
+current entry, and EXPLAIN sums up each subtree when it prints the plan.
+The usage of an InitPlan, including the subplan of a CTE, is therefore
+shown with the node it is attached to and the nodes above it, no longer
+with the node that first needed its result.
+
+The executor's entry for a statement becomes a QueryInstrumentation, kept
+in the new EState.es_query_instr.  QueryDesc->query_instr, which held it
+so far, points to it if an extension asked for the statement's totals.
+
+With per-node instrumentation, that entry owns the plan node entries and
+is registered with a resource owner.  When it is stopped, or released
+after an error, the stack is reset, and the entry that was current before
+is given what the global counters advanced by.  A plan node that runs
+another instrumented statement, e.g. through a function, thus shows the
+same numbers as before, also if that statement fails.
+
+This design also avoids mixing the activity of a query's parallel workers
+into the leader's per-node counters.  So far, the totals that the workers
+reported ended up in the counters of the Gather node, along with what the
+leader did itself.  Now they are kept apart: what the workers did is shown
+from their per-node statistics, with the nodes they ran, and EXPLAIN's
+subtree sums take it from there to the Gather node (see
+InstrQueryAddWorkerUsage).
+
+Note that nested parallel workers are not handled here yet: what the
+workers of a statement did that a plan node ran, e.g. through a function,
+is still added directly into that node's counters.  The leader's global
+counters still include everything its workers reported as well.  A future
+commit intends to separate both.
+
+In tests, the stack-based instrumentation mechanism reduces the overhead
+of EXPLAIN (ANALYZE, BUFFERS ON, TIMING OFF) for a large COUNT(*) query
+from about 35% to about 20% on top of the actual runtime.  See
+README.instrument for details.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by: Zsolt Parragi <zsolt.parragi@percona.com> (in an earlier version)
+Reviewed-by: Heikki Linnakangas <hlinnaka@iki.fi> (in an earlier version)
+Discussion: https://postgr.es/m/CAP53PkxrmpECzVFpeeEEHDGe6u625s%2BYkmVv5-gw3L_NDSfbiA%40mail.gmail.com#cb583a08e8e096aa1f093bb178906173
+---
+ contrib/auto_explain/auto_explain.c           |   2 +-
+ .../pg_stat_statements/pg_stat_statements.c   |   6 +-
+ doc/src/sgml/perform.sgml                     |  16 +-
+ src/backend/commands/explain.c                | 116 +++-
+ src/backend/executor/README.instrument        | 226 ++++++++
+ src/backend/executor/execMain.c               |  70 ++-
+ src/backend/executor/execParallel.c           |  10 +-
+ src/backend/executor/execProcnode.c           |  15 +-
+ src/backend/executor/execUtils.c              |   4 +-
+ src/backend/executor/instrument.c             | 494 ++++++++++++++++--
+ src/include/commands/explain_state.h          |  12 +-
+ src/include/executor/execdesc.h               |  16 +-
+ src/include/executor/instrument.h             | 204 +++++++-
+ src/include/nodes/execnodes.h                 |   2 +
+ src/include/utils/resowner.h                  |   1 +
+ src/test/modules/injection_points/Makefile    |   3 +-
+ .../expected/instrumentation.out              | 171 ++++++
+ .../injection_points--1.0.sql                 |   5 +
+ src/test/modules/injection_points/meson.build |   1 +
+ .../injection_points/regress_injection.c      |  16 +
+ .../injection_points/sql/instrumentation.sql  |  97 ++++
+ src/test/regress/expected/explain.out         | 106 ++++
+ src/test/regress/sql/explain.sql              |  99 ++++
+ src/tools/pgindent/typedefs.list              |   4 +
+ 24 files changed, 1603 insertions(+), 93 deletions(-)
+ create mode 100644 src/backend/executor/README.instrument
+ create mode 100644 src/test/modules/injection_points/expected/instrumentation.out
+ create mode 100644 src/test/modules/injection_points/sql/instrumentation.sql
+
+diff --git a/contrib/auto_explain/auto_explain.c b/contrib/auto_explain/auto_explain.c
+index 97ce498d0c1..7373901af67 100644
+--- a/contrib/auto_explain/auto_explain.c
++++ b/contrib/auto_explain/auto_explain.c
+@@ -432,7 +432,7 @@ explain_ExecutorEnd(QueryDesc *queryDesc)
+ 		oldcxt = MemoryContextSwitchTo(queryDesc->estate->es_query_cxt);
+ 
+ 		/* Log plan if duration is exceeded. */
+-		msec = INSTR_TIME_GET_MILLISEC(queryDesc->query_instr->total);
++		msec = INSTR_TIME_GET_MILLISEC(queryDesc->query_instr->instr.total);
+ 		if (msec >= auto_explain_log_min_duration)
+ 		{
+ 			ExplainState *es = NewExplainState();
+diff --git a/contrib/pg_stat_statements/pg_stat_statements.c b/contrib/pg_stat_statements/pg_stat_statements.c
+index d6b86f70007..559ee650aaa 100644
+--- a/contrib/pg_stat_statements/pg_stat_statements.c
++++ b/contrib/pg_stat_statements/pg_stat_statements.c
+@@ -1093,10 +1093,10 @@ pgss_ExecutorEnd(QueryDesc *queryDesc)
+ 				   queryDesc->plannedstmt->stmt_len,
+ 				   qstate->nesting_level == 0,
+ 				   PGSS_EXEC,
+-				   INSTR_TIME_GET_MILLISEC(queryDesc->query_instr->total),
++				   INSTR_TIME_GET_MILLISEC(queryDesc->query_instr->instr.total),
+ 				   queryDesc->estate->es_total_processed,
+-				   &queryDesc->query_instr->bufusage,
+-				   &queryDesc->query_instr->walusage,
++				   &queryDesc->query_instr->instr.bufusage,
++				   &queryDesc->query_instr->instr.walusage,
+ 				   queryDesc->estate->es_jit ? &queryDesc->estate->es_jit->instr : NULL,
+ 				   NULL,
+ 				   queryDesc->estate->es_parallel_workers_to_launch,
+diff --git a/doc/src/sgml/perform.sgml b/doc/src/sgml/perform.sgml
+index ea8da01b779..17d9ffb5715 100644
+--- a/doc/src/sgml/perform.sgml
++++ b/doc/src/sgml/perform.sgml
+@@ -1023,7 +1023,8 @@ EXPLAIN ANALYZE SELECT * FROM polygon_tbl WHERE f1 @&gt; polygon '(0.5,2.0)';
+     provides additional detail about I/O operations performed during the
+     planning and execution of the given query.  The buffer numbers displayed
+     show the count of the non-distinct buffers hit, read, dirtied, and written
+-    for the given node and all of its child nodes.  The
++    for the given node and all of its child nodes, including the initplans
++    and subplans shown under it.  The
+     <literal>ANALYZE</literal> option implicitly enables the
+     <literal>BUFFERS</literal> option.  If this
+     is undesired, <literal>BUFFERS</literal> may be explicitly disabled:
+@@ -1244,6 +1245,19 @@ EXPLAIN ANALYZE SELECT * FROM tenk1 WHERE unique1 &lt; 100 AND unique2 &gt; 9000
+     due to implementation limitations.
+    </para>
+ 
++   <para>
++    The buffer usage and the time of a subplan can show up in different
++    nodes.  Its buffer usage is included in the node it is shown under,
++    and that node's parents, while its time is included in whichever node
++    ran it.  For example, the subplan of a materialized <literal>WITH</literal>
++    query is shown under the top node of the query that defines it, so its
++    buffer usage appears there, while its time appears in the CTE Scan nodes
++    that read its result.  Likewise, a subplan that several plan nodes
++    reference, for example because the same condition is applied to each
++    partition of a table, is shown, and has its buffer usage included, only
++    under the first of these nodes.
++   </para>
++
+    <para>
+     Normally, <command>EXPLAIN</command> will display every plan node
+     created by the planner.  However, there are cases where the executor
+diff --git a/src/backend/commands/explain.c b/src/backend/commands/explain.c
+index 61f2c7ddee8..691e03f0b3b 100644
+--- a/src/backend/commands/explain.c
++++ b/src/backend/commands/explain.c
+@@ -822,11 +822,12 @@ ExplainPrintPlan(ExplainState *es, QueryDesc *queryDesc)
+ 	}
+ 
+ 	/*
+-	 * The executor keeps leader and worker stats apart, while EXPLAIN shows
+-	 * every node with both combined.  Compute that up front, as ExplainNode
+-	 * prints a node before recursing into its children.  This also ends each
+-	 * node's current loop, which we have to do as we haven't done ExecutorEnd
+-	 * yet.
++	 * The executor keeps leader and worker stats apart, and its per-node
++	 * buffer/WAL counters only cover each node's own activity, while EXPLAIN
++	 * shows every node combined and inclusive of its children.  Compute that
++	 * up front, as ExplainNode prints a node before recursing into its
++	 * children.  This also ends each node's current loop, which we have to do
++	 * as we haven't done ExecutorEnd yet.
+ 	 */
+ 	if (queryDesc->planstate->instrument &&
+ 		(es->analyze || es->buffers || es->wal))
+@@ -2331,7 +2332,7 @@ ExplainNode(PlanState *planstate, List *ancestors,
+ 		}
+ 	}
+ 
+-	/* Show buffer/WAL usage, leader and workers combined */
++	/* Show buffer/WAL usage, leader and workers combined, including children */
+ 	if (es->buffers && einstr)
+ 		show_buffer_usage(es, &einstr->combined.instr.bufusage);
+ 	if (es->wal && einstr)
+@@ -2342,6 +2343,8 @@ ExplainNode(PlanState *planstate, List *ancestors,
+ 	{
+ 		WorkerNodeInstrumentation *w = planstate->worker_instrument;
+ 
++		Assert(einstr->num_workers == w->num_workers);
++
+ 		for (int n = 0; n < w->num_workers; n++)
+ 		{
+ 			NodeInstrumentation *instrument = &w->instrument[n];
+@@ -2352,9 +2355,9 @@ ExplainNode(PlanState *planstate, List *ancestors,
+ 
+ 			ExplainOpenWorker(n, es);
+ 			if (es->buffers)
+-				show_buffer_usage(es, &instrument->instr.bufusage);
++				show_buffer_usage(es, &einstr->worker_bufusage[n]);
+ 			if (es->wal)
+-				show_wal_usage(es, &instrument->instr.walusage);
++				show_wal_usage(es, &einstr->worker_walusage[n]);
+ 			ExplainCloseWorker(n, es);
+ 		}
+ 	}
+@@ -5314,36 +5317,51 @@ ExplainCustomChildren(CustomScanState *css, List *ancestors, ExplainState *es)
+ 		ExplainNode((PlanState *) lfirst(cell), ancestors, label, NULL, es);
+ }
+ 
++/* Walker context for ExplainComputeNodeInstr */
++typedef struct ExplainNodeInstrContext
++{
++	ExplainState *es;
++	ExplainNodeInstrumentation *parent;
++} ExplainNodeInstrContext;
++
+ /*
+- * Compute the combined instrumentation EXPLAIN shows for every plan node.
++ * Compute the combined instrumentation EXPLAIN shows for every plan node,
++ * with buffer/WAL usage inclusive of children.
+  */
+ static void
+ ExplainComputeNodeInstr(ExplainState *es, PlanState *planstate,
+ 						ExplainPreScanContext *prescan)
+ {
++	ExplainNodeInstrContext ctx;
++
+ 	Assert(prescan->max_plan_node_id >= 0);
+ 
+ 	es->node_instr_size = prescan->max_plan_node_id + 1;
+ 	es->node_instr = palloc0_array(ExplainNodeInstrumentation, es->node_instr_size);
+ 
+-	(void) ExplainComputeNodeInstr_walker(planstate, es);
++	ctx.es = es;
++	ctx.parent = NULL;
++	(void) ExplainComputeNodeInstr_walker(planstate, &ctx);
+ }
+ 
+ static bool
+ ExplainComputeNodeInstr_walker(PlanState *planstate, void *context)
+ {
+-	ExplainState *es = (ExplainState *) context;
++	ExplainNodeInstrContext *ctx = (ExplainNodeInstrContext *) context;
++	ExplainNodeInstrContext childctx;
+ 	ExplainNodeInstrumentation *einstr;
++	ExplainNodeInstrumentation *parent = ctx->parent;
+ 
+ 	if (planstate == NULL)
+ 		return false;
+ 
+ 	/* The entries are indexed by plan_node_id, which is assumed unique */
+-	einstr = &es->node_instr[planstate->plan->plan_node_id];
++	einstr = &ctx->es->node_instr[planstate->plan->plan_node_id];
+ 
+ 	/*
+ 	 * Several SubPlan expressions can reference the same physical subplan,
+-	 * and thus share one PlanState.  Compute its entry only once.
++	 * and thus share one PlanState.  Count it towards the first parent that
++	 * reaches it, to match ExplainSubPlans.
+ 	 */
+ 	if (einstr->valid)
+ 		return false;
+@@ -5352,12 +5370,78 @@ ExplainComputeNodeInstr_walker(PlanState *planstate, void *context)
+ 	/*
+ 	 * Get the node's stats, including what parallel workers reported for it.
+ 	 * A node without instrumentation gets an all-zero entry, which is never
+-	 * looked up (see ExplainGetNodeInstr).
++	 * looked up (see ExplainGetNodeInstr).  It still passes on the usage of
++	 * the nodes below it to its parent.
+ 	 */
+ 	(void) ExecGetNodeInstr(planstate, &einstr->combined, true);
+ 
+-	return planstate_tree_walker(planstate, ExplainComputeNodeInstr_walker,
+-								 context);
++	/* Keep the per-worker buffer/WAL usage for the per-worker details */
++	if (planstate->worker_instrument)
++	{
++		WorkerNodeInstrumentation *w = planstate->worker_instrument;
++
++		einstr->num_workers = w->num_workers;
++		einstr->worker_bufusage = palloc_array(BufferUsage, w->num_workers);
++		einstr->worker_walusage = palloc_array(WalUsage, w->num_workers);
++
++		for (int n = 0; n < w->num_workers; n++)
++		{
++			einstr->worker_bufusage[n] = w->instrument[n].instr.bufusage;
++			einstr->worker_walusage[n] = w->instrument[n].instr.walusage;
++		}
++	}
++
++	/* Children first, so this node's entry is complete before we add it up */
++	childctx.es = ctx->es;
++	childctx.parent = einstr;
++	(void) planstate_tree_walker(planstate, ExplainComputeNodeInstr_walker,
++								 &childctx);
++
++	/* Top level node, we're done */
++	if (!parent)
++		return false;
++
++	/*
++	 * The executor leaves per-node buffer/WAL counters exclusive, so add this
++	 * node's subtree total to its parent.
++	 *
++	 * A subplan is treated like any other child, and is thus included in the
++	 * node it is printed under and the nodes above it, prioritizing display
++	 * consistency over representing where activity happened.  Note this means
++	 * that a node reading from the subplan, such as a CTE Scan, does not
++	 * include the subplan's buffer/WAL usage, even though it does include its
++	 * time.
++	 */
++	BufferUsageAdd(&parent->combined.instr.bufusage,
++				   &einstr->combined.instr.bufusage);
++	WalUsageAdd(&parent->combined.instr.walusage,
++				&einstr->combined.instr.walusage);
++
++	/*
++	 * Likewise for the per-worker details, which the workers report as
++	 * exclusive numbers, and which thus need to be summed over the subtree.
++	 * Below a Gather every node has them, for the same set of workers, while
++	 * the Gather itself and the nodes above it have none.
++	 */
++	if (parent->num_workers > 0)
++	{
++		/*
++		 * The counts are expected to match.  Don't rely on that, though, so
++		 * that nothing is read past the end of an array if a plan shape is
++		 * not as anticipated here.
++		 */
++		int			nworkers = Min(parent->num_workers, einstr->num_workers);
++
++		for (int n = 0; n < nworkers; n++)
++		{
++			BufferUsageAdd(&parent->worker_bufusage[n],
++						   &einstr->worker_bufusage[n]);
++			WalUsageAdd(&parent->worker_walusage[n],
++						&einstr->worker_walusage[n]);
++		}
++	}
++
++	return false;
+ }
+ 
+ /*
+diff --git a/src/backend/executor/README.instrument b/src/backend/executor/README.instrument
+new file mode 100644
+index 00000000000..9fdd5a896dd
+--- /dev/null
++++ b/src/backend/executor/README.instrument
+@@ -0,0 +1,226 @@
++src/backend/executor/README.instrument
++
++Instrumentation
++===============
++
++The instrumentation subsystem measures time, buffer usage and WAL activity
++of query execution and similar work, for use by EXPLAIN ANALYZE, modules
++like pg_stat_statements, and other consumers.
++
++It is designed so that:
++
++* measuring a section of code is cheap, even when the section runs very
++  often and only the aggregate matters, as with per-node instrumentation in
++  the executor;
++
++* nested measurements add up correctly, also when execution is aborted by
++  an error.
++
++Buffer and WAL usage is counted in two places at once, which serve different
++purposes and are deliberately kept independent of each other: global
++counters, from which the totals of statements are computed, and the current
++entry of the instrumentation stack, which says what each plan node of a
++query did.  Every counter update (see the INSTR_BUFUSAGE_* and
++INSTR_WALUSAGE_* macros) writes both.
++
++
++Entries
++-------
++
++An Instrumentation collects time, and buffer and WAL usage.  Used on its
++own (InstrAlloc, InstrStart, InstrStop), it measures a section of code as
++described in "Statement Totals".
++
++It is also the base of the entries for the instrumentation stack, see "The
++Stack", which instead collect the buffer and WAL usage recorded in them
++while they are on top of the stack.
++
++Specialized variants build on it:
++
++QueryInstrumentation   A query entry, the executor's Instrumentation for one
++                       statement as a whole.  It owns the child entries of
++                       the statement, and takes care of abort cleanup for
++                       them.
++
++NodeInstrumentation    A child entry of a query entry, an Instrumentation with
++                       per-plan-node statistics (tuple counts, loops, startup
++                       time, etc.).
++
++Note that TriggerInstrumentation builds on Instrumentation, and only
++measures the time and firings of a trigger.  It is not a child entry and
++does not go on the stack.  Instead, a trigger's buffer and WAL usage is
++counted in whichever entry is current while it runs.
++
++
++The Stack
++---------
++
++The buffer and WAL usage of plan nodes is tracked with a per-backend stack
++of entries.  The buffer manager, WAL insertion etc. add their counts to the
++entry on top of the stack, the current entry.  Entries are pushed when they
++start and popped when they stop, and they start out zeroed, so each one
++holds exactly what happened while it was on top.
++
++When the stack is empty, the current entry is instr_sink.  Nobody reads it;
++it only saves checking whether there is a current entry whenever a counter
++is updated.  The sink is not only a fallback for an empty stack, though:
++it is also pushed when a statement starts, so that it sits below the
++statement's plan node entries and is current whenever none of them is.
++That matters when the statement is run by another one (see below).
++
++For example, while a query runs a Seq Scan below a NestLoop, the stack is:
++
++    0: instr_sink          (pushed by InstrQueryStart, see below)
++    1: NestLoop
++    2: Seq Scan            <-- current
++
++Starting and stopping an entry is just a push and a pop, which keeps
++measuring cheap even around every call of every plan node.  Popping an entry
++does not add its counters to the entry below it: a plan node is pushed and
++popped for every tuple it returns, so that would be too expensive, and it
++would complicate cleanup after an error.  A plan node's counters are
++therefore exclusive, i.e. they do not include what the nodes below it did.
++That also avoids the hazard of parallel workers summing up their children,
++and that activity then being counted twice when the leader combines their
++per-node entries with its own.  EXPLAIN computes the inclusive numbers it
++shows by summing up each subtree when it prints the plan.
++
++The entries on the stack are for display only: nothing is ever computed from
++them other than what EXPLAIN shows.  In particular, statement totals do not
++depend on them.
++
++A statement that is instrumented per plan node can be run by a plan node of
++another one, e.g. through a function.  Its node entries then take its
++activity away from the calling node, which is supposed to show it.
++InstrQueryStop makes up for that by giving the calling node what the global
++counters advanced by since InstrQueryStart.  In between, instr_sink is
++current whenever none of the statement's own nodes is, e.g. while a
++DestReceiver inserts the rows it is given, so that nothing reaches the
++calling node twice.  That activity is thus not shown with any of the
++statement's own nodes, but it is still part of what the calling node is
++given, and of the statement's totals.
++
++Not every such entry goes on the stack: one that only measures time is
++never pushed, as time is measured independently of the stack.  An
++Instrumentation used on its own never goes on the stack either: nothing
++would take it off again after an error.
++
++
++Statement Totals
++----------------
++
++pgBufferUsage and pgWalUsage are running totals for the backend that are
++never reset.  An Instrumentation measures a section of code, e.g. planning
++or VACUUM of one relation, by taking a copy of them in InstrStart and
++subtracting that from the counters in InstrStop.  A query entry does the
++same for a statement between InstrQueryStart and InstrQueryStop.
++
++Such a measurement includes everything that happened in between, whoever
++caused it, so nested statements are included in the statement that ran them
++without anything having to be passed on.  It is also unaffected by errors:
++there is nothing to clean up, and whoever is still interested after an error
++subtracts the same way.
++
++The executor sets up one query entry for a statement whenever somebody asks
++for instrumentation, be it per plan node, as EXPLAIN ANALYZE does, or just
++for the statement as a whole, as pg_stat_statements does
++(EState.es_query_instr).  QueryDesc->query_instr, which extensions read the
++statement's totals from, points to it if they asked for totals through
++query_instr_options.  The executor starts and stops the entry around every
++call that may run plan nodes (ExecutorRun, ExecutorFinish).
++
++Utility statements, planning and the like are measured by their consumer,
++e.g. pg_stat_statements, with an Instrumentation of its own.
++
++
++Abort Safety
++------------
++
++An error can abandon a query at any point, leaving its entries on the stack
++and its query entry running.
++
++A query entry that has child entries is registered with the resource owner
++that is current when it is allocated.  On abort, the resource owner releases
++it, which stops it in the same way InstrQueryStop would have: the stack is
++reset to where it was when the entry was started, and the entry that is
++current again is given what happened since.  A plan node that ran a
++statement which failed, with the error caught further up, thus shows exactly
++what it would have shown had the statement not been instrumented per node.
++
++The running query entries form a list, innermost first, and stopping an
++entry this way also marks those started within it as stopped.  When an error
++unwinds through nested statements, the resource owner may thus release their
++entries in any order: whichever comes first, the entry that survives, if
++any, is only given what happened since the outermost abandoned entry was
++started, once.
++
++This relies on the query entry of an abandoned statement being released by
++the abort of the (sub)transaction that the error is handled in.  That holds
++for a statement that was started within it, and for a cursor of an outer
++level that failed while being fetched from within it, whose resource owner
++is handed to the aborting subtransaction.
++
++A query entry without child entries needs no cleanup at all: nothing refers
++to it, and the global counters its totals are computed from are unaffected
++by the error.
++
++
++Memory
++------
++
++An entry of a failed query stays current from the time the error is thrown
++until the resource owner releases its query entry, and error cleanup code
++that runs in between, e.g. in a PG_CATCH block or early in the abort, may
++release the memory of the query.  A query entry that has child entries, and
++those child entries, therefore cannot live in the per-query memory.
++
++Such a query entry (InstrQueryAlloc) is allocated on its own in
++TopMemoryContext and registered with the resource owner right away.  Its
++child entries go into a memory context of their own, below TopMemoryContext,
++which is created when the first one is allocated.  The entry is released
++along with that context, by the executor in ExecutorEnd, or by the resource
++owner on abort.  Either way, it is stopped before anything is freed, so that
++the stack can never point into memory that has been freed.
++
++
++Parallel Query
++--------------
++
++A parallel worker reports its total buffer and WAL usage to the leader when
++it is done, measured by diffing its own global counters.  The leader adds
++that to pgBufferUsage/pgWalUsage, so that the totals of the statements it is
++running include it.
++
++With per-node instrumentation, a worker also reports its per-node
++statistics.  The leader keeps those apart from its own node entries, and
++EXPLAIN combines the two when it prints the plan.
++
++Besides the global counters, where the totals a worker reports go depends
++on what ran the workers:
++
++* A query with per-node instrumentation (InstrQueryAddWorkerUsage): nowhere,
++  as the per-node statistics already show what the workers did.  A plan
++  node that ran the query is given them when the query's entry is stopped,
++  through the global counters.
++
++* Anything else, e.g. a parallel index build or a query without per-node
++  instrumentation (InstrAccumParallelQuery): the current stack entry, so
++  that they show up with the plan node that ran it.
++
++Either way, a plan node that ran a statement using workers has their
++activity mixed into its own counters, as an entry has no separate place
++for it yet.
++
++
++Rules
++-----
++
++* Entries may only be pushed onto the stack while the query entry they are
++  child entries of is running.
++
++* To measure a section of code on its own, use an Instrumentation.  Never
++  compute anything from the counters of a child entry, e.g. those of a plan
++  node, other than what is shown for it.
++
++* Allocate child entries with InstrAllocNode, which places them in their
++  query entry's memory context.
+diff --git a/src/backend/executor/execMain.c b/src/backend/executor/execMain.c
+index 6716b172198..5917dbd8754 100644
+--- a/src/backend/executor/execMain.c
++++ b/src/backend/executor/execMain.c
+@@ -251,13 +251,36 @@ standard_ExecutorStart(QueryDesc *queryDesc, int eflags)
+ 	estate->es_jit_flags = queryDesc->plannedstmt->jitFlags;
+ 
+ 	/*
+-	 * Set up query-level instrumentation if extensions have requested it via
+-	 * query_instr_options. Ensure an extension has not allocated query_instr
+-	 * itself.
++	 * Set up the query's instrumentation entry, if anybody asked for
++	 * instrumentation.  Extensions request timing, buffer or WAL usage of the
++	 * query as a whole via query_instr_options, and read query_instr
++	 * afterwards; ensure none has allocated it itself.
+ 	 */
+ 	Assert(queryDesc->query_instr == NULL);
+-	if (queryDesc->query_instr_options)
+-		queryDesc->query_instr = InstrAlloc(queryDesc->query_instr_options);
++	if (queryDesc->instrument_options || queryDesc->query_instr_options)
++	{
++		if (queryDesc->instrument_options)
++		{
++			/*
++			 * With per-node instrumentation (EXPLAIN ANALYZE), the entry owns
++			 * the plan nodes' entries, which do not live in the per-query
++			 * memory, see InstrQueryAlloc.
++			 */
++			estate->es_query_instr = InstrQueryAlloc(queryDesc->instrument_options,
++													 queryDesc->query_instr_options);
++		}
++		else
++		{
++			/* only measures the query as a whole, in the per-query memory */
++			estate->es_query_instr = palloc_object(QueryInstrumentation);
++			InstrQueryInit(estate->es_query_instr,
++						   queryDesc->query_instr_options);
++		}
++
++		/* extensions only get to see it if they asked for it */
++		if (queryDesc->query_instr_options)
++			queryDesc->query_instr = estate->es_query_instr;
++	}
+ 
+ 	/*
+ 	 * Set up an AFTER-trigger statement context, unless told not to, or
+@@ -341,8 +364,8 @@ standard_ExecutorRun(QueryDesc *queryDesc,
+ 	oldcontext = MemoryContextSwitchTo(estate->es_query_cxt);
+ 
+ 	/* Allow instrumentation of Executor overall runtime */
+-	if (queryDesc->query_instr)
+-		InstrStart(queryDesc->query_instr);
++	if (estate->es_query_instr)
++		InstrQueryStart(estate->es_query_instr);
+ 
+ 	/*
+ 	 * extract information from the query descriptor and the query feature.
+@@ -393,8 +416,8 @@ standard_ExecutorRun(QueryDesc *queryDesc,
+ 	if (sendTuples)
+ 		dest->rShutdown(dest);
+ 
+-	if (queryDesc->query_instr)
+-		InstrStop(queryDesc->query_instr);
++	if (estate->es_query_instr)
++		InstrQueryStop(estate->es_query_instr);
+ 
+ 	MemoryContextSwitchTo(oldcontext);
+ }
+@@ -443,8 +466,8 @@ standard_ExecutorFinish(QueryDesc *queryDesc)
+ 	oldcontext = MemoryContextSwitchTo(estate->es_query_cxt);
+ 
+ 	/* Allow instrumentation of Executor overall runtime */
+-	if (queryDesc->query_instr)
+-		InstrStart(queryDesc->query_instr);
++	if (estate->es_query_instr)
++		InstrQueryStart(estate->es_query_instr);
+ 
+ 	/* Run ModifyTable nodes to completion */
+ 	ExecPostprocessPlan(estate);
+@@ -453,8 +476,8 @@ standard_ExecutorFinish(QueryDesc *queryDesc)
+ 	if (!(estate->es_top_eflags & EXEC_FLAG_SKIP_TRIGGERS))
+ 		AfterTriggerEndQuery(estate);
+ 
+-	if (queryDesc->query_instr)
+-		InstrStop(queryDesc->query_instr);
++	if (estate->es_query_instr)
++		InstrQueryStop(estate->es_query_instr);
+ 
+ 	MemoryContextSwitchTo(oldcontext);
+ 
+@@ -486,6 +509,7 @@ void
+ standard_ExecutorEnd(QueryDesc *queryDesc)
+ {
+ 	EState	   *estate;
++	QueryInstrumentation *query_instr;
+ 	MemoryContext oldcontext;
+ 
+ 	/* sanity checks */
+@@ -495,6 +519,12 @@ standard_ExecutorEnd(QueryDesc *queryDesc)
+ 
+ 	Assert(estate != NULL);
+ 
++	/*
++	 * Only an entry from InstrQueryAlloc, see standard_ExecutorStart, needs
++	 * to be released below; one in the per-query memory goes away with it.
++	 */
++	query_instr = queryDesc->instrument_options ? estate->es_query_instr : NULL;
++
+ 	if (estate->es_parallel_workers_to_launch > 0)
+ 		pgstat_update_parallel_workers_stats((PgStat_Counter) estate->es_parallel_workers_to_launch,
+ 											 (PgStat_Counter) estate->es_parallel_workers_launched);
+@@ -529,6 +559,14 @@ standard_ExecutorEnd(QueryDesc *queryDesc)
+ 	 */
+ 	FreeExecutorState(estate);
+ 
++	/*
++	 * Release the query entry and the instrumentation of plan nodes, which do
++	 * not live in the per-query memory.  Whoever wanted to look at them had
++	 * to do so before calling us.
++	 */
++	if (query_instr)
++		InstrQueryFree(query_instr);
++
+ 	/* Reset queryDesc fields that no longer point to anything */
+ 	queryDesc->tupDesc = NULL;
+ 	queryDesc->estate = NULL;
+@@ -3095,9 +3133,9 @@ EvalPlanQualStart(EPQState *epqstate, Plan *planTree)
+ 	rcestate->es_queryEnv = parentestate->es_queryEnv;
+ 
+ 	/*
+-	 * es_instrument must NOT be copied. EPQ is intended to be called from
+-	 * within other plan nodes, and we already track things on those plan
+-	 * nodes themselves, if needed.
++	 * es_instrument and es_query_instr must NOT be copied. EPQ is intended to
++	 * be called from within other plan nodes, and we already track things on
++	 * those plan nodes themselves, if needed.
+ 	 */
+ 
+ 	/*
+diff --git a/src/backend/executor/execParallel.c b/src/backend/executor/execParallel.c
+index 394f62cac0f..899b6d8805d 100644
+--- a/src/backend/executor/execParallel.c
++++ b/src/backend/executor/execParallel.c
+@@ -1134,9 +1134,10 @@ ExecParallelRetrieveInstrumentation(PlanState *planstate,
+ 	 * own per-node entry at display time.  The leader's entry is left alone:
+ 	 * it only describes the leader's activity.
+ 	 *
+-	 * Worker instrumentation should be allocated in the same context as the
+-	 * regular instrumentation information, which is the per-query context.
+-	 * Switch into per-query memory context.
++	 * Worker instrumentation is allocated in the per-query context.  Unlike
++	 * the regular instrumentation information it never goes on the
++	 * instrumentation stack, so it needs no context of its own.  Switch into
++	 * per-query memory context.
+ 	 */
+ 	oldcontext = MemoryContextSwitchTo(planstate->state->es_query_cxt);
+ 	ibytes = mul_size(instrumentation->num_workers, sizeof(NodeInstrumentation));
+@@ -1282,7 +1283,8 @@ ExecParallelFinish(ParallelExecutorInfo *pei)
+ 	 * finish, or we might get incomplete data.)
+ 	 */
+ 	for (i = 0; i < nworkers; i++)
+-		InstrAccumParallelQuery(&pei->buffer_usage[i], &pei->wal_usage[i]);
++		InstrQueryAddWorkerUsage(pei->planstate->state->es_query_instr,
++								 &pei->buffer_usage[i], &pei->wal_usage[i]);
+ 
+ 	pei->finished = true;
+ }
+diff --git a/src/backend/executor/execProcnode.c b/src/backend/executor/execProcnode.c
+index 3db60c464ae..1401b136e0b 100644
+--- a/src/backend/executor/execProcnode.c
++++ b/src/backend/executor/execProcnode.c
+@@ -413,7 +413,8 @@ ExecInitNode(Plan *node, EState *estate, int eflags)
+ 
+ 	/* Set up instrumentation for this node if requested */
+ 	if (estate->es_instrument)
+-		result->instrument = InstrAllocNode(estate->es_instrument,
++		result->instrument = InstrAllocNode(estate->es_query_instr,
++											estate->es_instrument,
+ 											result->async_capable);
+ 
+ 	return result;
+@@ -767,11 +768,11 @@ ExecShutdownNode_walker(PlanState *node, void *context)
+ 	 * Treat the node as running while we shut it down, but only if it's run
+ 	 * at least once already.  We don't expect much CPU consumption during
+ 	 * node shutdown, but in the case of Gather or Gather Merge, we may shut
+-	 * down workers at this stage.  If so, their buffer usage will get
+-	 * propagated into pgBufferUsage at this point, and we want to make sure
+-	 * that it gets associated with the Gather node.  We skip this if the node
+-	 * has never been executed, so as to avoid incorrectly making it appear
+-	 * that it has.
++	 * down workers at this stage, and we want the leader's own activity while
++	 * doing so to be associated with the Gather node.  (The workers' own
++	 * usage is not added to the node, see ExecParallelFinish.)  We skip this
++	 * if the node has never been executed, so as to avoid incorrectly making
++	 * it appear that it has.
+ 	 */
+ 	if (node->instrument && node->instrument->running)
+ 		InstrStartNode(node->instrument);
+@@ -979,6 +980,8 @@ ExecSetTupleBound(int64 tuples_needed, PlanState *child_node)
+  * above this node has been shut down: normally at the end of ExecutorRun,
+  * otherwise in ExecutorEnd.
+  *
++ * The buffer/WAL usage covers the node alone, not its child nodes.
++ *
+  * This ends the node's current loop (see InstrEndLoop), so it must not be
+  * called while the plan is still being run.
+  */
+diff --git a/src/backend/executor/execUtils.c b/src/backend/executor/execUtils.c
+index c0c4276acbf..c1d35731fef 100644
+--- a/src/backend/executor/execUtils.c
++++ b/src/backend/executor/execUtils.c
+@@ -151,6 +151,7 @@ CreateExecutorState(void)
+ 
+ 	estate->es_top_eflags = 0;
+ 	estate->es_instrument = 0;
++	estate->es_query_instr = NULL;
+ 	estate->es_finished = false;
+ 
+ 	estate->es_exprcontexts = NIL;
+@@ -229,7 +230,8 @@ FreeExecutorState(EState *estate)
+ 
+ 	/*
+ 	 * Free the per-query memory context, thereby releasing all working
+-	 * memory, including the EState node itself.
++	 * memory, including the EState node itself.  The query's instrumentation
++	 * is not part of it, see InstrQueryAlloc.
+ 	 */
+ 	MemoryContextDelete(estate->es_query_cxt);
+ }
+diff --git a/src/backend/executor/instrument.c b/src/backend/executor/instrument.c
+index ffbcd572133..4d11fb270a2 100644
+--- a/src/backend/executor/instrument.c
++++ b/src/backend/executor/instrument.c
+@@ -21,15 +21,54 @@
+ #include "nodes/execnodes.h"
+ #include "portability/instr_time.h"
+ #include "utils/guc_hooks.h"
++#include "utils/injection_point.h"
++#include "utils/memutils.h"
++#include "utils/resowner.h"
+ 
+ BufferUsage pgBufferUsage;
+ static BufferUsage save_pgBufferUsage;
+ WalUsage	pgWalUsage;
+ static WalUsage save_pgWalUsage;
++Instrumentation instr_sink;
+ 
+-static void BufferUsageAdd(BufferUsage *dst, const BufferUsage *add);
+-static void WalUsageAdd(WalUsage *dst, WalUsage *add);
++InstrStackState instr_stack = {
++	.stack_space = 0,
++	.stack_size = 0,
++	.entries = NULL,
++	.current = &instr_sink,
++	.current_query = NULL,
++};
+ 
++void
++InstrStackGrow(void)
++{
++	int			space = instr_stack.stack_space;
++
++	Assert(instr_stack.stack_size >= instr_stack.stack_space);
++
++	/*
++	 * Growing the stack is the only part of pushing an entry that can fail,
++	 * so this allows testing that an entry is cleaned up correctly when it
++	 * could not be pushed.
++	 */
++	INJECTION_POINT("instrumentation-stack-grow", NULL);
++
++	if (instr_stack.entries == NULL)
++	{
++		space = 10;				/* Allocate sufficient initial space for
++								 * typical activity */
++		instr_stack.entries = MemoryContextAlloc(TopMemoryContext,
++												 sizeof(Instrumentation *) * space);
++	}
++	else
++	{
++		space *= 2;
++		instr_stack.entries = repalloc_array(instr_stack.entries, Instrumentation *, space);
++	}
++
++	/* Update stack space after allocation succeeded to protect against OOMs */
++	instr_stack.stack_space = space;
++}
+ 
+ /* General purpose instrumentation handling */
+ Instrumentation *
+@@ -47,11 +86,16 @@ InstrInitOptions(Instrumentation *instr, int instrument_options)
+ 	instr->need_bufusage = (instrument_options & INSTRUMENT_BUFFERS) != 0;
+ 	instr->need_walusage = (instrument_options & INSTRUMENT_WAL) != 0;
+ 	instr->need_timer = (instrument_options & INSTRUMENT_TIMER) != 0;
++	/* never goes on the stack, see InstrInitChild for that */
++	instr->need_stack = false;
+ }
+ 
+ inline void
+ InstrStart(Instrumentation *instr)
+ {
++	/* entries that go on the stack are started by their own functions */
++	Assert(!instr->need_stack);
++
+ 	if (instr->need_timer)
+ 	{
+ 		if (!INSTR_TIME_IS_ZERO(instr->starttime))
+@@ -68,12 +112,8 @@ InstrStart(Instrumentation *instr)
+ 		instr->walusage_start = pgWalUsage;
+ }
+ 
+-/*
+- * Helper for InstrStop() and InstrStopNode(), to avoid code duplication
+- * despite slightly different needs about how time is accumulated.
+- */
+-static inline void
+-InstrStopCommon(Instrumentation *instr, instr_time *accum_time)
++void
++InstrStop(Instrumentation *instr)
+ {
+ 	instr_time	endtime;
+ 
+@@ -84,7 +124,7 @@ InstrStopCommon(Instrumentation *instr, instr_time *accum_time)
+ 			elog(ERROR, "InstrStop called without start");
+ 
+ 		INSTR_TIME_SET_CURRENT_FAST(endtime);
+-		INSTR_TIME_ACCUM_DIFF(*accum_time, endtime, instr->starttime);
++		INSTR_TIME_ACCUM_DIFF(instr->total, endtime, instr->starttime);
+ 
+ 		INSTR_TIME_SET_ZERO(instr->starttime);
+ 	}
+@@ -99,31 +139,360 @@ InstrStopCommon(Instrumentation *instr, instr_time *accum_time)
+ 						  &pgWalUsage, &instr->walusage_start);
+ }
+ 
++/*
++ * Child instrumentation handling
++ *
++ * These are for the stack entries that record what a part of a statement did,
++ * i.e. the child entries of a query entry, which go on the instrumentation
++ * stack for that if buffer/WAL usage is requested, instead of diffing the
++ * global counters.
++ */
++static inline bool
++InstrNeedStack(int instrument_options)
++{
++	return (instrument_options & (INSTRUMENT_BUFFERS | INSTRUMENT_WAL)) != 0;
++}
++
++static inline void
++InstrInitChild(Instrumentation *entry, int instrument_options)
++{
++	entry->need_timer = (instrument_options & INSTRUMENT_TIMER) != 0;
++	entry->need_bufusage = false;
++	entry->need_walusage = false;
++	entry->need_stack = InstrNeedStack(instrument_options);
++}
++
++/* Start the timer, and enter the entry onto the instrumentation stack */
++static inline void
++InstrStartChild(Instrumentation *entry)
++{
++	if (entry->need_timer)
++	{
++		if (!INSTR_TIME_IS_ZERO(entry->starttime))
++			elog(ERROR, "InstrStart called twice in a row");
++		else
++			INSTR_TIME_SET_CURRENT_FAST(entry->starttime);
++	}
++
++	if (entry->need_stack)
++		InstrPushStack(entry);
++}
++
++/*
++ * Stop the timer, adding the elapsed time to 'accum_time', and take the entry
++ * off the instrumentation stack.
++ */
++static inline void
++InstrStopChild(Instrumentation *entry, instr_time *accum_time)
++{
++	instr_time	endtime;
++
++	/* update the time only if the timer was requested */
++	if (entry->need_timer)
++	{
++		if (INSTR_TIME_IS_ZERO(entry->starttime))
++			elog(ERROR, "InstrStop called without start");
++
++		INSTR_TIME_SET_CURRENT_FAST(endtime);
++		INSTR_TIME_ACCUM_DIFF(*accum_time, endtime, entry->starttime);
++
++		INSTR_TIME_SET_ZERO(entry->starttime);
++	}
++
++	if (entry->need_stack)
++		InstrPopStack(entry);
++}
++
++/* Query instrumentation handling */
++
++/*
++ * Initialize a query entry in caller-provided memory.  Such an entry cannot
++ * have child entries, instead use InstrQueryAlloc for that.
++ */
+ void
+-InstrStop(Instrumentation *instr)
++InstrQueryInit(QueryInstrumentation *qinstr, int total_options)
++{
++	memset(qinstr, 0, sizeof(QueryInstrumentation));
++	InstrInitOptions(&qinstr->instr, total_options);
++}
++
++/*
++ * Start measuring with a query entry.
++ *
++ * The statement's totals are measured like with any Instrumentation, by
++ * diffing the global counters.
++ *
++ * If the entry's child entries go on the instrumentation stack, the entry
++ * also becomes the innermost running one, and until InstrQueryStop, activity
++ * outside of its child entries goes to instr_sink.
++ */
++void
++InstrQueryStart(QueryInstrumentation *qinstr)
++{
++	/* Make room first, so that we cannot fail half way through */
++	if (qinstr->need_stack &&
++		instr_stack.stack_size == instr_stack.stack_space)
++		InstrStackGrow();
++
++	InstrStart(&qinstr->instr);
++
++	if (qinstr->need_stack)
++	{
++		Assert(!qinstr->running);
++
++		/* what the entry that is current now is to be given later */
++		qinstr->usage_start.bufusage = pgBufferUsage;
++		qinstr->usage_start.walusage = pgWalUsage;
++
++		qinstr->stack_base = instr_stack.stack_size;
++		qinstr->parent_query = instr_stack.current_query;
++		instr_stack.current_query = qinstr;
++		qinstr->running = true;
++
++		/*
++		 * Make the sink current.  InstrQueryStop gives the entry that was
++		 * current so far everything this statement did, so none of it must
++		 * reach that entry directly as well.  That would otherwise happen
++		 * with what is done while none of the child entries is on the stack,
++		 * e.g. by a DestReceiver that inserts the rows it is given.
++		 */
++		InstrPushStack(&instr_sink);
++	}
++}
++
++/*
++ * Stop a running query entry: reset the stack to where it was when the entry
++ * was started, and add what the global counters advanced by since, i.e.
++ * everything that happened in between, whichever entry recorded it, to the
++ * entry that is current again.
++ *
++ * This is also how an entry that an error abandoned is stopped, when it is
++ * released.  Entries that were started within this one and abandoned along
++ * with it are still marked as running at that point, and are marked as
++ * stopped here as well.  That is all they need: what they did is part of
++ * what the global counters advanced by since this entry was started.
++ */
++static void
++InstrQueryStopInternal(QueryInstrumentation *qinstr)
++{
++	Instrumentation *prev;
++
++	Assert(qinstr->running);
++
++	/*
++	 * Normally this is the innermost running entry.  Only after an error can
++	 * entries that were started within it still be marked as running: they
++	 * were abandoned along with it, so mark them as stopped as well.
++	 */
++	while (instr_stack.current_query != qinstr)
++	{
++		QueryInstrumentation *inner = instr_stack.current_query;
++
++		Assert(inner != NULL && inner->running);
++		inner->running = false;
++		instr_stack.current_query = inner->parent_query;
++	}
++
++	qinstr->running = false;
++	instr_stack.current_query = qinstr->parent_query;
++
++	Assert(qinstr->stack_base < instr_stack.stack_size);
++	instr_stack.stack_size = qinstr->stack_base;
++	prev = instr_stack.stack_size > 0
++		? instr_stack.entries[instr_stack.stack_size - 1]
++		: &instr_sink;
++	instr_stack.current = prev;
++
++	/* Nobody is interested in what the sink would get */
++	if (prev == &instr_sink)
++		return;
++
++	/*
++	 * Pass everything this process did while the statement ran, including in
++	 * statements nested within it, to the entry that is current again:
++	 * typically the plan node that ran the statement.  We don't need to worry
++	 * about going further: the enclosing statement diffs the global counters
++	 * itself, and EXPLAIN adds a plan node's counters into those of its
++	 * parents when displaying them.
++	 */
++	BufferUsageAccumDiff(&prev->bufusage,
++						 &pgBufferUsage, &qinstr->usage_start.bufusage);
++	WalUsageAccumDiff(&prev->walusage,
++					  &pgWalUsage, &qinstr->usage_start.walusage);
++}
++
++void
++InstrQueryStop(QueryInstrumentation *qinstr)
++{
++	InstrStop(&qinstr->instr);
++
++	if (qinstr->need_stack)
++	{
++		/* stopped by the code that started it, with nothing left above it */
++		Assert(instr_stack.current_query == qinstr);
++		Assert(instr_stack.stack_size == qinstr->stack_base + 1);
++		Assert(instr_stack.current == &instr_sink);
++
++		InstrQueryStopInternal(qinstr);
++	}
++}
++
++/* Query entries that can have child entries */
++static void ResOwnerReleaseInstrumentation(Datum res);
++static const ResourceOwnerDesc instrumentation_resowner_desc =
+ {
+-	InstrStopCommon(instr, &instr->total);
++	.name = "instrumentation",
++	.release_phase = RESOURCE_RELEASE_AFTER_LOCKS,
++	.release_priority = RELEASE_PRIO_INSTRUMENTATION,
++	.ReleaseResource = ResOwnerReleaseInstrumentation,
++	.DebugPrint = NULL,			/* default message is fine */
++};
++
++/* Free a query entry along with all child allocations */
++static void
++InstrQueryRelease(QueryInstrumentation *qinstr)
++{
++	MemoryContext instr_cxt = qinstr->instr_cxt;
++
++	/*
++	 * If an error abandoned the entry while it was running, stop it now. The
++	 * entry that was current when it was started is given what happened
++	 * since.  If that belongs to code that goes on running, e.g. the plan
++	 * node of a statement that ran a function which caught the error, that is
++	 * what it is supposed to show; if it belongs to another abandoned
++	 * statement, nobody is going to look at it, and it is still allocated, as
++	 * its own query entry has not been released yet, or this one would no
++	 * longer be marked as running.
++	 *
++	 * The order in which the resource owner releases the entries of nested
++	 * statements thus does not matter.  As the entries on the stack above
++	 * where this one started are the child entries about to be freed, this
++	 * also ensures that the stack never points into freed memory.
++	 */
++	if (qinstr->running)
++		InstrQueryStopInternal(qinstr);
++
++	pfree(qinstr);
++
++	if (instr_cxt != NULL)
++		MemoryContextDelete(instr_cxt);
++}
++
++static void
++ResOwnerReleaseInstrumentation(Datum res)
++{
++	InstrQueryRelease((QueryInstrumentation *) DatumGetPointer(res));
++}
++
++/*
++ * Allocate a query entry that can have child entries, to be released with
++ * InstrQueryFree.
++ *
++ * 'instrument_options' is what its child entries are going to track, which
++ * determines whether they go on the instrumentation stack, and 'total_options'
++ * is what is wanted for the statement as a whole.
++ *
++ * The entry is handed to the current ResourceOwner right away, which releases
++ * it on abort.
++ */
++QueryInstrumentation *
++InstrQueryAlloc(int instrument_options, int total_options)
++{
++	QueryInstrumentation *qinstr;
++
++	Assert(CurrentResourceOwner != NULL);
++
++	/* Make sure we can't fail between allocating and registering the entry */
++	ResourceOwnerEnlarge(CurrentResourceOwner);
++
++	qinstr = MemoryContextAlloc(TopMemoryContext,
++								sizeof(QueryInstrumentation));
++	InstrQueryInit(qinstr, total_options);
++	qinstr->need_stack = InstrNeedStack(instrument_options);
++
++	qinstr->owner = CurrentResourceOwner;
++	ResourceOwnerRemember(qinstr->owner, PointerGetDatum(qinstr),
++						  &instrumentation_resowner_desc);
++
++	return qinstr;
++}
++
++/*
++ * Release a query entry from InstrQueryAlloc, along with all child
++ * allocations, once nobody needs to read them anymore.
++ */
++void
++InstrQueryFree(QueryInstrumentation *qinstr)
++{
++	Assert(qinstr->owner != NULL);
++
++	ResourceOwnerForget(qinstr->owner, PointerGetDatum(qinstr),
++						&instrumentation_resowner_desc);
++	InstrQueryRelease(qinstr);
++}
++
++/*
++ * The memory context that the child entries of a query entry must be
++ * allocated in, which is created on first use.
++ */
++static MemoryContext
++InstrQueryGetContext(QueryInstrumentation *qinstr)
++{
++	/*
++	 * Child entries need a query entry that takes care of their cleanup.  The
++	 * executor sets one up in ExecutorStart; code that builds its own EState
++	 * with es_instrument set, and initializes plan nodes with it, has none.
++	 */
++	if (qinstr == NULL)
++		elog(ERROR, "instrumentation requires a query instrumentation entry");
++
++	/*
++	 * Entries in caller-provided memory, which no resource owner is
++	 * responsible for, cannot have children.
++	 */
++	if (qinstr->owner == NULL)
++		elog(ERROR, "query instrumentation entry cannot have child entries");
++
++	/*
++	 * The entry is registered with a resource owner already, so the context
++	 * can go below TopMemoryContext right away.
++	 */
++	if (qinstr->instr_cxt == NULL)
++		qinstr->instr_cxt = AllocSetContextCreate(TopMemoryContext,
++												  "Instrumentation",
++												  ALLOCSET_SMALL_SIZES);
++
++	return qinstr->instr_cxt;
+ }
+ 
+ /* Node instrumentation handling */
+ 
+-/* Allocate new node instrumentation structure */
++/* Allocate new node instrumentation structure, as a child entry of 'qinstr' */
+ NodeInstrumentation *
+-InstrAllocNode(int instrument_options, bool async_mode)
++InstrAllocNode(QueryInstrumentation *qinstr, int instrument_options,
++			   bool async_mode)
+ {
+-	NodeInstrumentation *instr = palloc_object(NodeInstrumentation);
++	NodeInstrumentation *instr = MemoryContextAlloc(InstrQueryGetContext(qinstr),
++													sizeof(NodeInstrumentation));
+ 
+ 	InstrInitNode(instr, instrument_options, async_mode);
+ 
+ 	return instr;
+ }
+ 
+-/* Initialize a pre-allocated instrumentation structure. */
++/*
++ * Initialize a pre-allocated node instrumentation structure.
++ *
++ * This is for node entries from InstrAllocNode, and for the copies of them
++ * that parallel workers report their statistics in.  With buffer/WAL usage
++ * requested, the entry is marked as one that goes on the instrumentation
++ * stack, which is only safe for a child entry of a query entry.
++ */
+ void
+ InstrInitNode(NodeInstrumentation *instr, int instrument_options, bool async_mode)
+ {
+ 	memset(instr, 0, sizeof(NodeInstrumentation));
+-	InstrInitOptions(&instr->instr, instrument_options);
++	InstrInitChild(&instr->instr, instrument_options);
+ 	instr->async_mode = async_mode;
+ }
+ 
+@@ -131,7 +500,7 @@ InstrInitNode(NodeInstrumentation *instr, int instrument_options, bool async_mod
+ inline void
+ InstrStartNode(NodeInstrumentation *instr)
+ {
+-	InstrStart(&instr->instr);
++	InstrStartChild(&instr->instr);
+ }
+ 
+ /* Exit from a plan node */
+@@ -150,7 +519,7 @@ InstrStopNode(NodeInstrumentation *instr, double nTuples)
+ 	 * calculate start-up time for the first tuple in each cycle, and then
+ 	 * accumulate it together.
+ 	 */
+-	InstrStopCommon(&instr->instr, &instr->counter);
++	InstrStopChild(&instr->instr, &instr->counter);
+ 
+ 	/* Is this the first tuple of this cycle? */
+ 	if (!instr->running)
+@@ -225,7 +594,8 @@ InstrEndLoop(NodeInstrumentation *instr)
+ }
+ 
+ /*
+- * Aggregate instrumentation from parallel workers. Must be called after
++ * Aggregate node instrumentation, e.g. a parallel worker's stats into its
++ * shared memory slot, or for display purposes.  Must be called after
+  * InstrEndLoop.
+  */
+ void
+@@ -241,11 +611,11 @@ InstrAggNode(NodeInstrumentation *dst, NodeInstrumentation *add)
+ 	dst->nfiltered1 += add->nfiltered1;
+ 	dst->nfiltered2 += add->nfiltered2;
+ 
+-	if (dst->instr.need_bufusage)
++	if (add->instr.need_stack)
++	{
+ 		BufferUsageAdd(&dst->instr.bufusage, &add->instr.bufusage);
+-
+-	if (dst->instr.need_walusage)
+ 		WalUsageAdd(&dst->instr.walusage, &add->instr.walusage);
++	}
+ }
+ 
+ /* Trigger instrumentation handling */
+@@ -255,8 +625,13 @@ InstrAllocTrigger(int n, int instrument_options)
+ 	TriggerInstrumentation *tginstr = palloc0_array(TriggerInstrumentation, n);
+ 	int			i;
+ 
++	/*
++	 * Only request timing: the buffer/WAL usage of a trigger is recorded in
++	 * whichever entry is current while it runs.
++	 */
+ 	for (i = 0; i < n; i++)
+-		InstrInitOptions(&tginstr[i].instr, instrument_options);
++		InstrInitOptions(&tginstr[i].instr,
++						 instrument_options & INSTRUMENT_TIMER);
+ 
+ 	return tginstr;
+ }
+@@ -282,7 +657,11 @@ InstrStartParallelQuery(void)
+ 	save_pgWalUsage = pgWalUsage;
+ }
+ 
+-/* report usage after parallel executor shutdown */
++/*
++ * Report usage after parallel executor shutdown.  The totals include what the
++ * worker's plan nodes did, since the global counters are kept updated
++ * alongside the instrumentation stack.
++ */
+ void
+ InstrEndParallelQuery(BufferUsage *bufusage, WalUsage *walusage)
+ {
+@@ -292,16 +671,65 @@ InstrEndParallelQuery(BufferUsage *bufusage, WalUsage *walusage)
+ 	WalUsageAccumDiff(walusage, &pgWalUsage, &save_pgWalUsage);
+ }
+ 
+-/* accumulate work done by workers in leader's stats */
++/*
++ * Accumulate work done by a parallel worker in the leader's stats.  This is
++ * for parallel index builds and parallel vacuum, and for a parallel query
++ * whose statement has no query entry running (see InstrQueryAddWorkerUsage
++ * otherwise).
++ *
++ * The usage goes to the global counters, so that the totals of the statements
++ * being run include it, and to whatever entry is current on the stack, e.g.
++ * the plan node of an enclosing statement that ran this one through a
++ * function, like the statement's own activity.
++ */
+ void
+ InstrAccumParallelQuery(BufferUsage *bufusage, WalUsage *walusage)
+ {
+ 	BufferUsageAdd(&pgBufferUsage, bufusage);
+ 	WalUsageAdd(&pgWalUsage, walusage);
++
++	/*
++	 * Ideally an entry's counters would only hold what this process did
++	 * itself.  There is no separate place for worker activity on an entry
++	 * yet, though, and without this the workers would not be shown with the
++	 * plan node that ran them.
++	 */
++	BufferUsageAdd(&instr_stack.current->bufusage, bufusage);
++	WalUsageAdd(&instr_stack.current->walusage, walusage);
++}
++
++/*
++ * Accumulate work done by a parallel worker of a statement, given the query
++ * entry of the statement, if it has one.
++ *
++ * If that entry is running, i.e. the statement is instrumented per node with
++ * buffer/WAL usage and is being run right now, the usage only goes to the
++ * global counters.  The leader shows what the workers did with the plan nodes
++ * they ran, from the per-node statistics it retrieves (see
++ * ExecParallelRetrieveInstrumentation), while the current stack entry is
++ * typically the Gather node, which EXPLAIN would then show that activity in
++ * twice.  The entry that ran the statement gets the usage when the entry is
++ * stopped, like everything else the statement did.
++ *
++ * Otherwise, e.g. if the plan is only shut down in ExecutorEnd, this is the
++ * same as InstrAccumParallelQuery.
++ */
++void
++InstrQueryAddWorkerUsage(QueryInstrumentation *qinstr,
++						 BufferUsage *bufusage, WalUsage *walusage)
++{
++	if (qinstr == NULL || !qinstr->running)
++	{
++		InstrAccumParallelQuery(bufusage, walusage);
++		return;
++	}
++
++	BufferUsageAdd(&pgBufferUsage, bufusage);
++	WalUsageAdd(&pgWalUsage, walusage);
+ }
+ 
+ /* dst += add */
+-static void
++void
+ BufferUsageAdd(BufferUsage *dst, const BufferUsage *add)
+ {
+ 	dst->shared_blks_hit += add->shared_blks_hit;
+@@ -324,9 +752,9 @@ BufferUsageAdd(BufferUsage *dst, const BufferUsage *add)
+ 
+ /* dst += add - sub */
+ inline void
+-BufferUsageAccumDiff(BufferUsage *dst,
+-					 const BufferUsage *add,
+-					 const BufferUsage *sub)
++BufferUsageAccumDiff(BufferUsage *pg_restrict dst,
++					 const BufferUsage *pg_restrict add,
++					 const BufferUsage *pg_restrict sub)
+ {
+ 	dst->shared_blks_hit += add->shared_blks_hit - sub->shared_blks_hit;
+ 	dst->shared_blks_read += add->shared_blks_read - sub->shared_blks_read;
+@@ -353,8 +781,8 @@ BufferUsageAccumDiff(BufferUsage *dst,
+ }
+ 
+ /* helper functions for WAL usage accumulation */
+-static inline void
+-WalUsageAdd(WalUsage *dst, WalUsage *add)
++void
++WalUsageAdd(WalUsage *dst, const WalUsage *add)
+ {
+ 	dst->wal_bytes += add->wal_bytes;
+ 	dst->wal_records += add->wal_records;
+@@ -364,7 +792,9 @@ WalUsageAdd(WalUsage *dst, WalUsage *add)
+ }
+ 
+ inline void
+-WalUsageAccumDiff(WalUsage *dst, const WalUsage *add, const WalUsage *sub)
++WalUsageAccumDiff(WalUsage *pg_restrict dst,
++				  const WalUsage *pg_restrict add,
++				  const WalUsage *pg_restrict sub)
+ {
+ 	dst->wal_bytes += add->wal_bytes - sub->wal_bytes;
+ 	dst->wal_records += add->wal_records - sub->wal_records;
+diff --git a/src/include/commands/explain_state.h b/src/include/commands/explain_state.h
+index b47a5b44e21..718682d2046 100644
+--- a/src/include/commands/explain_state.h
++++ b/src/include/commands/explain_state.h
+@@ -47,13 +47,19 @@ typedef struct ExplainWorkersState
+  * Instrumentation of a plan node as shown by EXPLAIN.
+  *
+  * The executor keeps the leader's and each parallel worker's per-node stats
+- * apart.  ExplainPrintPlan computes one of these per node before printing the
+- * plan, combining leader and workers.
++ * apart, and its buffer/WAL counters only cover a node's own activity.
++ * ExplainPrintPlan computes one of these per node before printing the plan,
++ * combining leader and workers and summing buffer/WAL usage over the subtree.
+  */
+ typedef struct ExplainNodeInstrumentation
+ {
+ 	bool		valid;			/* entry has been computed */
+-	NodeInstrumentation combined;	/* combined leader + workers statistics */
++	NodeInstrumentation combined;	/* combined leader + workers statistics;
++									 * buffer/WAL usage includes children */
++	/* per-worker details, present for nodes run by parallel workers */
++	int			num_workers;	/* length of the arrays below, 0 if none */
++	BufferUsage *worker_bufusage;	/* including children */
++	WalUsage   *worker_walusage;	/* ditto */
+ } ExplainNodeInstrumentation;
+ 
+ typedef struct ExplainState
+diff --git a/src/include/executor/execdesc.h b/src/include/executor/execdesc.h
+index 81ea65b9332..6dc77290569 100644
+--- a/src/include/executor/execdesc.h
++++ b/src/include/executor/execdesc.h
+@@ -53,8 +53,20 @@ typedef struct QueryDesc
+ 	/* This field is set by ExecutePlan */
+ 	bool		already_executed;	/* true if previously executed */
+ 
+-	/* This field is allocated by ExecutorStart if needed */
+-	struct Instrumentation *query_instr;	/* query level instrumentation */
++	/*
++	 * Set by ExecutorStart to the query's instrumentation entry (see
++	 * EState.es_query_instr) if query_instr_options is set; NULL otherwise.
++	 *
++	 * This is for extensions to read the query's totals from.  The executor
++	 * starts and stops the entry itself, through the EState, around every
++	 * ExecutorRun and ExecutorFinish call, whether or not this field is set.
++	 * Taking the entry off the QueryDesc, to start and stop it oneself, thus
++	 * does not keep the executor from doing so as well.  To have work of its
++	 * own included, an extension can run the entry an additional time around
++	 * that work (InstrQueryStart, InstrQueryStop), outside of the executor's
++	 * own runs.
++	 */
++	struct QueryInstrumentation *query_instr;	/* query level instrumentation */
+ 
+ 	/* Private state of extensions; see GetQueryDescExtensionId() */
+ 	void	  **extension_state;
+diff --git a/src/include/executor/instrument.h b/src/include/executor/instrument.h
+index 7406986dfc9..0239ffb2b86 100644
+--- a/src/include/executor/instrument.h
++++ b/src/include/executor/instrument.h
+@@ -57,7 +57,7 @@ typedef struct WalUsage
+ 	int64		wal_buffers_full;	/* # of times the WAL buffers became full */
+ } WalUsage;
+ 
+-/* Flag bits included in InstrAlloc's instrument_options bitmask */
++/* Flag bits included in the instrument_options bitmask */
+ typedef enum InstrumentOption
+ {
+ 	INSTRUMENT_TIMER = 1 << 0,	/* needs timer (and row counts) */
+@@ -68,30 +68,121 @@ typedef enum InstrumentOption
+ 	INSTRUMENT_ALL = PG_INT32_MAX
+ } InstrumentOption;
+ 
++/*
++ * A set of buffer and WAL usage counters
++ */
++typedef struct InstrUsage
++{
++	BufferUsage bufusage;
++	WalUsage	walusage;
++} InstrUsage;
++
+ /*
+  * General purpose instrumentation that can capture time and WAL/buffer usage
+  *
+  * Initialized through InstrAlloc, followed by one or more calls to a pair of
+- * InstrStart/InstrStop (activity is measured in between).
++ * InstrStart/InstrStop (activity is measured in between).  WAL/buffer usage
++ * is measured by diffing the global pgBufferUsage/pgWalUsage counters.
++ *
++ * This is also the base of the child entries that record what a part of a
++ * statement did, such as a plan node (NodeInstrumentation).  With need_stack
++ * set, such an entry goes on the instrumentation stack while it runs, so that
++ * all activity is recorded in it directly, in addition to the global
++ * counters.  Such an entry may only be pushed while its QueryInstrumentation
++ * is running, which takes it off the stack again after an error.  need_stack
++ * is therefore only set by the functions that set up child entries, never by
++ * InstrAlloc/InstrInitOptions.
+  */
+ typedef struct Instrumentation
+ {
+ 	/* Parameters set at creation: */
+ 	bool		need_timer;		/* true if we need timer data */
+-	bool		need_bufusage;	/* true if we need buffer usage data */
+-	bool		need_walusage;	/* true if we need WAL usage data */
++	bool		need_bufusage;	/* true if we need buffer usage data, by
++								 * diffing the global counters */
++	bool		need_walusage;	/* true if we need WAL usage data, likewise */
++	bool		need_stack;		/* true if we need WAL/buffer usage data, by
++								 * the entry going on the stack while running */
+ 	/* Internal state keeping: */
+ 	instr_time	starttime;		/* start time of last InstrStart */
+-	BufferUsage bufusage_start; /* buffer usage at start */
+-	WalUsage	walusage_start; /* WAL usage at start */
+ 	/* Accumulated statistics: */
+ 	instr_time	total;			/* total runtime */
+ 	BufferUsage bufusage;		/* total buffer usage */
+ 	WalUsage	walusage;		/* total WAL usage */
++
++	/*
++	 * Global counters at the last InstrStart, for diffing.  Kept last, as
++	 * stack entries don't use them, so that what a plan node updates on each
++	 * call stays close together.
++	 */
++	BufferUsage bufusage_start; /* buffer usage at start */
++	WalUsage	walusage_start; /* WAL usage at start */
+ } Instrumentation;
+ 
++/*
++ * Query-related instrumentation tracking.
++ *
++ * A QueryInstrumentation is the executor's entry for a statement.  It
++ * measures the statement as a whole like any Instrumentation, by diffing the
++ * global pgBufferUsage/pgWalUsage counters between InstrQueryStart and
++ * InstrQueryStop, and consumers read the totals from its 'instr'.
++ *
++ * For a statement that is instrumented per plan node, it also owns the
++ * instrumentation entries of its plan nodes: they are its child entries.
++ *
++ * Child entries can be current on the instrumentation stack at the time an
++ * error abandons the statement, and stay so until the abort of the
++ * (sub)transaction releases the QueryInstrumentation, which resets the stack.
++ * They therefore cannot live in the per-query memory, which error cleanup may
++ * release earlier.  Instead, they are kept in a memory context of their own,
++ * which is released along with the QueryInstrumentation: by InstrQueryFree,
++ * or on abort by the resource owner it is registered with.
++ *
++ * Usage:
++ * - Set up caller-provided memory with InstrQueryInit; or, for an entry that
++ *   is to have child entries, allocate with InstrQueryAlloc, and release with
++ *   InstrQueryFree
++ * - Call InstrQueryStart before the activity you want to measure
++ * - Call InstrQueryStop afterwards
++ * - Read the totals from 'instr'
++ *
++ * InstrQueryStart/InstrQueryStop may be called multiple times, e.g. once for
++ * each fetch from a cursor.
++ *
++ * For child entries, allocate them with InstrAllocNode, and bracket the code
++ * that pushes them with InstrQueryStart/InstrQueryStop.
++ */
++struct ResourceOwnerData;
++typedef struct QueryInstrumentation
++{
++	/* The statement as a whole, measured like any Instrumentation */
++	Instrumentation instr;
++
++	bool		need_stack;		/* true if child entries go on the stack */
++
++	/*
++	 * Set while running with child entries on the stack, along with the
++	 * global counters, stack depth and innermost running query entry at
++	 * start.  After an error, 'running' stays set until the entry, or one it
++	 * was started within, is released.
++	 */
++	bool		running;
++	InstrUsage	usage_start;
++	int			stack_base;
++	struct QueryInstrumentation *parent_query;
++
++	/* Resource owner responsible for the entry; NULL for caller memory */
++	struct ResourceOwnerData *owner;
++
++	/* Memory context for the child entries, created on first use */
++	MemoryContext instr_cxt;
++} QueryInstrumentation;
++
+ /*
+  * Specialized instrumentation for per-node execution statistics
++ *
++ * A child entry of the statement's QueryInstrumentation.  Solely intended for
++ * the executor and anyone reporting about its activities (e.g. EXPLAIN
++ * ANALYZE).
+  */
+ typedef struct NodeInstrumentation
+ {
+@@ -112,6 +203,10 @@ typedef struct NodeInstrumentation
+ 	double		nfiltered2;		/* # of tuples removed by "other" quals */
+ } NodeInstrumentation;
+ 
++/*
++ * Care must be taken with any pointers contained within this struct, as this
++ * gets copied across processes during parallel query execution.
++ */
+ typedef struct WorkerNodeInstrumentation
+ {
+ 	int			num_workers;	/* # of structures that follow */
+@@ -125,15 +220,98 @@ typedef struct TriggerInstrumentation
+ 								 * was fired */
+ } TriggerInstrumentation;
+ 
++/*
++ * Dynamic array-based stack of the child entries that record WAL/buffer usage
++ * as it happens.
++ *
++ * When the stack is empty, 'current' points to instr_sink.
++ */
++typedef struct InstrStackState
++{
++	int			stack_space;	/* allocated capacity of entries array */
++	int			stack_size;		/* current number of entries */
++
++	Instrumentation **entries;	/* dynamic array of pointers */
++	Instrumentation *current;	/* top of stack, or &instr_sink when empty */
++
++	/* innermost running query entry with child entries on the stack */
++	struct QueryInstrumentation *current_query;
++} InstrStackState;
++
++/*
++ * Running totals of the current backend's buffer/WAL usage, which are never
++ * reset.  Statements and other sections of code are measured by diffing them.
++ *
++ * In a parallel leader these include the usage its workers reported back, so
++ * that a statement's total covers what was done on its behalf.
++ */
+ extern PGDLLIMPORT BufferUsage pgBufferUsage;
+ extern PGDLLIMPORT WalUsage pgWalUsage;
+ 
++/*
++ * The current entry when no other entry is to record activity: when the
++ * stack is empty, and outside of the plan nodes of a running query.  Nobody
++ * reads it; it only saves checking for a current entry on every update.
++ */
++extern PGDLLIMPORT Instrumentation instr_sink;
++
++/*
++ * The instrumentation stack state. The 'current' field points to the
++ * currently active stack entry, which is updated as activity happens,
++ * alongside the global counters.
++ */
++extern PGDLLIMPORT InstrStackState instr_stack;
++
++extern void InstrStackGrow(void);
++
++/*
++ * Pushes the stack so that all WAL/buffer usage updates go to the passed in
++ * instrumentation entry (too).  Only allowed while its query entry is running.
++ */
++static inline void
++InstrPushStack(Instrumentation *instr)
++{
++	/* Nothing would take the entry off the stack again after an error */
++	Assert(instr_stack.current_query != NULL);
++
++	if (unlikely(instr_stack.stack_size == instr_stack.stack_space))
++		InstrStackGrow();
++
++	instr_stack.entries[instr_stack.stack_size++] = instr;
++	instr_stack.current = instr;
++}
++
++/*
++ * Pops the stack entry back to the previous one that was effective at
++ * InstrPushStack.  Never done after an error: releasing the query entry takes
++ * care of the entries left behind.
++ */
++static inline void
++InstrPopStack(Instrumentation *instr)
++{
++	Assert(instr_stack.stack_size > 0);
++	Assert(instr_stack.entries[instr_stack.stack_size - 1] == instr);
++	instr_stack.stack_size--;
++	instr_stack.current = instr_stack.stack_size > 0
++		? instr_stack.entries[instr_stack.stack_size - 1]
++		: &instr_sink;
++}
++
+ extern Instrumentation *InstrAlloc(int instrument_options);
+ extern void InstrInitOptions(Instrumentation *instr, int instrument_options);
+ extern void InstrStart(Instrumentation *instr);
+ extern void InstrStop(Instrumentation *instr);
+ 
+-extern NodeInstrumentation *InstrAllocNode(int instrument_options,
++extern QueryInstrumentation *InstrQueryAlloc(int instrument_options,
++											 int total_options);
++extern void InstrQueryFree(QueryInstrumentation *qinstr);
++extern void InstrQueryInit(QueryInstrumentation *qinstr,
++						   int total_options);
++extern void InstrQueryStart(QueryInstrumentation *qinstr);
++extern void InstrQueryStop(QueryInstrumentation *qinstr);
++
++extern NodeInstrumentation *InstrAllocNode(QueryInstrumentation *qinstr,
++										   int instrument_options,
+ 										   bool async_mode);
+ extern void InstrInitNode(NodeInstrumentation *instr, int instrument_options,
+ 						  bool async_mode);
+@@ -150,28 +328,40 @@ extern void InstrStopTrigger(TriggerInstrumentation *tginstr, int64 firings);
+ extern void InstrStartParallelQuery(void);
+ extern void InstrEndParallelQuery(BufferUsage *bufusage, WalUsage *walusage);
+ extern void InstrAccumParallelQuery(BufferUsage *bufusage, WalUsage *walusage);
++extern void InstrQueryAddWorkerUsage(QueryInstrumentation *qinstr,
++									 BufferUsage *bufusage,
++									 WalUsage *walusage);
+ extern void BufferUsageAccumDiff(BufferUsage *dst,
+ 								 const BufferUsage *add, const BufferUsage *sub);
++extern void BufferUsageAdd(BufferUsage *dst, const BufferUsage *add);
++extern void WalUsageAdd(WalUsage *dst, const WalUsage *add);
+ extern void WalUsageAccumDiff(WalUsage *dst, const WalUsage *add,
+ 							  const WalUsage *sub);
+ 
+ #define INSTR_BUFUSAGE_INCR(fld) do { \
+ 		pgBufferUsage.fld++; \
++		instr_stack.current->bufusage.fld++; \
+ 	} while (0)
+ #define INSTR_BUFUSAGE_ADD(fld,val) do { \
+ 		pgBufferUsage.fld += (val); \
++		instr_stack.current->bufusage.fld += (val); \
+ 	} while (0)
+ #define INSTR_BUFUSAGE_TIME_ADD(fld,val) do { \
+ 		INSTR_TIME_ADD(pgBufferUsage.fld, val); \
++		INSTR_TIME_ADD(instr_stack.current->bufusage.fld, val); \
+ 	} while (0)
+ #define INSTR_BUFUSAGE_TIME_ACCUM_DIFF(fld,endval,startval) do { \
+ 		INSTR_TIME_ACCUM_DIFF(pgBufferUsage.fld, endval, startval); \
++		INSTR_TIME_ACCUM_DIFF(instr_stack.current->bufusage.fld, endval, startval); \
+ 	} while (0)
++
+ #define INSTR_WALUSAGE_INCR(fld) do { \
+ 		pgWalUsage.fld++; \
++		instr_stack.current->walusage.fld++; \
+ 	} while (0)
+ #define INSTR_WALUSAGE_ADD(fld,val) do { \
+ 		pgWalUsage.fld += (val); \
++		instr_stack.current->walusage.fld += (val); \
+ 	} while (0)
+ 
+ #endif							/* INSTRUMENT_H */
+diff --git a/src/include/nodes/execnodes.h b/src/include/nodes/execnodes.h
+index ee248f53e14..7f55568b340 100644
+--- a/src/include/nodes/execnodes.h
++++ b/src/include/nodes/execnodes.h
+@@ -53,6 +53,7 @@ typedef struct Instrumentation Instrumentation;
+ typedef struct pairingheap pairingheap;
+ typedef struct PlanState PlanState;
+ typedef struct QueryEnvironment QueryEnvironment;
++typedef struct QueryInstrumentation QueryInstrumentation;
+ typedef struct RelationData *Relation;
+ typedef Relation *RelationPtr;
+ typedef struct ScanKeyData ScanKeyData;
+@@ -732,6 +733,7 @@ typedef struct EState
+ 
+ 	int			es_top_eflags;	/* eflags passed to ExecutorStart */
+ 	int			es_instrument;	/* OR of InstrumentOption flags */
++	QueryInstrumentation *es_query_instr;	/* query-level instrumentation */
+ 	bool		es_finished;	/* true when ExecutorFinish is done */
+ 
+ 	List	   *es_exprcontexts;	/* List of ExprContexts within EState */
+diff --git a/src/include/utils/resowner.h b/src/include/utils/resowner.h
+index eb6033b4fdb..5463bc921f0 100644
+--- a/src/include/utils/resowner.h
++++ b/src/include/utils/resowner.h
+@@ -75,6 +75,7 @@ typedef uint32 ResourceReleasePriority;
+ #define RELEASE_PRIO_SNAPSHOT_REFS			500
+ #define RELEASE_PRIO_FILES					600
+ #define RELEASE_PRIO_WAITEVENTSETS			700
++#define RELEASE_PRIO_INSTRUMENTATION		800
+ 
+ /* 0 is considered invalid */
+ #define RELEASE_PRIO_FIRST					1
+diff --git a/src/test/modules/injection_points/Makefile b/src/test/modules/injection_points/Makefile
+index e30740ab124..6e4c02e0fb4 100644
+--- a/src/test/modules/injection_points/Makefile
++++ b/src/test/modules/injection_points/Makefile
+@@ -11,7 +11,8 @@ PGFILEDESC = "injection_points - facility for injection points"
+ 
+ EXTRA_INSTALL = contrib/test_decoding
+ 
+-REGRESS = injection_points hashagg portal_bind reindex_conc vacuum
++REGRESS = injection_points hashagg instrumentation portal_bind reindex_conc \
++	vacuum
+ REGRESS_OPTS = --dlpath=$(top_builddir)/src/test/regress
+ 
+ # wait_cleanup terminates another backend, whose FATAL message can be lost
+diff --git a/src/test/modules/injection_points/expected/instrumentation.out b/src/test/modules/injection_points/expected/instrumentation.out
+new file mode 100644
+index 00000000000..3eac1963504
+--- /dev/null
++++ b/src/test/modules/injection_points/expected/instrumentation.out
+@@ -0,0 +1,171 @@
++-- Tests for the instrumentation stack: failing to push an entry, because
++-- growing the stack fails, must leave the stack and the entries in a state
++-- the abort cleanup copes with.
++CREATE EXTENSION injection_points;
++-- Start a new session, so that the first entry pushed allocates the stack.
++\c
++SELECT injection_points_set_local();
++ injection_points_set_local 
++----------------------------
++ 
++(1 row)
++
++CREATE TEMP TABLE instr_tab AS SELECT g AS a FROM generate_series(1, 10000) g;
++SELECT pg_relation_size('instr_tab') / current_setting('block_size')::int AS pages
++\gset
++-- Local buffer accesses of the top plan node of an EXPLAIN ANALYZE
++CREATE FUNCTION explain_local_blocks(query text) RETURNS int AS $$
++DECLARE
++    plan_json json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan_json;
++    RETURN COALESCE((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        COALESCE((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0);
++END;
++$$ LANGUAGE plpgsql;
++-- What failed statements left behind, checked between statements:
++-- * Instrumentation memory.  A statement's entry is registered with a
++--   resource owner before it is pushed, so it must be freed even if it never
++--   made it onto the stack.  (That is the case when the first push of the
++--   session fails; later, the failing push is that of a plan node.)
++-- * Entries on the stack, which must be empty, with the sink as the current
++--   entry.  The EXPLAINs below cannot tell, since the entries they
++--   push would go on top of anything left behind.
++CREATE TEMP VIEW instr_leftover AS
++SELECT count(*) AS leftover_contexts, instr_stack_depth() AS stack_depth
++  FROM pg_backend_memory_contexts
++  WHERE name = 'Instrumentation';
++-- Allocating the stack fails when the first entry is pushed.
++SELECT injection_points_attach('instrumentation-stack-grow', 'error');
++ injection_points_attach 
++-------------------------
++ 
++(1 row)
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, SUMMARY OFF)
++    SELECT count(*) FROM instr_tab;
++ERROR:  error triggered for injection point instrumentation-stack-grow
++SELECT * FROM instr_leftover;
++ leftover_contexts | stack_depth 
++-------------------+-------------
++                 0 |           0
++(1 row)
++
++SELECT injection_points_detach('instrumentation-stack-grow');
++ injection_points_detach 
++-------------------------
++ 
++(1 row)
++
++SELECT explain_local_blocks('SELECT count(*) FROM instr_tab')
++    BETWEEN :pages AND 2 * :pages - 1 AS buffers_ok;
++ buffers_ok 
++------------
++ t
++(1 row)
++
++-- A plan deeper than the initial size of the stack, so that growing it
++-- fails with the query entry and several plan node entries on the stack.
++CREATE TEMP VIEW instr_deep AS
++SELECT count(*) FROM
++  (SELECT * FROM (SELECT * FROM (SELECT * FROM (SELECT * FROM
++  (SELECT * FROM (SELECT * FROM (SELECT * FROM (SELECT * FROM
++  (SELECT * FROM (SELECT * FROM instr_tab LIMIT 100000) s1
++  LIMIT 100000) s2 LIMIT 100000) s3 LIMIT 100000) s4 LIMIT 100000) s5
++  LIMIT 100000) s6 LIMIT 100000) s7 LIMIT 100000) s8 LIMIT 100000) s9
++  LIMIT 100000) s10;
++EXPLAIN (COSTS OFF) SELECT * FROM instr_deep;
++                                       QUERY PLAN                                        
++-----------------------------------------------------------------------------------------
++ Aggregate
++   ->  Limit
++         ->  Limit
++               ->  Limit
++                     ->  Limit
++                           ->  Limit
++                                 ->  Limit
++                                       ->  Limit
++                                             ->  Limit
++                                                   ->  Limit
++                                                         ->  Limit
++                                                               ->  Seq Scan on instr_tab
++(12 rows)
++
++SELECT injection_points_attach('instrumentation-stack-grow', 'error');
++ injection_points_attach 
++-------------------------
++ 
++(1 row)
++
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, SUMMARY OFF)
++    SELECT * FROM instr_deep;
++ERROR:  error triggered for injection point instrumentation-stack-grow
++SELECT * FROM instr_leftover;
++ leftover_contexts | stack_depth 
++-------------------+-------------
++                 0 |           0
++(1 row)
++
++-- Same, with the error caught in a nested statement, under an outer EXPLAIN
++-- ANALYZE that must complete normally.  The entries the failed statement left
++-- on the stack must be gone once the error is caught: what the function does
++-- afterwards is still attributed to the outer statement's plan node.
++CREATE FUNCTION instr_deep_caught() RETURNS void AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM instr_deep';
++    EXCEPTION WHEN internal_error THEN
++        RAISE NOTICE 'caught: %', SQLERRM;
++    END;
++    PERFORM count(*) FROM instr_tab;
++END;
++$$ LANGUAGE plpgsql;
++SELECT explain_local_blocks('SELECT instr_deep_caught()') AS outer_blocks
++\gset
++NOTICE:  caught: error triggered for injection point instrumentation-stack-grow
++SELECT :outer_blocks BETWEEN :pages AND 2 * :pages - 1 AS outer_buffers_ok;
++ outer_buffers_ok 
++------------------
++ t
++(1 row)
++
++SELECT * FROM instr_leftover;
++ leftover_contexts | stack_depth 
++-------------------+-------------
++                 0 |           0
++(1 row)
++
++SELECT injection_points_detach('instrumentation-stack-grow');
++ injection_points_detach 
++-------------------------
++ 
++(1 row)
++
++-- The stack works normally afterwards, and grows as needed.
++SELECT explain_local_blocks('SELECT count(*) FROM instr_tab')
++    BETWEEN :pages AND 2 * :pages - 1 AS buffers_ok;
++ buffers_ok 
++------------
++ t
++(1 row)
++
++SELECT explain_local_blocks('SELECT * FROM instr_deep')
++    BETWEEN :pages AND 2 * :pages - 1 AS deep_buffers_ok;
++ deep_buffers_ok 
++-----------------
++ t
++(1 row)
++
++SELECT * FROM instr_leftover;
++ leftover_contexts | stack_depth 
++-------------------+-------------
++                 0 |           0
++(1 row)
++
++DROP FUNCTION instr_deep_caught;
++DROP VIEW instr_deep;
++DROP VIEW instr_leftover;
++DROP FUNCTION explain_local_blocks;
++DROP TABLE instr_tab;
++DROP EXTENSION injection_points;
+diff --git a/src/test/modules/injection_points/injection_points--1.0.sql b/src/test/modules/injection_points/injection_points--1.0.sql
+index 2efb307f5bf..f8915751bec 100644
+--- a/src/test/modules/injection_points/injection_points--1.0.sql
++++ b/src/test/modules/injection_points/injection_points--1.0.sql
+@@ -109,3 +109,8 @@ CREATE FUNCTION removable_cutoff(rel regclass)
+ RETURNS xid8
+ AS 'MODULE_PATHNAME'
+ LANGUAGE C CALLED ON NULL INPUT;
++
++CREATE FUNCTION instr_stack_depth()
++RETURNS int
++AS 'MODULE_PATHNAME'
++LANGUAGE C STRICT VOLATILE;
+diff --git a/src/test/modules/injection_points/meson.build b/src/test/modules/injection_points/meson.build
+index a6a296030f4..6c5f817a0d1 100644
+--- a/src/test/modules/injection_points/meson.build
++++ b/src/test/modules/injection_points/meson.build
+@@ -63,6 +63,7 @@ tests += {
+     'sql': [
+       'injection_points',
+       'hashagg',
++      'instrumentation',
+       'portal_bind',
+       'reindex_conc',
+       'vacuum',
+diff --git a/src/test/modules/injection_points/regress_injection.c b/src/test/modules/injection_points/regress_injection.c
+index ad9c792a551..2f44d5e6d0d 100644
+--- a/src/test/modules/injection_points/regress_injection.c
++++ b/src/test/modules/injection_points/regress_injection.c
+@@ -15,6 +15,7 @@
+ #include "postgres.h"
+ 
+ #include "access/table.h"
++#include "executor/instrument.h"
+ #include "fmgr.h"
+ #include "miscadmin.h"
+ #include "postmaster/autovacuum.h"
+@@ -103,3 +104,18 @@ removable_cutoff(PG_FUNCTION_ARGS)
+ 	PG_RETURN_FULLTRANSACTIONID(FullTransactionIdFromAllowableAt(next_fxid,
+ 																 xid));
+ }
++
++/*
++ * Number of entries on the instrumentation stack.  Between statements, this
++ * must be zero, with the sink (instr_sink) as the current entry: anything
++ * else means that a statement left an entry behind, e.g. after an error.
++ */
++PG_FUNCTION_INFO_V1(instr_stack_depth);
++Datum
++instr_stack_depth(PG_FUNCTION_ARGS)
++{
++	if (instr_stack.stack_size == 0 && instr_stack.current != &instr_sink)
++		elog(ERROR, "instrumentation stack is empty, but its current entry is not the sink");
++
++	PG_RETURN_INT32(instr_stack.stack_size);
++}
+diff --git a/src/test/modules/injection_points/sql/instrumentation.sql b/src/test/modules/injection_points/sql/instrumentation.sql
+new file mode 100644
+index 00000000000..4761fe1acd3
+--- /dev/null
++++ b/src/test/modules/injection_points/sql/instrumentation.sql
+@@ -0,0 +1,97 @@
++-- Tests for the instrumentation stack: failing to push an entry, because
++-- growing the stack fails, must leave the stack and the entries in a state
++-- the abort cleanup copes with.
++CREATE EXTENSION injection_points;
++
++-- Start a new session, so that the first entry pushed allocates the stack.
++\c
++SELECT injection_points_set_local();
++
++CREATE TEMP TABLE instr_tab AS SELECT g AS a FROM generate_series(1, 10000) g;
++SELECT pg_relation_size('instr_tab') / current_setting('block_size')::int AS pages
++\gset
++
++-- Local buffer accesses of the top plan node of an EXPLAIN ANALYZE
++CREATE FUNCTION explain_local_blocks(query text) RETURNS int AS $$
++DECLARE
++    plan_json json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan_json;
++    RETURN COALESCE((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        COALESCE((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0);
++END;
++$$ LANGUAGE plpgsql;
++
++-- What failed statements left behind, checked between statements:
++-- * Instrumentation memory.  A statement's entry is registered with a
++--   resource owner before it is pushed, so it must be freed even if it never
++--   made it onto the stack.  (That is the case when the first push of the
++--   session fails; later, the failing push is that of a plan node.)
++-- * Entries on the stack, which must be empty, with the sink as the current
++--   entry.  The EXPLAINs below cannot tell, since the entries they
++--   push would go on top of anything left behind.
++CREATE TEMP VIEW instr_leftover AS
++SELECT count(*) AS leftover_contexts, instr_stack_depth() AS stack_depth
++  FROM pg_backend_memory_contexts
++  WHERE name = 'Instrumentation';
++
++-- Allocating the stack fails when the first entry is pushed.
++SELECT injection_points_attach('instrumentation-stack-grow', 'error');
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, SUMMARY OFF)
++    SELECT count(*) FROM instr_tab;
++SELECT * FROM instr_leftover;
++SELECT injection_points_detach('instrumentation-stack-grow');
++SELECT explain_local_blocks('SELECT count(*) FROM instr_tab')
++    BETWEEN :pages AND 2 * :pages - 1 AS buffers_ok;
++
++-- A plan deeper than the initial size of the stack, so that growing it
++-- fails with the query entry and several plan node entries on the stack.
++CREATE TEMP VIEW instr_deep AS
++SELECT count(*) FROM
++  (SELECT * FROM (SELECT * FROM (SELECT * FROM (SELECT * FROM
++  (SELECT * FROM (SELECT * FROM (SELECT * FROM (SELECT * FROM
++  (SELECT * FROM (SELECT * FROM instr_tab LIMIT 100000) s1
++  LIMIT 100000) s2 LIMIT 100000) s3 LIMIT 100000) s4 LIMIT 100000) s5
++  LIMIT 100000) s6 LIMIT 100000) s7 LIMIT 100000) s8 LIMIT 100000) s9
++  LIMIT 100000) s10;
++EXPLAIN (COSTS OFF) SELECT * FROM instr_deep;
++
++SELECT injection_points_attach('instrumentation-stack-grow', 'error');
++EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, SUMMARY OFF)
++    SELECT * FROM instr_deep;
++SELECT * FROM instr_leftover;
++
++-- Same, with the error caught in a nested statement, under an outer EXPLAIN
++-- ANALYZE that must complete normally.  The entries the failed statement left
++-- on the stack must be gone once the error is caught: what the function does
++-- afterwards is still attributed to the outer statement's plan node.
++CREATE FUNCTION instr_deep_caught() RETURNS void AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM instr_deep';
++    EXCEPTION WHEN internal_error THEN
++        RAISE NOTICE 'caught: %', SQLERRM;
++    END;
++    PERFORM count(*) FROM instr_tab;
++END;
++$$ LANGUAGE plpgsql;
++SELECT explain_local_blocks('SELECT instr_deep_caught()') AS outer_blocks
++\gset
++SELECT :outer_blocks BETWEEN :pages AND 2 * :pages - 1 AS outer_buffers_ok;
++SELECT * FROM instr_leftover;
++SELECT injection_points_detach('instrumentation-stack-grow');
++
++-- The stack works normally afterwards, and grows as needed.
++SELECT explain_local_blocks('SELECT count(*) FROM instr_tab')
++    BETWEEN :pages AND 2 * :pages - 1 AS buffers_ok;
++SELECT explain_local_blocks('SELECT * FROM instr_deep')
++    BETWEEN :pages AND 2 * :pages - 1 AS deep_buffers_ok;
++SELECT * FROM instr_leftover;
++
++DROP FUNCTION instr_deep_caught;
++DROP VIEW instr_deep;
++DROP VIEW instr_leftover;
++DROP FUNCTION explain_local_blocks;
++DROP TABLE instr_tab;
++DROP EXTENSION injection_points;
+diff --git a/src/test/regress/expected/explain.out b/src/test/regress/expected/explain.out
+index a784e9ceed8..0bce89c0afb 100644
+--- a/src/test/regress/expected/explain.out
++++ b/src/test/regress/expected/explain.out
+@@ -1096,6 +1096,112 @@ DROP FUNCTION check_cursor_explain_buffers;
+ DROP FUNCTION cursor_noscroll_scan;
+ DROP FUNCTION cursor_scroll_scan;
+ DROP TABLE cursor_buf_test;
++-- Test buffer usage of CTEs.
++-- The subplan of a CTE is printed as an InitPlan under the node it is attached
++-- to.  Like that of any child, its buffer usage should be included there and
++-- in the nodes above, once, and not in the CTE Scan(s) reading from it, nor in
++-- the nodes between them and the node the CTE is attached to.
++CREATE TEMP TABLE cte_buf_test AS SELECT a FROM generate_series(1, 1000) a;
++CREATE FUNCTION check_cte_explain_buffers(query text,
++    OUT cte_scans int, OUT on_cte_scan boolean, OUT on_parent boolean,
++    OUT on_top boolean) AS $$
++DECLARE
++    plan jsonb;
++    seq_buf int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan;
++    plan := plan->0->'Plan';
++
++    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
++        INTO seq_buf
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n;
++
++    SELECT count(*),
++           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > 0)
++        INTO cte_scans, on_cte_scan
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n;
++
++    -- The node between the top node, which the CTE is attached to, and the
++    -- CTE Scan(s)
++    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > 0
++        INTO on_parent
++        FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n;
++
++    on_top := seq_buf > 0 AND
++        (plan->>'Local Hit Blocks')::int + (plan->>'Local Read Blocks')::int = seq_buf;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM c ORDER BY a LIMIT 1$$);
++ cte_scans | on_cte_scan | on_parent | on_top 
++-----------+-------------+-----------+--------
++         1 | f           | f         | t
++(1 row)
++
++SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1$$);
++ cte_scans | on_cte_scan | on_parent | on_top 
++-----------+-------------+-----------+--------
++         2 | f           | f         | t
++(1 row)
++
++DROP FUNCTION check_cte_explain_buffers;
++DROP TABLE cte_buf_test;
++-- Test buffer usage of a subplan that several plan nodes reference.
++-- The qual is copied to each partition's scan, so both scans run the same
++-- subplan.  It is printed under the first of them only, and like that of any
++-- child, its buffer usage should be included in the node it is printed under,
++-- and not in the other node that ran it.
++CREATE TEMP TABLE subplan_buf_test (a int) PARTITION BY RANGE (a);
++CREATE TEMP TABLE subplan_buf_test_1 PARTITION OF subplan_buf_test
++    FOR VALUES FROM (0) TO (20);
++CREATE TEMP TABLE subplan_buf_test_2 PARTITION OF subplan_buf_test
++    FOR VALUES FROM (20) TO (40);
++INSERT INTO subplan_buf_test SELECT generate_series(0, 39);
++CREATE TEMP TABLE subplan_buf_inner AS SELECT a FROM generate_series(1, 1000) a;
++CREATE FUNCTION check_shared_subplan_explain_buffers(
++    OUT subplans_first int, OUT subplans_second int,
++    OUT on_first boolean, OUT on_second boolean) AS $$
++DECLARE
++    plan jsonb;
++    first jsonb;
++    second jsonb;
++    subplan_buf int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM subplan_buf_test t
++        WHERE t.a < (SELECT max(i.a) FROM subplan_buf_inner i WHERE i.a > t.a)'
++        INTO plan;
++    plan := plan->0->'Plan';
++
++    SELECT n INTO first
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_1")') n;
++    SELECT n INTO second
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_2")') n;
++
++    subplans_first := jsonb_array_length(COALESCE(first->'Plans', '[]'));
++    subplans_second := jsonb_array_length(COALESCE(second->'Plans', '[]'));
++
++    subplan_buf := (first->'Plans'->0->>'Local Hit Blocks')::int +
++        (first->'Plans'->0->>'Local Read Blocks')::int;
++
++    on_first := subplan_buf > 0 AND
++        (first->>'Local Hit Blocks')::int + (first->>'Local Read Blocks')::int > subplan_buf;
++    on_second :=
++        (second->>'Local Hit Blocks')::int + (second->>'Local Read Blocks')::int >= subplan_buf;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_shared_subplan_explain_buffers();
++ subplans_first | subplans_second | on_first | on_second 
++----------------+-----------------+----------+-----------
++              1 |               0 | t        | f
++(1 row)
++
++DROP FUNCTION check_shared_subplan_explain_buffers;
++DROP TABLE subplan_buf_test, subplan_buf_inner;
+ -- Test trigger instrumentation.
+ -- Buffer usage of a BEFORE ROW trigger should be reported on the plan node
+ -- that fired it.  The trigger scans a multi-page temporary table, so the
+diff --git a/src/test/regress/sql/explain.sql b/src/test/regress/sql/explain.sql
+index cb2ee0e5e21..f28c939ba8e 100644
+--- a/src/test/regress/sql/explain.sql
++++ b/src/test/regress/sql/explain.sql
+@@ -423,6 +423,105 @@ DROP FUNCTION cursor_noscroll_scan;
+ DROP FUNCTION cursor_scroll_scan;
+ DROP TABLE cursor_buf_test;
+ 
++-- Test buffer usage of CTEs.
++-- The subplan of a CTE is printed as an InitPlan under the node it is attached
++-- to.  Like that of any child, its buffer usage should be included there and
++-- in the nodes above, once, and not in the CTE Scan(s) reading from it, nor in
++-- the nodes between them and the node the CTE is attached to.
++CREATE TEMP TABLE cte_buf_test AS SELECT a FROM generate_series(1, 1000) a;
++
++CREATE FUNCTION check_cte_explain_buffers(query text,
++    OUT cte_scans int, OUT on_cte_scan boolean, OUT on_parent boolean,
++    OUT on_top boolean) AS $$
++DECLARE
++    plan jsonb;
++    seq_buf int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan;
++    plan := plan->0->'Plan';
++
++    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
++        INTO seq_buf
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n;
++
++    SELECT count(*),
++           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > 0)
++        INTO cte_scans, on_cte_scan
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n;
++
++    -- The node between the top node, which the CTE is attached to, and the
++    -- CTE Scan(s)
++    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > 0
++        INTO on_parent
++        FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n;
++
++    on_top := seq_buf > 0 AND
++        (plan->>'Local Hit Blocks')::int + (plan->>'Local Read Blocks')::int = seq_buf;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM c ORDER BY a LIMIT 1$$);
++SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1$$);
++
++DROP FUNCTION check_cte_explain_buffers;
++DROP TABLE cte_buf_test;
++
++-- Test buffer usage of a subplan that several plan nodes reference.
++-- The qual is copied to each partition's scan, so both scans run the same
++-- subplan.  It is printed under the first of them only, and like that of any
++-- child, its buffer usage should be included in the node it is printed under,
++-- and not in the other node that ran it.
++CREATE TEMP TABLE subplan_buf_test (a int) PARTITION BY RANGE (a);
++CREATE TEMP TABLE subplan_buf_test_1 PARTITION OF subplan_buf_test
++    FOR VALUES FROM (0) TO (20);
++CREATE TEMP TABLE subplan_buf_test_2 PARTITION OF subplan_buf_test
++    FOR VALUES FROM (20) TO (40);
++INSERT INTO subplan_buf_test SELECT generate_series(0, 39);
++CREATE TEMP TABLE subplan_buf_inner AS SELECT a FROM generate_series(1, 1000) a;
++
++CREATE FUNCTION check_shared_subplan_explain_buffers(
++    OUT subplans_first int, OUT subplans_second int,
++    OUT on_first boolean, OUT on_second boolean) AS $$
++DECLARE
++    plan jsonb;
++    first jsonb;
++    second jsonb;
++    subplan_buf int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM subplan_buf_test t
++        WHERE t.a < (SELECT max(i.a) FROM subplan_buf_inner i WHERE i.a > t.a)'
++        INTO plan;
++    plan := plan->0->'Plan';
++
++    SELECT n INTO first
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_1")') n;
++    SELECT n INTO second
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_2")') n;
++
++    subplans_first := jsonb_array_length(COALESCE(first->'Plans', '[]'));
++    subplans_second := jsonb_array_length(COALESCE(second->'Plans', '[]'));
++
++    subplan_buf := (first->'Plans'->0->>'Local Hit Blocks')::int +
++        (first->'Plans'->0->>'Local Read Blocks')::int;
++
++    on_first := subplan_buf > 0 AND
++        (first->>'Local Hit Blocks')::int + (first->>'Local Read Blocks')::int > subplan_buf;
++    on_second :=
++        (second->>'Local Hit Blocks')::int + (second->>'Local Read Blocks')::int >= subplan_buf;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_shared_subplan_explain_buffers();
++
++DROP FUNCTION check_shared_subplan_explain_buffers;
++DROP TABLE subplan_buf_test, subplan_buf_inner;
++
+ -- Test trigger instrumentation.
+ -- Buffer usage of a BEFORE ROW trigger should be reported on the plan node
+ -- that fired it.  The trigger scans a multi-page temporary table, so the
+diff --git a/src/tools/pgindent/typedefs.list b/src/tools/pgindent/typedefs.list
+index 63198850a62..f6c8d04d3f1 100644
+--- a/src/tools/pgindent/typedefs.list
++++ b/src/tools/pgindent/typedefs.list
+@@ -804,6 +804,7 @@ ExplainExtensionOption
+ ExplainForeignModify_function
+ ExplainForeignScan_function
+ ExplainFormat
++ExplainNodeInstrContext
+ ExplainNodeInstrumentation
+ ExplainOneQuery_hook_type
+ ExplainOptionGUCCheckHandler
+@@ -1356,6 +1357,8 @@ InjectionPointSharedState
+ InjectionPointsCtl
+ InlineCodeBlock
+ InsertStmt
++InstrStackState
++InstrUsage
+ Instrumentation
+ Int128AggState
+ Int8TransTypeData
+@@ -2488,6 +2491,7 @@ QueryCompletion
+ QueryDesc
+ QueryEnvironment
+ QueryInfo
++QueryInstrumentation
+ QueryItem
+ QueryItemType
+ QueryMode
+-- 
+2.47.1
+

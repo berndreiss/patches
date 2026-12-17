@@ -1,0 +1,907 @@
+--
+-- Test cumulative statistics with relation rewrites
+--
+-- Two-phase commit.
+-- Table-level stats with VACUUM and rewrite after 2PC commit.
+CREATE TABLE test_2pc_timestamp (a int) WITH (autovacuum_enabled = false);
+VACUUM ANALYZE test_2pc_timestamp;
+SELECT last_analyze AS last_vacuum_analyze
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_timestamp' \gset
+INFO:  duration: N ms  plan:
+Query Text: SELECT last_analyze AS last_vacuum_analyze
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_timestamp' 
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc_timestamp'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+BEGIN;
+ALTER TABLE test_2pc_timestamp ALTER COLUMN a TYPE int;
+PREPARE TRANSACTION 'test';
+ERROR:  prepared transactions are disabled
+HINT:  Set "max_prepared_transactions" to a nonzero value.
+COMMIT PREPARED 'test';
+ERROR:  prepared transaction with identifier "test" does not exist
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT last_analyze = :'last_vacuum_analyze'::timestamptz AS same_vacuum_ts
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_timestamp';
+INFO:  duration: N ms  plan:
+Query Text: SELECT last_analyze = 'NNNN'::timestamptz AS same_vacuum_ts
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_timestamp';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=1)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc_timestamp'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ same_vacuum_ts 
+----------------
+ t
+(1 row)
+
+DROP TABLE test_2pc_timestamp;
+-- Table-level stats with single rewrite after 2PC commit.
+CREATE TABLE test_2pc_rewrite_alone (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_2pc_rewrite_alone VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_rewrite_alone VALUES (1);
+Insert on test_2pc_rewrite_alone  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+ALTER TABLE test_2pc_rewrite_alone ALTER COLUMN a TYPE bigint;
+PREPARE TRANSACTION 'test';
+ERROR:  prepared transactions are disabled
+HINT:  Set "max_prepared_transactions" to a nonzero value.
+COMMIT PREPARED 'test';
+ERROR:  prepared transaction with identifier "test" does not exist
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_rewrite_alone';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_rewrite_alone';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc_rewrite_alone'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         1 |          1 |          0
+(1 row)
+
+DROP TABLE test_2pc_rewrite_alone;
+-- Table-level stats with rewrite and DMLs after 2PC commit.
+CREATE TABLE test_2pc (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_2pc VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc VALUES (1);
+Insert on test_2pc  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+INSERT INTO test_2pc VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc VALUES (1);
+Insert on test_2pc  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_2pc VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc VALUES (2);
+Insert on test_2pc  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_2pc VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc VALUES (3);
+Insert on test_2pc  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_2pc ALTER COLUMN a TYPE bigint;
+PREPARE TRANSACTION 'test';
+ERROR:  prepared transactions are disabled
+HINT:  Set "max_prepared_transactions" to a nonzero value.
+COMMIT PREPARED 'test';
+ERROR:  prepared transaction with identifier "test" does not exist
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         4 |          1 |          3
+(1 row)
+
+DROP TABLE test_2pc;
+-- Table-level stats with multiple rewrites after 2PC commit.
+CREATE TABLE test_2pc_multi (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_2pc_multi VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_multi VALUES (1);
+Insert on test_2pc_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+INSERT INTO test_2pc_multi VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_multi VALUES (1);
+Insert on test_2pc_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_2pc_multi VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_multi VALUES (2);
+Insert on test_2pc_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_2pc_multi ALTER COLUMN a TYPE bigint;
+INSERT INTO test_2pc_multi VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_multi VALUES (3);
+Insert on test_2pc_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+INSERT INTO test_2pc_multi VALUES (4);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_multi VALUES (4);
+Insert on test_2pc_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+ALTER TABLE test_2pc_multi ALTER COLUMN a TYPE int;
+INSERT INTO test_2pc_multi VALUES (5);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_multi VALUES (5);
+Insert on test_2pc_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+PREPARE TRANSACTION 'test';
+ERROR:  prepared transactions are disabled
+HINT:  Set "max_prepared_transactions" to a nonzero value.
+COMMIT PREPARED 'test';
+ERROR:  prepared transaction with identifier "test" does not exist
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_multi';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_multi';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc_multi'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         6 |          1 |          5
+(1 row)
+
+DROP TABLE test_2pc_multi;
+-- Table-level stats with single rewrite after 2PC abort.
+CREATE TABLE test_2pc_rewrite_alone_abort (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_2pc_rewrite_alone_abort VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_rewrite_alone_abort VALUES (1);
+Insert on test_2pc_rewrite_alone_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+ALTER TABLE test_2pc_rewrite_alone_abort ALTER COLUMN a TYPE bigint;
+PREPARE TRANSACTION 'test';
+ERROR:  prepared transactions are disabled
+HINT:  Set "max_prepared_transactions" to a nonzero value.
+ROLLBACK PREPARED 'test';
+ERROR:  prepared transaction with identifier "test" does not exist
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_rewrite_alone_abort';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_rewrite_alone_abort';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc_rewrite_alone_abort'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         1 |          1 |          0
+(1 row)
+
+DROP TABLE test_2pc_rewrite_alone_abort;
+-- Table-level stats with rewrite and DMLs after 2PC abort.
+CREATE TABLE test_2pc_abort (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_2pc_abort VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_abort VALUES (1);
+Insert on test_2pc_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+INSERT INTO test_2pc_abort VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_abort VALUES (1);
+Insert on test_2pc_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_2pc_abort VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_abort VALUES (2);
+Insert on test_2pc_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_2pc_abort ALTER COLUMN a TYPE bigint;
+INSERT INTO test_2pc_abort VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_abort VALUES (3);
+Insert on test_2pc_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+PREPARE TRANSACTION 'test';
+ERROR:  prepared transactions are disabled
+HINT:  Set "max_prepared_transactions" to a nonzero value.
+ROLLBACK PREPARED 'test';
+ERROR:  prepared transaction with identifier "test" does not exist
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_abort';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_abort';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc_abort'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         4 |          1 |          3
+(1 row)
+
+DROP TABLE test_2pc_abort;
+-- Table-level stats with rewrites and subtransactions after 2PC commit.
+CREATE TABLE test_2pc_savepoint (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_2pc_savepoint VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_savepoint VALUES (1);
+Insert on test_2pc_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+SAVEPOINT a;
+INSERT INTO test_2pc_savepoint VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_savepoint VALUES (1);
+Insert on test_2pc_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_2pc_savepoint VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_savepoint VALUES (2);
+Insert on test_2pc_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_2pc_savepoint ALTER COLUMN a TYPE bigint;
+SAVEPOINT b;
+INSERT INTO test_2pc_savepoint VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_savepoint VALUES (3);
+Insert on test_2pc_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+ALTER TABLE test_2pc_savepoint ALTER COLUMN a TYPE int;
+SAVEPOINT c;
+INSERT INTO test_2pc_savepoint VALUES (4);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_savepoint VALUES (4);
+Insert on test_2pc_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_2pc_savepoint VALUES (5);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_2pc_savepoint VALUES (5);
+Insert on test_2pc_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ROLLBACK TO SAVEPOINT b;
+PREPARE TRANSACTION 'test';
+ERROR:  prepared transactions are disabled
+HINT:  Set "max_prepared_transactions" to a nonzero value.
+COMMIT PREPARED 'test';
+ERROR:  prepared transaction with identifier "test" does not exist
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_savepoint';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_2pc_savepoint';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_2pc_savepoint'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         6 |          1 |          5
+(1 row)
+
+DROP TABLE test_2pc_savepoint;
+-- Table-level stats with single rewrite and VACUUM
+CREATE TABLE test_timestamp (a int) WITH (autovacuum_enabled = false);
+VACUUM ANALYZE test_timestamp;
+SELECT last_analyze AS last_vacuum_analyze
+  FROM pg_stat_all_tables WHERE relname = 'test_timestamp' \gset
+INFO:  duration: N ms  plan:
+Query Text: SELECT last_analyze AS last_vacuum_analyze
+  FROM pg_stat_all_tables WHERE relname = 'test_timestamp' 
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_timestamp'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ALTER TABLE test_timestamp ALTER COLUMN a TYPE bigint;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT last_analyze = :'last_vacuum_analyze'::timestamptz AS same_vacuum_ts
+  FROM pg_stat_all_tables WHERE relname = 'test_timestamp';
+INFO:  duration: N ms  plan:
+Query Text: SELECT last_analyze = 'NNNN'::timestamptz AS same_vacuum_ts
+  FROM pg_stat_all_tables WHERE relname = 'test_timestamp';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=1)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_timestamp'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ same_vacuum_ts 
+----------------
+ t
+(1 row)
+
+DROP TABLE test_timestamp;
+-- Table-level stats with single rewrite.
+CREATE TABLE test_alone (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_alone VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_alone VALUES (1);
+Insert on test_alone  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+ALTER TABLE test_alone ALTER COLUMN a TYPE bigint;
+COMMIT;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_alone';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_alone';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_alone'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         1 |          1 |          0
+(1 row)
+
+DROP TABLE test_alone;
+-- Table-level stats with rewrite and DMLs.
+CREATE TABLE test (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test VALUES (1);
+Insert on test  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+INSERT INTO test VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test VALUES (1);
+Insert on test  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test VALUES (2);
+Insert on test  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test VALUES (3);
+Insert on test  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test ALTER COLUMN a TYPE bigint;
+COMMIT;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         4 |          4 |          0
+(1 row)
+
+DROP TABLE test;
+-- Table-level stats with multiple rewrites and DMLs.
+CREATE TABLE test_multi (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_multi VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_multi VALUES (1);
+Insert on test_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+INSERT INTO test_multi VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_multi VALUES (1);
+Insert on test_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_multi VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_multi VALUES (2);
+Insert on test_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_multi ALTER COLUMN a TYPE bigint;
+INSERT INTO test_multi VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_multi VALUES (3);
+Insert on test_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+INSERT INTO test_multi VALUES (4);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_multi VALUES (4);
+Insert on test_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+ALTER TABLE test_multi ALTER COLUMN a TYPE int;
+INSERT INTO test_multi VALUES (5);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_multi VALUES (5);
+Insert on test_multi  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+COMMIT;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_multi';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_multi';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_multi'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         6 |          6 |          0
+(1 row)
+
+DROP TABLE test_multi;
+-- Table-level stats with rewrite and rollback.
+CREATE TABLE test_rewrite_alone_abort (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_rewrite_alone_abort VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_rewrite_alone_abort VALUES (1);
+Insert on test_rewrite_alone_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+ALTER TABLE test_rewrite_alone_abort ALTER COLUMN a TYPE bigint;
+ROLLBACK;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_rewrite_alone_abort';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_rewrite_alone_abort';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_rewrite_alone_abort'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         1 |          1 |          0
+(1 row)
+
+DROP TABLE test_rewrite_alone_abort;
+-- Table-level stats with rewrite, DMLs and rollback.
+CREATE TABLE test_abort (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_abort VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_abort VALUES (1);
+Insert on test_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+INSERT INTO test_abort VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_abort VALUES (1);
+Insert on test_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_abort VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_abort VALUES (2);
+Insert on test_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_abort ALTER COLUMN a TYPE bigint;
+INSERT INTO test_abort VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_abort VALUES (3);
+Insert on test_abort  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+ROLLBACK;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_abort';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_abort';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_abort'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         4 |          1 |          3
+(1 row)
+
+DROP TABLE test_abort;
+-- Table-level stats with rewrites and subtransactions.
+CREATE TABLE test_savepoint (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_savepoint VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_savepoint VALUES (1);
+Insert on test_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+BEGIN;
+SAVEPOINT a;
+INSERT INTO test_savepoint VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_savepoint VALUES (1);
+Insert on test_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_savepoint VALUES (2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_savepoint VALUES (2);
+Insert on test_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_savepoint ALTER COLUMN a TYPE bigint;
+SAVEPOINT b;
+INSERT INTO test_savepoint VALUES (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_savepoint VALUES (3);
+Insert on test_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=8)
+ALTER TABLE test_savepoint ALTER COLUMN a TYPE int;
+SAVEPOINT c;
+INSERT INTO test_savepoint VALUES (4);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_savepoint VALUES (4);
+Insert on test_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+INSERT INTO test_savepoint VALUES (5);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_savepoint VALUES (5);
+Insert on test_savepoint  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ROLLBACK TO SAVEPOINT b;
+COMMIT;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_savepoint';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_savepoint';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_savepoint'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         6 |          3 |          3
+(1 row)
+
+DROP TABLE test_savepoint;
+-- Table-level stats with tablespace rewrite.
+CREATE TABLE test_tbs (a int) WITH (autovacuum_enabled = false);
+INSERT INTO test_tbs VALUES (1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO test_tbs VALUES (1);
+Insert on test_tbs  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=N..N rows=NN width=4)
+ALTER TABLE test_tbs SET TABLESPACE pg_default;
+SELECT pg_stat_force_next_flush();
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_stat_force_next_flush();
+Result  (cost=N..N rows=NN width=4)
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_tbs';
+INFO:  duration: N ms  plan:
+Query Text: SELECT n_tup_ins, n_live_tup, n_dead_tup
+  FROM pg_stat_all_tables WHERE relname = 'test_tbs';
+Subquery Scan on pg_stat_all_tables  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=N..N rows=NN width=356)
+        Group Key: c.oid, n.nspname
+        ->  Sort  (cost=N..N rows=NN width=132)
+              Sort Key: c.oid, n.nspname
+              ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                    ->  Hash Right Join  (cost=N..N rows=NN width=132)
+                          Hash Cond: (n.oid = c.relnamespace)
+                          ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Hash  (cost=N..N rows=NN width=72)
+                                ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+                                      Index Cond: (relname = 'test_tbs'::name)
+                                      Filter: (relkind = ANY ('{r,t,m,p}'::"char"[]))
+                    ->  Index Only Scan using pg_index_indrelid_index on pg_index i  (cost=N..N rows=NN width=4)
+                          Index Cond: (indrelid = c.oid)
+ n_tup_ins | n_live_tup | n_dead_tup 
+-----------+------------+------------
+         1 |          1 |          0
+(1 row)
+
+DROP TABLE test_tbs;

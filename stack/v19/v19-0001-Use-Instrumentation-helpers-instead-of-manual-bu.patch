@@ -1,0 +1,520 @@
+From 93e4be161b081bccfeac1f0fd1f407169f0e03ac Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sun, 5 Apr 2026 05:08:23 -0700
+Subject: [PATCH v19 01/14] Use Instrumentation helpers instead of manual
+ buffer/WAL tracking
+
+This replaces different repeated code blocks that read pgBufferUsage /
+pgWalUsage, and may have also been running a timer to measure activity,
+with the Instrumentation struct and associated helpers.
+
+Additionally, drop the diffing of pgStatBlock(Read|Write)Time for I/O
+timing of ANALYZE commands, and use the Instrumentation measurement
+instead.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion: https://postgr.es/m/CAP53PkzdBK8VJ1fS4AZ481LgMN8f9mJiC39ZRHqkFUSYq6KWmg%40mail.gmail.com
+---
+ .../pg_stat_statements/pg_stat_statements.c   | 62 ++++++-------------
+ src/backend/access/heap/vacuumlazy.c          | 16 +++--
+ src/backend/commands/analyze.c                | 33 +++++-----
+ src/backend/commands/explain.c                | 29 ++++-----
+ src/backend/commands/explain_dr.c             | 46 +++++++-------
+ src/backend/commands/prepare.c                | 30 ++++-----
+ 6 files changed, 94 insertions(+), 122 deletions(-)
+
+diff --git a/contrib/pg_stat_statements/pg_stat_statements.c b/contrib/pg_stat_statements/pg_stat_statements.c
+index 8db4b3d6e24..d6b86f70007 100644
+--- a/contrib/pg_stat_statements/pg_stat_statements.c
++++ b/contrib/pg_stat_statements/pg_stat_statements.c
+@@ -920,22 +920,18 @@ pgss_planner(Query *parse,
+ 		&& pgss_track_planning && query_string
+ 		&& parse->queryId != INT64CONST(0))
+ 	{
+-		instr_time	start;
+-		instr_time	duration;
+-		BufferUsage bufusage_start,
+-					bufusage;
+-		WalUsage	walusage_start,
+-					walusage;
+-
+-		/* We need to track buffer usage as the planner can access them. */
+-		bufusage_start = pgBufferUsage;
++		Instrumentation instr = {0};
++		BufferUsage bufusage;
++		WalUsage	walusage;
+ 
+ 		/*
++		 * We need to track buffer usage as the planner can access them.
++		 *
+ 		 * Similarly the planner could write some WAL records in some cases
+ 		 * (e.g. setting a hint bit with those being WAL-logged)
+ 		 */
+-		walusage_start = pgWalUsage;
+-		INSTR_TIME_SET_CURRENT(start);
++		InstrInitOptions(&instr, INSTRUMENT_ALL);
++		InstrStart(&instr);
+ 
+ 		nesting_level++;
+ 		PG_TRY();
+@@ -953,16 +949,9 @@ pgss_planner(Query *parse,
+ 		}
+ 		PG_END_TRY();
+ 
+-		INSTR_TIME_SET_CURRENT(duration);
+-		INSTR_TIME_SUBTRACT(duration, start);
+-
+-		/* calc differences of buffer counters. */
+-		memset(&bufusage, 0, sizeof(BufferUsage));
+-		BufferUsageAccumDiff(&bufusage, &pgBufferUsage, &bufusage_start);
+-
+-		/* calc differences of WAL counters. */
+-		memset(&walusage, 0, sizeof(WalUsage));
+-		WalUsageAccumDiff(&walusage, &pgWalUsage, &walusage_start);
++		InstrStop(&instr);
++		bufusage = instr.bufusage;
++		walusage = instr.walusage;
+ 
+ 		pgss_store(query_string,
+ 				   parse->queryId,
+@@ -970,7 +959,7 @@ pgss_planner(Query *parse,
+ 				   parse->stmt_len,
+ 				   nesting_level == 0,
+ 				   PGSS_PLAN,
+-				   INSTR_TIME_GET_MILLISEC(duration),
++				   INSTR_TIME_GET_MILLISEC(instr.total),
+ 				   0,
+ 				   &bufusage,
+ 				   &walusage,
+@@ -1172,17 +1161,13 @@ pgss_ProcessUtility(PlannedStmt *pstmt, const char *queryString,
+ 		!IsA(parsetree, ExecuteStmt) &&
+ 		!IsA(parsetree, PrepareStmt))
+ 	{
+-		instr_time	start;
+-		instr_time	duration;
+ 		uint64		rows;
+-		BufferUsage bufusage_start,
+-					bufusage;
+-		WalUsage	walusage_start,
+-					walusage;
++		Instrumentation instr = {0};
++		BufferUsage bufusage;
++		WalUsage	walusage;
+ 
+-		bufusage_start = pgBufferUsage;
+-		walusage_start = pgWalUsage;
+-		INSTR_TIME_SET_CURRENT(start);
++		InstrInitOptions(&instr, INSTRUMENT_ALL);
++		InstrStart(&instr);
+ 
+ 		nesting_level++;
+ 		PG_TRY();
+@@ -1213,8 +1198,9 @@ pgss_ProcessUtility(PlannedStmt *pstmt, const char *queryString,
+ 		 */
+ 		pstmt = NULL;
+ 
+-		INSTR_TIME_SET_CURRENT(duration);
+-		INSTR_TIME_SUBTRACT(duration, start);
++		InstrStop(&instr);
++		bufusage = instr.bufusage;
++		walusage = instr.walusage;
+ 
+ 		/*
+ 		 * Track the total number of rows retrieved or affected by the utility
+@@ -1227,21 +1213,13 @@ pgss_ProcessUtility(PlannedStmt *pstmt, const char *queryString,
+ 					   qc->commandTag == CMDTAG_REFRESH_MATERIALIZED_VIEW)) ?
+ 			qc->nprocessed : 0;
+ 
+-		/* calc differences of buffer counters. */
+-		memset(&bufusage, 0, sizeof(BufferUsage));
+-		BufferUsageAccumDiff(&bufusage, &pgBufferUsage, &bufusage_start);
+-
+-		/* calc differences of WAL counters. */
+-		memset(&walusage, 0, sizeof(WalUsage));
+-		WalUsageAccumDiff(&walusage, &pgWalUsage, &walusage_start);
+-
+ 		pgss_store(queryString,
+ 				   saved_queryId,
+ 				   saved_stmt_location,
+ 				   saved_stmt_len,
+ 				   nesting_level == 0,
+ 				   PGSS_EXEC,
+-				   INSTR_TIME_GET_MILLISEC(duration),
++				   INSTR_TIME_GET_MILLISEC(instr.total),
+ 				   rows,
+ 				   &bufusage,
+ 				   &walusage,
+diff --git a/src/backend/access/heap/vacuumlazy.c b/src/backend/access/heap/vacuumlazy.c
+index 1393c57ad8f..0f4b5135b95 100644
+--- a/src/backend/access/heap/vacuumlazy.c
++++ b/src/backend/access/heap/vacuumlazy.c
+@@ -637,8 +637,7 @@ heap_vacuum_rel(Relation rel, const VacuumParams *params,
+ 				new_rel_allfrozen;
+ 	PGRUsage	ru0;
+ 	TimestampTz starttime = 0;
+-	WalUsage	startwalusage = pgWalUsage;
+-	BufferUsage startbufferusage = pgBufferUsage;
++	Instrumentation instr = {0};
+ 	ErrorContextCallback errcallback;
+ 	char	  **indnames = NULL;
+ 	Size		dead_items_max_bytes = 0;
+@@ -647,7 +646,11 @@ heap_vacuum_rel(Relation rel, const VacuumParams *params,
+ 	instrument = (verbose || (AmAutoVacuumWorkerProcess() &&
+ 							  params->log_vacuum_min_duration >= 0));
+ 	if (instrument)
++	{
+ 		pg_rusage_init(&ru0);
++		InstrInitOptions(&instr, INSTRUMENT_BUFFERS | INSTRUMENT_WAL);
++		InstrStart(&instr);
++	}
+ 
+ 	/* Used for instrumentation and stats report */
+ 	starttime = GetCurrentTimestamp();
+@@ -987,6 +990,8 @@ heap_vacuum_rel(Relation rel, const VacuumParams *params,
+ 	{
+ 		TimestampTz endtime = GetCurrentTimestamp();
+ 
++		InstrStop(&instr);
++
+ 		if (verbose || params->log_vacuum_min_duration == 0 ||
+ 			TimestampDifferenceExceeds(starttime, endtime,
+ 									   params->log_vacuum_min_duration))
+@@ -1005,10 +1010,9 @@ heap_vacuum_rel(Relation rel, const VacuumParams *params,
+ 			int64		total_blks_dirtied;
+ 
+ 			TimestampDifference(starttime, endtime, &secs_dur, &usecs_dur);
+-			memset(&walusage, 0, sizeof(WalUsage));
+-			WalUsageAccumDiff(&walusage, &pgWalUsage, &startwalusage);
+-			memset(&bufferusage, 0, sizeof(BufferUsage));
+-			BufferUsageAccumDiff(&bufferusage, &pgBufferUsage, &startbufferusage);
++
++			walusage = instr.walusage;
++			bufferusage = instr.bufusage;
+ 
+ 			total_blks_hit = bufferusage.shared_blks_hit +
+ 				bufferusage.local_blks_hit;
+diff --git a/src/backend/commands/analyze.c b/src/backend/commands/analyze.c
+index 6a405a6a6ff..438c4f20366 100644
+--- a/src/backend/commands/analyze.c
++++ b/src/backend/commands/analyze.c
+@@ -354,11 +354,7 @@ do_analyze_rel(Relation onerel, const VacuumParams *params,
+ 	Oid			save_userid;
+ 	int			save_sec_context;
+ 	int			save_nestlevel;
+-	WalUsage	startwalusage = pgWalUsage;
+-	BufferUsage startbufferusage = pgBufferUsage;
+-	BufferUsage bufferusage;
+-	PgStat_Counter startreadtime = 0;
+-	PgStat_Counter startwritetime = 0;
++	Instrumentation instr = {0};
+ 
+ 	verbose = (params->options & VACOPT_VERBOSE) != 0;
+ 	instrument = (verbose || (AmAutoVacuumWorkerProcess() &&
+@@ -396,17 +392,15 @@ do_analyze_rel(Relation onerel, const VacuumParams *params,
+ 
+ 	/*
+ 	 * When verbose or autovacuum logging is used, initialize a resource usage
+-	 * snapshot and optionally track I/O timing.
++	 * snapshot and start instrumentation to track buffer usage (including I/O
++	 * timing, if track_io_timing is enabled) and WAL usage.
+ 	 */
+ 	if (instrument)
+ 	{
+-		if (track_io_timing)
+-		{
+-			startreadtime = pgStatBlockReadTime;
+-			startwritetime = pgStatBlockWriteTime;
+-		}
+-
+ 		pg_rusage_init(&ru0);
++
++		InstrInitOptions(&instr, INSTRUMENT_BUFFERS | INSTRUMENT_WAL);
++		InstrStart(&instr);
+ 	}
+ 
+ 	/* Used for instrumentation and stats report */
+@@ -769,12 +763,15 @@ do_analyze_rel(Relation onerel, const VacuumParams *params,
+ 	{
+ 		TimestampTz endtime = GetCurrentTimestamp();
+ 
++		InstrStop(&instr);
++
+ 		if (verbose || params->log_analyze_min_duration == 0 ||
+ 			TimestampDifferenceExceeds(starttime, endtime,
+ 									   params->log_analyze_min_duration))
+ 		{
+ 			long		delay_in_ms;
+ 			WalUsage	walusage;
++			BufferUsage bufferusage;
+ 			double		read_rate = 0;
+ 			double		write_rate = 0;
+ 			char	   *msgfmt;
+@@ -783,10 +780,8 @@ do_analyze_rel(Relation onerel, const VacuumParams *params,
+ 			int64		total_blks_read;
+ 			int64		total_blks_dirtied;
+ 
+-			memset(&bufferusage, 0, sizeof(BufferUsage));
+-			BufferUsageAccumDiff(&bufferusage, &pgBufferUsage, &startbufferusage);
+-			memset(&walusage, 0, sizeof(WalUsage));
+-			WalUsageAccumDiff(&walusage, &pgWalUsage, &startwalusage);
++			walusage = instr.walusage;
++			bufferusage = instr.bufusage;
+ 
+ 			total_blks_hit = bufferusage.shared_blks_hit +
+ 				bufferusage.local_blks_hit;
+@@ -852,8 +847,10 @@ do_analyze_rel(Relation onerel, const VacuumParams *params,
+ 			}
+ 			if (track_io_timing)
+ 			{
+-				double		read_ms = (double) (pgStatBlockReadTime - startreadtime) / 1000;
+-				double		write_ms = (double) (pgStatBlockWriteTime - startwritetime) / 1000;
++				double		read_ms = INSTR_TIME_GET_MILLISEC(bufferusage.shared_blk_read_time) +
++					INSTR_TIME_GET_MILLISEC(bufferusage.local_blk_read_time);
++				double		write_ms = INSTR_TIME_GET_MILLISEC(bufferusage.shared_blk_write_time) +
++					INSTR_TIME_GET_MILLISEC(bufferusage.local_blk_write_time);
+ 
+ 				appendStringInfo(&buf, _("I/O timings: read: %.3f ms, write: %.3f ms\n"),
+ 								 read_ms, write_ms);
+diff --git a/src/backend/commands/explain.c b/src/backend/commands/explain.c
+index f778075b9eb..75e9ce569c4 100644
+--- a/src/backend/commands/explain.c
++++ b/src/backend/commands/explain.c
+@@ -329,14 +329,18 @@ standard_ExplainOneQuery(Query *query, int cursorOptions,
+ 						 QueryEnvironment *queryEnv)
+ {
+ 	PlannedStmt *plan;
+-	instr_time	planstart,
+-				planduration;
+-	BufferUsage bufusage_start,
+-				bufusage;
++	Instrumentation instr = {0};
++	BufferUsage bufusage;
++	int			instrument_options = INSTRUMENT_TIMER;
+ 	MemoryContextCounters mem_counters;
+ 	MemoryContext planner_ctx = NULL;
+ 	MemoryContext saved_ctx = NULL;
+ 
++	if (es->buffers)
++		instrument_options |= INSTRUMENT_BUFFERS;
++
++	InstrInitOptions(&instr, instrument_options);
++
+ 	if (es->memory)
+ 	{
+ 		/*
+@@ -353,15 +357,13 @@ standard_ExplainOneQuery(Query *query, int cursorOptions,
+ 		saved_ctx = MemoryContextSwitchTo(planner_ctx);
+ 	}
+ 
+-	if (es->buffers)
+-		bufusage_start = pgBufferUsage;
+-	INSTR_TIME_SET_CURRENT(planstart);
++	InstrStart(&instr);
+ 
+ 	/* plan the query */
+ 	plan = pg_plan_query(query, queryString, cursorOptions, params, es);
+ 
+-	INSTR_TIME_SET_CURRENT(planduration);
+-	INSTR_TIME_SUBTRACT(planduration, planstart);
++	InstrStop(&instr);
++	bufusage = instr.bufusage;
+ 
+ 	if (es->memory)
+ 	{
+@@ -369,16 +371,9 @@ standard_ExplainOneQuery(Query *query, int cursorOptions,
+ 		MemoryContextMemConsumed(planner_ctx, &mem_counters);
+ 	}
+ 
+-	/* calc differences of buffer counters. */
+-	if (es->buffers)
+-	{
+-		memset(&bufusage, 0, sizeof(BufferUsage));
+-		BufferUsageAccumDiff(&bufusage, &pgBufferUsage, &bufusage_start);
+-	}
+-
+ 	/* run it (if needed) and produce output */
+ 	ExplainOnePlan(plan, into, es, queryString, params, queryEnv,
+-				   &planduration, (es->buffers ? &bufusage : NULL),
++				   &instr.total, (es->buffers ? &bufusage : NULL),
+ 				   es->memory ? &mem_counters : NULL);
+ }
+ 
+diff --git a/src/backend/commands/explain_dr.c b/src/backend/commands/explain_dr.c
+index 97166f9c06c..a3506fa2603 100644
+--- a/src/backend/commands/explain_dr.c
++++ b/src/backend/commands/explain_dr.c
+@@ -41,6 +41,7 @@ typedef struct SerializeDestReceiver
+ 	MemoryContext tmpcontext;	/* per-row temporary memory context */
+ 	StringInfoData buf;			/* buffer to hold the constructed message */
+ 	SerializeMetrics metrics;	/* collected metrics */
++	Instrumentation instr;		/* measures time and buffer usage */
+ } SerializeDestReceiver;
+ 
+ /*
+@@ -110,15 +111,10 @@ serializeAnalyzeReceive(TupleTableSlot *slot, DestReceiver *self)
+ 	MemoryContext oldcontext;
+ 	StringInfo	buf = &myState->buf;
+ 	int			natts = typeinfo->natts;
+-	instr_time	start,
+-				end;
+-	BufferUsage instr_start;
++	Instrumentation *instr = &myState->instr;
+ 
+-	/* only measure time, buffers if requested */
+-	if (myState->es->timing)
+-		INSTR_TIME_SET_CURRENT(start);
+-	if (myState->es->buffers)
+-		instr_start = pgBufferUsage;
++	/* Start per-tuple measurement */
++	InstrStart(instr);
+ 
+ 	/* Set or update my derived attribute info, if needed */
+ 	if (myState->attrinfo != typeinfo || myState->nattrs != natts)
+@@ -186,18 +182,8 @@ serializeAnalyzeReceive(TupleTableSlot *slot, DestReceiver *self)
+ 	MemoryContextSwitchTo(oldcontext);
+ 	MemoryContextReset(myState->tmpcontext);
+ 
+-	/* Update timing data */
+-	if (myState->es->timing)
+-	{
+-		INSTR_TIME_SET_CURRENT(end);
+-		INSTR_TIME_ACCUM_DIFF(myState->metrics.timeSpent, end, start);
+-	}
+-
+-	/* Update buffer metrics */
+-	if (myState->es->buffers)
+-		BufferUsageAccumDiff(&myState->metrics.bufferUsage,
+-							 &pgBufferUsage,
+-							 &instr_start);
++	/* Stop per-tuple measurement */
++	InstrStop(instr);
+ 
+ 	return true;
+ }
+@@ -209,6 +195,7 @@ static void
+ serializeAnalyzeStartup(DestReceiver *self, int operation, TupleDesc typeinfo)
+ {
+ 	SerializeDestReceiver *receiver = (SerializeDestReceiver *) self;
++	int			instrument_options = 0;
+ 
+ 	Assert(receiver->es != NULL);
+ 
+@@ -233,9 +220,15 @@ serializeAnalyzeStartup(DestReceiver *self, int operation, TupleDesc typeinfo)
+ 	/* The output buffer is re-used across rows, as in printtup.c */
+ 	initStringInfo(&receiver->buf);
+ 
+-	/* Initialize results counters */
++	/* Initialize results counters and per-tuple instrumentation */
+ 	memset(&receiver->metrics, 0, sizeof(SerializeMetrics));
+ 	INSTR_TIME_SET_ZERO(receiver->metrics.timeSpent);
++	memset(&receiver->instr, 0, sizeof(Instrumentation));
++	if (receiver->es->timing)
++		instrument_options |= INSTRUMENT_TIMER;
++	if (receiver->es->buffers)
++		instrument_options |= INSTRUMENT_BUFFERS;
++	InstrInitOptions(&receiver->instr, instrument_options);
+ }
+ 
+ /*
+@@ -302,7 +295,16 @@ GetSerializationMetrics(DestReceiver *dest)
+ 	SerializeMetrics empty;
+ 
+ 	if (dest->mydest == DestExplainSerialize)
+-		return ((SerializeDestReceiver *) dest)->metrics;
++	{
++		SerializeDestReceiver *receiver = (SerializeDestReceiver *) dest;
++		SerializeMetrics metrics = receiver->metrics;
++
++		/* Time and buffer usage come from the per-tuple instrumentation */
++		metrics.timeSpent = receiver->instr.total;
++		metrics.bufferUsage = receiver->instr.bufusage;
++
++		return metrics;
++	}
+ 
+ 	memset(&empty, 0, sizeof(SerializeMetrics));
+ 	INSTR_TIME_SET_ZERO(empty.timeSpent);
+diff --git a/src/backend/commands/prepare.c b/src/backend/commands/prepare.c
+index bddd6517e1a..4b64f9b407f 100644
+--- a/src/backend/commands/prepare.c
++++ b/src/backend/commands/prepare.c
+@@ -25,6 +25,7 @@
+ #include "commands/explain_format.h"
+ #include "commands/explain_state.h"
+ #include "commands/prepare.h"
++#include "executor/instrument.h"
+ #include "funcapi.h"
+ #include "nodes/nodeFuncs.h"
+ #include "parser/parse_coerce.h"
+@@ -580,14 +581,18 @@ ExplainExecuteQuery(ExecuteStmt *execstmt, IntoClause *into, ExplainState *es,
+ 	ListCell   *p;
+ 	ParamListInfo paramLI = NULL;
+ 	EState	   *estate = NULL;
+-	instr_time	planstart;
+-	instr_time	planduration;
+-	BufferUsage bufusage_start,
+-				bufusage;
++	Instrumentation instr = {0};
++	int			instrument_options = INSTRUMENT_TIMER;
++	BufferUsage bufusage;
+ 	MemoryContextCounters mem_counters;
+ 	MemoryContext planner_ctx = NULL;
+ 	MemoryContext saved_ctx = NULL;
+ 
++	if (es->buffers)
++		instrument_options |= INSTRUMENT_BUFFERS;
++
++	InstrInitOptions(&instr, instrument_options);
++
+ 	if (es->memory)
+ 	{
+ 		/* See ExplainOneQuery about this */
+@@ -598,9 +603,7 @@ ExplainExecuteQuery(ExecuteStmt *execstmt, IntoClause *into, ExplainState *es,
+ 		saved_ctx = MemoryContextSwitchTo(planner_ctx);
+ 	}
+ 
+-	if (es->buffers)
+-		bufusage_start = pgBufferUsage;
+-	INSTR_TIME_SET_CURRENT(planstart);
++	InstrStart(&instr);
+ 
+ 	/* Look it up in the hash table */
+ 	entry = FetchPreparedStatement(execstmt->name, true);
+@@ -635,8 +638,8 @@ ExplainExecuteQuery(ExecuteStmt *execstmt, IntoClause *into, ExplainState *es,
+ 	cplan = GetCachedPlan(entry->plansource, paramLI,
+ 						  CurrentResourceOwner, pstate->p_queryEnv);
+ 
+-	INSTR_TIME_SET_CURRENT(planduration);
+-	INSTR_TIME_SUBTRACT(planduration, planstart);
++	InstrStop(&instr);
++	bufusage = instr.bufusage;
+ 
+ 	if (es->memory)
+ 	{
+@@ -644,13 +647,6 @@ ExplainExecuteQuery(ExecuteStmt *execstmt, IntoClause *into, ExplainState *es,
+ 		MemoryContextMemConsumed(planner_ctx, &mem_counters);
+ 	}
+ 
+-	/* calc differences of buffer counters. */
+-	if (es->buffers)
+-	{
+-		memset(&bufusage, 0, sizeof(BufferUsage));
+-		BufferUsageAccumDiff(&bufusage, &pgBufferUsage, &bufusage_start);
+-	}
+-
+ 	plan_list = cplan->stmt_list;
+ 
+ 	/* CREATE TABLE AS EXECUTE needs a single SELECT, as in ExecuteQuery() */
+@@ -668,7 +664,7 @@ ExplainExecuteQuery(ExecuteStmt *execstmt, IntoClause *into, ExplainState *es,
+ 
+ 		if (pstmt->commandType != CMD_UTILITY)
+ 			ExplainOnePlan(pstmt, into, es, query_string, paramLI, pstate->p_queryEnv,
+-						   &planduration, (es->buffers ? &bufusage : NULL),
++						   &instr.total, (es->buffers ? &bufusage : NULL),
+ 						   es->memory ? &mem_counters : NULL);
+ 		else
+ 			ExplainOneUtility(pstmt->utilityStmt, into, es, pstate, paramLI);
+-- 
+2.47.1
+

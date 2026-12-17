@@ -1,0 +1,928 @@
+From cb78e1554080926fed7e08acf82126b2e5d02bb8 Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Sat, 5 Dec 2026 13:12:59 -0800
+Subject: [PATCH v19 10/14] instrumentation: Track buffer/WAL usage per trigger
+
+Trigger instrumentation only measured the time spent in a trigger and the
+number of times it fired.  Its buffer/WAL usage was counted in whichever
+stack entry was current while it ran: the ModifyTable node for BEFORE and
+INSTEAD OF triggers, and none at all for AFTER triggers, which run once
+the plan has completed.
+
+Give triggers their own stack entry when buffer or WAL usage is requested,
+and show the usage per trigger in EXPLAIN (ANALYZE), like the time.  The
+triggers of an instrumented query fire while the executor runs it, i.e.
+while its query entry is running.  Like plan node entries, the trigger
+entries are child entries of the query's QueryInstrumentation.
+
+This is set up by the new ExecInitTriggerInstrumentation(), which the
+executor calls for the result relations that EXPLAIN prints the triggers
+of.  InitResultRelInfo is unchanged, and still only sets up measuring the
+time and counting the firings.  For a result relation that an extension
+sets up on its own, the usage of triggers thus stays with the plan node
+that fires them, as before.
+
+The usage of BEFORE and INSTEAD OF triggers is thereby no longer included
+in the ModifyTable node that fired them, the same as for AFTER triggers.
+The time spent in BEFORE and INSTEAD OF triggers is still included in the
+node.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by:
+Discussion: https://postgr.es/m/CAP53PkzdBK8VJ1fS4AZ481LgMN8f9mJiC39ZRHqkFUSYq6KWmg%40mail.gmail.com
+---
+ .../pg_stat_statements/expected/parallel.out  |  46 +++++-
+ contrib/pg_stat_statements/sql/parallel.sql   |  36 ++++-
+ doc/src/sgml/perform.sgml                     |   5 +
+ src/backend/commands/explain.c                |  27 ++++
+ src/backend/commands/trigger.c                |  16 +-
+ src/backend/executor/README.instrument        |  16 +-
+ src/backend/executor/execMain.c               |  38 +++++
+ src/backend/executor/execPartition.c          |   1 +
+ src/backend/executor/execUtils.c              |   1 +
+ src/backend/executor/instrument.c             |  61 ++++++--
+ src/include/executor/executor.h               |   2 +
+ src/include/executor/instrument.h             |   9 ++
+ src/test/regress/expected/explain.out         | 148 ++++++++++++++++--
+ src/test/regress/sql/explain.sql              | 139 ++++++++++++++--
+ 14 files changed, 491 insertions(+), 54 deletions(-)
+
+diff --git a/contrib/pg_stat_statements/expected/parallel.out b/contrib/pg_stat_statements/expected/parallel.out
+index b0187fcc3a2..7563511cf85 100644
+--- a/contrib/pg_stat_statements/expected/parallel.out
++++ b/contrib/pg_stat_statements/expected/parallel.out
+@@ -111,8 +111,9 @@ SELECT query, toplevel,
+ (3 rows)
+ 
+ -- EXPLAIN must show what the workers of a nested statement did on the plan
+--- node that ran the statement.
+-CREATE FUNCTION pgss_parallel_explain_blks(query text, OUT node_blks bigint)
++-- node that ran the statement, and on the trigger that ran it.
++CREATE FUNCTION pgss_parallel_explain_blks(query text, OUT node_blks bigint,
++                                           OUT trigger_blks bigint)
+   LANGUAGE plpgsql AS $$
+ DECLARE
+   plan json;
+@@ -120,6 +121,8 @@ BEGIN
+   EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || query INTO plan;
+   node_blks := (plan->0->'Plan'->>'Shared Hit Blocks')::bigint +
+                (plan->0->'Plan'->>'Shared Read Blocks')::bigint;
++  trigger_blks := (plan->0->'Triggers'->0->>'Shared Hit Blocks')::bigint +
++                  (plan->0->'Triggers'->0->>'Shared Read Blocks')::bigint;
+ END $$;
+ SELECT node_blks >=
+     pg_relation_size('pgss_parallel_tab') / current_setting('block_size')::int
+@@ -130,6 +133,43 @@ SELECT node_blks >=
+  t
+ (1 row)
+ 
++CREATE TABLE pgss_parallel_trig_tab (n bigint);
++CREATE FUNCTION pgss_parallel_trig_func() RETURNS trigger
++  LANGUAGE plpgsql AS $$
++BEGIN
++  NEW.n := pgss_parallel_nested_count();
++  RETURN NEW;
++END $$;
++CREATE TRIGGER pgss_parallel_trig BEFORE INSERT ON pgss_parallel_trig_tab
++  FOR EACH ROW EXECUTE FUNCTION pgss_parallel_trig_func();
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++ t 
++---
++ t
++(1 row)
++
++INSERT INTO pgss_parallel_trig_tab VALUES (0);
++SELECT query, toplevel,
++  shared_blks_hit + shared_blks_read >=
++    pg_relation_size('pgss_parallel_tab') / current_setting('block_size')::int
++    AS has_worker_block_accesses
++  FROM pg_stat_statements
++  WHERE query ~ 'INSERT INTO pgss_parallel_trig_tab'
++  ORDER BY query COLLATE "C";
++                     query                      | toplevel | has_worker_block_accesses 
++------------------------------------------------+----------+---------------------------
++ INSERT INTO pgss_parallel_trig_tab VALUES ($1) | t        | t
++(1 row)
++
++SELECT trigger_blks >=
++    pg_relation_size('pgss_parallel_tab') / current_setting('block_size')::int
++    AS trigger_has_worker_block_accesses
++  FROM pgss_parallel_explain_blks('INSERT INTO pgss_parallel_trig_tab VALUES (0)');
++ trigger_has_worker_block_accesses 
++-----------------------------------
++ t
++(1 row)
++
+ -- A statement that fails after a nested statement's workers have reported
+ -- must still pass on their usage, here to the statement that caught the
+ -- error.
+@@ -213,6 +253,8 @@ SELECT query, calls,
+ SET pg_stat_statements.track_utility = FALSE;
+ RESET pg_stat_statements.track;
+ RESET parallel_leader_participation;
++DROP TABLE pgss_parallel_trig_tab;
++DROP FUNCTION pgss_parallel_trig_func();
+ DROP FUNCTION pgss_parallel_fail();
+ DROP FUNCTION pgss_parallel_explain_blks(text);
+ DROP FUNCTION pgss_parallel_outer();
+diff --git a/contrib/pg_stat_statements/sql/parallel.sql b/contrib/pg_stat_statements/sql/parallel.sql
+index 423e7af4830..41d473ee425 100644
+--- a/contrib/pg_stat_statements/sql/parallel.sql
++++ b/contrib/pg_stat_statements/sql/parallel.sql
+@@ -79,8 +79,9 @@ SELECT query, toplevel,
+   ORDER BY query COLLATE "C";
+ 
+ -- EXPLAIN must show what the workers of a nested statement did on the plan
+--- node that ran the statement.
+-CREATE FUNCTION pgss_parallel_explain_blks(query text, OUT node_blks bigint)
++-- node that ran the statement, and on the trigger that ran it.
++CREATE FUNCTION pgss_parallel_explain_blks(query text, OUT node_blks bigint,
++                                           OUT trigger_blks bigint)
+   LANGUAGE plpgsql AS $$
+ DECLARE
+   plan json;
+@@ -88,6 +89,8 @@ BEGIN
+   EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || query INTO plan;
+   node_blks := (plan->0->'Plan'->>'Shared Hit Blocks')::bigint +
+                (plan->0->'Plan'->>'Shared Read Blocks')::bigint;
++  trigger_blks := (plan->0->'Triggers'->0->>'Shared Hit Blocks')::bigint +
++                  (plan->0->'Triggers'->0->>'Shared Read Blocks')::bigint;
+ END $$;
+ 
+ SELECT node_blks >=
+@@ -95,6 +98,33 @@ SELECT node_blks >=
+     AS node_has_worker_block_accesses
+   FROM pgss_parallel_explain_blks('SELECT pgss_parallel_outer()');
+ 
++CREATE TABLE pgss_parallel_trig_tab (n bigint);
++CREATE FUNCTION pgss_parallel_trig_func() RETURNS trigger
++  LANGUAGE plpgsql AS $$
++BEGIN
++  NEW.n := pgss_parallel_nested_count();
++  RETURN NEW;
++END $$;
++CREATE TRIGGER pgss_parallel_trig BEFORE INSERT ON pgss_parallel_trig_tab
++  FOR EACH ROW EXECUTE FUNCTION pgss_parallel_trig_func();
++
++SELECT pg_stat_statements_reset() IS NOT NULL AS t;
++
++INSERT INTO pgss_parallel_trig_tab VALUES (0);
++
++SELECT query, toplevel,
++  shared_blks_hit + shared_blks_read >=
++    pg_relation_size('pgss_parallel_tab') / current_setting('block_size')::int
++    AS has_worker_block_accesses
++  FROM pg_stat_statements
++  WHERE query ~ 'INSERT INTO pgss_parallel_trig_tab'
++  ORDER BY query COLLATE "C";
++
++SELECT trigger_blks >=
++    pg_relation_size('pgss_parallel_tab') / current_setting('block_size')::int
++    AS trigger_has_worker_block_accesses
++  FROM pgss_parallel_explain_blks('INSERT INTO pgss_parallel_trig_tab VALUES (0)');
++
+ -- A statement that fails after a nested statement's workers have reported
+ -- must still pass on their usage, here to the statement that caught the
+ -- error.
+@@ -149,6 +179,8 @@ SET pg_stat_statements.track_utility = FALSE;
+ 
+ RESET pg_stat_statements.track;
+ RESET parallel_leader_participation;
++DROP TABLE pgss_parallel_trig_tab;
++DROP FUNCTION pgss_parallel_trig_func();
+ DROP FUNCTION pgss_parallel_fail();
+ DROP FUNCTION pgss_parallel_explain_blks(text);
+ DROP FUNCTION pgss_parallel_outer();
+diff --git a/doc/src/sgml/perform.sgml b/doc/src/sgml/perform.sgml
+index 17d9ffb5715..5c57804198c 100644
+--- a/doc/src/sgml/perform.sgml
++++ b/doc/src/sgml/perform.sgml
+@@ -1145,6 +1145,11 @@ EXPLAIN UPDATE gtest_parent SET f1 = CURRENT_DATE WHERE f2 = 101;
+     <literal>AFTER</literal> triggers are fired after completion of the whole plan.
+     The total time spent in each trigger
+     (either <literal>BEFORE</literal> or <literal>AFTER</literal>) is also shown separately.
++    With the <literal>BUFFERS</literal> and <literal>WAL</literal> options,
++    the buffer and WAL usage of each trigger is shown separately as well,
++    but unlike the time, the usage of <literal>BEFORE</literal> and
++    <literal>INSTEAD OF</literal> triggers is not included in the related
++    node.
+     Note that deferred constraint triggers will not be executed
+     until end of transaction and are thus not considered at all by
+     <command>EXPLAIN ANALYZE</command>.
+diff --git a/src/backend/commands/explain.c b/src/backend/commands/explain.c
+index 3b788770ce0..a79cf9c0703 100644
+--- a/src/backend/commands/explain.c
++++ b/src/backend/commands/explain.c
+@@ -1186,6 +1186,33 @@ report_triggers(ResultRelInfo *rInfo, bool show_relname, ExplainState *es)
+ 			ExplainPropertyInteger("Calls", NULL, tginstr->firings, es);
+ 		}
+ 
++		/*
++		 * Show buffer/WAL usage of the trigger, across all of its firings,
++		 * including what the parallel workers of statements it ran did
++		 */
++		if (es->buffers || es->wal)
++		{
++			BufferUsage bufusage = tginstr->instr.bufusage;
++			WalUsage	walusage = tginstr->instr.walusage;
++
++			if (tginstr->instr.nested_worker_usage)
++			{
++				BufferUsageAdd(&bufusage,
++							   &tginstr->instr.nested_worker_usage->bufusage);
++				WalUsageAdd(&walusage,
++							&tginstr->instr.nested_worker_usage->walusage);
++			}
++
++			if (es->format == EXPLAIN_FORMAT_TEXT)
++				es->indent++;
++			if (es->buffers)
++				show_buffer_usage(es, &bufusage);
++			if (es->wal)
++				show_wal_usage(es, &walusage);
++			if (es->format == EXPLAIN_FORMAT_TEXT)
++				es->indent--;
++		}
++
+ 		if (conname)
+ 			pfree(conname);
+ 
+diff --git a/src/backend/commands/trigger.c b/src/backend/commands/trigger.c
+index df267427c25..8d2323c4fd3 100644
+--- a/src/backend/commands/trigger.c
++++ b/src/backend/commands/trigger.c
+@@ -2373,7 +2373,8 @@ ExecCallTriggerFunc(TriggerData *trigdata,
+ 	Assert(finfo->fn_oid == trigdata->tg_trigger->tgfoid);
+ 
+ 	/*
+-	 * If doing EXPLAIN ANALYZE, start charging time to this trigger.
++	 * If doing EXPLAIN ANALYZE, start charging time to this trigger, and
++	 * buffer/WAL usage if requested.
+ 	 */
+ 	if (instr)
+ 		InstrStartTrigger(instr + tgindx);
+@@ -2420,8 +2421,8 @@ ExecCallTriggerFunc(TriggerData *trigdata,
+ 						fcinfo->flinfo->fn_oid)));
+ 
+ 	/*
+-	 * If doing EXPLAIN ANALYZE, stop charging time to this trigger, and count
+-	 * the firing of the trigger.
++	 * If doing EXPLAIN ANALYZE, stop charging time and buffer/WAL usage to
++	 * this trigger, and count the firing of the trigger.
+ 	 */
+ 	if (instr)
+ 		InstrStopTrigger(instr + tgindx, 1);
+@@ -4406,8 +4407,9 @@ AfterTriggerExecute(EState *estate,
+ 		return;
+ 
+ 	/*
+-	 * If doing EXPLAIN ANALYZE, start charging time to this trigger. We want
+-	 * to include time spent re-fetching tuples in the trigger cost.
++	 * If doing EXPLAIN ANALYZE, start charging time to this trigger, and
++	 * buffer/WAL usage if requested. We want to include what is spent
++	 * re-fetching tuples in the trigger cost.
+ 	 */
+ 	if (instr)
+ 		InstrStartTrigger(instr + tgindx);
+@@ -4626,8 +4628,8 @@ AfterTriggerExecute(EState *estate,
+ 	}
+ 
+ 	/*
+-	 * If doing EXPLAIN ANALYZE, stop charging time to this trigger, and count
+-	 * the firing of the trigger.
++	 * If doing EXPLAIN ANALYZE, stop charging time and buffer/WAL usage to
++	 * this trigger, and count the firing of the trigger.
+ 	 */
+ 	if (instr)
+ 		InstrStopTrigger(instr + tgindx, 1);
+diff --git a/src/backend/executor/README.instrument b/src/backend/executor/README.instrument
+index 9fb8b9136d2..62b372b20a4 100644
+--- a/src/backend/executor/README.instrument
++++ b/src/backend/executor/README.instrument
+@@ -46,10 +46,14 @@ NodeInstrumentation    A child entry of a query entry, an Instrumentation with
+                        per-plan-node statistics (tuple counts, loops, startup
+                        time, etc.).
+ 
+-Note that TriggerInstrumentation builds on Instrumentation, and only
+-measures the time and firings of a trigger.  It is not a child entry and
+-does not go on the stack.  Instead, a trigger's buffer and WAL usage is
+-counted in whichever entry is current while it runs.
++TriggerInstrumentation An entry per trigger, an Instrumentation that also
++                       counts its firings.  For the result relations EXPLAIN
++                       shows triggers of, it is a child entry: its buffer/WAL
++                       usage, including that of parallel workers launched by
++                       statements it ran, is shown with the trigger, and is
++                       not included in the plan node that fired it.  For
++                       other relations it only measures time, and never goes
++                       on the stack.
+ 
+ 
+ The Stack
+@@ -261,5 +265,5 @@ Rules
+   Never compute anything from the counters of a child entry, e.g. those of
+   a plan node, other than what is shown for it.
+ 
+-* Allocate child entries with InstrAllocNode, which places them in their
+-  query entry's memory context.
++* Allocate child entries with InstrAllocNode or InstrAllocTrigger, which
++  place them in their query entry's memory context.
+diff --git a/src/backend/executor/execMain.c b/src/backend/executor/execMain.c
+index 5917dbd8754..d29974d60ee 100644
+--- a/src/backend/executor/execMain.c
++++ b/src/backend/executor/execMain.c
+@@ -1346,6 +1346,13 @@ InitResultRelInfo(ResultRelInfo *resultRelInfo,
+ 			palloc0_array(FmgrInfo, n);
+ 		resultRelInfo->ri_TrigWhenExprs = (ExprState **)
+ 			palloc0_array(ExprState *, n);
++
++		/*
++		 * This only measures the time spent in the triggers, and counts their
++		 * firings.  Their buffer/WAL usage stays with whatever entry is
++		 * current while they run, e.g. the plan node that fires them; see
++		 * ExecInitTriggerInstrumentation for tracking it per trigger.
++		 */
+ 		if (instrument_options)
+ 			resultRelInfo->ri_TrigInstrument = InstrAllocTrigger(n, instrument_options);
+ 	}
+@@ -1402,6 +1409,36 @@ InitResultRelInfo(ResultRelInfo *resultRelInfo,
+ 	resultRelInfo->ri_CopyMultiInsertBuffer = NULL;
+ }
+ 
++/*
++ * ExecInitTriggerInstrumentation
++ *
++ * Set up a result relation's triggers to have their buffer/WAL usage tracked
++ * per trigger, for EXPLAIN to show, instead of having it counted in whatever
++ * entry is current while they run.  The trigger entries then are child
++ * entries of the query's instrumentation entry.
++ *
++ * This is to be called after InitResultRelInfo, and only for result relations
++ * that EXPLAIN prints the triggers of, i.e. those in
++ * es_opened_result_relations, es_tuple_routing_result_relations or
++ * es_trig_target_relations.  For any other, the usage would be taken away
++ * from the plan node that fires the triggers, and be shown nowhere.
++ */
++void
++ExecInitTriggerInstrumentation(ResultRelInfo *resultRelInfo, EState *estate)
++{
++	if (resultRelInfo->ri_TrigDesc == NULL || estate->es_instrument == 0)
++		return;
++
++	/* replaces what InitResultRelInfo set up */
++	if (resultRelInfo->ri_TrigInstrument != NULL)
++		pfree(resultRelInfo->ri_TrigInstrument);
++
++	resultRelInfo->ri_TrigInstrument =
++		InstrAllocTriggerChildren(estate->es_query_instr,
++								  resultRelInfo->ri_TrigDesc->numtriggers,
++								  estate->es_instrument);
++}
++
+ /*
+  * ExecGetTriggerResultRel
+  *		Get a ResultRelInfo for a trigger target relation.
+@@ -1486,6 +1523,7 @@ ExecGetTriggerResultRel(EState *estate, Oid relid,
+ 					  0,		/* dummy rangetable index */
+ 					  rootRelInfo,
+ 					  estate->es_instrument);
++	ExecInitTriggerInstrumentation(rInfo, estate);
+ 	estate->es_trig_target_relations =
+ 		lappend(estate->es_trig_target_relations, rInfo);
+ 	MemoryContextSwitchTo(oldcontext);
+diff --git a/src/backend/executor/execPartition.c b/src/backend/executor/execPartition.c
+index a7ec585763e..4fe756bb12f 100644
+--- a/src/backend/executor/execPartition.c
++++ b/src/backend/executor/execPartition.c
+@@ -528,6 +528,7 @@ ExecInitPartitionInfo(ModifyTableState *mtstate, EState *estate,
+ 					  0,
+ 					  rootResultRelInfo,
+ 					  estate->es_instrument);
++	ExecInitTriggerInstrumentation(leaf_part_rri, estate);
+ 
+ 	/*
+ 	 * Verify result relation is a valid target for an INSERT.  An UPDATE of a
+diff --git a/src/backend/executor/execUtils.c b/src/backend/executor/execUtils.c
+index c1d35731fef..542b7921dbb 100644
+--- a/src/backend/executor/execUtils.c
++++ b/src/backend/executor/execUtils.c
+@@ -915,6 +915,7 @@ ExecInitResultRelation(EState *estate, ResultRelInfo *resultRelInfo,
+ 					  rti,
+ 					  NULL,
+ 					  estate->es_instrument);
++	ExecInitTriggerInstrumentation(resultRelInfo, estate);
+ 
+ 	if (estate->es_result_relations == NULL)
+ 		estate->es_result_relations = palloc0_array(ResultRelInfo *,
+diff --git a/src/backend/executor/instrument.c b/src/backend/executor/instrument.c
+index b2c733bc6c8..ca8f4577713 100644
+--- a/src/backend/executor/instrument.c
++++ b/src/backend/executor/instrument.c
+@@ -345,10 +345,10 @@ InstrQueryStopInternal(QueryInstrumentation *qinstr)
+ 	/*
+ 	 * Pass everything this process did while the statement ran, including in
+ 	 * statements nested within it, to the entry that is current again:
+-	 * typically the plan node that ran the statement.  We don't need to worry
+-	 * about going further: the enclosing statement diffs the global counters
+-	 * itself, and EXPLAIN adds a plan node's counters into those of its
+-	 * parents when displaying them.
++	 * typically the plan node or trigger that ran the statement.  We don't
++	 * need to worry about going further: the enclosing statement diffs the
++	 * global counters itself, and EXPLAIN adds a plan node's counters into
++	 * those of its parents when displaying them.
+ 	 */
+ 	BufferUsageAccumDiff(&prev->bufusage,
+ 						 &pgBufferUsage, &qinstr->usage_start.bufusage);
+@@ -864,20 +864,55 @@ InstrAggNode(NodeInstrumentation *dst, NodeInstrumentation *add)
+ 	}
+ }
+ 
+-/* Trigger instrumentation handling */
++/*
++ * Trigger instrumentation handling
++ *
++ * There are two kinds of trigger entries.  Those from InstrAllocTrigger only
++ * measure the time spent in a trigger and count its firings.  Such a trigger
++ * has no stack entry, so its buffer/WAL usage is recorded in whichever entry
++ * is current while it runs, e.g. the plan node that fired it.
++ *
++ * Those from InstrAllocTriggerChildren also track the trigger's buffer/WAL
++ * usage, when requested.  For that, the trigger's entry goes on the
++ * instrumentation stack while the trigger runs, like that of a plan node, and
++ * is a child entry of the query's entry like it.  Its counters are thus not
++ * included in the plan node that fired the trigger.  See
++ * ExecInitTriggerInstrumentation for which triggers get these.
++ *
++ * Triggers of an instrumented query fire while the executor runs it, i.e.
++ * while its query entry is running (see InstrQueryStart).
++ */
+ TriggerInstrumentation *
+ InstrAllocTrigger(int n, int instrument_options)
+ {
+ 	TriggerInstrumentation *tginstr = palloc0_array(TriggerInstrumentation, n);
+ 	int			i;
+ 
+-	/*
+-	 * Only request timing: the buffer/WAL usage of a trigger is recorded in
+-	 * whichever entry is current while it runs.
+-	 */
++	/* only time and firings, see above */
++	for (i = 0; i < n; i++)
++		InstrInitChild(&tginstr[i].instr,
++					   instrument_options & INSTRUMENT_TIMER);
++
++	return tginstr;
++}
++
++TriggerInstrumentation *
++InstrAllocTriggerChildren(QueryInstrumentation *qinstr, int n,
++						  int instrument_options)
++{
++	TriggerInstrumentation *tginstr;
++	int			i;
++
++	tginstr = MemoryContextAllocZero(InstrQueryGetContext(qinstr),
++									 n * sizeof(TriggerInstrumentation));
++
+ 	for (i = 0; i < n; i++)
+-		InstrInitOptions(&tginstr[i].instr,
+-						 instrument_options & INSTRUMENT_TIMER);
++	{
++		InstrInitChild(&tginstr[i].instr, instrument_options);
++
++		/* see Instrumentation.nested_worker_usage */
++		tginstr[i].instr.nested_workers = tginstr[i].instr.need_stack;
++	}
+ 
+ 	return tginstr;
+ }
+@@ -885,13 +920,13 @@ InstrAllocTrigger(int n, int instrument_options)
+ void
+ InstrStartTrigger(TriggerInstrumentation *tginstr)
+ {
+-	InstrStart(&tginstr->instr);
++	InstrStartChild(&tginstr->instr);
+ }
+ 
+ void
+ InstrStopTrigger(TriggerInstrumentation *tginstr, int64 firings)
+ {
+-	InstrStop(&tginstr->instr);
++	InstrStopChild(&tginstr->instr, &tginstr->instr.total);
+ 	tginstr->firings += firings;
+ }
+ 
+diff --git a/src/include/executor/executor.h b/src/include/executor/executor.h
+index e3992204bb9..7d1c62eff17 100644
+--- a/src/include/executor/executor.h
++++ b/src/include/executor/executor.h
+@@ -257,6 +257,8 @@ extern void InitResultRelInfo(ResultRelInfo *resultRelInfo,
+ 							  Index resultRelationIndex,
+ 							  ResultRelInfo *partition_root_rri,
+ 							  int instrument_options);
++extern void ExecInitTriggerInstrumentation(ResultRelInfo *resultRelInfo,
++										   EState *estate);
+ extern ResultRelInfo *ExecGetTriggerResultRel(EState *estate, Oid relid,
+ 											  ResultRelInfo *rootRelInfo);
+ extern List *ExecGetAncestorResultRels(EState *estate, ResultRelInfo *resultRelInfo);
+diff --git a/src/include/executor/instrument.h b/src/include/executor/instrument.h
+index 9fa8276e4a2..70912a66e1b 100644
+--- a/src/include/executor/instrument.h
++++ b/src/include/executor/instrument.h
+@@ -239,6 +239,12 @@ typedef struct WorkerNodeInstrumentation
+ 	pg_attribute_counted_by(num_workers) NodeInstrumentation instrument[FLEXIBLE_ARRAY_MEMBER];
+ } WorkerNodeInstrumentation;
+ 
++/*
++ * Trigger instrumentation
++ *
++ * Measures time and, when requested, buffer/WAL usage across all firings of
++ * a trigger.  For the latter, it is a child entry, like a plan node's.
++ */
+ typedef struct TriggerInstrumentation
+ {
+ 	Instrumentation instr;
+@@ -349,6 +355,9 @@ extern void InstrEndLoop(NodeInstrumentation *instr);
+ extern void InstrAggNode(NodeInstrumentation *dst, NodeInstrumentation *add);
+ 
+ extern TriggerInstrumentation *InstrAllocTrigger(int n, int instrument_options);
++extern TriggerInstrumentation *InstrAllocTriggerChildren(QueryInstrumentation *qinstr,
++														 int n,
++														 int instrument_options);
+ extern void InstrStartTrigger(TriggerInstrumentation *tginstr);
+ extern void InstrStopTrigger(TriggerInstrumentation *tginstr, int64 firings);
+ 
+diff --git a/src/test/regress/expected/explain.out b/src/test/regress/expected/explain.out
+index 0bce89c0afb..0acbe061492 100644
+--- a/src/test/regress/expected/explain.out
++++ b/src/test/regress/expected/explain.out
+@@ -1203,9 +1203,9 @@ SELECT * FROM check_shared_subplan_explain_buffers();
+ DROP FUNCTION check_shared_subplan_explain_buffers;
+ DROP TABLE subplan_buf_test, subplan_buf_inner;
+ -- Test trigger instrumentation.
+--- Buffer usage of a BEFORE ROW trigger should be reported on the plan node
+--- that fired it.  The trigger scans a multi-page temporary table, so the
+--- ModifyTable node must show at least one local block access per page of it.
++-- The trigger scans a multi-page temporary table, so wherever its buffer
++-- usage is reported, there must be at least one local block access per page
++-- of it.
+ CREATE TEMP TABLE trig_test_tab (a int);
+ CREATE TEMP TABLE trig_work_tab (a int);
+ INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
+@@ -1218,34 +1218,109 @@ $$ LANGUAGE plpgsql;
+ CREATE TRIGGER trig_test_trig
+     BEFORE INSERT ON trig_test_tab
+     FOR EACH ROW EXECUTE FUNCTION trig_test_func();
+-CREATE FUNCTION check_trigger_explain_buffers() RETURNS boolean AS $$
++-- The buffer usage of a trigger is reported for the trigger itself, whether
++-- it is a BEFORE or an AFTER trigger, and is not part of any plan node, not
++-- even the ModifyTable node that fires BEFORE triggers.
++CREATE FUNCTION check_trigger_own_buffers(
++    OUT calls int, OUT on_trigger boolean, OUT on_node boolean) AS $$
+ DECLARE
+     plan_json json;
+     node json;
+     trig json;
+-    node_buf int;
+     pages int;
+ BEGIN
+     EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+         INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
+     node := plan_json->0->'Plan';
+     trig := plan_json->0->'Triggers'->0;
+-    node_buf :=
++    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
++    calls := (trig->>'Calls')::int;
++    on_trigger :=
++        COALESCE((trig->>'Local Hit Blocks')::int, 0) +
++        COALESCE((trig->>'Local Read Blocks')::int, 0) >= pages;
++    on_node :=
+         COALESCE((node->>'Local Hit Blocks')::int, 0) +
+-        COALESCE((node->>'Local Read Blocks')::int, 0);
++        COALESCE((node->>'Local Read Blocks')::int, 0) >= pages;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_trigger_own_buffers();
++ calls | on_trigger | on_node 
++-------+------------+---------
++     1 | t          | f
++(1 row)
++
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    AFTER INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++SELECT * FROM check_trigger_own_buffers();
++ calls | on_trigger | on_node 
++-------+------------+---------
++     1 | t          | f
++(1 row)
++
++-- A trigger that fails leaves its entry on the instrumentation stack.  With
++-- the error caught by a function that an outer EXPLAIN ANALYZE runs, the plan
++-- node that ran the function should show what the trigger did before it
++-- failed, and what the function did after catching the error: at least two
++-- local block accesses per page of the table both of them scan, and not three.
++CREATE FUNCTION trig_fail_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RAISE EXCEPTION 'trigger failed';
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION trig_fail_caught() RETURNS void AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
++            INSERT INTO trig_test_tab VALUES (1)';
++    EXCEPTION WHEN raise_exception THEN
++        NULL;
++    END;
++    PERFORM * FROM trig_work_tab;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_trigger_error_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    pages int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT trig_fail_caught()' INTO plan_json;
++    node := plan_json->0->'Plan';
+     pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
+-    RETURN COALESCE((trig->>'Calls')::int, 0) = 1 AND
+-        pages > 1 AND node_buf >= pages;
++    RETURN COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0)
++        BETWEEN 2 * pages AND 3 * pages - 1;
+ END;
+ $$ LANGUAGE plpgsql;
+-SELECT check_trigger_explain_buffers() AS trigger_buffers_visible;
+- trigger_buffers_visible 
+--------------------------
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
++SELECT check_trigger_error_buffers() AS before_trigger_error_buffers_ok;
++ before_trigger_error_buffers_ok 
++---------------------------------
+  t
+ (1 row)
+ 
+-DROP FUNCTION check_trigger_explain_buffers;
+ DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    AFTER INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
++SELECT check_trigger_error_buffers() AS after_trigger_error_buffers_ok;
++ after_trigger_error_buffers_ok 
++--------------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_trigger_error_buffers;
++DROP FUNCTION trig_fail_caught;
++DROP FUNCTION check_trigger_own_buffers;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++DROP FUNCTION trig_fail_func;
+ DROP FUNCTION trig_test_func;
+ DROP TABLE trig_test_tab;
+ DROP TABLE trig_work_tab;
+@@ -1293,6 +1368,53 @@ SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
+ 
+ DROP FUNCTION check_nested_parallel_buffers;
+ DROP FUNCTION nested_parallel_count;
++-- Likewise, EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of
++-- parallel workers launched by a statement a trigger ran with the trigger.
++CREATE TEMP TABLE trig_par_tab (a int);
++CREATE FUNCTION trig_par_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM tenk1;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER trig_par_trig
++    BEFORE INSERT ON trig_par_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_par_func();
++CREATE FUNCTION check_trigger_parallel_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    trig json;
++    trig_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = 0;
++    SET LOCAL parallel_tuple_cost = 0;
++    SET LOCAL min_parallel_table_scan_size = 0;
++    SET LOCAL max_parallel_workers_per_gather = 2;
++    SET LOCAL parallel_leader_participation = off;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_par_tab VALUES (1)' INTO plan_json;
++    trig := plan_json->0->'Triggers'->0;
++    trig_buf :=
++        COALESCE((trig->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((trig->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN trig_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_trigger_parallel_buffers() AS trigger_parallel_buffers;
++ trigger_parallel_buffers 
++--------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_trigger_parallel_buffers;
++DROP TRIGGER trig_par_trig ON trig_par_tab;
++DROP FUNCTION trig_par_func;
++DROP TABLE trig_par_tab;
+ -- EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of a parallel
+ -- scan on the scan node, combined across the leader and its workers.  Each
+ -- page of the table is scanned by exactly one process, so with a sequential
+diff --git a/src/test/regress/sql/explain.sql b/src/test/regress/sql/explain.sql
+index f28c939ba8e..ecae6b049c6 100644
+--- a/src/test/regress/sql/explain.sql
++++ b/src/test/regress/sql/explain.sql
+@@ -523,9 +523,9 @@ DROP FUNCTION check_shared_subplan_explain_buffers;
+ DROP TABLE subplan_buf_test, subplan_buf_inner;
+ 
+ -- Test trigger instrumentation.
+--- Buffer usage of a BEFORE ROW trigger should be reported on the plan node
+--- that fired it.  The trigger scans a multi-page temporary table, so the
+--- ModifyTable node must show at least one local block access per page of it.
++-- The trigger scans a multi-page temporary table, so wherever its buffer
++-- usage is reported, there must be at least one local block access per page
++-- of it.
+ CREATE TEMP TABLE trig_test_tab (a int);
+ CREATE TEMP TABLE trig_work_tab (a int);
+ INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
+@@ -541,31 +541,100 @@ CREATE TRIGGER trig_test_trig
+     BEFORE INSERT ON trig_test_tab
+     FOR EACH ROW EXECUTE FUNCTION trig_test_func();
+ 
+-CREATE FUNCTION check_trigger_explain_buffers() RETURNS boolean AS $$
++-- The buffer usage of a trigger is reported for the trigger itself, whether
++-- it is a BEFORE or an AFTER trigger, and is not part of any plan node, not
++-- even the ModifyTable node that fires BEFORE triggers.
++CREATE FUNCTION check_trigger_own_buffers(
++    OUT calls int, OUT on_trigger boolean, OUT on_node boolean) AS $$
+ DECLARE
+     plan_json json;
+     node json;
+     trig json;
+-    node_buf int;
+     pages int;
+ BEGIN
+     EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+         INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
+     node := plan_json->0->'Plan';
+     trig := plan_json->0->'Triggers'->0;
+-    node_buf :=
++    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
++    calls := (trig->>'Calls')::int;
++    on_trigger :=
++        COALESCE((trig->>'Local Hit Blocks')::int, 0) +
++        COALESCE((trig->>'Local Read Blocks')::int, 0) >= pages;
++    on_node :=
+         COALESCE((node->>'Local Hit Blocks')::int, 0) +
+-        COALESCE((node->>'Local Read Blocks')::int, 0);
++        COALESCE((node->>'Local Read Blocks')::int, 0) >= pages;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT * FROM check_trigger_own_buffers();
++
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    AFTER INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++
++SELECT * FROM check_trigger_own_buffers();
++
++-- A trigger that fails leaves its entry on the instrumentation stack.  With
++-- the error caught by a function that an outer EXPLAIN ANALYZE runs, the plan
++-- node that ran the function should show what the trigger did before it
++-- failed, and what the function did after catching the error: at least two
++-- local block accesses per page of the table both of them scan, and not three.
++CREATE FUNCTION trig_fail_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RAISE EXCEPTION 'trigger failed';
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION trig_fail_caught() RETURNS void AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
++            INSERT INTO trig_test_tab VALUES (1)';
++    EXCEPTION WHEN raise_exception THEN
++        NULL;
++    END;
++    PERFORM * FROM trig_work_tab;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE FUNCTION check_trigger_error_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    pages int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT trig_fail_caught()' INTO plan_json;
++    node := plan_json->0->'Plan';
+     pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
+-    RETURN COALESCE((trig->>'Calls')::int, 0) = 1 AND
+-        pages > 1 AND node_buf >= pages;
++    RETURN COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0)
++        BETWEEN 2 * pages AND 3 * pages - 1;
+ END;
+ $$ LANGUAGE plpgsql;
+ 
+-SELECT check_trigger_explain_buffers() AS trigger_buffers_visible;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
++
++SELECT check_trigger_error_buffers() AS before_trigger_error_buffers_ok;
++
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    AFTER INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
++
++SELECT check_trigger_error_buffers() AS after_trigger_error_buffers_ok;
+ 
+-DROP FUNCTION check_trigger_explain_buffers;
++DROP FUNCTION check_trigger_error_buffers;
++DROP FUNCTION trig_fail_caught;
++DROP FUNCTION check_trigger_own_buffers;
+ DROP TRIGGER trig_test_trig ON trig_test_tab;
++DROP FUNCTION trig_fail_func;
+ DROP FUNCTION trig_test_func;
+ DROP TABLE trig_test_tab;
+ DROP TABLE trig_work_tab;
+@@ -613,6 +682,54 @@ SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
+ DROP FUNCTION check_nested_parallel_buffers;
+ DROP FUNCTION nested_parallel_count;
+ 
++-- Likewise, EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of
++-- parallel workers launched by a statement a trigger ran with the trigger.
++CREATE TEMP TABLE trig_par_tab (a int);
++
++CREATE FUNCTION trig_par_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM tenk1;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++
++CREATE TRIGGER trig_par_trig
++    BEFORE INSERT ON trig_par_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_par_func();
++
++CREATE FUNCTION check_trigger_parallel_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    trig json;
++    trig_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = 0;
++    SET LOCAL parallel_tuple_cost = 0;
++    SET LOCAL min_parallel_table_scan_size = 0;
++    SET LOCAL max_parallel_workers_per_gather = 2;
++    SET LOCAL parallel_leader_participation = off;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_par_tab VALUES (1)' INTO plan_json;
++    trig := plan_json->0->'Triggers'->0;
++    trig_buf :=
++        COALESCE((trig->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((trig->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN trig_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++
++SELECT check_trigger_parallel_buffers() AS trigger_parallel_buffers;
++
++DROP FUNCTION check_trigger_parallel_buffers;
++DROP TRIGGER trig_par_trig ON trig_par_tab;
++DROP FUNCTION trig_par_func;
++DROP TABLE trig_par_tab;
++
+ -- EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of a parallel
+ -- scan on the scan node, combined across the leader and its workers.  Each
+ -- page of the table is scanned by exactly one process, so with a sequential
+-- 
+2.47.1
+

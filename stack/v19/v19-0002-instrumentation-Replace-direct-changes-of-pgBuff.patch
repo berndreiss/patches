@@ -1,0 +1,258 @@
+From 0ac47b255f2a3446196c6353f92c7fddf532c0de Mon Sep 17 00:00:00 2001
+From: Lukas Fittl <lukas@fittl.com>
+Date: Thu, 26 Mar 2026 23:31:04 -0700
+Subject: [PATCH v19 02/14] instrumentation: Replace direct changes of
+ pgBufferUsage/pgWalUsage with INSTR_* macros
+
+This encapsulates the ownership of these globals better.  It also
+prepares for a later commit that has each counter update write the current
+entry of an instrumentation stack as well, which then only takes changing
+the macros.
+
+Author: Lukas Fittl <lukas@fittl.com>
+Reviewed-by: Andres Freund <andres@anarazel.de>
+Reviewed-by: Zsolt Parragi <zsolt.parragi@percona.com>
+Discussion: https://postgr.es/m/CAP53PkzZ3UotnRrrnXWAv%3DF4avRq9MQ8zU%2BbxoN9tpovEu6fGQ%40mail.gmail.com#fc7140e8af21e07a90a09d7e76b300c4
+---
+ src/backend/access/transam/xlog.c      | 10 +++++-----
+ src/backend/storage/buffer/bufmgr.c    | 20 ++++++++++----------
+ src/backend/storage/buffer/localbuf.c  |  6 +++---
+ src/backend/storage/file/buffile.c     |  8 ++++----
+ src/backend/utils/activity/pgstat_io.c |  8 ++++----
+ src/include/executor/instrument.h      | 19 +++++++++++++++++++
+ 6 files changed, 45 insertions(+), 26 deletions(-)
+
+diff --git a/src/backend/access/transam/xlog.c b/src/backend/access/transam/xlog.c
+index fd37ea4f607..a4507206cb6 100644
+--- a/src/backend/access/transam/xlog.c
++++ b/src/backend/access/transam/xlog.c
+@@ -1172,10 +1172,10 @@ XLogInsertRecord(XLogRecData *rdata,
+ 	/* Report WAL traffic to the instrumentation. */
+ 	if (inserted)
+ 	{
+-		pgWalUsage.wal_bytes += rechdr->xl_tot_len;
+-		pgWalUsage.wal_records++;
+-		pgWalUsage.wal_fpi += num_fpi;
+-		pgWalUsage.wal_fpi_bytes += fpi_bytes;
++		INSTR_WALUSAGE_ADD(wal_bytes, rechdr->xl_tot_len);
++		INSTR_WALUSAGE_INCR(wal_records);
++		INSTR_WALUSAGE_ADD(wal_fpi, num_fpi);
++		INSTR_WALUSAGE_ADD(wal_fpi_bytes, fpi_bytes);
+ 
+ 		/* Required for the flush of pending stats WAL data */
+ 		pgstat_report_fixed = true;
+@@ -2160,7 +2160,7 @@ AdvanceXLInsertBuffer(XLogRecPtr upto, TimeLineID tli, bool opportunistic)
+ 					WriteRqst.Flush = InvalidXLogRecPtr;
+ 					XLogWrite(WriteRqst, tli, false);
+ 					LWLockRelease(WALWriteLock);
+-					pgWalUsage.wal_buffers_full++;
++					INSTR_WALUSAGE_INCR(wal_buffers_full);
+ 					TRACE_POSTGRESQL_WAL_BUFFER_WRITE_DIRTY_DONE();
+ 
+ 					/*
+diff --git a/src/backend/storage/buffer/bufmgr.c b/src/backend/storage/buffer/bufmgr.c
+index 4dbc25c6c50..34112a22c8c 100644
+--- a/src/backend/storage/buffer/bufmgr.c
++++ b/src/backend/storage/buffer/bufmgr.c
+@@ -844,7 +844,7 @@ ReadRecentBuffer(RelFileLocator rlocator, ForkNumber forkNum, BlockNumber blockN
+ 		{
+ 			PinLocalBuffer(bufHdr, true);
+ 
+-			pgBufferUsage.local_blks_hit++;
++			INSTR_BUFUSAGE_INCR(local_blks_hit);
+ 
+ 			return true;
+ 		}
+@@ -865,7 +865,7 @@ ReadRecentBuffer(RelFileLocator rlocator, ForkNumber forkNum, BlockNumber blockN
+ 		{
+ 			if (BufferTagsEqual(&tag, &bufHdr->tag))
+ 			{
+-				pgBufferUsage.shared_blks_hit++;
++				INSTR_BUFUSAGE_INCR(shared_blks_hit);
+ 				return true;
+ 			}
+ 			UnpinBuffer(bufHdr);
+@@ -1697,9 +1697,9 @@ TrackBufferHit(IOObject io_object, IOContext io_context,
+ 									  true);
+ 
+ 	if (persistence == RELPERSISTENCE_TEMP)
+-		pgBufferUsage.local_blks_hit += 1;
++		INSTR_BUFUSAGE_INCR(local_blks_hit);
+ 	else
+-		pgBufferUsage.shared_blks_hit += 1;
++		INSTR_BUFUSAGE_INCR(shared_blks_hit);
+ 
+ 	pgstat_count_io_op(io_object, io_context, IOOP_HIT, 1, 0);
+ 
+@@ -2161,9 +2161,9 @@ AsyncReadBuffers(ReadBuffersOperation *operation, int *nblocks_progress)
+ 							io_start, 1, io_buffers_len * BLCKSZ);
+ 
+ 	if (persistence == RELPERSISTENCE_TEMP)
+-		pgBufferUsage.local_blks_read += io_buffers_len;
++		INSTR_BUFUSAGE_ADD(local_blks_read, io_buffers_len);
+ 	else
+-		pgBufferUsage.shared_blks_read += io_buffers_len;
++		INSTR_BUFUSAGE_ADD(shared_blks_read, io_buffers_len);
+ 
+ 	/*
+ 	 * Track vacuum cost when issuing IO, not after waiting for it. Otherwise
+@@ -3070,7 +3070,7 @@ ExtendBufferedRelShared(BufferManagerRelation bmr,
+ 		TerminateBufferIO(buf_hdr, false, BM_VALID, true, false);
+ 	}
+ 
+-	pgBufferUsage.shared_blks_written += extend_by;
++	INSTR_BUFUSAGE_ADD(shared_blks_written, extend_by);
+ 
+ 	*extended_by = extend_by;
+ 
+@@ -3216,7 +3216,7 @@ MarkBufferDirty(Buffer buffer)
+ 	 */
+ 	if (!(old_buf_state & BM_DIRTY))
+ 	{
+-		pgBufferUsage.shared_blks_dirtied++;
++		INSTR_BUFUSAGE_INCR(shared_blks_dirtied);
+ 		if (VacuumCostActive)
+ 			VacuumCostBalance += VacuumCostPageDirty;
+ 	}
+@@ -4632,7 +4632,7 @@ FlushBuffer(BufferDesc *buf, SMgrRelation reln, IOObject io_object,
+ 	pgstat_count_io_op_time(io_object, io_context,
+ 							IOOP_WRITE, io_start, 1, BLCKSZ);
+ 
+-	pgBufferUsage.shared_blks_written++;
++	INSTR_BUFUSAGE_INCR(shared_blks_written);
+ 
+ 	/*
+ 	 * Mark the buffer as clean and end the BM_IO_IN_PROGRESS state.
+@@ -5848,7 +5848,7 @@ MarkSharedBufferDirtyHint(Buffer buffer, BufferDesc *bufHdr, uint64 lockstate,
+ 			UnlockBufHdr(bufHdr);
+ 		}
+ 
+-		pgBufferUsage.shared_blks_dirtied++;
++		INSTR_BUFUSAGE_INCR(shared_blks_dirtied);
+ 		if (VacuumCostActive)
+ 			VacuumCostBalance += VacuumCostPageDirty;
+ 	}
+diff --git a/src/backend/storage/buffer/localbuf.c b/src/backend/storage/buffer/localbuf.c
+index dd5351552d1..261cbee7c1c 100644
+--- a/src/backend/storage/buffer/localbuf.c
++++ b/src/backend/storage/buffer/localbuf.c
+@@ -218,7 +218,7 @@ FlushLocalBuffer(BufferDesc *bufHdr, SMgrRelation reln)
+ 	/* Mark not-dirty */
+ 	TerminateLocalBufferIO(bufHdr, true, 0, false);
+ 
+-	pgBufferUsage.local_blks_written++;
++	INSTR_BUFUSAGE_INCR(local_blks_written);
+ }
+ 
+ static Buffer
+@@ -487,7 +487,7 @@ ExtendBufferedRelLocal(BufferManagerRelation bmr,
+ 
+ 	*extended_by = extend_by;
+ 
+-	pgBufferUsage.local_blks_written += extend_by;
++	INSTR_BUFUSAGE_ADD(local_blks_written, extend_by);
+ 
+ 	return first_block;
+ }
+@@ -518,7 +518,7 @@ MarkLocalBufferDirty(Buffer buffer)
+ 	buf_state = pg_atomic_read_u64(&bufHdr->state);
+ 
+ 	if (!(buf_state & BM_DIRTY))
+-		pgBufferUsage.local_blks_dirtied++;
++		INSTR_BUFUSAGE_INCR(local_blks_dirtied);
+ 
+ 	buf_state |= BM_DIRTY;
+ 
+diff --git a/src/backend/storage/file/buffile.c b/src/backend/storage/file/buffile.c
+index 9d4ea177ddb..5957c29c82c 100644
+--- a/src/backend/storage/file/buffile.c
++++ b/src/backend/storage/file/buffile.c
+@@ -477,13 +477,13 @@ BufFileLoadBuffer(BufFile *file)
+ 	if (track_io_timing)
+ 	{
+ 		INSTR_TIME_SET_CURRENT(io_time);
+-		INSTR_TIME_ACCUM_DIFF(pgBufferUsage.temp_blk_read_time, io_time, io_start);
++		INSTR_BUFUSAGE_TIME_ACCUM_DIFF(temp_blk_read_time, io_time, io_start);
+ 	}
+ 
+ 	/* we choose not to advance curOffset here */
+ 
+ 	if (file->nbytes > 0)
+-		pgBufferUsage.temp_blks_read++;
++		INSTR_BUFUSAGE_INCR(temp_blks_read);
+ }
+ 
+ /*
+@@ -552,13 +552,13 @@ BufFileDumpBuffer(BufFile *file)
+ 		if (track_io_timing)
+ 		{
+ 			INSTR_TIME_SET_CURRENT(io_time);
+-			INSTR_TIME_ACCUM_DIFF(pgBufferUsage.temp_blk_write_time, io_time, io_start);
++			INSTR_BUFUSAGE_TIME_ACCUM_DIFF(temp_blk_write_time, io_time, io_start);
+ 		}
+ 
+ 		file->curOffset += rc;
+ 		wpos += rc;
+ 
+-		pgBufferUsage.temp_blks_written++;
++		INSTR_BUFUSAGE_INCR(temp_blks_written);
+ 	}
+ 	file->dirty = false;
+ 
+diff --git a/src/backend/utils/activity/pgstat_io.c b/src/backend/utils/activity/pgstat_io.c
+index cec575966ae..1c2daefdf6f 100644
+--- a/src/backend/utils/activity/pgstat_io.c
++++ b/src/backend/utils/activity/pgstat_io.c
+@@ -127,17 +127,17 @@ pgstat_count_io_op_time(IOObject io_object, IOContext io_context, IOOp io_op,
+ 			{
+ 				pgstat_count_buffer_write_time(INSTR_TIME_GET_MICROSEC(io_time));
+ 				if (io_object == IOOBJECT_RELATION)
+-					INSTR_TIME_ADD(pgBufferUsage.shared_blk_write_time, io_time);
++					INSTR_BUFUSAGE_TIME_ADD(shared_blk_write_time, io_time);
+ 				else if (io_object == IOOBJECT_TEMP_RELATION)
+-					INSTR_TIME_ADD(pgBufferUsage.local_blk_write_time, io_time);
++					INSTR_BUFUSAGE_TIME_ADD(local_blk_write_time, io_time);
+ 			}
+ 			else if (io_op == IOOP_READ)
+ 			{
+ 				pgstat_count_buffer_read_time(INSTR_TIME_GET_MICROSEC(io_time));
+ 				if (io_object == IOOBJECT_RELATION)
+-					INSTR_TIME_ADD(pgBufferUsage.shared_blk_read_time, io_time);
++					INSTR_BUFUSAGE_TIME_ADD(shared_blk_read_time, io_time);
+ 				else if (io_object == IOOBJECT_TEMP_RELATION)
+-					INSTR_TIME_ADD(pgBufferUsage.local_blk_read_time, io_time);
++					INSTR_BUFUSAGE_TIME_ADD(local_blk_read_time, io_time);
+ 			}
+ 		}
+ 
+diff --git a/src/include/executor/instrument.h b/src/include/executor/instrument.h
+index 08aa2ac6c3a..7406986dfc9 100644
+--- a/src/include/executor/instrument.h
++++ b/src/include/executor/instrument.h
+@@ -155,4 +155,23 @@ extern void BufferUsageAccumDiff(BufferUsage *dst,
+ extern void WalUsageAccumDiff(WalUsage *dst, const WalUsage *add,
+ 							  const WalUsage *sub);
+ 
++#define INSTR_BUFUSAGE_INCR(fld) do { \
++		pgBufferUsage.fld++; \
++	} while (0)
++#define INSTR_BUFUSAGE_ADD(fld,val) do { \
++		pgBufferUsage.fld += (val); \
++	} while (0)
++#define INSTR_BUFUSAGE_TIME_ADD(fld,val) do { \
++		INSTR_TIME_ADD(pgBufferUsage.fld, val); \
++	} while (0)
++#define INSTR_BUFUSAGE_TIME_ACCUM_DIFF(fld,endval,startval) do { \
++		INSTR_TIME_ACCUM_DIFF(pgBufferUsage.fld, endval, startval); \
++	} while (0)
++#define INSTR_WALUSAGE_INCR(fld) do { \
++		pgWalUsage.fld++; \
++	} while (0)
++#define INSTR_WALUSAGE_ADD(fld,val) do { \
++		pgWalUsage.fld += (val); \
++	} while (0)
++
+ #endif							/* INSTRUMENT_H */
+-- 
+2.47.1
+
