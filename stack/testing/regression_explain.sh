@@ -46,7 +46,3 @@ for f in "$source_path"/src/test/regress/results/*.out; do
     -e 's/Estimates: capacity=[0-9]+ distinct keys=[1-9]+ lookups=[0-9]+ hit percent=[0-9]*[.]*[0-9]*%/Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N\.N%/' \
     "$f" > "$out/$(basename "$f")"
 done
-exit
-    -e 's/duration: [0-9.]+ ms/duration: N ms/' \
-    -e 's/ +\(cost=[^)]*\)//' \
-    -e 's/pg_(toast|temp)_[0-9]+/pg_\1_N/g' \
