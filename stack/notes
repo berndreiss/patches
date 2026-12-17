@@ -1,0 +1,119 @@
+#############################################################################
+TRIGGER
+#############################################################################
+
+postgres=# create table big as select g as id, repeat('x',200) pad from generate_series(1,50000) g;
+SELECT 50000
+postgres=# create table tgt(id int);
+CREATE TABLE
+postgres=# create function trg() returns trigger language plpgsql as $$
+begin perform count(*) from big; return new; end $$;
+create trigger t before insert on tgt for each row execute function trg();
+vacuum analyze big;
+CREATE FUNCTION
+CREATE TRIGGER
+VACUUM
+postgres=# explain (analyze, buffers, costs off, timing off, summary off)
+insert into tgt select 1;
+
+////////////////////////////////////////////////////////////////////////////
+VANILLA
+////////////////////////////////////////////////////////////////////////////
+
+                      QUERY PLAN
+-------------------------------------------------------
+ Insert on tgt (actual rows=0.00 loops=1)
+  Buffers: shared hit=1493 read=8 dirtied=1 written=1
+   ->  Result (actual rows=1.00 loops=1)
+ Trigger t: calls=1
+(4 rows)
+
+////////////////////////////////////////////////////////////////////////////
+PATCHED 
+////////////////////////////////////////////////////////////////////////////
+
+                QUERY PLAN
+---------------------------------------------
+Insert on tgt (actual rows=0.00 loops=1)
+ Buffers: shared hit=3 dirtied=1 written=1
+  ->  Result (actual rows=1.00 loops=1)
+ Trigger t: calls=1
+(4 rows)
+
+#############################################################################
+SUPLANS
+#############################################################################
+
+create table s(i int);
+insert into s select g from generate_series(1,1000) g;
+create index s_i on s(i);
+
+create table pp(id int, v int) partition by range(id);
+create table pp1 partition of pp for values from (0) to (50000);
+create table pp2 partition of pp for values from (50000) to (100000);
+insert into pp select g, g % 1000 from generate_series(0,99999) g;
+vacuum analyze pp, s;
+
+explain (analyze, buffers, costs off, timing off, summary off)
+select count(*) from pp where v < (select max(i) from s where s.i = pp.v + 1);
+
+////////////////////////////////////////////////////////////////////////////
+VANILLA
+////////////////////////////////////////////////////////////////////////////
+
+QUERY PLAN
+--------------------------------------------------------------------------------------------------
+Aggregate (actual rows=1.00 loops=1)
+ Buffers: shared hit=200445
+  ->  Append (actual rows=100000.00 loops=1)
+       Buffers: shared hit=200445
+        ->  Seq Scan on pp1 pp_1 (actual rows=50000.00 loops=1)
+             Filter: (v < (SubPlan expr_1))
+             Buffers: shared hit=100223
+             SubPlan expr_1
+              ->  Result (actual rows=1.00 loops=100000)
+                   Replaces: MinMaxAggregate
+                   Buffers: shared hit=200001
+                   InitPlan minmax_1
+                    ->  Limit (actual rows=1.00 loops=100000)
+                         Buffers: shared hit=200001
+                          ->  Index Only Scan using s_i on s (actual rows=1.00 loops=100000)
+                               Index Cond: ((i IS NOT NULL) AND (i = (pp_1.v + 1)))
+                               Heap Fetches: 0
+                               Index Searches: 100000
+                               Buffers: shared hit=200001
+          ->  Seq Scan on pp2 pp_2 (actual rows=50000.00 loops=1)
+               Filter: (v < (SubPlan expr_1))
+               Buffers: shared hit=100222
+(22 rows)
+
+////////////////////////////////////////////////////////////////////////////
+PATCHED
+////////////////////////////////////////////////////////////////////////////
+
+QUERY PLAN
+--------------------------------------------------------------------------------------------------
+Aggregate (actual rows=1.00 loops=1)
+ Buffers: shared hit=200445
+  ->  Append (actual rows=100000.00 loops=1)
+       Buffers: shared hit=200445
+        ->  Seq Scan on pp1 pp_1 (actual rows=50000.00 loops=1)
+             Filter: (v < (SubPlan expr_1))
+             Buffers: shared hit=200223
+             SubPlan expr_1
+              ->  Result (actual rows=1.00 loops=100000)
+                   Replaces: MinMaxAggregate
+                   Buffers: shared hit=200001
+                   InitPlan minmax_1
+                    ->  Limit (actual rows=1.00 loops=100000)
+                         Buffers: shared hit=200001
+                          ->  Index Only Scan using s_i on s (actual rows=1.00 loops=100000)
+                               Index Cond: ((i IS NOT NULL) AND (i = (pp_1.v + 1)))
+                               Heap Fetches: 0
+                               Index Searches: 100000
+                               Table Buffers: shared hit=1
+                               Buffers: shared hit=200001
+         ->  Seq Scan on pp2 pp_2 (actual rows=50000.00 loops=1)
+              Filter: (v < (SubPlan expr_1))
+              Buffers: shared hit=222
+(23 rows)
