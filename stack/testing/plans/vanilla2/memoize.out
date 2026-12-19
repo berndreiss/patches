@@ -21,7 +21,7 @@ begin
         end if;
         ln := regexp_replace(ln, 'Evictions: 0', 'Evictions: Zero');
         ln := regexp_replace(ln, 'Evictions: \d+', 'Evictions: N');
-        ln := regexp_replace(ln, 'Memory Usage: NN\d+', 'Memory Usage: NNN');
+        ln := regexp_replace(ln, 'Memory Usage: \d+', 'Memory Usage: N');
         ln := regexp_replace(ln, 'Heap Fetches: \d+', 'Heap Fetches: N');
         ln := regexp_replace(ln, 'loops=\d+', 'loops=N');
         ln := regexp_replace(ln, 'Index Searches: \d+', 'Index Searches: N');
@@ -35,65 +35,65 @@ SET enable_hashjoin TO off;
 SET enable_bitmapscan TO off;
 SELECT explain_memoize('
 SELECT COUNT(*),AVG(t1.unique1) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.twenty
-WHERE t2.uniqueNN < NN;', false);
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.twenty
+WHERE t2.uniqueN < NNNN;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT COUNT(*),AVG(t1.unique1) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.twenty
-WHERE t2.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.twenty
+WHERE t2.uniqueN < NNNN;
+Aggregate  (cost=508.86..508.87 rows=1 width=40)
+  ->  Nested Loop  (cost=0.30..503.86 rows=1000 width=4)
+        ->  Seq Scan on tenk1 t2  (cost=0.00..470.00 rows=1000 width=4)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.30..0.43 rows=1 width=4)
               Cache Key: t2.twenty
               Cache Mode: logical
               Estimates: capacity=20 distinct keys=20 lookups=1000 hit percent=98.00%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = t2.twenty)
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.42 rows=1 width=4)
+                    Index Cond: (uniqueN = t2.twenty)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT COUNT(*),AVG(t1.unique1) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.twenty
-WHERE t2.uniqueNN < NN;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.twenty
+WHERE t2.uniqueN < NNNN;', false);
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                        explain_memoize                                        
 ----------------------------------------------------------------------------------------------
- Aggregate (actual rows=NN.00 loops=N)
-   ->  Nested Loop (actual rows=NN.00 loops=N)
-         ->  Seq Scan on tenk1 t2 (actual rows=NN.00 loops=N)
-               Filter: (uniqueNN < NN)
+ Aggregate (actual rows=1.00 loops=N)
+   ->  Nested Loop (actual rows=1000.00 loops=N)
+         ->  Seq Scan on tenk1 t2 (actual rows=1000.00 loops=N)
+               Filter: (uniqueN < NNNN)
                Rows Removed by Filter: 9000
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=1.00 loops=N)
                Cache Key: t2.twenty
                Cache Mode: logical
-               Hits: 980  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Index Only Scan using tenk1_unique1 on tenk1 t1 (actual rows=NN.00 loops=N)
-                     Index Cond: (unique1 = t2.twenty)
+               Hits: 980  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Index Only Scan using tenk1_unique1 on tenk1 t1 (actual rows=1.00 loops=N)
+                     Index Cond: (uniqueN = t2.twenty)
                      Heap Fetches: N
                      Index Searches: N
 (13 rows)
 
 -- And check we get the expected results.
 SELECT COUNT(*),AVG(t1.unique1) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.twenty
-WHERE t2.uniqueNN < NN;
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.twenty
+WHERE t2.uniqueN < NNNN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*),AVG(t1.unique1) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.twenty
-WHERE t2.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.twenty
+WHERE t2.uniqueN < NNNN;
+Aggregate  (cost=508.86..508.87 rows=1 width=40)
+  ->  Nested Loop  (cost=0.30..503.86 rows=1000 width=4)
+        ->  Seq Scan on tenk1 t2  (cost=0.00..470.00 rows=1000 width=4)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.30..0.43 rows=1 width=4)
               Cache Key: t2.twenty
               Cache Mode: logical
               Estimates: capacity=20 distinct keys=20 lookups=1000 hit percent=98.00%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = t2.twenty)
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.42 rows=1 width=4)
+                    Index Cond: (uniqueN = t2.twenty)
  count |        avg         
 -------+--------------------
   1000 | 9.5000000000000000
@@ -104,44 +104,44 @@ SELECT explain_memoize('
 SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2
          WHERE t1.twenty = t2.unique1 OFFSET 0) t2
-WHERE t1.uniqueNN < NN;', false);
+WHERE t1.uniqueN < NNNN;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2
          WHERE t1.twenty = t2.unique1 OFFSET 0) t2
-WHERE t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=4)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+WHERE t1.uniqueN < NNNN;
+Aggregate  (cost=590.26..590.27 rows=1 width=40)
+  ->  Nested Loop  (cost=0.30..585.26 rows=1000 width=4)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..470.00 rows=1000 width=4)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.30..4.31 rows=1 width=4)
               Cache Key: t1.twenty
               Cache Mode: binary
               Estimates: capacity=20 distinct keys=20 lookups=1000 hit percent=98.00%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = t1.twenty)
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=0.29..4.30 rows=1 width=4)
+                    Index Cond: (uniqueN = t1.twenty)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2
          WHERE t1.twenty = t2.unique1 OFFSET 0) t2
-WHERE t1.uniqueNN < NN;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+WHERE t1.uniqueN < NNNN;', false);
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                        explain_memoize                                        
 ----------------------------------------------------------------------------------------------
- Aggregate (actual rows=NN.00 loops=N)
-   ->  Nested Loop (actual rows=NN.00 loops=N)
-         ->  Seq Scan on tenk1 t1 (actual rows=NN.00 loops=N)
-               Filter: (uniqueNN < NN)
+ Aggregate (actual rows=1.00 loops=N)
+   ->  Nested Loop (actual rows=1000.00 loops=N)
+         ->  Seq Scan on tenk1 t1 (actual rows=1000.00 loops=N)
+               Filter: (uniqueN < NNNN)
                Rows Removed by Filter: 9000
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=1.00 loops=N)
                Cache Key: t1.twenty
                Cache Mode: binary
-               Hits: 980  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Index Only Scan using tenk1_unique1 on tenk1 t2 (actual rows=NN.00 loops=N)
-                     Index Cond: (unique1 = t1.twenty)
+               Hits: 980  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Index Only Scan using tenk1_unique1 on tenk1 t2 (actual rows=1.00 loops=N)
+                     Index Cond: (uniqueN = t1.twenty)
                      Heap Fetches: N
                      Index Searches: N
 (13 rows)
@@ -150,22 +150,22 @@ ProjectSet  (cost=N..N rows=NN width=32)
 SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2
          WHERE t1.twenty = t2.unique1 OFFSET 0) t2
-WHERE t1.uniqueNN < NN;
+WHERE t1.uniqueN < NNNN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2
          WHERE t1.twenty = t2.unique1 OFFSET 0) t2
-WHERE t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=4)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+WHERE t1.uniqueN < NNNN;
+Aggregate  (cost=590.26..590.27 rows=1 width=40)
+  ->  Nested Loop  (cost=0.30..585.26 rows=1000 width=4)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..470.00 rows=1000 width=4)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.30..4.31 rows=1 width=4)
               Cache Key: t1.twenty
               Cache Mode: binary
               Estimates: capacity=20 distinct keys=20 lookups=1000 hit percent=98.00%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = t1.twenty)
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=0.29..4.30 rows=1 width=4)
+                    Index Cond: (uniqueN = t1.twenty)
  count |        avg         
 -------+--------------------
   1000 | 9.5000000000000000
@@ -175,85 +175,85 @@ Aggregate  (cost=N..N rows=NN width=40)
 SELECT explain_memoize('
 SELECT COUNT(*),AVG(t2.t1two) FROM tenk1 t1 LEFT JOIN
 LATERAL (
-    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueNN < NN OFFSET 0
+    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueN < N OFFSET 0
 ) t2
 ON t1.two = t2.two
-WHERE t1.uniqueNN < NN;', false);
+WHERE t1.uniqueN < NN;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT COUNT(*),AVG(t2.t1two) FROM tenk1 t1 LEFT JOIN
 LATERAL (
-    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueNN < NN OFFSET 0
+    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueN < N OFFSET 0
 ) t2
 ON t1.two = t2.two
-WHERE t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=4)
-        ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-              Index Cond: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=8)
+WHERE t1.uniqueN < NN;
+Aggregate  (cost=101.94..101.95 rows=1 width=40)
+  ->  Nested Loop Left Join  (cost=0.58..101.83 rows=20 width=4)
+        ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..44.46 rows=10 width=4)
+              Index Cond: (uniqueN < NN)
+        ->  Memoize  (cost=0.30..20.41 rows=1 width=8)
               Cache Key: t1.two
               Cache Mode: binary
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Subquery Scan on t2  (cost=N..N rows=NN width=8)
+              Estimates: capacity=2 distinct keys=2 lookups=10 hit percent=80.00%
+              ->  Subquery Scan on t2  (cost=0.29..20.40 rows=1 width=8)
                     Filter: (t1.two = t2.two)
-                    ->  Index Scan using tenk1_unique1 on tenk1 t2_1  (cost=N..N rows=NN width=248)
-                          Index Cond: (uniqueNN < NN)
+                    ->  Index Scan using tenk1_unique1 on tenk1 t2_1  (cost=0.29..20.35 rows=4 width=248)
+                          Index Cond: (uniqueN < N)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT COUNT(*),AVG(t2.t1two) FROM tenk1 t1 LEFT JOIN
 LATERAL (
-    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueNN < NN OFFSET 0
+    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueN < N OFFSET 0
 ) t2
 ON t1.two = t2.two
-WHERE t1.uniqueNN < NN;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+WHERE t1.uniqueN < NN;', false);
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                          explain_memoize                                         
 -------------------------------------------------------------------------------------------------
- Aggregate (actual rows=NN.00 loops=N)
-   ->  Nested Loop Left Join (actual rows=NN.00 loops=N)
-         ->  Index Scan using tenk1_unique1 on tenk1 t1 (actual rows=NN.00 loops=N)
-               Index Cond: (uniqueNN < NN)
+ Aggregate (actual rows=1.00 loops=N)
+   ->  Nested Loop Left Join (actual rows=20.00 loops=N)
+         ->  Index Scan using tenk1_unique1 on tenk1 t1 (actual rows=10.00 loops=N)
+               Index Cond: (uniqueN < NN)
                Index Searches: N
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=2.00 loops=N)
                Cache Key: t1.two
                Cache Mode: binary
-               Hits: 8  Misses: 2  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Subquery Scan on t2 (actual rows=NN.00 loops=N)
+               Hits: 8  Misses: 2  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Subquery Scan on t2 (actual rows=2.00 loops=N)
                      Filter: (t1.two = t2.two)
                      Rows Removed by Filter: 2
-                     ->  Index Scan using tenk1_unique1 on tenk1 t2_1 (actual rows=NN.00 loops=N)
-                           Index Cond: (uniqueNN < NN)
+                     ->  Index Scan using tenk1_unique1 on tenk1 t2_1 (actual rows=4.00 loops=N)
+                           Index Cond: (uniqueN < N)
                            Index Searches: N
 (15 rows)
 
 -- And check we get the expected results.
 SELECT COUNT(*),AVG(t2.t1two) FROM tenk1 t1 LEFT JOIN
 LATERAL (
-    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueNN < NN OFFSET 0
+    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueN < N OFFSET 0
 ) t2
 ON t1.two = t2.two
-WHERE t1.uniqueNN < NN;
+WHERE t1.uniqueN < NN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*),AVG(t2.t1two) FROM tenk1 t1 LEFT JOIN
 LATERAL (
-    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueNN < NN OFFSET 0
+    SELECT t1.two as t1two, * FROM tenk1 t2 WHERE t2.uniqueN < N OFFSET 0
 ) t2
 ON t1.two = t2.two
-WHERE t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=4)
-        ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-              Index Cond: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=8)
+WHERE t1.uniqueN < NN;
+Aggregate  (cost=101.94..101.95 rows=1 width=40)
+  ->  Nested Loop Left Join  (cost=0.58..101.83 rows=20 width=4)
+        ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..44.46 rows=10 width=4)
+              Index Cond: (uniqueN < NN)
+        ->  Memoize  (cost=0.30..20.41 rows=1 width=8)
               Cache Key: t1.two
               Cache Mode: binary
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Subquery Scan on t2  (cost=N..N rows=NN width=8)
+              Estimates: capacity=2 distinct keys=2 lookups=10 hit percent=80.00%
+              ->  Subquery Scan on t2  (cost=0.29..20.40 rows=1 width=8)
                     Filter: (t1.two = t2.two)
-                    ->  Index Scan using tenk1_unique1 on tenk1 t2_1  (cost=N..N rows=NN width=248)
-                          Index Cond: (uniqueNN < NN)
+                    ->  Index Scan using tenk1_unique1 on tenk1 t2_1  (cost=0.29..20.35 rows=4 width=248)
+                          Index Cond: (uniqueN < N)
  count |          avg           
 -------+------------------------
     20 | 0.50000000000000000000
@@ -263,41 +263,41 @@ Aggregate  (cost=N..N rows=NN width=40)
 SELECT explain_memoize('
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.two+1 AS c1, t2.unique1 AS c2 FROM tenk1 t2) s ON TRUE
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;', false);
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.two+1 AS c1, t2.unique1 AS c2 FROM tenk1 t2) s ON TRUE
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=8)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=0)
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;
+Aggregate  (cost=1883.24..1883.25 rows=1 width=40)
+  ->  Nested Loop  (cost=0.30..1633.24 rows=50000 width=4)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..470.00 rows=1000 width=8)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.30..175.41 rows=50 width=0)
               Cache Key: (t1.two + 1)
               Cache Mode: binary
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=N..N rows=NN width=0)
+              Estimates: capacity=2 distinct keys=2 lookups=1000 hit percent=99.80%
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=0.29..175.41 rows=50 width=0)
                     Filter: ((t1.two + 1) = unique1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.two+1 AS c1, t2.unique1 AS c2 FROM tenk1 t2) s ON TRUE
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;', false);
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                        explain_memoize                                        
 ----------------------------------------------------------------------------------------------
- Aggregate (actual rows=NN.00 loops=N)
-   ->  Nested Loop (actual rows=NN.00 loops=N)
-         ->  Seq Scan on tenk1 t1 (actual rows=NN.00 loops=N)
-               Filter: (uniqueNN < NN)
+ Aggregate (actual rows=1.00 loops=N)
+   ->  Nested Loop (actual rows=1000.00 loops=N)
+         ->  Seq Scan on tenk1 t1 (actual rows=1000.00 loops=N)
+               Filter: (uniqueN < NNNN)
                Rows Removed by Filter: 9000
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=1.00 loops=N)
                Cache Key: (t1.two + 1)
                Cache Mode: binary
-               Hits: 998  Misses: 2  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Index Only Scan using tenk1_unique1 on tenk1 t2 (actual rows=NN.00 loops=N)
+               Hits: 998  Misses: 2  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Index Only Scan using tenk1_unique1 on tenk1 t2 (actual rows=1.00 loops=N)
                      Filter: ((t1.two + 1) = unique1)
                      Rows Removed by Filter: 9999
                      Heap Fetches: N
@@ -307,20 +307,20 @@ ProjectSet  (cost=N..N rows=NN width=32)
 -- And check we get the expected results.
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.two+1 AS c1, t2.unique1 AS c2 FROM tenk1 t2) s ON TRUE
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.two+1 AS c1, t2.unique1 AS c2 FROM tenk1 t2) s ON TRUE
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=8)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=0)
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;
+Aggregate  (cost=1883.24..1883.25 rows=1 width=40)
+  ->  Nested Loop  (cost=0.30..1633.24 rows=50000 width=4)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..470.00 rows=1000 width=8)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.30..175.41 rows=50 width=0)
               Cache Key: (t1.two + 1)
               Cache Mode: binary
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=N..N rows=NN width=0)
+              Estimates: capacity=2 distinct keys=2 lookups=1000 hit percent=99.80%
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=0.29..175.41 rows=50 width=0)
                     Filter: ((t1.two + 1) = unique1)
  count |        avg         
 -------+--------------------
@@ -332,43 +332,43 @@ SELECT explain_memoize('
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.twenty AS c1, t2.unique1 AS c2, t2.two FROM tenk1 t2) s
 ON t1.two = s.two
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;', false);
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.twenty AS c1, t2.unique1 AS c2, t2.two FROM tenk1 t2) s
 ON t1.two = s.two
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=8)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;
+Aggregate  (cost=21195.14..21195.15 rows=1 width=40)
+  ->  Nested Loop  (cost=0.01..21070.14 rows=25000 width=4)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..470.00 rows=1000 width=8)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.01..495.01 rows=25 width=4)
               Cache Key: t1.two, t1.twenty
               Cache Mode: binary
               Estimates: capacity=40 distinct keys=40 lookups=1000 hit percent=96.00%
-              ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on tenk1 t2  (cost=0.00..495.00 rows=25 width=4)
                     Filter: ((t1.twenty = unique1) AND (t1.two = two))
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.twenty AS c1, t2.unique1 AS c2, t2.two FROM tenk1 t2) s
 ON t1.two = s.two
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;', false);
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                     explain_memoize                                    
 ---------------------------------------------------------------------------------------
- Aggregate (actual rows=NN.00 loops=N)
-   ->  Nested Loop (actual rows=NN.00 loops=N)
-         ->  Seq Scan on tenk1 t1 (actual rows=NN.00 loops=N)
-               Filter: (uniqueNN < NN)
+ Aggregate (actual rows=1.00 loops=N)
+   ->  Nested Loop (actual rows=1000.00 loops=N)
+         ->  Seq Scan on tenk1 t1 (actual rows=1000.00 loops=N)
+               Filter: (uniqueN < NNNN)
                Rows Removed by Filter: 9000
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=1.00 loops=N)
                Cache Key: t1.two, t1.twenty
                Cache Mode: binary
-               Hits: 980  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Seq Scan on tenk1 t2 (actual rows=NN.00 loops=N)
+               Hits: 980  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Seq Scan on tenk1 t2 (actual rows=1.00 loops=N)
                      Filter: ((t1.twenty = unique1) AND (t1.two = two))
                      Rows Removed by Filter: 9999
 (12 rows)
@@ -377,21 +377,21 @@ ProjectSet  (cost=N..N rows=NN width=32)
 SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.twenty AS c1, t2.unique1 AS c2, t2.two FROM tenk1 t2) s
 ON t1.two = s.two
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*), AVG(t1.twenty) FROM tenk1 t1 LEFT JOIN
 LATERAL (SELECT t1.twenty AS c1, t2.unique1 AS c2, t2.two FROM tenk1 t2) s
 ON t1.two = s.two
-WHERE s.c1 = s.c2 AND t1.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=40)
-  ->  Nested Loop  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=8)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+WHERE s.cN = s.c2 AND t1.uniqueN < NNNN;
+Aggregate  (cost=21195.14..21195.15 rows=1 width=40)
+  ->  Nested Loop  (cost=0.01..21070.14 rows=25000 width=4)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..470.00 rows=1000 width=8)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.01..495.01 rows=25 width=4)
               Cache Key: t1.two, t1.twenty
               Cache Mode: binary
               Estimates: capacity=40 distinct keys=40 lookups=1000 hit percent=96.00%
-              ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on tenk1 t2  (cost=0.00..495.00 rows=25 width=4)
                     Filter: ((t1.twenty = unique1) AND (t1.two = two))
  count |        avg         
 -------+--------------------
@@ -410,14 +410,14 @@ Query Text: INSERT INTO expr_key (x, t)
 SELECT d1::numeric, d1::text FROM (
     SELECT round((d / pi())::numeric, 7) AS d1 FROM generate_series(1, 20) AS d
 ) t;
-Insert on expr_key  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series d  (cost=N..N rows=NN width=64)
+Insert on expr_key  (cost=0.00..0.70 rows=0 width=0)
+  ->  Function Scan on generate_series d  (cost=0.00..0.70 rows=20 width=64)
 -- duplicate rows so we get some cache hits
 INSERT INTO expr_key SELECT * FROM expr_key;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO expr_key SELECT * FROM expr_key;
-Insert on expr_key  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on expr_key expr_key_1  (cost=N..N rows=NN width=64)
+Insert on expr_key  (cost=0.00..18.80 rows=0 width=0)
+  ->  Seq Scan on expr_key expr_key_1  (cost=0.00..18.80 rows=880 width=64)
 CREATE INDEX expr_key_idx_x_t ON expr_key (x, t);
 VACUUM ANALYZE expr_key;
 -- Ensure we get we get a cache miss and hit for each of the 20 distinct values
@@ -428,30 +428,30 @@ INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT * FROM expr_key t1 INNER JOIN expr_key t2
 ON t1.x = t2.t::numeric AND t1.t::numeric = t2.x;
-Nested Loop  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on expr_key t1  (cost=N..N rows=NN width=18)
-  ->  Memoize  (cost=N..N rows=NN width=18)
+Nested Loop  (cost=0.15..10.49 rows=1 width=36)
+  ->  Seq Scan on expr_key t1  (cost=0.00..1.40 rows=40 width=18)
+  ->  Memoize  (cost=0.15..0.41 rows=1 width=18)
         Cache Key: t1.x, (t1.t)::numeric
         Cache Mode: logical
         Estimates: capacity=20 distinct keys=20 lookups=40 hit percent=50.00%
-        ->  Index Only Scan using expr_key_idx_x_t on expr_key t2  (cost=N..N rows=NN width=18)
+        ->  Index Only Scan using expr_key_idx_x_t on expr_key t2  (cost=0.14..0.40 rows=1 width=18)
               Index Cond: (x = (t1.t)::numeric)
               Filter: (t1.x = (t)::numeric)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT * FROM expr_key t1 INNER JOIN expr_key t2
 ON t1.x = t2.t::numeric AND t1.t::numeric = t2.x;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                        explain_memoize                                        
 ----------------------------------------------------------------------------------------------
- Nested Loop (actual rows=NN.00 loops=N)
-   ->  Seq Scan on expr_key t1 (actual rows=NN.00 loops=N)
-   ->  Memoize (actual rows=NN.00 loops=N)
+ Nested Loop (actual rows=80.00 loops=N)
+   ->  Seq Scan on expr_key t1 (actual rows=40.00 loops=N)
+   ->  Memoize (actual rows=2.00 loops=N)
          Cache Key: t1.x, (t1.t)::numeric
          Cache Mode: logical
-         Hits: 20  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-         ->  Index Only Scan using expr_key_idx_x_t on expr_key t2 (actual rows=NN.00 loops=N)
+         Hits: 20  Misses: 20  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+         ->  Index Only Scan using expr_key_idx_x_t on expr_key t2 (actual rows=2.00 loops=N)
                Index Cond: (x = (t1.t)::numeric)
                Filter: (t1.x = (t)::numeric)
                Heap Fetches: N
@@ -467,43 +467,43 @@ SET hash_mem_multiplier TO 1.0;
 -- between different machines.
 SELECT explain_memoize('
 SELECT COUNT(*),AVG(t1.unique1),SUM(t1.ten) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.thousand
-WHERE t2.uniqueNN < NN;', true);
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.thousand
+WHERE t2.uniqueN < NNNN;', true);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT COUNT(*),AVG(t1.unique1),SUM(t1.ten) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.thousand
-WHERE t2.uniqueNN < NN;
-Aggregate  (cost=N..N rows=NN width=48)
-  ->  Nested Loop  (cost=N..N rows=NN width=8)
-        ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
-              Filter: (uniqueNN < NN)
-        ->  Memoize  (cost=N..N rows=NN width=8)
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.thousand
+WHERE t2.uniqueN < NNNN;
+Aggregate  (cost=1638.40..1638.41 rows=1 width=48)
+  ->  Nested Loop  (cost=0.30..1629.40 rows=1200 width=8)
+        ->  Seq Scan on tenk1 t2  (cost=0.00..470.00 rows=1200 width=4)
+              Filter: (uniqueN < NNNN)
+        ->  Memoize  (cost=0.30..1.56 rows=1 width=8)
               Cache Key: t2.thousand
               Cache Mode: logical
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=8)
-                    Index Cond: (unique1 = t2.thousand)
+              Estimates: capacity=712 distinct keys=721 lookups=1200 hit percent=39.42%
+              ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..1.55 rows=1 width=8)
+                    Index Cond: (uniqueN = t2.thousand)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT COUNT(*),AVG(t1.unique1),SUM(t1.ten) FROM tenk1 t1
-INNER JOIN tenk1 t2 ON t1.unique1 = t2.thousand
-WHERE t2.uniqueNN < NN;', true);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+INNER JOIN tenk1 t2 ON t1.uniqueN = t2.thousand
+WHERE t2.uniqueN < NNNN;', true);
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                      explain_memoize                                     
 -----------------------------------------------------------------------------------------
- Aggregate (actual rows=NN.00 loops=N)
-   ->  Nested Loop (actual rows=NN.00 loops=N)
-         ->  Seq Scan on tenk1 t2 (actual rows=NN.00 loops=N)
-               Filter: (uniqueNN < NN)
+ Aggregate (actual rows=1.00 loops=N)
+   ->  Nested Loop (actual rows=1200.00 loops=N)
+         ->  Seq Scan on tenk1 t2 (actual rows=1200.00 loops=N)
+               Filter: (uniqueN < NNNN)
                Rows Removed by Filter: 8800
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=1.00 loops=N)
                Cache Key: t2.thousand
                Cache Mode: logical
-               Hits: N  Misses: N  Evictions: N  Overflows: 0  Memory Usage: NNNkB
-               ->  Index Scan using tenk1_unique1 on tenk1 t1 (actual rows=NN.00 loops=N)
-                     Index Cond: (unique1 = t2.thousand)
+               Hits: N  Misses: N  Evictions: N  Overflows: 0  Memory Usage: NkB
+               ->  Index Scan using tenk1_unique1 on tenk1 t1 (actual rows=1.00 loops=N)
+                     Index Cond: (uniqueN = t2.thousand)
                      Index Searches: N
 (12 rows)
 
@@ -512,8 +512,8 @@ CREATE INDEX flt_f_idx ON flt (f);
 INSERT INTO flt VALUES('-0.0'::float),('+0.0'::float);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO flt VALUES('-0.0'::float),('+0.0'::float);
-Insert on flt  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+Insert on flt  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8)
 ANALYZE flt;
 SET enable_seqscan TO off;
 SET enable_material TO off;
@@ -523,30 +523,30 @@ SELECT * FROM flt f1 INNER JOIN flt f2 ON f1.f = f2.f;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT * FROM flt f1 INNER JOIN flt f2 ON f1.f = f2.f;
-Nested Loop  (cost=N..N rows=NN width=16)
-  ->  Index Only Scan using flt_f_idx on flt f1  (cost=N..N rows=NN width=8)
-  ->  Memoize  (cost=N..N rows=NN width=8)
+Nested Loop  (cost=0.27..17.47 rows=4 width=16)
+  ->  Index Only Scan using flt_f_idx on flt f1  (cost=0.13..8.16 rows=2 width=8)
+  ->  Memoize  (cost=0.14..6.17 rows=2 width=8)
         Cache Key: f1.f
         Cache Mode: logical
-        Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-        ->  Index Only Scan using flt_f_idx on flt f2  (cost=N..N rows=NN width=8)
+        Estimates: capacity=1 distinct keys=1 lookups=2 hit percent=50.00%
+        ->  Index Only Scan using flt_f_idx on flt f2  (cost=0.13..6.16 rows=2 width=8)
               Index Cond: (f = f1.f)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT * FROM flt f1 INNER JOIN flt f2 ON f1.f = f2.f;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                  explain_memoize                                  
 ----------------------------------------------------------------------------------
- Nested Loop (actual rows=NN.00 loops=N)
-   ->  Index Only Scan using flt_f_idx on flt f1 (actual rows=NN.00 loops=N)
+ Nested Loop (actual rows=4.00 loops=N)
+   ->  Index Only Scan using flt_f_idx on flt f1 (actual rows=2.00 loops=N)
          Heap Fetches: N
          Index Searches: N
-   ->  Memoize (actual rows=NN.00 loops=N)
+   ->  Memoize (actual rows=2.00 loops=N)
          Cache Key: f1.f
          Cache Mode: logical
-         Hits: 1  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-         ->  Index Only Scan using flt_f_idx on flt f2 (actual rows=NN.00 loops=N)
+         Hits: 1  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+         ->  Index Only Scan using flt_f_idx on flt f2 (actual rows=2.00 loops=N)
                Index Cond: (f = f1.f)
                Heap Fetches: N
                Index Searches: N
@@ -558,30 +558,30 @@ SELECT * FROM flt f1 INNER JOIN flt f2 ON f1.f >= f2.f;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT * FROM flt f1 INNER JOIN flt f2 ON f1.f >= f2.f;
-Nested Loop  (cost=N..N rows=NN width=16)
-  ->  Index Only Scan using flt_f_idx on flt f1  (cost=N..N rows=NN width=8)
-  ->  Memoize  (cost=N..N rows=NN width=8)
+Nested Loop  (cost=0.27..17.42 rows=1 width=16)
+  ->  Index Only Scan using flt_f_idx on flt f1  (cost=0.13..8.16 rows=2 width=8)
+  ->  Memoize  (cost=0.14..6.16 rows=1 width=8)
         Cache Key: f1.f
         Cache Mode: binary
-        Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-        ->  Index Only Scan using flt_f_idx on flt f2  (cost=N..N rows=NN width=8)
+        Estimates: capacity=1 distinct keys=1 lookups=2 hit percent=50.00%
+        ->  Index Only Scan using flt_f_idx on flt f2  (cost=0.13..6.15 rows=1 width=8)
               Index Cond: (f <= f1.f)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT * FROM flt f1 INNER JOIN flt f2 ON f1.f >= f2.f;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                  explain_memoize                                  
 ----------------------------------------------------------------------------------
- Nested Loop (actual rows=NN.00 loops=N)
-   ->  Index Only Scan using flt_f_idx on flt f1 (actual rows=NN.00 loops=N)
+ Nested Loop (actual rows=4.00 loops=N)
+   ->  Index Only Scan using flt_f_idx on flt f1 (actual rows=2.00 loops=N)
          Heap Fetches: N
          Index Searches: N
-   ->  Memoize (actual rows=NN.00 loops=N)
+   ->  Memoize (actual rows=2.00 loops=N)
          Cache Key: f1.f
          Cache Mode: binary
-         Hits: 0  Misses: 2  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-         ->  Index Only Scan using flt_f_idx on flt f2 (actual rows=NN.00 loops=N)
+         Hits: 0  Misses: 2  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+         ->  Index Only Scan using flt_f_idx on flt f2 (actual rows=2.00 loops=N)
                Index Cond: (f <= f1.f)
                Heap Fetches: N
                Index Searches: N
@@ -597,17 +597,17 @@ INSERT INTO strtest VALUES('one','one'),('two','two'),('three',repeat(fipshash('
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO strtest VALUES('one','one'),('two','two'),('three',repeat(fipshash('three'),100));
-Insert on strtest  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=96)
+Insert on strtest  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=96)
 -- duplicate rows so we get some cache hits
 INSERT INTO strtest SELECT * FROM strtest;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO strtest SELECT * FROM strtest;
-Insert on strtest  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on strtest strtest_1  (cost=N..N rows=NN width=96)
+Insert on strtest  (cost=0.00..16.50 rows=0 width=0)
+  ->  Seq Scan on strtest strtest_1  (cost=0.00..16.50 rows=650 width=96)
         Disabled: true
 ANALYZE strtest;
 -- Ensure we get 3 hits and 3 misses
@@ -616,30 +616,30 @@ SELECT * FROM strtest s1 INNER JOIN strtest s2 ON s1.n >= s2.n;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT * FROM strtest s1 INNER JOIN strtest s2 ON s1.n >= s2.n;
-Nested Loop  (cost=N..N rows=NN width=188)
-  ->  Seq Scan on strtest s1  (cost=N..N rows=NN width=94)
+Nested Loop  (cost=0.14..8.86 rows=12 width=188)
+  ->  Seq Scan on strtest s1  (cost=0.00..1.06 rows=6 width=94)
         Disabled: true
-  ->  Memoize  (cost=N..N rows=NN width=94)
+  ->  Memoize  (cost=0.14..2.18 rows=2 width=94)
         Cache Key: s1.n
         Cache Mode: binary
-        Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-        ->  Index Scan using strtest_n_idx on strtest s2  (cost=N..N rows=NN width=94)
+        Estimates: capacity=3 distinct keys=3 lookups=6 hit percent=50.00%
+        ->  Index Scan using strtest_n_idx on strtest s2  (cost=0.13..2.17 rows=2 width=94)
               Index Cond: (n <= s1.n)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT * FROM strtest s1 INNER JOIN strtest s2 ON s1.n >= s2.n;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                    explain_memoize                                   
 -------------------------------------------------------------------------------------
- Nested Loop (actual rows=NN.00 loops=N)
-   ->  Seq Scan on strtest s1 (actual rows=NN.00 loops=N)
+ Nested Loop (actual rows=24.00 loops=N)
+   ->  Seq Scan on strtest s1 (actual rows=6.00 loops=N)
          Disabled: true
-   ->  Memoize (actual rows=NN.00 loops=N)
+   ->  Memoize (actual rows=4.00 loops=N)
          Cache Key: s1.n
          Cache Mode: binary
-         Hits: 3  Misses: 3  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-         ->  Index Scan using strtest_n_idx on strtest s2 (actual rows=NN.00 loops=N)
+         Hits: 3  Misses: 3  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+         ->  Index Scan using strtest_n_idx on strtest s2 (actual rows=4.00 loops=N)
                Index Cond: (n <= s1.n)
                Index Searches: N
 (10 rows)
@@ -650,30 +650,30 @@ SELECT * FROM strtest s1 INNER JOIN strtest s2 ON s1.t >= s2.t;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT * FROM strtest s1 INNER JOIN strtest s2 ON s1.t >= s2.t;
-Nested Loop  (cost=N..N rows=NN width=188)
-  ->  Seq Scan on strtest s1  (cost=N..N rows=NN width=94)
+Nested Loop  (cost=0.14..10.67 rows=12 width=188)
+  ->  Seq Scan on strtest s1  (cost=0.00..1.06 rows=6 width=94)
         Disabled: true
-  ->  Memoize  (cost=N..N rows=NN width=94)
+  ->  Memoize  (cost=0.14..2.18 rows=2 width=94)
         Cache Key: s1.t
         Cache Mode: binary
-        Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-        ->  Index Scan using strtest_t_idx on strtest s2  (cost=N..N rows=NN width=94)
+        Estimates: capacity=4 distinct keys=4 lookups=6 hit percent=33.33%
+        ->  Index Scan using strtest_t_idx on strtest s2  (cost=0.13..2.17 rows=2 width=94)
               Index Cond: (t <= s1.t)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT * FROM strtest s1 INNER JOIN strtest s2 ON s1.t >= s2.t;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                    explain_memoize                                   
 -------------------------------------------------------------------------------------
- Nested Loop (actual rows=NN.00 loops=N)
-   ->  Seq Scan on strtest s1 (actual rows=NN.00 loops=N)
+ Nested Loop (actual rows=24.00 loops=N)
+   ->  Seq Scan on strtest s1 (actual rows=6.00 loops=N)
          Disabled: true
-   ->  Memoize (actual rows=NN.00 loops=N)
+   ->  Memoize (actual rows=4.00 loops=N)
          Cache Key: s1.t
          Cache Mode: binary
-         Hits: 3  Misses: 3  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-         ->  Index Scan using strtest_t_idx on strtest s2 (actual rows=NN.00 loops=N)
+         Hits: 3  Misses: 3  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+         ->  Index Scan using strtest_t_idx on strtest s2 (actual rows=4.00 loops=N)
                Index Cond: (t <= s1.t)
                Index Searches: N
 (10 rows)
@@ -687,13 +687,13 @@ CREATE TABLE prt_p2 PARTITION OF prt FOR VALUES FROM (10) TO (20);
 INSERT INTO prt VALUES (0), (0), (0), (0);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO prt VALUES (0), (0), (0), (0);
-Insert on prt  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on prt  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=4)
 INSERT INTO prt VALUES (10), (10), (10), (10);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO prt VALUES (10), (10), (10), (10);
-Insert on prt  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on prt  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=4)
 CREATE INDEX iprt_p1_a ON prt_p1 (a);
 CREATE INDEX iprt_p2_a ON prt_p2 (a);
 ANALYZE prt;
@@ -702,52 +702,52 @@ SELECT * FROM prt t1 INNER JOIN prt t2 ON t1.a = t2.a;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT * FROM prt t1 INNER JOIN prt t2 ON t1.a = t2.a;
-Append  (cost=N..N rows=NN width=8)
-  ->  Nested Loop  (cost=N..N rows=NN width=8)
-        ->  Index Only Scan using iprt_p1_a on prt_p1 t1_1  (cost=N..N rows=NN width=4)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+Append  (cost=0.27..25.51 rows=32 width=8)
+  ->  Nested Loop  (cost=0.27..12.68 rows=16 width=8)
+        ->  Index Only Scan using iprt_p1_a on prt_p1 t1_1  (cost=0.13..8.19 rows=4 width=4)
+        ->  Memoize  (cost=0.14..1.71 rows=4 width=4)
               Cache Key: t1_1.a
               Cache Mode: logical
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Index Only Scan using iprt_p1_a on prt_p1 t2_1  (cost=N..N rows=NN width=4)
+              Estimates: capacity=2 distinct keys=2 lookups=4 hit percent=50.00%
+              ->  Index Only Scan using iprt_p1_a on prt_p1 t2_1  (cost=0.13..1.70 rows=4 width=4)
                     Index Cond: (a = t1_1.a)
-  ->  Nested Loop  (cost=N..N rows=NN width=8)
-        ->  Index Only Scan using iprt_p2_a on prt_p2 t1_2  (cost=N..N rows=NN width=4)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+  ->  Nested Loop  (cost=0.27..12.68 rows=16 width=8)
+        ->  Index Only Scan using iprt_p2_a on prt_p2 t1_2  (cost=0.13..8.19 rows=4 width=4)
+        ->  Memoize  (cost=0.14..1.71 rows=4 width=4)
               Cache Key: t1_2.a
               Cache Mode: logical
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Index Only Scan using iprt_p2_a on prt_p2 t2_2  (cost=N..N rows=NN width=4)
+              Estimates: capacity=2 distinct keys=2 lookups=4 hit percent=50.00%
+              ->  Index Only Scan using iprt_p2_a on prt_p2 t2_2  (cost=0.13..1.70 rows=4 width=4)
                     Index Cond: (a = t1_2.a)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT * FROM prt t1 INNER JOIN prt t2 ON t1.a = t2.a;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                        explain_memoize                                       
 ---------------------------------------------------------------------------------------------
- Append (actual rows=NN.00 loops=N)
-   ->  Nested Loop (actual rows=NN.00 loops=N)
-         ->  Index Only Scan using iprt_p1_a on prt_p1 t1_1 (actual rows=NN.00 loops=N)
+ Append (actual rows=32.00 loops=N)
+   ->  Nested Loop (actual rows=16.00 loops=N)
+         ->  Index Only Scan using iprt_p1_a on prt_p1 t1_1 (actual rows=4.00 loops=N)
                Heap Fetches: N
                Index Searches: N
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=4.00 loops=N)
                Cache Key: t1_1.a
                Cache Mode: logical
-               Hits: 3  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Index Only Scan using iprt_p1_a on prt_p1 t2_1 (actual rows=NN.00 loops=N)
+               Hits: 3  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Index Only Scan using iprt_p1_a on prt_p1 t2_1 (actual rows=4.00 loops=N)
                      Index Cond: (a = t1_1.a)
                      Heap Fetches: N
                      Index Searches: N
-   ->  Nested Loop (actual rows=NN.00 loops=N)
-         ->  Index Only Scan using iprt_p2_a on prt_p2 t1_2 (actual rows=NN.00 loops=N)
+   ->  Nested Loop (actual rows=16.00 loops=N)
+         ->  Index Only Scan using iprt_p2_a on prt_p2 t1_2 (actual rows=4.00 loops=N)
                Heap Fetches: N
                Index Searches: N
-         ->  Memoize (actual rows=NN.00 loops=N)
+         ->  Memoize (actual rows=4.00 loops=N)
                Cache Key: t1_2.a
                Cache Mode: logical
-               Hits: 3  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Index Only Scan using iprt_p2_a on prt_p2 t2_2 (actual rows=NN.00 loops=N)
+               Hits: 3  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Index Only Scan using iprt_p2_a on prt_p2 t2_2 (actual rows=4.00 loops=N)
                      Index Cond: (a = t1_2.a)
                      Heap Fetches: N
                      Index Searches: N
@@ -764,40 +764,40 @@ Query Text: explain (analyze, costs off, summary off, timing off, buffers off)
 SELECT * FROM prt_p1 t1 INNER JOIN
 (SELECT * FROM prt_p1 UNION ALL SELECT * FROM prt_p2) t2
 ON t1.a = t2.a;
-Nested Loop  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using iprt_p1_a on prt_p1 t1  (cost=N..N rows=NN width=4)
-  ->  Memoize  (cost=N..N rows=NN width=4)
+Nested Loop  (cost=0.27..19.89 rows=4 width=8)
+  ->  Index Only Scan using iprt_p1_a on prt_p1 t1  (cost=0.13..8.19 rows=4 width=4)
+  ->  Memoize  (cost=0.14..6.45 rows=8 width=4)
         Cache Key: t1.a
         Cache Mode: logical
-        Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-        ->  Append  (cost=N..N rows=NN width=4)
-              ->  Index Only Scan using iprt_p1_a on prt_p1  (cost=N..N rows=NN width=4)
+        Estimates: capacity=1 distinct keys=1 lookups=4 hit percent=75.00%
+        ->  Append  (cost=0.13..6.44 rows=8 width=4)
+              ->  Index Only Scan using iprt_p1_a on prt_p1  (cost=0.13..3.20 rows=4 width=4)
                     Index Cond: (a = t1.a)
-              ->  Index Only Scan using iprt_p2_a on prt_p2  (cost=N..N rows=NN width=4)
+              ->  Index Only Scan using iprt_p2_a on prt_p2  (cost=0.13..3.20 rows=4 width=4)
                     Index Cond: (a = t1.a)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT * FROM prt_p1 t1 INNER JOIN
 (SELECT * FROM prt_p1 UNION ALL SELECT * FROM prt_p2) t2
 ON t1.a = t2.a;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                     explain_memoize                                     
 ----------------------------------------------------------------------------------------
- Nested Loop (actual rows=NN.00 loops=N)
-   ->  Index Only Scan using iprt_p1_a on prt_p1 t1 (actual rows=NN.00 loops=N)
+ Nested Loop (actual rows=16.00 loops=N)
+   ->  Index Only Scan using iprt_p1_a on prt_p1 t1 (actual rows=4.00 loops=N)
          Heap Fetches: N
          Index Searches: N
-   ->  Memoize (actual rows=NN.00 loops=N)
+   ->  Memoize (actual rows=4.00 loops=N)
          Cache Key: t1.a
          Cache Mode: logical
-         Hits: 3  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-         ->  Append (actual rows=NN.00 loops=N)
-               ->  Index Only Scan using iprt_p1_a on prt_p1 (actual rows=NN.00 loops=N)
+         Hits: 3  Misses: 1  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+         ->  Append (actual rows=4.00 loops=N)
+               ->  Index Only Scan using iprt_p1_a on prt_p1 (actual rows=4.00 loops=N)
                      Index Cond: (a = t1.a)
                      Heap Fetches: N
                      Index Searches: N
-               ->  Index Only Scan using iprt_p2_a on prt_p2 (actual rows=NN.00 loops=N)
+               ->  Index Only Scan using iprt_p2_a on prt_p2 (actual rows=0.00 loops=N)
                      Index Cond: (a = t1.a)
                      Heap Fetches: N
                      Index Searches: N
@@ -810,37 +810,37 @@ RESET enable_partitionwise_join;
 -- Ensure we get a Memoize plan with the Param as a cache key
 EXPLAIN (COSTS OFF)
 SELECT unique1 FROM tenk1 t0
-WHERE uniqueNN < NN
+WHERE uniqueN < N
   AND EXISTS (
 	SELECT 1 FROM tenk1 t1
-	INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred
+	INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred
 	WHERE t0.ten = t1.twenty AND t0.two <> t2.four OFFSET 0);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT unique1 FROM tenk1 t0
-WHERE uniqueNN < NN
+WHERE uniqueN < N
   AND EXISTS (
 	SELECT 1 FROM tenk1 t1
-	INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred
+	INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred
 	WHERE t0.ten = t1.twenty AND t0.two <> t2.four OFFSET 0);
-Index Scan using tenk1_unique1 on tenk1 t0  (cost=N..N rows=NN width=4)
-  Index Cond: (uniqueNN < NN)
+Index Scan using tenk1_unique1 on tenk1 t0  (cost=0.29..32.74 rows=2 width=4)
+  Index Cond: (uniqueN < N)
   Filter: EXISTS(SubPlan exists_1)
   SubPlan exists_1
-    ->  Nested Loop  (cost=N..N rows=NN width=4)
-          ->  Index Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
+    ->  Nested Loop  (cost=0.58..1833.69 rows=375 width=4)
+          ->  Index Scan using tenk1_hundred on tenk1 t2  (cost=0.29..1595.20 rows=7500 width=4)
                 Filter: (t0.two <> four)
-          ->  Memoize  (cost=N..N rows=NN width=4)
+          ->  Memoize  (cost=0.30..0.52 rows=1 width=4)
                 Cache Key: t2.hundred, t0.ten
                 Cache Mode: binary
                 Estimates: capacity=100 distinct keys=100 lookups=7500 hit percent=98.67%
-                ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                      Index Cond: (unique1 = t2.hundred)
+                ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.51 rows=1 width=4)
+                      Index Cond: (uniqueN = t2.hundred)
                       Filter: (t0.ten = twenty)
                            QUERY PLAN                           
 ----------------------------------------------------------------
  Index Scan using tenk1_unique1 on tenk1 t0
-   Index Cond: (uniqueNN < NN)
+   Index Cond: (uniqueN < N)
    Filter: EXISTS(SubPlan exists_1)
    SubPlan exists_1
      ->  Nested Loop
@@ -850,37 +850,37 @@ Index Scan using tenk1_unique1 on tenk1 t0  (cost=N..N rows=NN width=4)
                  Cache Key: t2.hundred, t0.ten
                  Cache Mode: binary
                  ->  Index Scan using tenk1_unique1 on tenk1 t1
-                       Index Cond: (unique1 = t2.hundred)
+                       Index Cond: (uniqueN = t2.hundred)
                        Filter: (t0.ten = twenty)
 (13 rows)
 
 -- Ensure the above query returns the correct result
 SELECT unique1 FROM tenk1 t0
-WHERE uniqueNN < NN
+WHERE uniqueN < N
   AND EXISTS (
 	SELECT 1 FROM tenk1 t1
-	INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred
+	INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred
 	WHERE t0.ten = t1.twenty AND t0.two <> t2.four OFFSET 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT unique1 FROM tenk1 t0
-WHERE uniqueNN < NN
+WHERE uniqueN < N
   AND EXISTS (
 	SELECT 1 FROM tenk1 t1
-	INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred
+	INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred
 	WHERE t0.ten = t1.twenty AND t0.two <> t2.four OFFSET 0);
-Index Scan using tenk1_unique1 on tenk1 t0  (cost=N..N rows=NN width=4)
-  Index Cond: (uniqueNN < NN)
+Index Scan using tenk1_unique1 on tenk1 t0  (cost=0.29..32.74 rows=2 width=4)
+  Index Cond: (uniqueN < N)
   Filter: EXISTS(SubPlan exists_1)
   SubPlan exists_1
-    ->  Nested Loop  (cost=N..N rows=NN width=4)
-          ->  Index Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
+    ->  Nested Loop  (cost=0.58..1833.69 rows=375 width=4)
+          ->  Index Scan using tenk1_hundred on tenk1 t2  (cost=0.29..1595.20 rows=7500 width=4)
                 Filter: (t0.two <> four)
-          ->  Memoize  (cost=N..N rows=NN width=4)
+          ->  Memoize  (cost=0.30..0.52 rows=1 width=4)
                 Cache Key: t2.hundred, t0.ten
                 Cache Mode: binary
                 Estimates: capacity=100 distinct keys=100 lookups=7500 hit percent=98.67%
-                ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                      Index Cond: (unique1 = t2.hundred)
+                ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.51 rows=1 width=4)
+                      Index Cond: (uniqueN = t2.hundred)
                       Filter: (t0.ten = twenty)
  unique1 
 ---------
@@ -893,35 +893,35 @@ Index Scan using tenk1_unique1 on tenk1 t0  (cost=N..N rows=NN width=4)
 EXPLAIN (COSTS OFF)
 SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
-          INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred + t0.ten
+          INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred + t0.ten
           WHERE t1.twenty = t0.ten) AS c
-  FROM tenk1 t0 WHERE t0.uniqueNN < NN) s;
+  FROM tenk1 t0 WHERE t0.uniqueN < N) s;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
-          INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred + t0.ten
+          INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred + t0.ten
           WHERE t1.twenty = t0.ten) AS c
-  FROM tenk1 t0 WHERE t0.uniqueNN < NN) s;
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Index Scan using tenk1_unique1 on tenk1 t0  (cost=N..N rows=NN width=4)
-        Index Cond: (uniqueNN < NN)
+  FROM tenk1 t0 WHERE t0.uniqueN < N) s;
+Aggregate  (cost=987.81..987.82 rows=1 width=32)
+  ->  Index Scan using tenk1_unique1 on tenk1 t0  (cost=0.29..12.32 rows=2 width=4)
+        Index Cond: (uniqueN < N)
   SubPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
-          ->  Nested Loop  (cost=N..N rows=NN width=0)
-                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
-                ->  Memoize  (cost=N..N rows=NN width=4)
+    ->  Aggregate  (cost=487.73..487.74 rows=1 width=8)
+          ->  Nested Loop  (cost=0.58..486.48 rows=500 width=0)
+                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..190.28 rows=10000 width=4)
+                ->  Memoize  (cost=0.30..0.47 rows=1 width=4)
                       Cache Key: (t2.hundred + t0.ten), t0.ten
                       Cache Mode: binary
                       Estimates: capacity=100 distinct keys=100 lookups=10000 hit percent=99.00%
-                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                            Index Cond: (unique1 = (t2.hundred + t0.ten))
+                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.46 rows=1 width=4)
+                            Index Cond: (uniqueN = (t2.hundred + t0.ten))
                             Filter: (twenty = t0.ten)
                                 QUERY PLAN                                 
 ---------------------------------------------------------------------------
  Aggregate
    ->  Index Scan using tenk1_unique1 on tenk1 t0
-         Index Cond: (uniqueNN < NN)
+         Index Cond: (uniqueN < N)
    SubPlan expr_1
      ->  Aggregate
            ->  Nested Loop
@@ -930,35 +930,35 @@ Aggregate  (cost=N..N rows=NN width=32)
                        Cache Key: (t2.hundred + t0.ten), t0.ten
                        Cache Mode: binary
                        ->  Index Scan using tenk1_unique1 on tenk1 t1
-                             Index Cond: (unique1 = (t2.hundred + t0.ten))
+                             Index Cond: (uniqueN = (t2.hundred + t0.ten))
                              Filter: (twenty = t0.ten)
 (13 rows)
 
 -- Ensure the above query returns the correct result
 SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
-          INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred + t0.ten
+          INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred + t0.ten
           WHERE t1.twenty = t0.ten) AS c
-  FROM tenk1 t0 WHERE t0.uniqueNN < NN) s;
+  FROM tenk1 t0 WHERE t0.uniqueN < N) s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
-          INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred + t0.ten
+          INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred + t0.ten
           WHERE t1.twenty = t0.ten) AS c
-  FROM tenk1 t0 WHERE t0.uniqueNN < NN) s;
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Index Scan using tenk1_unique1 on tenk1 t0  (cost=N..N rows=NN width=4)
-        Index Cond: (uniqueNN < NN)
+  FROM tenk1 t0 WHERE t0.uniqueN < N) s;
+Aggregate  (cost=987.81..987.82 rows=1 width=32)
+  ->  Index Scan using tenk1_unique1 on tenk1 t0  (cost=0.29..12.32 rows=2 width=4)
+        Index Cond: (uniqueN < N)
   SubPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
-          ->  Nested Loop  (cost=N..N rows=NN width=0)
-                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
-                ->  Memoize  (cost=N..N rows=NN width=4)
+    ->  Aggregate  (cost=487.73..487.74 rows=1 width=8)
+          ->  Nested Loop  (cost=0.58..486.48 rows=500 width=0)
+                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..190.28 rows=10000 width=4)
+                ->  Memoize  (cost=0.30..0.47 rows=1 width=4)
                       Cache Key: (t2.hundred + t0.ten), t0.ten
                       Cache Mode: binary
                       Estimates: capacity=100 distinct keys=100 lookups=10000 hit percent=99.00%
-                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                            Index Cond: (unique1 = (t2.hundred + t0.ten))
+                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.46 rows=1 width=4)
+                            Index Cond: (uniqueN = (t2.hundred + t0.ten))
                             Filter: (twenty = t0.ten)
  sum  
 ------
@@ -972,7 +972,7 @@ EXPLAIN (COSTS OFF)
 SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
           INNER JOIN tenk1 t2
-          ON t1.unique1 = t2.hundred + (t0.p <-> point '(0,0)')::int
+          ON t1.uniqueN = t2.hundred + (t0.p <-> point '(0,0)')::int
           WHERE t1.twenty = (t0.p <-> point '(0,0)')::int) AS c
   FROM (VALUES (point '(0,0)'), (point '(1,0)')) t0(p)) s;
 INFO:  duration: N ms  plan:
@@ -980,22 +980,22 @@ Query Text: EXPLAIN (COSTS OFF)
 SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
           INNER JOIN tenk1 t2
-          ON t1.unique1 = t2.hundred + (t0.p <-> point '(0,0)')::int
+          ON t1.uniqueN = t2.hundred + (t0.p <-> point '(0,0)')::int
           WHERE t1.twenty = (t0.p <-> point '(0,0)')::int) AS c
   FROM (VALUES (point '(0,0)'), (point '(1,0)')) t0(p)) s;
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
+Aggregate  (cost=977.54..977.55 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=16)
   SubPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
-          ->  Nested Loop  (cost=N..N rows=NN width=0)
-                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
-                ->  Memoize  (cost=N..N rows=NN width=4)
-                      Cache Key: (t2.hundred + (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+    ->  Aggregate  (cost=488.74..488.75 rows=1 width=8)
+          ->  Nested Loop  (cost=0.59..487.49 rows=500 width=0)
+                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..190.28 rows=10000 width=4)
+                ->  Memoize  (cost=0.30..0.48 rows=1 width=4)
+                      Cache Key: (t2.hundred + (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
                       Cache Mode: logical
                       Estimates: capacity=100 distinct keys=100 lookups=10000 hit percent=99.00%
-                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                            Index Cond: (unique1 = (t2.hundred + (("*VALUES*".column1 <-> '(0,0)'::point))::integer))
-                            Filter: (twenty = (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.47 rows=1 width=4)
+                            Index Cond: (uniqueN = (t2.hundred + (("*VALUES*".columnN <-> '(0,0)'::point))::integer))
+                            Filter: (twenty = (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
                                                       QUERY PLAN                                                       
 -----------------------------------------------------------------------------------------------------------------------
  Aggregate
@@ -1005,40 +1005,40 @@ Aggregate  (cost=N..N rows=NN width=32)
            ->  Nested Loop
                  ->  Index Only Scan using tenk1_hundred on tenk1 t2
                  ->  Memoize
-                       Cache Key: (t2.hundred + (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+                       Cache Key: (t2.hundred + (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
                        Cache Mode: logical
                        ->  Index Scan using tenk1_unique1 on tenk1 t1
-                             Index Cond: (unique1 = (t2.hundred + (("*VALUES*".column1 <-> '(0,0)'::point))::integer))
-                             Filter: (twenty = (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+                             Index Cond: (uniqueN = (t2.hundred + (("*VALUES*".columnN <-> '(0,0)'::point))::integer))
+                             Filter: (twenty = (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
 (12 rows)
 
 -- Ensure the above query returns the correct result
 SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
           INNER JOIN tenk1 t2
-          ON t1.unique1 = t2.hundred + (t0.p <-> point '(0,0)')::int
+          ON t1.uniqueN = t2.hundred + (t0.p <-> point '(0,0)')::int
           WHERE t1.twenty = (t0.p <-> point '(0,0)')::int) AS c
   FROM (VALUES (point '(0,0)'), (point '(1,0)')) t0(p)) s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT sum(c) FROM (
   SELECT (SELECT count(*) FROM tenk1 t1
           INNER JOIN tenk1 t2
-          ON t1.unique1 = t2.hundred + (t0.p <-> point '(0,0)')::int
+          ON t1.uniqueN = t2.hundred + (t0.p <-> point '(0,0)')::int
           WHERE t1.twenty = (t0.p <-> point '(0,0)')::int) AS c
   FROM (VALUES (point '(0,0)'), (point '(1,0)')) t0(p)) s;
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
+Aggregate  (cost=977.54..977.55 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=16)
   SubPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
-          ->  Nested Loop  (cost=N..N rows=NN width=0)
-                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
-                ->  Memoize  (cost=N..N rows=NN width=4)
-                      Cache Key: (t2.hundred + (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+    ->  Aggregate  (cost=488.74..488.75 rows=1 width=8)
+          ->  Nested Loop  (cost=0.59..487.49 rows=500 width=0)
+                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..190.28 rows=10000 width=4)
+                ->  Memoize  (cost=0.30..0.48 rows=1 width=4)
+                      Cache Key: (t2.hundred + (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
                       Cache Mode: logical
                       Estimates: capacity=100 distinct keys=100 lookups=10000 hit percent=99.00%
-                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                            Index Cond: (unique1 = (t2.hundred + (("*VALUES*".column1 <-> '(0,0)'::point))::integer))
-                            Filter: (twenty = (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.47 rows=1 width=4)
+                            Index Cond: (uniqueN = (t2.hundred + (("*VALUES*".columnN <-> '(0,0)'::point))::integer))
+                            Filter: (twenty = (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
  sum  
 ------
  1000
@@ -1051,7 +1051,7 @@ SET plan_cache_mode TO force_generic_plan;
 PREPARE memoize_extern_param(int) AS
 SELECT sum(c) FROM (
   SELECT (SELECT sum(t1.unique1) FROM tenk1 t1
-          INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred + $1
+          INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred + $1
                               AND t2.hundred >= (SELECT 0)
           WHERE t1.twenty = (t0.p <-> point '(0,0)')::int) AS c
   FROM (VALUES (point '(0,0)'), (point '(1,0)')) t0(p)) s;
@@ -1061,27 +1061,27 @@ INFO:  duration: N ms  plan:
 Query Text: PREPARE memoize_extern_param(int) AS
 SELECT sum(c) FROM (
   SELECT (SELECT sum(t1.unique1) FROM tenk1 t1
-          INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred + $1
+          INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred + $1
                               AND t2.hundred >= (SELECT 0)
           WHERE t1.twenty = (t0.p <-> point '(0,0)')::int) AS c
   FROM (VALUES (point '(0,0)'), (point '(1,0)')) t0(p)) s;
 Query Parameters: $1 = ...
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
+Aggregate  (cost=470.76..470.77 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=16)
   SubPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
+    ->  Aggregate  (cost=235.35..235.36 rows=1 width=8)
           InitPlan expr_2
-            ->  Result  (cost=N..N rows=NN width=4)
-          ->  Nested Loop  (cost=N..N rows=NN width=4)
-                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Nested Loop  (cost=0.58..234.93 rows=167 width=4)
+                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..74.61 rows=3333 width=4)
                       Index Cond: (hundred >= (InitPlan expr_2).col1)
-                ->  Memoize  (cost=N..N rows=NN width=4)
+                ->  Memoize  (cost=0.30..0.77 rows=1 width=4)
                       Cache Key: (t2.hundred + $1)
                       Cache Mode: logical
                       Estimates: capacity=100 distinct keys=100 lookups=3333 hit percent=97.00%
-                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                            Index Cond: (unique1 = (t2.hundred + $1))
-                            Filter: (twenty = (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.76 rows=1 width=4)
+                            Index Cond: (uniqueN = (t2.hundred + $1))
+                            Filter: (twenty = (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
                                             QUERY PLAN                                             
 ---------------------------------------------------------------------------------------------------
  Aggregate
@@ -1097,8 +1097,8 @@ Aggregate  (cost=N..N rows=NN width=32)
                        Cache Key: (t2.hundred + $1)
                        Cache Mode: logical
                        ->  Index Scan using tenk1_unique1 on tenk1 t1
-                             Index Cond: (unique1 = (t2.hundred + $1))
-                             Filter: (twenty = (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+                             Index Cond: (uniqueN = (t2.hundred + $1))
+                             Filter: (twenty = (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
 (15 rows)
 
 -- Ensure the above query returns the correct result
@@ -1107,27 +1107,27 @@ INFO:  duration: N ms  plan:
 Query Text: PREPARE memoize_extern_param(int) AS
 SELECT sum(c) FROM (
   SELECT (SELECT sum(t1.unique1) FROM tenk1 t1
-          INNER JOIN tenk1 t2 ON t1.unique1 = t2.hundred + $1
+          INNER JOIN tenk1 t2 ON t1.uniqueN = t2.hundred + $1
                               AND t2.hundred >= (SELECT 0)
           WHERE t1.twenty = (t0.p <-> point '(0,0)')::int) AS c
   FROM (VALUES (point '(0,0)'), (point '(1,0)')) t0(p)) s;
 Query Parameters: $1 = ...
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
+Aggregate  (cost=470.76..470.77 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=16)
   SubPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
+    ->  Aggregate  (cost=235.35..235.36 rows=1 width=8)
           InitPlan expr_2
-            ->  Result  (cost=N..N rows=NN width=4)
-          ->  Nested Loop  (cost=N..N rows=NN width=4)
-                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=4)
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Nested Loop  (cost=0.58..234.93 rows=167 width=4)
+                ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..74.61 rows=3333 width=4)
                       Index Cond: (hundred >= (InitPlan expr_2).col1)
-                ->  Memoize  (cost=N..N rows=NN width=4)
+                ->  Memoize  (cost=0.30..0.77 rows=1 width=4)
                       Cache Key: (t2.hundred + $1)
                       Cache Mode: logical
                       Estimates: capacity=100 distinct keys=100 lookups=3333 hit percent=97.00%
-                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                            Index Cond: (unique1 = (t2.hundred + $1))
-                            Filter: (twenty = (("*VALUES*".column1 <-> '(0,0)'::point))::integer)
+                      ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.76 rows=1 width=4)
+                            Index Cond: (uniqueN = (t2.hundred + $1))
+                            Filter: (twenty = (("*VALUES*".columnN <-> '(0,0)'::point))::integer)
   sum  
 -------
  40500
@@ -1140,30 +1140,30 @@ RESET plan_cache_mode;
 -- Ensure we get a Memoize plan without the initplan Param as a cache key
 EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueNN = NN));
+  ON t1.uniqueN = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueN = N));
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueNN = NN));
-Aggregate  (cost=N..N rows=NN width=8)
+  ON t1.uniqueN = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueN = N));
+Aggregate  (cost=730.90..730.91 rows=1 width=8)
   InitPlan expr_1
-    ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=4)
-          Index Cond: (uniqueNN = NN)
-  ->  Nested Loop  (cost=N..N rows=NN width=0)
-        ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
+    ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=0.29..4.31 rows=1 width=4)
+          Index Cond: (uniqueN = N)
+  ->  Nested Loop  (cost=0.30..701.60 rows=10000 width=0)
+        ->  Seq Scan on tenk1 t2  (cost=0.00..445.00 rows=10000 width=4)
               Disabled: true
-        ->  Memoize  (cost=N..N rows=NN width=4)
+        ->  Memoize  (cost=0.30..0.32 rows=1 width=4)
               Cache Key: COALESCE(t2.twenty, (InitPlan expr_1).col1)
               Cache Mode: logical
               Estimates: capacity=20 distinct keys=20 lookups=10000 hit percent=99.80%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = COALESCE(t2.twenty, (InitPlan expr_1).col1))
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.31 rows=1 width=4)
+                    Index Cond: (uniqueN = COALESCE(t2.twenty, (InitPlan expr_1).col1))
                                        QUERY PLAN                                        
 -----------------------------------------------------------------------------------------
  Aggregate
    InitPlan expr_1
      ->  Index Only Scan using tenk1_unique1 on tenk1
-           Index Cond: (uniqueNN = NN)
+           Index Cond: (uniqueN = N)
    ->  Nested Loop
          ->  Seq Scan on tenk1 t2
                Disabled: true
@@ -1171,28 +1171,28 @@ Aggregate  (cost=N..N rows=NN width=8)
                Cache Key: COALESCE(t2.twenty, (InitPlan expr_1).col1)
                Cache Mode: logical
                ->  Index Only Scan using tenk1_unique1 on tenk1 t1
-                     Index Cond: (unique1 = COALESCE(t2.twenty, (InitPlan expr_1).col1))
+                     Index Cond: (uniqueN = COALESCE(t2.twenty, (InitPlan expr_1).col1))
 (12 rows)
 
 -- Ensure the above query doesn't run the initplan
 SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueNN = NN));
+  ON t1.uniqueN = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueN = N));
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueNN = NN));
-Aggregate  (cost=N..N rows=NN width=8)
+  ON t1.uniqueN = COALESCE(t2.twenty, (SELECT 1 / unique1 FROM tenk1 WHERE uniqueN = N));
+Aggregate  (cost=730.90..730.91 rows=1 width=8)
   InitPlan expr_1
-    ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=4)
-          Index Cond: (uniqueNN = NN)
-  ->  Nested Loop  (cost=N..N rows=NN width=0)
-        ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
+    ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=0.29..4.31 rows=1 width=4)
+          Index Cond: (uniqueN = N)
+  ->  Nested Loop  (cost=0.30..701.60 rows=10000 width=0)
+        ->  Seq Scan on tenk1 t2  (cost=0.00..445.00 rows=10000 width=4)
               Disabled: true
-        ->  Memoize  (cost=N..N rows=NN width=4)
+        ->  Memoize  (cost=0.30..0.32 rows=1 width=4)
               Cache Key: COALESCE(t2.twenty, (InitPlan expr_1).col1)
               Cache Mode: logical
               Estimates: capacity=20 distinct keys=20 lookups=10000 hit percent=99.80%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = COALESCE(t2.twenty, (InitPlan expr_1).col1))
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.31 rows=1 width=4)
+                    Index Cond: (uniqueN = COALESCE(t2.twenty, (InitPlan expr_1).col1))
  count 
 -------
  10000
@@ -1203,23 +1203,23 @@ Aggregate  (cost=N..N rows=NN width=8)
 -- Ensure we get a Memoize plan without the SubPlan Param as a cache key
 EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
+  ON t1.uniqueN = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Nested Loop  (cost=N..N rows=NN width=0)
-        ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
+  ON t1.uniqueN = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
+Aggregate  (cost=726.78..726.79 rows=1 width=8)
+  ->  Nested Loop  (cost=0.30..701.78 rows=10000 width=0)
+        ->  Seq Scan on tenk1 t2  (cost=0.00..445.00 rows=10000 width=4)
               Disabled: true
-        ->  Memoize  (cost=N..N rows=NN width=4)
+        ->  Memoize  (cost=0.30..0.33 rows=1 width=4)
               Cache Key: CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END
               Cache Mode: logical
               Estimates: capacity=20 distinct keys=20 lookups=10000 hit percent=99.80%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END)
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.32 rows=1 width=4)
+                    Index Cond: (uniqueN = CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END)
                     SubPlan all_1
-                      ->  Result  (cost=N..N rows=NN width=4)
+                      ->  Result  (cost=0.00..0.01 rows=1 width=4)
                                                               QUERY PLAN                                                              
 --------------------------------------------------------------------------------------------------------------------------------------
  Aggregate
@@ -1230,29 +1230,29 @@ Aggregate  (cost=N..N rows=NN width=8)
                Cache Key: CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END
                Cache Mode: logical
                ->  Index Only Scan using tenk1_unique1 on tenk1 t1
-                     Index Cond: (unique1 = CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END)
+                     Index Cond: (uniqueN = CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END)
                      SubPlan all_1
                        ->  Result
 (11 rows)
 
 -- Ensure the above query returns the correct result
 SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
+  ON t1.uniqueN = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM tenk1 t1 INNER JOIN tenk1 t2
-  ON t1.unique1 = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Nested Loop  (cost=N..N rows=NN width=0)
-        ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=4)
+  ON t1.uniqueN = CASE WHEN t2.twenty < ALL (SELECT 10000) THEN t2.twenty END;
+Aggregate  (cost=726.78..726.79 rows=1 width=8)
+  ->  Nested Loop  (cost=0.30..701.78 rows=10000 width=0)
+        ->  Seq Scan on tenk1 t2  (cost=0.00..445.00 rows=10000 width=4)
               Disabled: true
-        ->  Memoize  (cost=N..N rows=NN width=4)
+        ->  Memoize  (cost=0.30..0.33 rows=1 width=4)
               Cache Key: CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END
               Cache Mode: logical
               Estimates: capacity=20 distinct keys=20 lookups=10000 hit percent=99.80%
-              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                    Index Cond: (unique1 = CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END)
+              ->  Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..0.32 rows=1 width=4)
+                    Index Cond: (uniqueN = CASE WHEN (ALL (t2.twenty < (SubPlan all_1).col1)) THEN t2.twenty ELSE NULL::integer END)
                     SubPlan all_1
-                      ->  Result  (cost=N..N rows=NN width=4)
+                      ->  Result  (cost=0.00..0.01 rows=1 width=4)
  count 
 -------
  10000
@@ -1274,27 +1274,27 @@ SET max_parallel_workers_per_gather TO 2;
 EXPLAIN (COSTS OFF)
 SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2 WHERE t1.twenty = t2.unique1) t2
-WHERE t1.uniqueNN < NN;
+WHERE t1.uniqueN < NNNN;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2 WHERE t1.twenty = t2.unique1) t2
-WHERE t1.uniqueNN < NN;
-Finalize Aggregate  (cost=N..N rows=NN width=40)
-  ->  Gather  (cost=N..N rows=NN width=40)
+WHERE t1.uniqueN < NNNN;
+Finalize Aggregate  (cost=391.62..391.63 rows=1 width=40)
+  ->  Gather  (cost=391.60..391.61 rows=2 width=40)
         Workers Planned: 2
-        ->  Partial Aggregate  (cost=N..N rows=NN width=40)
-              ->  Nested Loop  (cost=N..N rows=NN width=4)
-                    ->  Parallel Bitmap Heap Scan on tenk1 t1  (cost=N..N rows=NN width=4)
-                          Recheck Cond: (uniqueNN < NN)
-                          ->  Bitmap Index Scan on tenk1_unique1  (cost=N..N rows=NN width=0)
-                                Index Cond: (uniqueNN < NN)
-                    ->  Memoize  (cost=N..N rows=NN width=4)
+        ->  Partial Aggregate  (cost=391.60..391.61 rows=1 width=40)
+              ->  Nested Loop  (cost=20.33..389.52 rows=417 width=4)
+                    ->  Parallel Bitmap Heap Scan on tenk1 t1  (cost=20.04..370.24 rows=417 width=4)
+                          Recheck Cond: (uniqueN < NNNN)
+                          ->  Bitmap Index Scan on tenk1_unique1  (cost=0.00..19.79 rows=1000 width=0)
+                                Index Cond: (uniqueN < NNNN)
+                    ->  Memoize  (cost=0.30..0.43 rows=1 width=4)
                           Cache Key: t1.twenty
                           Cache Mode: logical
                           Estimates: capacity=20 distinct keys=20 lookups=417 hit percent=95.20%
-                          ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=N..N rows=NN width=4)
-                                Index Cond: (unique1 = t1.twenty)
+                          ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=0.29..0.42 rows=1 width=4)
+                                Index Cond: (uniqueN = t1.twenty)
                                   QUERY PLAN                                   
 -------------------------------------------------------------------------------
  Finalize Aggregate
@@ -1303,39 +1303,39 @@ Finalize Aggregate  (cost=N..N rows=NN width=40)
          ->  Partial Aggregate
                ->  Nested Loop
                      ->  Parallel Bitmap Heap Scan on tenk1 t1
-                           Recheck Cond: (uniqueNN < NN)
+                           Recheck Cond: (uniqueN < NNNN)
                            ->  Bitmap Index Scan on tenk1_unique1
-                                 Index Cond: (uniqueNN < NN)
+                                 Index Cond: (uniqueN < NNNN)
                      ->  Memoize
                            Cache Key: t1.twenty
                            Cache Mode: logical
                            ->  Index Only Scan using tenk1_unique1 on tenk1 t2
-                                 Index Cond: (unique1 = t1.twenty)
+                                 Index Cond: (uniqueN = t1.twenty)
 (14 rows)
 
 -- And ensure the parallel plan gives us the correct results.
 SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2 WHERE t1.twenty = t2.unique1) t2
-WHERE t1.uniqueNN < NN;
+WHERE t1.uniqueN < NNNN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2 WHERE t1.twenty = t2.unique1) t2
-WHERE t1.uniqueNN < NN;
-Finalize Aggregate  (cost=N..N rows=NN width=40)
-  ->  Gather  (cost=N..N rows=NN width=40)
+WHERE t1.uniqueN < NNNN;
+Finalize Aggregate  (cost=391.62..391.63 rows=1 width=40)
+  ->  Gather  (cost=391.60..391.61 rows=2 width=40)
         Workers Planned: 2
-        ->  Partial Aggregate  (cost=N..N rows=NN width=40)
-              ->  Nested Loop  (cost=N..N rows=NN width=4)
-                    ->  Parallel Bitmap Heap Scan on tenk1 t1  (cost=N..N rows=NN width=4)
-                          Recheck Cond: (uniqueNN < NN)
-                          ->  Bitmap Index Scan on tenk1_unique1  (cost=N..N rows=NN width=0)
-                                Index Cond: (uniqueNN < NN)
-                    ->  Memoize  (cost=N..N rows=NN width=4)
+        ->  Partial Aggregate  (cost=391.60..391.61 rows=1 width=40)
+              ->  Nested Loop  (cost=20.33..389.52 rows=417 width=4)
+                    ->  Parallel Bitmap Heap Scan on tenk1 t1  (cost=20.04..370.24 rows=417 width=4)
+                          Recheck Cond: (uniqueN < NNNN)
+                          ->  Bitmap Index Scan on tenk1_unique1  (cost=0.00..19.79 rows=1000 width=0)
+                                Index Cond: (uniqueN < NNNN)
+                    ->  Memoize  (cost=0.30..0.43 rows=1 width=4)
                           Cache Key: t1.twenty
                           Cache Mode: logical
                           Estimates: capacity=20 distinct keys=20 lookups=417 hit percent=95.20%
-                          ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=N..N rows=NN width=4)
-                                Index Cond: (unique1 = t1.twenty)
+                          ->  Index Only Scan using tenk1_unique1 on tenk1 t2  (cost=0.29..0.42 rows=1 width=4)
+                                Index Cond: (uniqueN = t1.twenty)
  count |        avg         
 -------+--------------------
   1000 | 9.5000000000000000
@@ -1350,84 +1350,84 @@ CREATE TABLE tab_anti (a int, b boolean);
 INSERT INTO tab_anti SELECT i%3, false FROM generate_series(1,100)i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tab_anti SELECT i%3, false FROM generate_series(1,100)i;
-Insert on tab_anti  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=5)
+Insert on tab_anti  (cost=0.00..1.25 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..1.25 rows=100 width=5)
 ANALYZE tab_anti;
 -- Ensure we get a Memoize plan for ANTI join
 SELECT explain_memoize('
 SELECT COUNT(*) FROM tab_anti t1 LEFT JOIN
 LATERAL (SELECT DISTINCT ON (a) a, b, t1.a AS x FROM tab_anti t2) t2
-ON t1.a+1 = t2.a
+ON t1.a+N = t2.a
 WHERE t2.a IS NULL;', false);
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) 
 SELECT COUNT(*) FROM tab_anti t1 LEFT JOIN
 LATERAL (SELECT DISTINCT ON (a) a, b, t1.a AS x FROM tab_anti t2) t2
-ON t1.a+1 = t2.a
+ON t1.a+N = t2.a
 WHERE t2.a IS NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Nested Loop Anti Join  (cost=N..N rows=NN width=0)
-        ->  Seq Scan on tab_anti t1  (cost=N..N rows=NN width=4)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+Aggregate  (cost=28.03..28.04 rows=1 width=8)
+  ->  Nested Loop Anti Join  (cost=5.33..27.79 rows=97 width=0)
+        ->  Seq Scan on tab_anti t1  (cost=0.00..2.00 rows=100 width=4)
+        ->  Memoize  (cost=5.33..5.88 rows=1 width=4)
               Cache Key: (t1.a + 1), t1.a
               Cache Mode: binary
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Subquery Scan on t2  (cost=N..N rows=NN width=4)
+              Estimates: capacity=3 distinct keys=3 lookups=100 hit percent=97.00%
+              ->  Subquery Scan on t2  (cost=5.32..5.87 rows=1 width=4)
                     Filter: ((t1.a + 1) = t2.a)
-                    ->  Unique  (cost=N..N rows=NN width=9)
-                          ->  Sort  (cost=N..N rows=NN width=9)
+                    ->  Unique  (cost=5.32..5.82 rows=3 width=9)
+                          ->  Sort  (cost=5.32..5.57 rows=100 width=9)
                                 Sort Key: t2_1.a
-                                ->  Seq Scan on tab_anti t2_1  (cost=N..N rows=NN width=9)
+                                ->  Seq Scan on tab_anti t2_1  (cost=0.00..2.00 rows=100 width=9)
 INFO:  duration: N ms  plan:
 Query Text: SELECT explain_memoize('
 SELECT COUNT(*) FROM tab_anti t1 LEFT JOIN
 LATERAL (SELECT DISTINCT ON (a) a, b, t1.a AS x FROM tab_anti t2) t2
-ON t1.a+1 = t2.a
+ON t1.a+N = t2.a
 WHERE t2.a IS NULL;', false);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                       explain_memoize                                       
 --------------------------------------------------------------------------------------------
- Aggregate (actual rows=NN.00 loops=N)
-   ->  Nested Loop Anti Join (actual rows=NN.00 loops=N)
-         ->  Seq Scan on tab_anti t1 (actual rows=NN.00 loops=N)
-         ->  Memoize (actual rows=NN.67 loops=N)
+ Aggregate (actual rows=1.00 loops=N)
+   ->  Nested Loop Anti Join (actual rows=33.00 loops=N)
+         ->  Seq Scan on tab_anti t1 (actual rows=100.00 loops=N)
+         ->  Memoize (actual rows=0.67 loops=N)
                Cache Key: (t1.a + 1), t1.a
                Cache Mode: binary
-               Hits: 97  Misses: 3  Evictions: Zero  Overflows: 0  Memory Usage: NNNkB
-               ->  Subquery Scan on t2 (actual rows=NN.67 loops=N)
+               Hits: 97  Misses: 3  Evictions: Zero  Overflows: 0  Memory Usage: NkB
+               ->  Subquery Scan on t2 (actual rows=0.67 loops=N)
                      Filter: ((t1.a + 1) = t2.a)
                      Rows Removed by Filter: 2
-                     ->  Unique (actual rows=NN.67 loops=N)
-                           ->  Sort (actual rows=NN.33 loops=N)
+                     ->  Unique (actual rows=2.67 loops=N)
+                           ->  Sort (actual rows=67.33 loops=N)
                                  Sort Key: t2_1.a
                                  Sort Method: quicksort  Memory: NkB
-                                 ->  Seq Scan on tab_anti t2_1 (actual rows=NN.00 loops=N)
+                                 ->  Seq Scan on tab_anti t2_1 (actual rows=100.00 loops=N)
 (15 rows)
 
 -- And check we get the expected results.
 SELECT COUNT(*) FROM tab_anti t1 LEFT JOIN
 LATERAL (SELECT DISTINCT ON (a) a, b, t1.a AS x FROM tab_anti t2) t2
-ON t1.a+1 = t2.a
+ON t1.a+N = t2.a
 WHERE t2.a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*) FROM tab_anti t1 LEFT JOIN
 LATERAL (SELECT DISTINCT ON (a) a, b, t1.a AS x FROM tab_anti t2) t2
-ON t1.a+1 = t2.a
+ON t1.a+N = t2.a
 WHERE t2.a IS NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Nested Loop Anti Join  (cost=N..N rows=NN width=0)
-        ->  Seq Scan on tab_anti t1  (cost=N..N rows=NN width=4)
-        ->  Memoize  (cost=N..N rows=NN width=4)
+Aggregate  (cost=28.03..28.04 rows=1 width=8)
+  ->  Nested Loop Anti Join  (cost=5.33..27.79 rows=97 width=0)
+        ->  Seq Scan on tab_anti t1  (cost=0.00..2.00 rows=100 width=4)
+        ->  Memoize  (cost=5.33..5.88 rows=1 width=4)
               Cache Key: (t1.a + 1), t1.a
               Cache Mode: binary
-              Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-              ->  Subquery Scan on t2  (cost=N..N rows=NN width=4)
+              Estimates: capacity=3 distinct keys=3 lookups=100 hit percent=97.00%
+              ->  Subquery Scan on t2  (cost=5.32..5.87 rows=1 width=4)
                     Filter: ((t1.a + 1) = t2.a)
-                    ->  Unique  (cost=N..N rows=NN width=9)
-                          ->  Sort  (cost=N..N rows=NN width=9)
+                    ->  Unique  (cost=5.32..5.82 rows=3 width=9)
+                          ->  Sort  (cost=5.32..5.57 rows=100 width=9)
                                 Sort Key: t2_1.a
-                                ->  Seq Scan on tab_anti t2_1  (cost=N..N rows=NN width=9)
+                                ->  Seq Scan on tab_anti t2_1  (cost=0.00..2.00 rows=100 width=9)
  count 
 -------
     33
@@ -1437,22 +1437,22 @@ Aggregate  (cost=N..N rows=NN width=8)
 EXPLAIN (COSTS OFF)
 SELECT * FROM tab_anti t1 WHERE t1.a IN
  (SELECT a FROM tab_anti t2 WHERE t2.b IN
-  (SELECT t1.b FROM tab_anti t3 WHERE t2.a > 1 OFFSET 0));
+  (SELECT t1.b FROM tab_anti t3 WHERE t2.a > N OFFSET 0));
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM tab_anti t1 WHERE t1.a IN
  (SELECT a FROM tab_anti t2 WHERE t2.b IN
-  (SELECT t1.b FROM tab_anti t3 WHERE t2.a > 1 OFFSET 0));
-Nested Loop Semi Join  (cost=N..N rows=NN width=5)
-  ->  Seq Scan on tab_anti t1  (cost=N..N rows=NN width=5)
-  ->  Nested Loop Semi Join  (cost=N..N rows=NN width=4)
+  (SELECT t1.b FROM tab_anti t3 WHERE t2.a > N OFFSET 0));
+Nested Loop Semi Join  (cost=0.00..2230.65 rows=100 width=5)
+  ->  Seq Scan on tab_anti t1  (cost=0.00..2.00 rows=100 width=5)
+  ->  Nested Loop Semi Join  (cost=0.00..328.50 rows=100 width=4)
         Join Filter: (t1.a = t2.a)
-        ->  Seq Scan on tab_anti t2  (cost=N..N rows=NN width=5)
-        ->  Subquery Scan on unnamed_subquery  (cost=N..N rows=NN width=1)
+        ->  Seq Scan on tab_anti t2  (cost=0.00..2.00 rows=100 width=5)
+        ->  Subquery Scan on unnamed_subquery  (cost=0.00..3.25 rows=1 width=1)
               Filter: (t2.b = unnamed_subquery.b)
-              ->  Result  (cost=N..N rows=NN width=1)
-                    One-Time Filter: (t2.a > 1)
-                    ->  Seq Scan on tab_anti t3  (cost=N..N rows=NN width=0)
+              ->  Result  (cost=0.00..2.00 rows=100 width=1)
+                    One-Time Filter: (t2.a > N)
+                    ->  Seq Scan on tab_anti t3  (cost=0.00..2.00 rows=100 width=0)
                     QUERY PLAN                     
 ---------------------------------------------------
  Nested Loop Semi Join
@@ -1463,7 +1463,7 @@ Nested Loop Semi Join  (cost=N..N rows=NN width=5)
          ->  Subquery Scan on unnamed_subquery
                Filter: (t2.b = unnamed_subquery.b)
                ->  Result
-                     One-Time Filter: (t2.a > 1)
+                     One-Time Filter: (t2.a > N)
                      ->  Seq Scan on tab_anti t3
 (10 rows)
 

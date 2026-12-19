@@ -8,10 +8,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (string4) string4, two, ten
    FROM onek
    ORDER BY string4 using <, two using >, ten using <;
-Unique  (cost=N..N rows=NN width=72)
-  ->  Sort  (cost=N..N rows=NN width=72)
+Unique  (cost=94.83..99.83 rows=4 width=72)
+  ->  Sort  (cost=94.83..97.33 rows=1000 width=72)
         Sort Key: string4, two DESC, ten
-        ->  Seq Scan on onek  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=72)
  string4 | two | ten 
 ---------+-----+-----
  AAAAxx  |   1 |   1
@@ -34,10 +34,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (string4, ten) string4, ten, two
    FROM onek
    ORDER BY string4 using <, ten using >, two using <;
-Unique  (cost=N..N rows=NN width=72)
-  ->  Sort  (cost=N..N rows=NN width=72)
+Unique  (cost=94.83..102.33 rows=40 width=72)
+  ->  Sort  (cost=94.83..97.33 rows=1000 width=72)
         Sort Key: string4, ten DESC, two
-        ->  Seq Scan on onek  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=72)
  string4 | ten | two 
 ---------+-----+-----
  AAAAxx  |   9 |   1
@@ -86,10 +86,10 @@ Unique  (cost=N..N rows=NN width=72)
 select distinct on (1) floor(random()) as r, f1 from int4_tbl order by 1,2;
 INFO:  duration: N ms  plan:
 Query Text: select distinct on (1) floor(random()) as r, f1 from int4_tbl order by 1,2;
-Unique  (cost=N..N rows=NN width=12)
-  ->  Sort  (cost=N..N rows=NN width=12)
+Unique  (cost=1.13..1.16 rows=5 width=12)
+  ->  Sort  (cost=1.13..1.15 rows=5 width=12)
         Sort Key: (floor(random())), f1
-        ->  Seq Scan on int4_tbl  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on int4_tbl  (cost=0.00..1.07 rows=5 width=12)
  r |     f1      
 ---+-------------
  0 | -2147483647
@@ -102,30 +102,30 @@ Unique  (cost=N..N rows=NN width=12)
 -- Ensure we also get a LIMIT plan with DISTINCT ON
 EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (four) four,two
-   FROM tenk1 WHERE four = 0 ORDER BY 1;
+   FROM tenk1 WHERE four = N ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (four) four,two
-   FROM tenk1 WHERE four = 0 ORDER BY 1;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on tenk1  (cost=N..N rows=NN width=8)
-        Filter: (four = 0)
+   FROM tenk1 WHERE four = N ORDER BY 1;
+Limit  (cost=0.00..0.19 rows=1 width=8)
+  ->  Seq Scan on tenk1  (cost=0.00..470.00 rows=2500 width=8)
+        Filter: (four = N)
          QUERY PLAN         
 ----------------------------
  Limit
    ->  Seq Scan on tenk1
-         Filter: (four = 0)
+         Filter: (four = N)
 (3 rows)
 
 -- and check the result of the above query is correct
 SELECT DISTINCT ON (four) four,two
-   FROM tenk1 WHERE four = 0 ORDER BY 1;
+   FROM tenk1 WHERE four = N ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (four) four,two
-   FROM tenk1 WHERE four = 0 ORDER BY 1;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on tenk1  (cost=N..N rows=NN width=8)
-        Filter: (four = 0)
+   FROM tenk1 WHERE four = N ORDER BY 1;
+Limit  (cost=0.00..0.19 rows=1 width=8)
+  ->  Seq Scan on tenk1  (cost=0.00..470.00 rows=2500 width=8)
+        Filter: (four = N)
  four | two 
 ------+-----
     0 |   0
@@ -134,42 +134,42 @@ Limit  (cost=N..N rows=NN width=8)
 -- Ensure a Sort -> Limit is used when the ORDER BY contains additional cols
 EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (four) four,two
-   FROM tenk1 WHERE four = 0 ORDER BY 1,2;
+   FROM tenk1 WHERE four = N ORDER BY 1,2;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (four) four,two
-   FROM tenk1 WHERE four = 0 ORDER BY 1,2;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Sort  (cost=N..N rows=NN width=8)
+   FROM tenk1 WHERE four = N ORDER BY 1,2;
+Limit  (cost=482.50..482.50 rows=1 width=8)
+  ->  Sort  (cost=482.50..488.75 rows=2500 width=8)
         Sort Key: two
-        ->  Seq Scan on tenk1  (cost=N..N rows=NN width=8)
-              Filter: (four = 0)
+        ->  Seq Scan on tenk1  (cost=0.00..470.00 rows=2500 width=8)
+              Filter: (four = N)
             QUERY PLAN            
 ----------------------------------
  Limit
    ->  Sort
          Sort Key: two
          ->  Seq Scan on tenk1
-               Filter: (four = 0)
+               Filter: (four = N)
 (5 rows)
 
 -- Same again but use a column that is indexed so that we get an index scan
 -- then a limit
 EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (four) four,hundred
-   FROM tenk1 WHERE four = 0 ORDER BY 1,2;
+   FROM tenk1 WHERE four = N ORDER BY 1,2;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (four) four,hundred
-   FROM tenk1 WHERE four = 0 ORDER BY 1,2;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Index Scan using tenk1_hundred on tenk1  (cost=N..N rows=NN width=8)
-        Filter: (four = 0)
+   FROM tenk1 WHERE four = N ORDER BY 1,2;
+Limit  (cost=0.29..0.92 rows=1 width=8)
+  ->  Index Scan using tenk1_hundred on tenk1  (cost=0.29..1595.20 rows=2500 width=8)
+        Filter: (four = N)
                   QUERY PLAN                   
 -----------------------------------------------
  Limit
    ->  Index Scan using tenk1_hundred on tenk1
-         Filter: (four = 0)
+         Filter: (four = N)
 (3 rows)
 
 --
@@ -180,8 +180,8 @@ CREATE TABLE distinct_on_tbl (x int, y int, z int);
 INSERT INTO distinct_on_tbl SELECT i%10, i%10, i%10 FROM generate_series(1, 1000) AS i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO distinct_on_tbl SELECT i%10, i%10, i%10 FROM generate_series(1, 1000) AS i;
-Insert on distinct_on_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=12)
+Insert on distinct_on_tbl  (cost=0.00..17.50 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..17.50 rows=1000 width=12)
 CREATE INDEX distinct_on_tbl_x_y_idx ON distinct_on_tbl (x, y);
 ANALYZE distinct_on_tbl;
 -- Produce results with sorting.
@@ -193,8 +193,8 @@ SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=N..N rows=NN width=8)
+Unique  (cost=0.15..48.06 rows=100 width=8)
+  ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=0.15..43.06 rows=1000 width=8)
                                QUERY PLAN                               
 ------------------------------------------------------------------------
  Unique
@@ -204,8 +204,8 @@ Unique  (cost=N..N rows=NN width=8)
 SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl;
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=N..N rows=NN width=8)
+Unique  (cost=0.15..48.06 rows=100 width=8)
+  ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=0.15..43.06 rows=1000 width=8)
  x | y 
 ---+---
  0 | 0
@@ -227,13 +227,13 @@ SELECT DISTINCT ON (y, x) x, y FROM (SELECT * FROM distinct_on_tbl ORDER BY x) s
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (y, x) x, y FROM (SELECT * FROM distinct_on_tbl ORDER BY x) s;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Unique  (cost=8.76..103.98 rows=100 width=8)
+  ->  Incremental Sort  (cost=8.76..98.98 rows=1000 width=8)
         Sort Key: s.x, s.y
         Presorted Key: s.x
         Estimated Groups: 10
-        ->  Subquery Scan on s  (cost=N..N rows=NN width=8)
-              ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=N..N rows=NN width=12)
+        ->  Subquery Scan on s  (cost=0.15..53.06 rows=1000 width=8)
+              ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=0.15..43.06 rows=1000 width=12)
                                      QUERY PLAN                                     
 ------------------------------------------------------------------------------------
  Unique
@@ -247,13 +247,13 @@ Unique  (cost=N..N rows=NN width=8)
 SELECT DISTINCT ON (y, x) x, y FROM (SELECT * FROM distinct_on_tbl ORDER BY x) s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (y, x) x, y FROM (SELECT * FROM distinct_on_tbl ORDER BY x) s;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Unique  (cost=8.76..103.98 rows=100 width=8)
+  ->  Incremental Sort  (cost=8.76..98.98 rows=1000 width=8)
         Sort Key: s.x, s.y
         Presorted Key: s.x
         Estimated Groups: 10
-        ->  Subquery Scan on s  (cost=N..N rows=NN width=8)
-              ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=N..N rows=NN width=12)
+        ->  Subquery Scan on s  (cost=0.15..53.06 rows=1000 width=8)
+              ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=0.15..43.06 rows=1000 width=12)
  x | y 
 ---+---
  0 | 0
@@ -275,10 +275,10 @@ SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl ORDER BY y;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl ORDER BY y;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=51.38..51.63 rows=100 width=8)
   Sort Key: y
-  ->  Unique  (cost=N..N rows=NN width=8)
-        ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=N..N rows=NN width=8)
+  ->  Unique  (cost=0.15..48.06 rows=100 width=8)
+        ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=0.15..43.06 rows=1000 width=8)
                                   QUERY PLAN                                  
 ------------------------------------------------------------------------------
  Sort
@@ -290,10 +290,10 @@ Sort  (cost=N..N rows=NN width=8)
 SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl ORDER BY y;
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (y, x) x, y FROM distinct_on_tbl ORDER BY y;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=51.38..51.63 rows=100 width=8)
   Sort Key: y
-  ->  Unique  (cost=N..N rows=NN width=8)
-        ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=N..N rows=NN width=8)
+  ->  Unique  (cost=0.15..48.06 rows=100 width=8)
+        ->  Index Only Scan using distinct_on_tbl_x_y_idx on distinct_on_tbl  (cost=0.15..43.06 rows=1000 width=8)
  x | y 
 ---+---
  0 | 0
@@ -314,17 +314,17 @@ SELECT DISTINCT ON (y, x) x, y FROM (select * from distinct_on_tbl order by x, z
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT DISTINCT ON (y, x) x, y FROM (select * from distinct_on_tbl order by x, z, y) s ORDER BY y, x, z;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=122.57..122.82 rows=100 width=12)
   Sort Key: s.y, s.x, s.z
-  ->  Unique  (cost=N..N rows=NN width=12)
-        ->  Incremental Sort  (cost=N..N rows=NN width=12)
+  ->  Unique  (cost=69.40..119.25 rows=100 width=12)
+        ->  Incremental Sort  (cost=69.40..114.25 rows=1000 width=12)
               Sort Key: s.x, s.y, s.z
               Presorted Key: s.x
               Estimated Groups: 10
-              ->  Subquery Scan on s  (cost=N..N rows=NN width=12)
-                    ->  Sort  (cost=N..N rows=NN width=12)
+              ->  Subquery Scan on s  (cost=65.83..68.33 rows=1000 width=12)
+                    ->  Sort  (cost=65.83..68.33 rows=1000 width=12)
                           Sort Key: distinct_on_tbl.x, distinct_on_tbl.z, distinct_on_tbl.y
-                          ->  Seq Scan on distinct_on_tbl  (cost=N..N rows=NN width=12)
+                          ->  Seq Scan on distinct_on_tbl  (cost=0.00..16.00 rows=1000 width=12)
                                          QUERY PLAN                                          
 ---------------------------------------------------------------------------------------------
  Sort
@@ -342,17 +342,17 @@ Sort  (cost=N..N rows=NN width=12)
 SELECT DISTINCT ON (y, x) x, y FROM (select * from distinct_on_tbl order by x, z, y) s ORDER BY y, x, z;
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (y, x) x, y FROM (select * from distinct_on_tbl order by x, z, y) s ORDER BY y, x, z;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=122.57..122.82 rows=100 width=12)
   Sort Key: s.y, s.x, s.z
-  ->  Unique  (cost=N..N rows=NN width=12)
-        ->  Incremental Sort  (cost=N..N rows=NN width=12)
+  ->  Unique  (cost=69.40..119.25 rows=100 width=12)
+        ->  Incremental Sort  (cost=69.40..114.25 rows=1000 width=12)
               Sort Key: s.x, s.y, s.z
               Presorted Key: s.x
               Estimated Groups: 10
-              ->  Subquery Scan on s  (cost=N..N rows=NN width=12)
-                    ->  Sort  (cost=N..N rows=NN width=12)
+              ->  Subquery Scan on s  (cost=65.83..68.33 rows=1000 width=12)
+                    ->  Sort  (cost=65.83..68.33 rows=1000 width=12)
                           Sort Key: distinct_on_tbl.x, distinct_on_tbl.z, distinct_on_tbl.y
-                          ->  Seq Scan on distinct_on_tbl  (cost=N..N rows=NN width=12)
+                          ->  Seq Scan on distinct_on_tbl  (cost=0.00..16.00 rows=1000 width=12)
  x | y 
 ---+---
  0 | 0

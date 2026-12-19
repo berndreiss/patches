@@ -4,13 +4,13 @@ CREATE TABLE tidscan(id integer);
 INSERT INTO tidscan VALUES (1), (2), (3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tidscan VALUES (1), (2), (3);
-Insert on tidscan  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on tidscan  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 -- show ctids
 SELECT ctid, * FROM tidscan;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ctid, * FROM tidscan;
-Seq Scan on tidscan  (cost=N..N rows=NN width=10)
+Seq Scan on tidscan  (cost=0.00..35.50 rows=2550 width=10)
  ctid  | id 
 -------+----
  (0,1) |  1
@@ -24,7 +24,7 @@ SELECT ctid, * FROM tidscan WHERE ctid = '(0,1)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT ctid, * FROM tidscan WHERE ctid = '(0,1)';
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.00..4.01 rows=1 width=10)
   TID Cond: (ctid = '(0,1)'::tid)
             QUERY PLAN             
 -----------------------------------
@@ -35,7 +35,7 @@ Tid Scan on tidscan  (cost=N..N rows=NN width=10)
 SELECT ctid, * FROM tidscan WHERE ctid = '(0,1)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT ctid, * FROM tidscan WHERE ctid = '(0,1)';
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.00..4.01 rows=1 width=10)
   TID Cond: (ctid = '(0,1)'::tid)
  ctid  | id 
 -------+----
@@ -47,7 +47,7 @@ SELECT ctid, * FROM tidscan WHERE '(0,1)' = ctid;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT ctid, * FROM tidscan WHERE '(0,1)' = ctid;
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.00..4.01 rows=1 width=10)
   TID Cond: ('(0,1)'::tid = ctid)
             QUERY PLAN             
 -----------------------------------
@@ -58,7 +58,7 @@ Tid Scan on tidscan  (cost=N..N rows=NN width=10)
 SELECT ctid, * FROM tidscan WHERE '(0,1)' = ctid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ctid, * FROM tidscan WHERE '(0,1)' = ctid;
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.00..4.01 rows=1 width=10)
   TID Cond: ('(0,1)'::tid = ctid)
  ctid  | id 
 -------+----
@@ -71,7 +71,7 @@ SELECT ctid, * FROM tidscan WHERE ctid = '(0,2)' OR '(0,1)' = ctid;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT ctid, * FROM tidscan WHERE ctid = '(0,2)' OR '(0,1)' = ctid;
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.01..8.03 rows=2 width=10)
   TID Cond: ((ctid = '(0,2)'::tid) OR ('(0,1)'::tid = ctid))
                           QUERY PLAN                          
 --------------------------------------------------------------
@@ -82,7 +82,7 @@ Tid Scan on tidscan  (cost=N..N rows=NN width=10)
 SELECT ctid, * FROM tidscan WHERE ctid = '(0,2)' OR '(0,1)' = ctid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ctid, * FROM tidscan WHERE ctid = '(0,2)' OR '(0,1)' = ctid;
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.01..8.03 rows=2 width=10)
   TID Cond: ((ctid = '(0,2)'::tid) OR ('(0,1)'::tid = ctid))
  ctid  | id 
 -------+----
@@ -96,7 +96,7 @@ SELECT ctid, * FROM tidscan WHERE ctid = ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT ctid, * FROM tidscan WHERE ctid = ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.00..8.02 rows=2 width=10)
   TID Cond: (ctid = ANY ('{"(0,1)","(0,2)"}'::tid[]))
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -107,7 +107,7 @@ Tid Scan on tidscan  (cost=N..N rows=NN width=10)
 SELECT ctid, * FROM tidscan WHERE ctid = ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
 INFO:  duration: N ms  plan:
 Query Text: SELECT ctid, * FROM tidscan WHERE ctid = ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Tid Scan on tidscan  (cost=0.00..8.02 rows=2 width=10)
   TID Cond: (ctid = ANY ('{"(0,1)","(0,2)"}'::tid[]))
  ctid  | id 
 -------+----
@@ -121,7 +121,7 @@ SELECT ctid, * FROM tidscan WHERE ctid != ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT ctid, * FROM tidscan WHERE ctid != ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
-Seq Scan on tidscan  (cost=N..N rows=NN width=10)
+Seq Scan on tidscan  (cost=0.00..41.88 rows=2550 width=10)
   Filter: (ctid <> ANY ('{"(0,1)","(0,2)"}'::tid[]))
                       QUERY PLAN                      
 ------------------------------------------------------
@@ -132,7 +132,7 @@ Seq Scan on tidscan  (cost=N..N rows=NN width=10)
 SELECT ctid, * FROM tidscan WHERE ctid != ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
 INFO:  duration: N ms  plan:
 Query Text: SELECT ctid, * FROM tidscan WHERE ctid != ANY(ARRAY['(0,1)', '(0,2)']::tid[]);
-Seq Scan on tidscan  (cost=N..N rows=NN width=10)
+Seq Scan on tidscan  (cost=0.00..41.88 rows=2550 width=10)
   Filter: (ctid <> ANY ('{"(0,1)","(0,2)"}'::tid[]))
  ctid  | id 
 -------+----
@@ -144,29 +144,29 @@ Seq Scan on tidscan  (cost=N..N rows=NN width=10)
 -- tid equality extracted from sub-AND clauses
 EXPLAIN (COSTS OFF)
 SELECT ctid, * FROM tidscan
-WHERE (id = 3 AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = 1);
+WHERE (id = N AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = N);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT ctid, * FROM tidscan
-WHERE (id = 3 AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = 1);
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+WHERE (id = N AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = N);
+Tid Scan on tidscan  (cost=0.01..12.05 rows=1 width=10)
   TID Cond: ((ctid = ANY ('{"(0,2)","(0,3)"}'::tid[])) OR (ctid = '(0,1)'::tid))
-  Filter: (((id = 3) AND (ctid = ANY ('{"(0,2)","(0,3)"}'::tid[]))) OR ((ctid = '(0,1)'::tid) AND (id = 1)))
+  Filter: (((id = N) AND (ctid = ANY ('{"(0,2)","(0,3)"}'::tid[]))) OR ((ctid = '(0,1)'::tid) AND (id = N)))
                                                   QUERY PLAN                                                  
 --------------------------------------------------------------------------------------------------------------
  Tid Scan on tidscan
    TID Cond: ((ctid = ANY ('{"(0,2)","(0,3)"}'::tid[])) OR (ctid = '(0,1)'::tid))
-   Filter: (((id = 3) AND (ctid = ANY ('{"(0,2)","(0,3)"}'::tid[]))) OR ((ctid = '(0,1)'::tid) AND (id = 1)))
+   Filter: (((id = N) AND (ctid = ANY ('{"(0,2)","(0,3)"}'::tid[]))) OR ((ctid = '(0,1)'::tid) AND (id = N)))
 (3 rows)
 
 SELECT ctid, * FROM tidscan
-WHERE (id = 3 AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = 1);
+WHERE (id = N AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = N);
 INFO:  duration: N ms  plan:
 Query Text: SELECT ctid, * FROM tidscan
-WHERE (id = 3 AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = 1);
-Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+WHERE (id = N AND ctid IN ('(0,2)', '(0,3)')) OR (ctid = '(0,1)' AND id = N);
+Tid Scan on tidscan  (cost=0.01..12.05 rows=1 width=10)
   TID Cond: ((ctid = ANY ('{"(0,2)","(0,3)"}'::tid[])) OR (ctid = '(0,1)'::tid))
-  Filter: (((id = 3) AND (ctid = ANY ('{"(0,2)","(0,3)"}'::tid[]))) OR ((ctid = '(0,1)'::tid) AND (id = 1)))
+  Filter: (((id = N) AND (ctid = ANY ('{"(0,2)","(0,3)"}'::tid[]))) OR ((ctid = '(0,1)'::tid) AND (id = N)))
  ctid  | id 
 -------+----
  (0,1) |  1
@@ -177,35 +177,35 @@ Tid Scan on tidscan  (cost=N..N rows=NN width=10)
 SET enable_hashjoin TO off;  -- otherwise hash join might win
 EXPLAIN (COSTS OFF)
 SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
+FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
-Nested Loop  (cost=N..N rows=NN width=20)
-  ->  Seq Scan on tidscan t1  (cost=N..N rows=NN width=10)
-        Filter: (id = 1)
-  ->  Tid Scan on tidscan t2  (cost=N..N rows=NN width=10)
-        TID Cond: (ctid = t1.ctid)
+FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
+Nested Loop  (cost=0.00..94.17 rows=13 width=20)
+  ->  Seq Scan on tidscan t1  (cost=0.00..41.88 rows=13 width=10)
+        Filter: (id = N)
+  ->  Tid Scan on tidscan t2  (cost=0.00..4.01 rows=1 width=10)
+        TID Cond: (t1.ctid = ctid)
              QUERY PLAN             
 ------------------------------------
  Nested Loop
    ->  Seq Scan on tidscan t1
-         Filter: (id = 1)
+         Filter: (id = N)
    ->  Tid Scan on tidscan t2
-         TID Cond: (ctid = t1.ctid)
+         TID Cond: (t1.ctid = ctid)
 (5 rows)
 
 SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
+FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
-Nested Loop  (cost=N..N rows=NN width=20)
-  ->  Seq Scan on tidscan t1  (cost=N..N rows=NN width=10)
-        Filter: (id = 1)
-  ->  Tid Scan on tidscan t2  (cost=N..N rows=NN width=10)
-        TID Cond: (ctid = t1.ctid)
+FROM tidscan t1 JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
+Nested Loop  (cost=0.00..94.17 rows=13 width=20)
+  ->  Seq Scan on tidscan t1  (cost=0.00..41.88 rows=13 width=10)
+        Filter: (id = N)
+  ->  Tid Scan on tidscan t2  (cost=0.00..4.01 rows=1 width=10)
+        TID Cond: (t1.ctid = ctid)
  ctid  | id | ctid  | id 
 -------+----+-------+----
  (0,1) |  1 | (0,1) |  1
@@ -213,35 +213,35 @@ Nested Loop  (cost=N..N rows=NN width=20)
 
 EXPLAIN (COSTS OFF)
 SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
+FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
-Nested Loop Left Join  (cost=N..N rows=NN width=20)
-  ->  Seq Scan on tidscan t1  (cost=N..N rows=NN width=10)
-        Filter: (id = 1)
-  ->  Tid Scan on tidscan t2  (cost=N..N rows=NN width=10)
-        TID Cond: (ctid = t1.ctid)
+FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
+Nested Loop Left Join  (cost=0.00..94.17 rows=13 width=20)
+  ->  Seq Scan on tidscan t1  (cost=0.00..41.88 rows=13 width=10)
+        Filter: (id = N)
+  ->  Tid Scan on tidscan t2  (cost=0.00..4.01 rows=1 width=10)
+        TID Cond: (t1.ctid = ctid)
              QUERY PLAN             
 ------------------------------------
  Nested Loop Left Join
    ->  Seq Scan on tidscan t1
-         Filter: (id = 1)
+         Filter: (id = N)
    ->  Tid Scan on tidscan t2
-         TID Cond: (ctid = t1.ctid)
+         TID Cond: (t1.ctid = ctid)
 (5 rows)
 
 SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
+FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.ctid, t1.*, t2.ctid, t2.*
-FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = 1;
-Nested Loop Left Join  (cost=N..N rows=NN width=20)
-  ->  Seq Scan on tidscan t1  (cost=N..N rows=NN width=10)
-        Filter: (id = 1)
-  ->  Tid Scan on tidscan t2  (cost=N..N rows=NN width=10)
-        TID Cond: (ctid = t1.ctid)
+FROM tidscan t1 LEFT JOIN tidscan t2 ON t1.ctid = t2.ctid WHERE t1.id = N;
+Nested Loop Left Join  (cost=0.00..94.17 rows=13 width=20)
+  ->  Seq Scan on tidscan t1  (cost=0.00..41.88 rows=13 width=10)
+        Filter: (id = N)
+  ->  Tid Scan on tidscan t2  (cost=0.00..4.01 rows=1 width=10)
+        TID Cond: (t1.ctid = ctid)
  ctid  | id | ctid  | id 
 -------+----+-------+----
  (0,1) |  1 | (0,1) |  1
@@ -293,13 +293,13 @@ UPDATE tidscan SET id = -id WHERE CURRENT OF c RETURNING *;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF, TIMING OFF, BUFFERS OFF)
 UPDATE tidscan SET id = -id WHERE CURRENT OF c RETURNING *;
-Update on tidscan  (cost=N..N rows=NN width=10)
-  ->  Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Update on tidscan  (cost=0.00..4.01 rows=1 width=10)
+  ->  Tid Scan on tidscan  (cost=0.00..4.01 rows=1 width=10)
         TID Cond: CURRENT OF c
                       QUERY PLAN                      
 ------------------------------------------------------
- Update on tidscan (actual rows=NN.00 loops=1)
-   ->  Tid Scan on tidscan (actual rows=NN.00 loops=1)
+ Update on tidscan (actual rows=1.00 loops=1)
+   ->  Tid Scan on tidscan (actual rows=1.00 loops=1)
          TID Cond: CURRENT OF c
 (3 rows)
 
@@ -315,20 +315,20 @@ UPDATE tidscan SET id = -id WHERE CURRENT OF c RETURNING *;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF, TIMING OFF, BUFFERS OFF)
 UPDATE tidscan SET id = -id WHERE CURRENT OF c RETURNING *;
-Update on tidscan  (cost=N..N rows=NN width=10)
-  ->  Tid Scan on tidscan  (cost=N..N rows=NN width=10)
+Update on tidscan  (cost=0.00..4.01 rows=1 width=10)
+  ->  Tid Scan on tidscan  (cost=0.00..4.01 rows=1 width=10)
         TID Cond: CURRENT OF c
                       QUERY PLAN                      
 ------------------------------------------------------
- Update on tidscan (actual rows=NN.00 loops=1)
-   ->  Tid Scan on tidscan (actual rows=NN.00 loops=1)
+ Update on tidscan (actual rows=1.00 loops=1)
+   ->  Tid Scan on tidscan (actual rows=1.00 loops=1)
          TID Cond: CURRENT OF c
 (3 rows)
 
 SELECT * FROM tidscan;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM tidscan;
-Seq Scan on tidscan  (cost=N..N rows=NN width=4)
+Seq Scan on tidscan  (cost=0.00..35.50 rows=2550 width=4)
  id 
 ----
   1
@@ -352,18 +352,18 @@ ROLLBACK;
 -- appropriate place for these tests)
 EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
+WHERE t2.ten = N;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Hash Join  (cost=N..N rows=NN width=0)
+WHERE t2.ten = N;
+Aggregate  (cost=977.50..977.51 rows=1 width=8)
+  ->  Hash Join  (cost=482.50..975.00 rows=1000 width=0)
         Hash Cond: (t1.ctid = t2.ctid)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=6)
-        ->  Hash  (cost=N..N rows=NN width=6)
-              ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=6)
-                    Filter: (ten = 0)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..445.00 rows=10000 width=6)
+        ->  Hash  (cost=470.00..470.00 rows=1000 width=6)
+              ->  Seq Scan on tenk1 t2  (cost=0.00..470.00 rows=1000 width=6)
+                    Filter: (ten = N)
                QUERY PLAN               
 ----------------------------------------
  Aggregate
@@ -372,21 +372,21 @@ Aggregate  (cost=N..N rows=NN width=8)
          ->  Seq Scan on tenk1 t1
          ->  Hash
                ->  Seq Scan on tenk1 t2
-                     Filter: (ten = 0)
+                     Filter: (ten = N)
 (7 rows)
 
 SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
+WHERE t2.ten = N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Hash Join  (cost=N..N rows=NN width=0)
+WHERE t2.ten = N;
+Aggregate  (cost=977.50..977.51 rows=1 width=8)
+  ->  Hash Join  (cost=482.50..975.00 rows=1000 width=0)
         Hash Cond: (t1.ctid = t2.ctid)
-        ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=6)
-        ->  Hash  (cost=N..N rows=NN width=6)
-              ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=6)
-                    Filter: (ten = 0)
+        ->  Seq Scan on tenk1 t1  (cost=0.00..445.00 rows=10000 width=6)
+        ->  Hash  (cost=470.00..470.00 rows=1000 width=6)
+              ->  Seq Scan on tenk1 t2  (cost=0.00..470.00 rows=1000 width=6)
+                    Filter: (ten = N)
  count 
 -------
   1000
@@ -395,21 +395,21 @@ Aggregate  (cost=N..N rows=NN width=8)
 SET enable_hashjoin TO off;
 EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
+WHERE t2.ten = N;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Merge Join  (cost=N..N rows=NN width=0)
+WHERE t2.ten = N;
+Aggregate  (cost=1696.71..1696.72 rows=1 width=8)
+  ->  Merge Join  (cost=1629.21..1694.21 rows=1000 width=0)
         Merge Cond: (t1.ctid = t2.ctid)
-        ->  Sort  (cost=N..N rows=NN width=6)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=6)
               Sort Key: t1.ctid
-              ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=6)
-        ->  Sort  (cost=N..N rows=NN width=6)
+              ->  Seq Scan on tenk1 t1  (cost=0.00..445.00 rows=10000 width=6)
+        ->  Sort  (cost=519.83..522.33 rows=1000 width=6)
               Sort Key: t2.ctid
-              ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=6)
-                    Filter: (ten = 0)
+              ->  Seq Scan on tenk1 t2  (cost=0.00..470.00 rows=1000 width=6)
+                    Filter: (ten = N)
                QUERY PLAN                
 -----------------------------------------
  Aggregate
@@ -421,24 +421,24 @@ Aggregate  (cost=N..N rows=NN width=8)
          ->  Sort
                Sort Key: t2.ctid
                ->  Seq Scan on tenk1 t2
-                     Filter: (ten = 0)
+                     Filter: (ten = N)
 (10 rows)
 
 SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
+WHERE t2.ten = N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM tenk1 t1 JOIN tenk1 t2 ON t1.ctid = t2.ctid
-WHERE t2.ten = 0;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Merge Join  (cost=N..N rows=NN width=0)
+WHERE t2.ten = N;
+Aggregate  (cost=1696.71..1696.72 rows=1 width=8)
+  ->  Merge Join  (cost=1629.21..1694.21 rows=1000 width=0)
         Merge Cond: (t1.ctid = t2.ctid)
-        ->  Sort  (cost=N..N rows=NN width=6)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=6)
               Sort Key: t1.ctid
-              ->  Seq Scan on tenk1 t1  (cost=N..N rows=NN width=6)
-        ->  Sort  (cost=N..N rows=NN width=6)
+              ->  Seq Scan on tenk1 t1  (cost=0.00..445.00 rows=10000 width=6)
+        ->  Sort  (cost=519.83..522.33 rows=1000 width=6)
               Sort Key: t2.ctid
-              ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=6)
-                    Filter: (ten = 0)
+              ->  Seq Scan on tenk1 t2  (cost=0.00..470.00 rows=1000 width=6)
+                    Filter: (ten = N)
  count 
 -------
   1000
@@ -450,7 +450,7 @@ BEGIN ISOLATION LEVEL SERIALIZABLE;
 SELECT * FROM tidscan WHERE ctid = '(0,1)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM tidscan WHERE ctid = '(0,1)';
-Tid Scan on tidscan  (cost=N..N rows=NN width=4)
+Tid Scan on tidscan  (cost=0.00..4.01 rows=1 width=4)
   TID Cond: (ctid = '(0,1)'::tid)
  id 
 ----
@@ -461,7 +461,7 @@ Tid Scan on tidscan  (cost=N..N rows=NN width=4)
 SELECT locktype, mode FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock';
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, mode FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock';
-Function Scan on pg_lock_status l  (cost=N..N rows=NN width=64)
+Function Scan on pg_lock_status l  (cost=0.00..17.50 rows=1 width=64)
   Filter: ((mode = 'SIReadLock'::text) AND (pid = pg_backend_pid()))
  locktype |    mode    
 ----------+------------

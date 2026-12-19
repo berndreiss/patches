@@ -7,14 +7,14 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select * from (select * from tenk1 order by four) t order by four, ten
 limit 1;
-Limit  (cost=N..N rows=NN width=244)
-  ->  Incremental Sort  (cost=N..N rows=NN width=244)
+Limit  (cost=1128.14..1128.15 rows=1 width=244)
+  ->  Incremental Sort  (cost=1128.14..1309.47 rows=10000 width=244)
         Sort Key: tenk1.four, tenk1.ten
         Presorted Key: tenk1.four
         Estimated Groups: 4
-        ->  Sort  (cost=N..N rows=NN width=244)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=244)
               Sort Key: tenk1.four
-              ->  Seq Scan on tenk1  (cost=N..N rows=NN width=244)
+              ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)
                QUERY PLAN                
 -----------------------------------------
  Limit
@@ -34,13 +34,13 @@ select * from (select * from tenk1 order by four) t order by four, ten;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select * from (select * from tenk1 order by four) t order by four, ten;
-Incremental Sort  (cost=N..N rows=NN width=244)
+Incremental Sort  (cost=2422.23..2989.35 rows=10000 width=244)
   Sort Key: tenk1.four, tenk1.ten
   Presorted Key: tenk1.four
   Estimated Groups: 4
-  ->  Sort  (cost=N..N rows=NN width=244)
+  ->  Sort  (cost=2274.89..2299.89 rows=10000 width=244)
         Sort Key: tenk1.four
-        ->  Seq Scan on tenk1  (cost=N..N rows=NN width=244)
+        ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)
             QUERY PLAN             
 -----------------------------------
  Incremental Sort
@@ -78,12 +78,12 @@ declare
   matching_nodes jsonb := '[]'::jsonb;
 begin
   execute 'explain (analyze, costs off, summary off, timing off, buffers off, format ''json'') ' || query into strict elements;
-  while jsonb_array_length(elements) > 0 loop
+  while jsonb_array_length(elements) > N loop
     element := elements->0;
     elements := elements - 0;
     case jsonb_typeof(element)
     when 'array' then
-      if jsonb_array_length(element) > 0 then
+      if jsonb_array_length(element) > N then
         elements := elements || element;
       end if;
     when 'object' then
@@ -153,20 +153,20 @@ $$;
 insert into t(a, b) select i/100 + 1, i + 1 from generate_series(0, 999) n(i);
 INFO:  duration: N ms  plan:
 Query Text: insert into t(a, b) select i/100 + 1, i + 1 from generate_series(0, 999) n(i);
-Insert on t  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series n  (cost=N..N rows=NN width=8)
+Insert on t  (cost=0.00..17.50 rows=0 width=0)
+  ->  Function Scan on generate_series n  (cost=0.00..17.50 rows=1000 width=8)
 analyze t;
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 31;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 31;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.06..69.35 rows=31 width=8)
+  ->  Incremental Sort  (cost=68.06..109.80 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -181,14 +181,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 31;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 31;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.06..69.35 rows=31 width=8)
+  ->  Incremental Sort  (cost=68.06..109.80 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
  a | b  
 ---+----
  1 |  1
@@ -227,14 +227,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 32;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 32;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.08..69.42 rows=32 width=8)
+  ->  Incremental Sort  (cost=68.08..110.03 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -249,14 +249,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 32;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 32;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.08..69.42 rows=32 width=8)
+  ->  Incremental Sort  (cost=68.08..110.03 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
  a | b  
 ---+----
  1 |  1
@@ -296,14 +296,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 33;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 33;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.10..69.49 rows=33 width=8)
+  ->  Incremental Sort  (cost=68.10..110.25 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -318,14 +318,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 33;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 33;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.10..69.49 rows=33 width=8)
+  ->  Incremental Sort  (cost=68.10..110.25 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
  a | b  
 ---+----
  1 |  1
@@ -366,14 +366,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 65;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 65;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.40..71.32 rows=65 width=8)
+  ->  Incremental Sort  (cost=68.40..113.25 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -388,14 +388,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 65;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 65;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.40..71.32 rows=65 width=8)
+  ->  Incremental Sort  (cost=68.40..113.25 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
  a | b  
 ---+----
  1 |  1
@@ -468,14 +468,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 66;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 66;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.40..71.36 rows=66 width=8)
+  ->  Incremental Sort  (cost=68.40..113.25 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -490,14 +490,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 66;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 66;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=68.40..71.36 rows=66 width=8)
+  ->  Incremental Sort  (cost=68.40..113.25 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 10
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=64.83..67.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=8)
  a | b  
 ---+----
  1 |  1
@@ -571,26 +571,26 @@ Limit  (cost=N..N rows=NN width=8)
 delete from t;
 INFO:  duration: N ms  plan:
 Query Text: delete from t;
-Delete on t  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on t  (cost=N..N rows=NN width=6)
+Delete on t  (cost=0.00..15.00 rows=0 width=0)
+  ->  Seq Scan on t  (cost=0.00..15.00 rows=1000 width=6)
 -- An initial large group followed by a small group.
 insert into t(a, b) select i/50 + 1, i + 1 from generate_series(0, 999) n(i);
 INFO:  duration: N ms  plan:
 Query Text: insert into t(a, b) select i/50 + 1, i + 1 from generate_series(0, 999) n(i);
-Insert on t  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series n  (cost=N..N rows=NN width=8)
+Insert on t  (cost=0.00..17.50 rows=0 width=0)
+  ->  Function Scan on generate_series n  (cost=0.00..17.50 rows=1000 width=8)
 analyze t;
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 55;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 55;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=70.36..72.68 rows=55 width=8)
+  ->  Incremental Sort  (cost=70.36..112.45 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 20
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=68.83..71.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..19.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -605,14 +605,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 55;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 55;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=70.36..72.68 rows=55 width=8)
+  ->  Incremental Sort  (cost=70.36..112.45 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 20
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=68.83..71.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..19.00 rows=1000 width=8)
  a | b  
 ---+----
  1 |  1
@@ -676,61 +676,61 @@ Limit  (cost=N..N rows=NN width=8)
 select explain_analyze_without_memory('select * from (select * from t order by a) s order by a, b limit 55');
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) select * from (select * from t order by a) s order by a, b limit 55
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=70.36..72.68 rows=55 width=8)
+  ->  Incremental Sort  (cost=70.36..112.45 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 20
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=68.83..71.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..19.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select explain_analyze_without_memory('select * from (select * from t order by a) s order by a, b limit 55');
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                         explain_analyze_without_memory                                         
 ---------------------------------------------------------------------------------------------------------------
- Limit (actual rows=NN.00 loops=1)
-   ->  Incremental Sort (actual rows=NN.00 loops=1)
+ Limit (actual rows=55.00 loops=1)
+   ->  Incremental Sort (actual rows=55.00 loops=1)
          Sort Key: t.a, t.b
          Presorted Key: t.a
          Full-sort Groups: 2  Sort Methods: top-N heapsort, quicksort  Average Memory: NNkB  Peak Memory: NNkB
-         ->  Sort (actual rows=NN.00 loops=1)
+         ->  Sort (actual rows=101.00 loops=1)
                Sort Key: t.a
                Sort Method: quicksort  Memory: NNkB
-               ->  Seq Scan on t (actual rows=NN.00 loops=1)
+               ->  Seq Scan on t (actual rows=1000.00 loops=1)
 (9 rows)
 
 select jsonb_pretty(explain_analyze_inc_sort_nodes_without_memory('select * from (select * from t order by a) s order by a, b limit 55'));
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off, format 'json') select * from (select * from t order by a) s order by a, b limit 55
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=70.36..72.68 rows=55 width=8)
+  ->  Incremental Sort  (cost=70.36..112.45 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 20
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=68.83..71.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..19.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Full-sort Groups', 'Pre-sorted Groups']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select * from jsonb_array_elements(explain_analyze_inc_sort_nodes(query)) t
 Query Parameters: $1 = ...
-Function Scan on jsonb_array_elements t  (cost=N..N rows=NN width=32)
+Function Scan on jsonb_array_elements t  (cost=0.25..1.25 rows=100 width=32)
 INFO:  duration: N ms  plan:
 Query Text: select jsonb_pretty(explain_analyze_inc_sort_nodes_without_memory('select * from (select * from t order by a) s order by a, b limit 55'));
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.26 rows=1 width=32)
                   jsonb_pretty                   
 -------------------------------------------------
  [                                              +
@@ -767,33 +767,33 @@ Result  (cost=N..N rows=NN width=32)
 select explain_analyze_inc_sort_nodes_verify_invariants('select * from (select * from t order by a) s order by a, b limit 55');
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off, format 'json') select * from (select * from t order by a) s order by a, b limit 55
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=70.36..72.68 rows=55 width=8)
+  ->  Incremental Sort  (cost=70.36..112.45 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 20
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=68.83..71.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..19.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Full-sort Groups', 'Pre-sorted Groups']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select * from jsonb_array_elements(explain_analyze_inc_sort_nodes(query)) t
 Query Parameters: $1 = ...
-Function Scan on jsonb_array_elements t  (cost=N..N rows=NN width=32)
+Function Scan on jsonb_array_elements t  (cost=0.25..1.25 rows=100 width=32)
 INFO:  duration: N ms  plan:
 Query Text: select explain_analyze_inc_sort_nodes_verify_invariants('select * from (select * from t order by a) s order by a, b limit 55');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.26 rows=1 width=1)
  explain_analyze_inc_sort_nodes_verify_invariants 
 --------------------------------------------------
  t
@@ -802,26 +802,26 @@ Result  (cost=N..N rows=NN width=1)
 delete from t;
 INFO:  duration: N ms  plan:
 Query Text: delete from t;
-Delete on t  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on t  (cost=N..N rows=NN width=6)
+Delete on t  (cost=0.00..19.00 rows=0 width=0)
+  ->  Seq Scan on t  (cost=0.00..19.00 rows=1000 width=6)
 -- An initial small group followed by a large group.
-insert into t(a, b) select (case when i < 5 then i else 9 end), i from generate_series(1, 1000) n(i);
+insert into t(a, b) select (case when i < N then i else 9 end), i from generate_series(1, 1000) n(i);
 INFO:  duration: N ms  plan:
-Query Text: insert into t(a, b) select (case when i < 5 then i else 9 end), i from generate_series(1, 1000) n(i);
-Insert on t  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series n  (cost=N..N rows=NN width=8)
+Query Text: insert into t(a, b) select (case when i < N then i else 9 end), i from generate_series(1, 1000) n(i);
+Insert on t  (cost=0.00..12.50 rows=0 width=0)
+  ->  Function Scan on generate_series n  (cost=0.00..12.50 rows=1000 width=8)
 analyze t;
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 70;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 70;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=81.46..84.48 rows=70 width=8)
+  ->  Incremental Sort  (cost=81.46..124.58 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -836,14 +836,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 70;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 70;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=81.46..84.48 rows=70 width=8)
+  ->  Incremental Sort  (cost=81.46..124.58 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=8)
  a | b  
 ---+----
  1 |  1
@@ -925,14 +925,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 5;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 5;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=77.65..77.79 rows=5 width=8)
+  ->  Incremental Sort  (cost=77.65..105.54 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -947,14 +947,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 5;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 5;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=77.65..77.79 rows=5 width=8)
+  ->  Incremental Sort  (cost=77.65..105.54 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=8)
  a | b 
 ---+---
  1 | 1
@@ -975,18 +975,18 @@ set local enable_sort = off;
 explain (costs off) select * from t left join (select * from (select * from t order by a) v order by a, b) s on s.a = t.a where t.a in (1, 2);
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from t left join (select * from (select * from t order by a) v order by a, b) s on s.a = t.a where t.a in (1, 2);
-Nested Loop Left Join  (cost=N..N rows=NN width=16)
+Nested Loop Left Join  (cost=81.97..305.80 rows=1984 width=16)
   Join Filter: (t_1.a = t.a)
-  ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+  ->  Seq Scan on t  (cost=0.00..26.50 rows=2 width=8)
         Filter: (a = ANY ('{1,2}'::integer[]))
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+  ->  Incremental Sort  (cost=81.97..127.15 rows=1000 width=8)
         Sort Key: t_1.a, t_1.b
         Presorted Key: t_1.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Disabled: true
               Sort Key: t_1.a
-              ->  Seq Scan on t t_1  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t t_1  (cost=0.00..24.00 rows=1000 width=8)
                    QUERY PLAN                   
 ------------------------------------------------
  Nested Loop Left Join
@@ -1005,18 +1005,18 @@ Nested Loop Left Join  (cost=N..N rows=NN width=16)
 select * from t left join (select * from (select * from t order by a) v order by a, b) s on s.a = t.a where t.a in (1, 2);
 INFO:  duration: N ms  plan:
 Query Text: select * from t left join (select * from (select * from t order by a) v order by a, b) s on s.a = t.a where t.a in (1, 2);
-Nested Loop Left Join  (cost=N..N rows=NN width=16)
+Nested Loop Left Join  (cost=81.97..305.80 rows=1984 width=16)
   Join Filter: (t_1.a = t.a)
-  ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+  ->  Seq Scan on t  (cost=0.00..26.50 rows=2 width=8)
         Filter: (a = ANY ('{1,2}'::integer[]))
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+  ->  Incremental Sort  (cost=81.97..127.15 rows=1000 width=8)
         Sort Key: t_1.a, t_1.b
         Presorted Key: t_1.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Disabled: true
               Sort Key: t_1.a
-              ->  Seq Scan on t t_1  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t t_1  (cost=0.00..24.00 rows=1000 width=8)
  a | b | a | b 
 ---+---+---+---
  1 | 1 | 1 | 1
@@ -1029,30 +1029,30 @@ rollback;
 -- Ensure we get an Incremental Sort plan
 explain (costs off)
 select v.n, count(*) from (values (null::int), (3), (null::int)) v(n),
-lateral (select unique1 from tenk1 where hundred < 2
+lateral (select unique1 from tenk1 where hundred < N
          order by hundred, unique1 limit v.n) s
 group by v.n
 order by v.n;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select v.n, count(*) from (values (null::int), (3), (null::int)) v(n),
-lateral (select unique1 from tenk1 where hundred < 2
+lateral (select unique1 from tenk1 where hundred < N
          order by hundred, unique1 limit v.n) s
 group by v.n
 order by v.n;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=214.57..215.05 rows=3 width=12)
   Group Key: "*VALUES*".column1
-  ->  Sort  (cost=N..N rows=NN width=4)
+  ->  Sort  (cost=214.57..214.72 rows=60 width=4)
         Sort Key: "*VALUES*".column1
-        ->  Nested Loop  (cost=N..N rows=NN width=4)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-              ->  Limit  (cost=N..N rows=NN width=8)
-                    ->  Incremental Sort  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=7.56..212.79 rows=60 width=4)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
+              ->  Limit  (cost=7.56..70.52 rows=20 width=8)
+                    ->  Incremental Sort  (cost=7.56..637.18 rows=200 width=8)
                           Sort Key: tenk1.hundred, tenk1.unique1
                           Presorted Key: tenk1.hundred
                           Estimated Groups: 87
-                          ->  Index Scan using tenk1_hundred on tenk1  (cost=N..N rows=NN width=8)
-                                Index Cond: (hundred < 2)
+                          ->  Index Scan using tenk1_hundred on tenk1  (cost=0.29..631.73 rows=200 width=8)
+                                Index Cond: (hundred < N)
                               QUERY PLAN                               
 -----------------------------------------------------------------------
  GroupAggregate
@@ -1066,34 +1066,34 @@ GroupAggregate  (cost=N..N rows=NN width=12)
                            Sort Key: tenk1.hundred, tenk1.unique1
                            Presorted Key: tenk1.hundred
                            ->  Index Scan using tenk1_hundred on tenk1
-                                 Index Cond: (hundred < 2)
+                                 Index Cond: (hundred < N)
 (12 rows)
 
 -- Check we get the correct results from that plan
 select v.n, count(*) from (values (null::int), (3), (null::int)) v(n),
-lateral (select unique1 from tenk1 where hundred < 2
+lateral (select unique1 from tenk1 where hundred < N
          order by hundred, unique1 limit v.n) s
 group by v.n
 order by v.n;
 INFO:  duration: N ms  plan:
 Query Text: select v.n, count(*) from (values (null::int), (3), (null::int)) v(n),
-lateral (select unique1 from tenk1 where hundred < 2
+lateral (select unique1 from tenk1 where hundred < N
          order by hundred, unique1 limit v.n) s
 group by v.n
 order by v.n;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=214.57..215.05 rows=3 width=12)
   Group Key: "*VALUES*".column1
-  ->  Sort  (cost=N..N rows=NN width=4)
+  ->  Sort  (cost=214.57..214.72 rows=60 width=4)
         Sort Key: "*VALUES*".column1
-        ->  Nested Loop  (cost=N..N rows=NN width=4)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-              ->  Limit  (cost=N..N rows=NN width=8)
-                    ->  Incremental Sort  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=7.56..212.79 rows=60 width=4)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
+              ->  Limit  (cost=7.56..70.52 rows=20 width=8)
+                    ->  Incremental Sort  (cost=7.56..637.18 rows=200 width=8)
                           Sort Key: tenk1.hundred, tenk1.unique1
                           Presorted Key: tenk1.hundred
                           Estimated Groups: 87
-                          ->  Index Scan using tenk1_hundred on tenk1  (cost=N..N rows=NN width=8)
-                                Index Cond: (hundred < 2)
+                          ->  Index Scan using tenk1_hundred on tenk1  (cost=0.29..631.73 rows=200 width=8)
+                                Index Cond: (hundred < N)
  n | count 
 ---+-------
  3 |     3
@@ -1104,62 +1104,62 @@ GroupAggregate  (cost=N..N rows=NN width=12)
 select explain_analyze_without_memory('select * from (select * from t order by a) s order by a, b limit 70');
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off) select * from (select * from t order by a) s order by a, b limit 70
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=81.46..84.48 rows=70 width=8)
+  ->  Incremental Sort  (cost=81.46..124.58 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select explain_analyze_without_memory('select * from (select * from t order by a) s order by a, b limit 70');
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
                                          explain_analyze_without_memory                                         
 ----------------------------------------------------------------------------------------------------------------
- Limit (actual rows=NN.00 loops=1)
-   ->  Incremental Sort (actual rows=NN.00 loops=1)
+ Limit (actual rows=70.00 loops=1)
+   ->  Incremental Sort (actual rows=70.00 loops=1)
          Sort Key: t.a, t.b
          Presorted Key: t.a
          Full-sort Groups: 1  Sort Method: quicksort  Average Memory: NNkB  Peak Memory: NNkB
          Pre-sorted Groups: 5  Sort Methods: top-N heapsort, quicksort  Average Memory: NNkB  Peak Memory: NNkB
-         ->  Sort (actual rows=NN.00 loops=1)
+         ->  Sort (actual rows=1000.00 loops=1)
                Sort Key: t.a
                Sort Method: quicksort  Memory: NNkB
-               ->  Seq Scan on t (actual rows=NN.00 loops=1)
+               ->  Seq Scan on t (actual rows=1000.00 loops=1)
 (10 rows)
 
 select jsonb_pretty(explain_analyze_inc_sort_nodes_without_memory('select * from (select * from t order by a) s order by a, b limit 70'));
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off, format 'json') select * from (select * from t order by a) s order by a, b limit 70
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=81.46..84.48 rows=70 width=8)
+  ->  Incremental Sort  (cost=81.46..124.58 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Full-sort Groups', 'Pre-sorted Groups']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select * from jsonb_array_elements(explain_analyze_inc_sort_nodes(query)) t
 Query Parameters: $1 = ...
-Function Scan on jsonb_array_elements t  (cost=N..N rows=NN width=32)
+Function Scan on jsonb_array_elements t  (cost=0.25..1.25 rows=100 width=32)
 INFO:  duration: N ms  plan:
 Query Text: select jsonb_pretty(explain_analyze_inc_sort_nodes_without_memory('select * from (select * from t order by a) s order by a, b limit 70'));
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.26 rows=1 width=32)
                   jsonb_pretty                   
 -------------------------------------------------
  [                                              +
@@ -1206,33 +1206,33 @@ Result  (cost=N..N rows=NN width=32)
 select explain_analyze_inc_sort_nodes_verify_invariants('select * from (select * from t order by a) s order by a, b limit 70');
 INFO:  duration: N ms  plan:
 Query Text: explain (analyze, costs off, summary off, timing off, buffers off, format 'json') select * from (select * from t order by a) s order by a, b limit 70
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=81.46..84.48 rows=70 width=8)
+  ->  Incremental Sort  (cost=81.46..124.58 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 5
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=73.83..76.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Sort Space Memory', 'Sort Space Disk']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select unnest(array['Full-sort Groups', 'Pre-sorted Groups']::text[]) t
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=2 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: select * from jsonb_array_elements(explain_analyze_inc_sort_nodes(query)) t
 Query Parameters: $1 = ...
-Function Scan on jsonb_array_elements t  (cost=N..N rows=NN width=32)
+Function Scan on jsonb_array_elements t  (cost=0.25..1.25 rows=100 width=32)
 INFO:  duration: N ms  plan:
 Query Text: select explain_analyze_inc_sort_nodes_verify_invariants('select * from (select * from t order by a) s order by a, b limit 70');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.26 rows=1 width=1)
  explain_analyze_inc_sort_nodes_verify_invariants 
 --------------------------------------------------
  t
@@ -1241,26 +1241,26 @@ Result  (cost=N..N rows=NN width=1)
 delete from t;
 INFO:  duration: N ms  plan:
 Query Text: delete from t;
-Delete on t  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on t  (cost=N..N rows=NN width=6)
+Delete on t  (cost=0.00..24.00 rows=0 width=0)
+  ->  Seq Scan on t  (cost=0.00..24.00 rows=1000 width=6)
 -- Small groups of 10 tuples each tested around each mode transition point.
 insert into t(a, b) select i / 10, i from generate_series(1, 1000) n(i);
 INFO:  duration: N ms  plan:
 Query Text: insert into t(a, b) select i / 10, i from generate_series(1, 1000) n(i);
-Insert on t  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series n  (cost=N..N rows=NN width=8)
+Insert on t  (cost=0.00..12.50 rows=0 width=0)
+  ->  Function Scan on generate_series n  (cost=0.00..12.50 rows=1000 width=8)
 analyze t;
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 31;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 31;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..79.05 rows=31 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1275,14 +1275,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 31;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 31;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..79.05 rows=31 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
  a | b  
 ---+----
  0 |  1
@@ -1321,14 +1321,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 32;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 32;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..79.09 rows=32 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1343,14 +1343,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 32;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 32;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..79.09 rows=32 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
  a | b  
 ---+----
  0 |  1
@@ -1390,14 +1390,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 33;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 33;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..79.12 rows=33 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1412,14 +1412,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 33;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 33;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..79.12 rows=33 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
  a | b  
 ---+----
  0 |  1
@@ -1460,14 +1460,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 65;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 65;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..80.19 rows=65 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1482,14 +1482,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 65;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 65;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..80.19 rows=65 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
  a | b  
 ---+----
  0 |  1
@@ -1562,14 +1562,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 66;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 66;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..80.22 rows=66 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1584,14 +1584,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 66;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 66;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=78.02..80.22 rows=66 width=8)
+  ->  Incremental Sort  (cost=78.02..111.39 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 101
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=77.83..80.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=8)
  a | b  
 ---+----
  0 |  1
@@ -1665,26 +1665,26 @@ Limit  (cost=N..N rows=NN width=8)
 delete from t;
 INFO:  duration: N ms  plan:
 Query Text: delete from t;
-Delete on t  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on t  (cost=N..N rows=NN width=6)
+Delete on t  (cost=0.00..28.00 rows=0 width=0)
+  ->  Seq Scan on t  (cost=0.00..28.00 rows=1000 width=6)
 -- Small groups of only 1 tuple each tested around each mode transition point.
 insert into t(a, b) select i, i from generate_series(1, 1000) n(i);
 INFO:  duration: N ms  plan:
 Query Text: insert into t(a, b) select i, i from generate_series(1, 1000) n(i);
-Insert on t  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series n  (cost=N..N rows=NN width=8)
+Insert on t  (cost=0.00..10.00 rows=0 width=0)
+  ->  Function Scan on generate_series n  (cost=0.00..10.00 rows=1000 width=8)
 analyze t;
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 31;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 31;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..84.31 rows=31 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1699,14 +1699,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 31;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 31;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..84.31 rows=31 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
  a  | b  
 ----+----
   1 |  1
@@ -1745,14 +1745,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 32;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 32;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..84.36 rows=32 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1767,14 +1767,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 32;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 32;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..84.36 rows=32 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
  a  | b  
 ----+----
   1 |  1
@@ -1814,14 +1814,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 33;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 33;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..84.41 rows=33 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1836,14 +1836,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 33;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 33;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..84.41 rows=33 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
  a  | b  
 ----+----
   1 |  1
@@ -1884,14 +1884,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 65;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 65;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..85.93 rows=65 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -1906,14 +1906,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 65;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 65;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..85.93 rows=65 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
  a  | b  
 ----+----
   1 |  1
@@ -1986,14 +1986,14 @@ Limit  (cost=N..N rows=NN width=8)
 explain (costs off) select * from (select * from t order by a) s order by a, b limit 66;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from (select * from t order by a) s order by a, b limit 66;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..85.98 rows=66 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
            QUERY PLAN            
 ---------------------------------
  Limit
@@ -2008,14 +2008,14 @@ Limit  (cost=N..N rows=NN width=8)
 select * from (select * from t order by a) s order by a, b limit 66;
 INFO:  duration: N ms  plan:
 Query Text: select * from (select * from t order by a) s order by a, b limit 66;
-Limit  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Limit  (cost=82.84..85.98 rows=66 width=8)
+  ->  Incremental Sort  (cost=82.84..130.33 rows=1000 width=8)
         Sort Key: t.a, t.b
         Presorted Key: t.a
         Estimated Groups: 1000
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=82.83..85.33 rows=1000 width=8)
               Sort Key: t.a
-              ->  Seq Scan on t  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=8)
  a  | b  
 ----+----
   1 |  1
@@ -2089,37 +2089,37 @@ Limit  (cost=N..N rows=NN width=8)
 delete from t;
 INFO:  duration: N ms  plan:
 Query Text: delete from t;
-Delete on t  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on t  (cost=N..N rows=NN width=6)
+Delete on t  (cost=0.00..33.00 rows=0 width=0)
+  ->  Seq Scan on t  (cost=0.00..33.00 rows=1000 width=6)
 drop table t;
 -- Incremental sort vs. parallel queries
 set min_parallel_table_scan_size = '1kB';
 set min_parallel_index_scan_size = '1kB';
-set parallel_setup_cost = 0;
-set parallel_tuple_cost = 0;
-set max_parallel_workers_per_gather = 2;
+set parallel_setup_cost = N;
+set parallel_tuple_cost = N;
+set max_parallel_workers_per_gather = N;
 create table t (a int, b int, c int);
 insert into t select mod(i,10),mod(i,10),i from generate_series(1,10000) s(i);
 INFO:  duration: N ms  plan:
 Query Text: insert into t select mod(i,10),mod(i,10),i from generate_series(1,10000) s(i);
-Insert on t  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series s  (cost=N..N rows=NN width=12)
+Insert on t  (cost=0.00..150.00 rows=0 width=0)
+  ->  Function Scan on generate_series s  (cost=0.00..150.00 rows=10000 width=12)
 create index on t (a);
 analyze t;
 set enable_incremental_sort = off;
 explain (costs off) select a,b,sum(c) from t group by 1,2 order by 1,2,3 limit 1;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select a,b,sum(c) from t group by 1,2 order by 1,2,3 limit 1;
-Limit  (cost=N..N rows=NN width=16)
-  ->  Sort  (cost=N..N rows=NN width=16)
+Limit  (cost=132.22..132.22 rows=1 width=16)
+  ->  Sort  (cost=132.22..132.47 rows=100 width=16)
         Sort Key: a, b, (sum(c))
-        ->  Finalize HashAggregate  (cost=N..N rows=NN width=16)
+        ->  Finalize HashAggregate  (cost=130.72..131.72 rows=100 width=16)
               Group Key: a, b
-              ->  Gather  (cost=N..N rows=NN width=16)
+              ->  Gather  (cost=127.92..128.92 rows=240 width=16)
                     Workers Planned: 2
-                    ->  Partial HashAggregate  (cost=N..N rows=NN width=16)
+                    ->  Partial HashAggregate  (cost=127.92..128.92 rows=100 width=16)
                           Group Key: a, b
-                          ->  Parallel Seq Scan on t  (cost=N..N rows=NN width=12)
+                          ->  Parallel Seq Scan on t  (cost=0.00..96.67 rows=4167 width=12)
                       QUERY PLAN                      
 ------------------------------------------------------
  Limit
@@ -2138,22 +2138,22 @@ set enable_incremental_sort = on;
 explain (costs off) select a,b,sum(c) from t group by 1,2 order by 1,2,3 limit 1;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select a,b,sum(c) from t group by 1,2 order by 1,2,3 limit 1;
-Limit  (cost=N..N rows=NN width=16)
-  ->  Incremental Sort  (cost=N..N rows=NN width=16)
+Limit  (cost=59.14..64.80 rows=1 width=16)
+  ->  Incremental Sort  (cost=59.14..626.01 rows=100 width=16)
         Sort Key: a, b, (sum(c))
         Presorted Key: a, b
         Estimated Groups: 100
-        ->  Finalize GroupAggregate  (cost=N..N rows=NN width=16)
+        ->  Finalize GroupAggregate  (cost=53.44..621.51 rows=100 width=16)
               Group Key: a, b
-              ->  Gather Merge  (cost=N..N rows=NN width=16)
+              ->  Gather Merge  (cost=53.44..618.71 rows=240 width=16)
                     Workers Planned: 2
-                    ->  Partial GroupAggregate  (cost=N..N rows=NN width=16)
+                    ->  Partial GroupAggregate  (cost=53.42..616.18 rows=100 width=16)
                           Group Key: a, b
-                          ->  Incremental Sort  (cost=N..N rows=NN width=12)
+                          ->  Incremental Sort  (cost=53.42..583.93 rows=4167 width=12)
                                 Sort Key: a, b
                                 Presorted Key: a
                                 Estimated Groups: 10
-                                ->  Parallel Index Scan using t_a_idx on t  (cost=N..N rows=NN width=12)
+                                ->  Parallel Index Scan using t_a_idx on t  (cost=0.29..350.32 rows=4167 width=12)
                                  QUERY PLAN                                 
 ----------------------------------------------------------------------------
  Limit
@@ -2177,23 +2177,23 @@ set enable_hashagg to off;
 explain (costs off) select * from t union select * from t order by 1,3;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from t union select * from t order by 1,3;
-Incremental Sort  (cost=N..N rows=NN width=12)
+Incremental Sort  (cost=700.68..2192.18 rows=20000 width=12)
   Sort Key: t.a, t.c
   Presorted Key: t.a
   Estimated Groups: 200
-  ->  Unique  (cost=N..N rows=NN width=12)
-        ->  Merge Append  (cost=N..N rows=NN width=12)
+  ->  Unique  (cost=694.46..1273.80 rows=20000 width=12)
+        ->  Merge Append  (cost=694.46..1123.80 rows=20000 width=12)
               Sort Key: t.a, t.b, t.c
-              ->  Gather Merge  (cost=N..N rows=NN width=12)
+              ->  Gather Merge  (cost=347.23..461.89 rows=10000 width=12)
                     Workers Planned: 2
-                    ->  Sort  (cost=N..N rows=NN width=12)
+                    ->  Sort  (cost=347.20..357.62 rows=4167 width=12)
                           Sort Key: t.a, t.b, t.c
-                          ->  Parallel Seq Scan on t  (cost=N..N rows=NN width=12)
-              ->  Gather Merge  (cost=N..N rows=NN width=12)
+                          ->  Parallel Seq Scan on t  (cost=0.00..96.67 rows=4167 width=12)
+              ->  Gather Merge  (cost=347.23..461.89 rows=10000 width=12)
                     Workers Planned: 2
-                    ->  Sort  (cost=N..N rows=NN width=12)
+                    ->  Sort  (cost=347.20..357.62 rows=4167 width=12)
                           Sort Key: t_1.a, t_1.b, t_1.c
-                          ->  Parallel Seq Scan on t t_1  (cost=N..N rows=NN width=12)
+                          ->  Parallel Seq Scan on t t_1  (cost=0.00..96.67 rows=4167 width=12)
                         QUERY PLAN                        
 ----------------------------------------------------------
  Incremental Sort
@@ -2219,13 +2219,13 @@ Incremental Sort  (cost=N..N rows=NN width=12)
 explain (costs off) select distinct a,b from t;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select distinct a,b from t;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Gather Merge  (cost=N..N rows=NN width=8)
+Unique  (cost=347.23..382.18 rows=100 width=8)
+  ->  Gather Merge  (cost=347.23..380.98 rows=240 width=8)
         Workers Planned: 2
-        ->  Unique  (cost=N..N rows=NN width=8)
-              ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Unique  (cost=347.20..378.46 rows=100 width=8)
+              ->  Sort  (cost=347.20..357.62 rows=4167 width=8)
                     Sort Key: a, b
-                    ->  Parallel Seq Scan on t  (cost=N..N rows=NN width=8)
+                    ->  Parallel Seq Scan on t  (cost=0.00..96.67 rows=4167 width=8)
                    QUERY PLAN                   
 ------------------------------------------------
  Unique
@@ -2247,22 +2247,22 @@ set enable_seqscan=off;
 set enable_incremental_sort = off;
 set parallel_tuple_cost=0;
 set parallel_setup_cost=0;
-set min_parallel_table_scan_size = 0;
-set min_parallel_index_scan_size = 0;
+set min_parallel_table_scan_size = N;
+set min_parallel_index_scan_size = N;
 -- Parallel sort below join.
 explain (costs off) select distinct sub.unique1, stringu1
 from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select distinct sub.unique1, stringu1
 from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub;
-Unique  (cost=N..N rows=NN width=68)
-  ->  Nested Loop  (cost=N..N rows=NN width=68)
-        ->  Gather Merge  (cost=N..N rows=NN width=68)
+Unique  (cost=1838.43..251953.10 rows=10000 width=68)
+  ->  Nested Loop  (cost=1838.43..201953.10 rows=10000000 width=68)
+        ->  Gather Merge  (cost=1838.43..1953.10 rows=10000 width=68)
               Workers Planned: 2
-              ->  Sort  (cost=N..N rows=NN width=68)
+              ->  Sort  (cost=1838.41..1848.83 rows=4167 width=68)
                     Sort Key: tenk1.unique1, tenk1.stringu1
-                    ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=68)
-        ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+                    ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=0.29..1587.87 rows=4167 width=68)
+        ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
                                 QUERY PLAN                                
 --------------------------------------------------------------------------
  Unique
@@ -2282,13 +2282,13 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select sub.unique1, stringu1
 from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub
 order by 1, 2;
-Nested Loop  (cost=N..N rows=NN width=68)
-  ->  Gather Merge  (cost=N..N rows=NN width=68)
+Nested Loop  (cost=1838.43..201953.10 rows=10000000 width=68)
+  ->  Gather Merge  (cost=1838.43..1953.10 rows=10000 width=68)
         Workers Planned: 2
-        ->  Sort  (cost=N..N rows=NN width=68)
+        ->  Sort  (cost=1838.41..1848.83 rows=4167 width=68)
               Sort Key: tenk1.unique1, tenk1.stringu1
-              ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=68)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+              ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=0.29..1587.87 rows=4167 width=68)
+  ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
                              QUERY PLAN                             
 --------------------------------------------------------------------
  Nested Loop
@@ -2306,14 +2306,14 @@ from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select distinct sub.unique1, md5(stringu1)
 from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub;
-Unique  (cost=N..N rows=NN width=36)
-  ->  Nested Loop  (cost=N..N rows=NN width=36)
-        ->  Gather Merge  (cost=N..N rows=NN width=68)
+Unique  (cost=1838.43..301953.10 rows=10000 width=36)
+  ->  Nested Loop  (cost=1838.43..251953.10 rows=10000000 width=36)
+        ->  Gather Merge  (cost=1838.43..1953.10 rows=10000 width=68)
               Workers Planned: 2
-              ->  Sort  (cost=N..N rows=NN width=68)
+              ->  Sort  (cost=1838.41..1848.83 rows=4167 width=68)
                     Sort Key: tenk1.unique1, (md5((tenk1.stringu1)::text)) COLLATE "C"
-                    ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=68)
-        ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+                    ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=0.29..1587.87 rows=4167 width=68)
+        ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
                                        QUERY PLAN                                       
 ----------------------------------------------------------------------------------------
  Unique
@@ -2333,13 +2333,13 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select sub.unique1, md5(stringu1)
 from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub
 order by 1, 2;
-Nested Loop  (cost=N..N rows=NN width=36)
-  ->  Gather Merge  (cost=N..N rows=NN width=68)
+Nested Loop  (cost=1838.43..251953.10 rows=10000000 width=36)
+  ->  Gather Merge  (cost=1838.43..1953.10 rows=10000 width=68)
         Workers Planned: 2
-        ->  Sort  (cost=N..N rows=NN width=68)
+        ->  Sort  (cost=1838.41..1848.83 rows=4167 width=68)
               Sort Key: tenk1.unique1, (md5((tenk1.stringu1)::text)) COLLATE "C"
-              ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=68)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+              ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=0.29..1587.87 rows=4167 width=68)
+  ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
                                     QUERY PLAN                                    
 ----------------------------------------------------------------------------------
  Nested Loop
@@ -2355,30 +2355,30 @@ Nested Loop  (cost=N..N rows=NN width=36)
 -- but we can't sort by partial aggregate values.
 explain (costs off) select count(*)
 from tenk1 t1
-join tenk1 t2 on t1.unique1 = t2.unique2
-join tenk1 t3 on t2.unique1 = t3.unique1
+join tenk1 t2 on t1.uniqueN = t2.unique2
+join tenk1 t3 on t2.uniqueN = t3.unique1
 order by count(*);
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select count(*)
 from tenk1 t1
-join tenk1 t2 on t1.unique1 = t2.unique2
-join tenk1 t3 on t2.unique1 = t3.unique1
+join tenk1 t2 on t1.uniqueN = t2.unique2
+join tenk1 t3 on t2.uniqueN = t3.unique1
 order by count(*);
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=1152.46..1152.46 rows=1 width=8)
   Sort Key: (count(*))
-  ->  Finalize Aggregate  (cost=N..N rows=NN width=8)
-        ->  Gather  (cost=N..N rows=NN width=8)
+  ->  Finalize Aggregate  (cost=1152.44..1152.45 rows=1 width=8)
+        ->  Gather  (cost=1152.42..1152.43 rows=2 width=8)
               Workers Planned: 2
-              ->  Partial Aggregate  (cost=N..N rows=NN width=8)
-                    ->  Parallel Hash Join  (cost=N..N rows=NN width=0)
-                          Hash Cond: (t2.unique1 = t3.unique1)
-                          ->  Parallel Hash Join  (cost=N..N rows=NN width=4)
-                                Hash Cond: (t2.unique2 = t1.unique1)
-                                ->  Parallel Index Scan using tenk1_unique2 on tenk1 t2  (cost=N..N rows=NN width=8)
-                                ->  Parallel Hash  (cost=N..N rows=NN width=4)
-                                      ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=4)
-                          ->  Parallel Hash  (cost=N..N rows=NN width=4)
-                                ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t3  (cost=N..N rows=NN width=4)
+              ->  Partial Aggregate  (cost=1152.42..1152.43 rows=1 width=8)
+                    ->  Parallel Hash Join  (cost=520.36..1142.00 rows=4167 width=0)
+                          Hash Cond: (t2.uniqueN = t3.unique1)
+                          ->  Parallel Hash Join  (cost=260.32..848.98 rows=4167 width=4)
+                                Hash Cond: (t2.uniqueN = t1.unique1)
+                                ->  Parallel Index Scan using tenk1_unique2 on tenk1 t2  (cost=0.29..555.95 rows=4167 width=8)
+                                ->  Parallel Hash  (cost=207.95..207.95 rows=4167 width=4)
+                                      ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..207.95 rows=4167 width=4)
+                          ->  Parallel Hash  (cost=207.95..207.95 rows=4167 width=4)
+                                ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t3  (cost=0.29..207.95 rows=4167 width=4)
                                              QUERY PLAN                                             
 ----------------------------------------------------------------------------------------------------
  Sort
@@ -2388,9 +2388,9 @@ Sort  (cost=N..N rows=NN width=8)
                Workers Planned: 2
                ->  Partial Aggregate
                      ->  Parallel Hash Join
-                           Hash Cond: (t2.unique1 = t3.unique1)
+                           Hash Cond: (t2.uniqueN = t3.unique1)
                            ->  Parallel Hash Join
-                                 Hash Cond: (t2.unique2 = t1.unique1)
+                                 Hash Cond: (t2.uniqueN = t1.unique1)
                                  ->  Parallel Index Scan using tenk1_unique2 on tenk1 t2
                                  ->  Parallel Hash
                                        ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t1
@@ -2402,24 +2402,24 @@ Sort  (cost=N..N rows=NN width=8)
 -- is prohibited in parallel plans.
 explain (costs off) select distinct
   unique1,
-  (select t.unique1 from tenk1 where tenk1.unique1 = t.unique1)
+  (select t.unique1 from tenk1 where tenk1.uniqueN = t.unique1)
 from tenk1 t, generate_series(1, 1000);
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select distinct
   unique1,
-  (select t.unique1 from tenk1 where tenk1.unique1 = t.unique1)
+  (select t.unique1 from tenk1 where tenk1.uniqueN = t.unique1)
 from tenk1 t, generate_series(1, 1000);
-Unique  (cost=N..N rows=NN width=8)
-  ->  Sort  (cost=N..N rows=NN width=8)
+Unique  (cost=44544663.79..44619663.79 rows=10000 width=8)
+  ->  Sort  (cost=44544663.79..44569663.79 rows=10000000 width=8)
         Sort Key: t.unique1, ((SubPlan expr_1))
-        ->  Gather  (cost=N..N rows=NN width=8)
+        ->  Gather  (cost=0.29..43108547.95 rows=10000000 width=8)
               Workers Planned: 2
-              ->  Nested Loop  (cost=N..N rows=NN width=4)
-                    ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t  (cost=N..N rows=NN width=4)
-                    ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+              ->  Nested Loop  (cost=0.29..83547.95 rows=4166667 width=4)
+                    ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t  (cost=0.29..207.95 rows=4167 width=4)
+                    ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
               SubPlan expr_1
-                ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=4)
-                      Index Cond: (unique1 = t.unique1)
+                ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=0.29..4.30 rows=1 width=4)
+                      Index Cond: (uniqueN = t.unique1)
                                    QUERY PLAN                                    
 ---------------------------------------------------------------------------------
  Unique
@@ -2432,30 +2432,30 @@ Unique  (cost=N..N rows=NN width=8)
                      ->  Function Scan on generate_series
                SubPlan expr_1
                  ->  Index Only Scan using tenk1_unique1 on tenk1
-                       Index Cond: (unique1 = t.unique1)
+                       Index Cond: (uniqueN = t.unique1)
 (11 rows)
 
 explain (costs off) select
   unique1,
-  (select t.unique1 from tenk1 where tenk1.unique1 = t.unique1)
+  (select t.unique1 from tenk1 where tenk1.uniqueN = t.unique1)
 from tenk1 t, generate_series(1, 1000)
 order by 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select
   unique1,
-  (select t.unique1 from tenk1 where tenk1.unique1 = t.unique1)
+  (select t.unique1 from tenk1 where tenk1.uniqueN = t.unique1)
 from tenk1 t, generate_series(1, 1000)
 order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=44544663.79..44569663.79 rows=10000000 width=8)
   Sort Key: t.unique1, ((SubPlan expr_1))
-  ->  Gather  (cost=N..N rows=NN width=8)
+  ->  Gather  (cost=0.29..43108547.95 rows=10000000 width=8)
         Workers Planned: 2
-        ->  Nested Loop  (cost=N..N rows=NN width=4)
-              ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t  (cost=N..N rows=NN width=4)
-              ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+        ->  Nested Loop  (cost=0.29..83547.95 rows=4166667 width=4)
+              ->  Parallel Index Only Scan using tenk1_unique1 on tenk1 t  (cost=0.29..207.95 rows=4167 width=4)
+              ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
         SubPlan expr_1
-          ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=4)
-                Index Cond: (unique1 = t.unique1)
+          ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=0.29..4.30 rows=1 width=4)
+                Index Cond: (uniqueN = t.unique1)
                                 QUERY PLAN                                 
 ---------------------------------------------------------------------------
  Sort
@@ -2467,7 +2467,7 @@ Sort  (cost=N..N rows=NN width=8)
                ->  Function Scan on generate_series
          SubPlan expr_1
            ->  Index Only Scan using tenk1_unique1 on tenk1
-                 Index Cond: (unique1 = t.unique1)
+                 Index Cond: (uniqueN = t.unique1)
 (10 rows)
 
 -- Parallel sort but with expression not available until the upper rel.
@@ -2476,14 +2476,14 @@ from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select distinct sub.unique1, stringu1 || random()::text
 from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub;
-Unique  (cost=N..N rows=NN width=36)
-  ->  Sort  (cost=N..N rows=NN width=36)
+Unique  (cost=1919477.71..1994477.71 rows=10000 width=36)
+  ->  Sort  (cost=1919477.71..1944477.71 rows=10000000 width=36)
         Sort Key: tenk1.unique1, (((tenk1.stringu1)::text || (random())::text)) COLLATE "C"
-        ->  Gather  (cost=N..N rows=NN width=36)
+        ->  Gather  (cost=0.29..209927.87 rows=10000000 width=36)
               Workers Planned: 2
-              ->  Nested Loop  (cost=N..N rows=NN width=68)
-                    ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=68)
-                    ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+              ->  Nested Loop  (cost=0.29..84927.87 rows=4166667 width=68)
+                    ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=0.29..1587.87 rows=4167 width=68)
+                    ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
                                          QUERY PLAN                                          
 ---------------------------------------------------------------------------------------------
  Unique
@@ -2503,13 +2503,13 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select sub.unique1, stringu1 || random()::text
 from tenk1, lateral (select tenk1.unique1 from generate_series(1, 1000)) as sub
 order by 1, 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=1919477.71..1944477.71 rows=10000000 width=36)
   Sort Key: tenk1.unique1, (((tenk1.stringu1)::text || (random())::text)) COLLATE "C"
-  ->  Gather  (cost=N..N rows=NN width=36)
+  ->  Gather  (cost=0.29..209927.87 rows=10000000 width=36)
         Workers Planned: 2
-        ->  Nested Loop  (cost=N..N rows=NN width=68)
-              ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=68)
-              ->  Function Scan on generate_series  (cost=N..N rows=NN width=0)
+        ->  Nested Loop  (cost=0.29..84927.87 rows=4166667 width=68)
+              ->  Parallel Index Scan using tenk1_unique1 on tenk1  (cost=0.29..1587.87 rows=4167 width=68)
+              ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=0)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Sort
@@ -2535,12 +2535,12 @@ create index point_table_a_idx on point_table using gist(a);
 explain (costs off) select a, b, a <-> point(5, 5) dist from point_table order by dist, b limit 1;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select a, b, a <-> point(5, 5) dist from point_table order by dist, b limit 1;
-Limit  (cost=N..N rows=NN width=28)
-  ->  Incremental Sort  (cost=N..N rows=NN width=28)
+Limit  (cost=0.58..0.64 rows=1 width=28)
+  ->  Incremental Sort  (cost=0.58..111.90 rows=1700 width=28)
         Sort Key: ((a <-> '(5,5)'::point)), b
         Presorted Key: ((a <-> '(5,5)'::point))
         Estimated Groups: 200
-        ->  Index Scan using point_table_a_idx on point_table  (cost=N..N rows=NN width=28)
+        ->  Index Scan using point_table_a_idx on point_table  (cost=0.14..78.14 rows=1700 width=28)
               Order By: (a <-> '(5,5)'::point)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -2555,12 +2555,12 @@ Limit  (cost=N..N rows=NN width=28)
 explain (costs off) select a, b, a <-> point(5, 5) dist from point_table order by dist, b desc limit 1;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select a, b, a <-> point(5, 5) dist from point_table order by dist, b desc limit 1;
-Limit  (cost=N..N rows=NN width=28)
-  ->  Incremental Sort  (cost=N..N rows=NN width=28)
+Limit  (cost=0.58..0.64 rows=1 width=28)
+  ->  Incremental Sort  (cost=0.58..111.90 rows=1700 width=28)
         Sort Key: ((a <-> '(5,5)'::point)), b DESC
         Presorted Key: ((a <-> '(5,5)'::point))
         Estimated Groups: 200
-        ->  Index Scan using point_table_a_idx on point_table  (cost=N..N rows=NN width=28)
+        ->  Index Scan using point_table_a_idx on point_table  (cost=0.14..78.14 rows=1700 width=28)
               Order By: (a <-> '(5,5)'::point)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -2582,19 +2582,19 @@ Query Text: explain (costs off)
 select * from
   (select * from tenk1 order by four) t1 join tenk1 t2 on t1.four = t2.four and t1.two = t2.two
 order by t1.four, t1.two limit 1;
-Limit  (cost=N..N rows=NN width=488)
-  ->  Merge Join  (cost=N..N rows=NN width=488)
+Limit  (cost=2366.12..2366.14 rows=1 width=488)
+  ->  Merge Join  (cost=2366.12..221733.24 rows=12500000 width=488)
         Merge Cond: ((tenk1.four = t2.four) AND (tenk1.two = t2.two))
-        ->  Incremental Sort  (cost=N..N rows=NN width=244)
+        ->  Incremental Sort  (cost=1256.73..1823.85 rows=10000 width=244)
               Sort Key: tenk1.four, tenk1.two
               Presorted Key: tenk1.four
               Estimated Groups: 4
-              ->  Sort  (cost=N..N rows=NN width=244)
+              ->  Sort  (cost=1109.39..1134.39 rows=10000 width=244)
                     Sort Key: tenk1.four
-                    ->  Seq Scan on tenk1  (cost=N..N rows=NN width=244)
-        ->  Sort  (cost=N..N rows=NN width=244)
+                    ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=244)
               Sort Key: t2.four, t2.two
-              ->  Seq Scan on tenk1 t2  (cost=N..N rows=NN width=244)
+              ->  Seq Scan on tenk1 t2  (cost=0.00..445.00 rows=10000 width=244)
                               QUERY PLAN                               
 -----------------------------------------------------------------------
  Limit
@@ -2620,8 +2620,8 @@ create table prt_tbl_2 partition of prt_tbl for values from (100) to (200);
 insert into prt_tbl select i%200, i from generate_series(1,1000)i;
 INFO:  duration: N ms  plan:
 Query Text: insert into prt_tbl select i%200, i from generate_series(1,1000)i;
-Insert on prt_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Insert on prt_tbl  (cost=0.00..12.50 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..12.50 rows=1000 width=8)
 create index on prt_tbl_1(a);
 create index on prt_tbl_2(a, b);
 analyze prt_tbl;
@@ -2631,13 +2631,13 @@ set enable_bitmapscan to off;
 explain (costs off) select * from prt_tbl order by a, b;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from prt_tbl order by a, b;
-Append  (cost=N..N rows=NN width=8)
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+Append  (cost=0.55..73.59 rows=1000 width=8)
+  ->  Incremental Sort  (cost=0.28..36.97 rows=500 width=8)
         Sort Key: prt_tbl_1.a, prt_tbl_1.b
         Presorted Key: prt_tbl_1.a
         Estimated Groups: 200
-        ->  Index Scan using prt_tbl_1_a_idx on prt_tbl_1  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using prt_tbl_2_a_b_idx on prt_tbl_2  (cost=N..N rows=NN width=8)
+        ->  Index Scan using prt_tbl_1_a_idx on prt_tbl_1  (cost=0.15..23.41 rows=500 width=8)
+  ->  Index Only Scan using prt_tbl_2_a_b_idx on prt_tbl_2  (cost=0.27..31.62 rows=500 width=8)
                          QUERY PLAN                         
 ------------------------------------------------------------
  Append
@@ -2652,14 +2652,14 @@ Append  (cost=N..N rows=NN width=8)
 explain (costs off) select * from prt_tbl_1 union all select * from prt_tbl_2 order by a, b;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select * from prt_tbl_1 union all select * from prt_tbl_2 order by a, b;
-Merge Append  (cost=N..N rows=NN width=8)
+Merge Append  (cost=0.56..78.60 rows=1000 width=8)
   Sort Key: prt_tbl_1.a, prt_tbl_1.b
-  ->  Incremental Sort  (cost=N..N rows=NN width=8)
+  ->  Incremental Sort  (cost=0.28..36.97 rows=500 width=8)
         Sort Key: prt_tbl_1.a, prt_tbl_1.b
         Presorted Key: prt_tbl_1.a
         Estimated Groups: 200
-        ->  Index Scan using prt_tbl_1_a_idx on prt_tbl_1  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using prt_tbl_2_a_b_idx on prt_tbl_2  (cost=N..N rows=NN width=8)
+        ->  Index Scan using prt_tbl_1_a_idx on prt_tbl_1  (cost=0.15..23.41 rows=500 width=8)
+  ->  Index Only Scan using prt_tbl_2_a_b_idx on prt_tbl_2  (cost=0.27..31.62 rows=500 width=8)
                          QUERY PLAN                         
 ------------------------------------------------------------
  Merge Append

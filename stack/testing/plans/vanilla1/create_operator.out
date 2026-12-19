@@ -21,7 +21,7 @@ DETAIL:  Postfix operators are not supported.
 SELECT @#@ 24;
 INFO:  duration: N ms  plan:
 Query Text: SELECT @#@ 24;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
          ?column?         
 --------------------------
  620448401733239439360000
@@ -78,7 +78,7 @@ CREATE OPERATOR !=- (
 SELECT !=- 10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT !=- 10;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  ?column? 
 ----------
   3628800
@@ -93,7 +93,7 @@ LINE 1: SELECT 10 !=-;
 SELECT 2 !=/**/ 1, 2 !=/**/ 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 2 !=/**/ 1, 2 !=/**/ 2;
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  ?column? | ?column? 
 ----------+----------
  t        | f
@@ -104,7 +104,7 @@ SELECT 2 !=-- comment to be removed by psql
 INFO:  duration: N ms  plan:
 Query Text: SELECT 2 !=-- comment to be removed by psql
   1;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -121,14 +121,14 @@ $$;
 INFO:  duration: N ms  plan:
 Query Text:  select 2 !=-- comment
       1 
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  r = t
 -- check that <= etc. followed by more operator characters are returned
 -- as the correct token with correct precedence
 SELECT true<>-1 BETWEEN 1 AND 1;  -- BETWEEN has prec. above <> but below Op
 INFO:  duration: N ms  plan:
 Query Text: SELECT true<>-1 BETWEEN 1 AND 1;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -137,7 +137,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT false<>/**/1 BETWEEN 1 AND 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT false<>/**/1 BETWEEN 1 AND 1;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -146,7 +146,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT false<=-1 BETWEEN 1 AND 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT false<=-1 BETWEEN 1 AND 1;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -155,7 +155,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT false>=-1 BETWEEN 1 AND 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT false>=-1 BETWEEN 1 AND 1;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -164,7 +164,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 2<=/**/3, 3>=/**/2, 2<>/**/3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 2<=/**/3, 3>=/**/2, 2<>/**/3;
-Result  (cost=N..N rows=NN width=3)
+Result  (cost=0.00..0.01 rows=1 width=3)
  ?column? | ?column? | ?column? 
 ----------+----------+----------
  t        | t        | t
@@ -173,7 +173,7 @@ Result  (cost=N..N rows=NN width=3)
 SELECT 3<=/**/2, 2>=/**/3, 2<>/**/2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 3<=/**/2, 2>=/**/3, 2<>/**/2;
-Result  (cost=N..N rows=NN width=3)
+Result  (cost=0.00..0.01 rows=1 width=3)
  ?column? | ?column? | ?column? 
 ----------+----------+----------
  f        | f        | f
@@ -232,11 +232,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT oprname, oprcode, oprresult::regtype,
        oprcom::regoper, oprnegate::regoper
 FROM pg_operator WHERE oprname IN ('=====', '!====') ORDER BY 1;
-Sort  (cost=N..N rows=NN width=80)
+Sort  (cost=14.33..14.34 rows=2 width=80)
   Sort Key: oprname
-  ->  Bitmap Heap Scan on pg_operator  (cost=N..N rows=NN width=80)
+  ->  Bitmap Heap Scan on pg_operator  (cost=8.57..14.32 rows=2 width=80)
         Recheck Cond: (oprname = ANY ('{=====,!====}'::name[]))
-        ->  Bitmap Index Scan on pg_operator_oprname_l_r_n_index  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on pg_operator_oprname_l_r_n_index  (cost=0.00..8.57 rows=2 width=0)
               Index Cond: (oprname = ANY ('{=====,!====}'::name[]))
  oprname | oprcode | oprresult | oprcom | oprnegate 
 ---------+---------+-----------+--------+-----------
@@ -260,11 +260,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT oprname, oprcode, oprresult::regtype,
        oprcom::regoper, oprnegate::regoper
 FROM pg_operator WHERE oprname IN ('=====', '!====') ORDER BY 1;
-Sort  (cost=N..N rows=NN width=80)
+Sort  (cost=14.41..14.41 rows=2 width=80)
   Sort Key: oprname
-  ->  Bitmap Heap Scan on pg_operator  (cost=N..N rows=NN width=80)
+  ->  Bitmap Heap Scan on pg_operator  (cost=8.57..14.40 rows=2 width=80)
         Recheck Cond: (oprname = ANY ('{=====,!====}'::name[]))
-        ->  Bitmap Index Scan on pg_operator_oprname_l_r_n_index  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on pg_operator_oprname_l_r_n_index  (cost=0.00..8.57 rows=2 width=0)
               Index Cond: (oprname = ANY ('{=====,!====}'::name[]))
  oprname | oprcode | oprresult | oprcom | oprnegate 
 ---------+---------+-----------+--------+-----------

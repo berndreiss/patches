@@ -33,14 +33,14 @@ FROM pg_catalog.pg_proc p
 WHERE p.proname OPERATOR(pg_catalog.~) '^(ptest1)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_function_is_visible(p.oid)
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=9.46..9.46 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=224)
+  ->  Nested Loop Left Join  (cost=0.28..9.45 rows=1 width=224)
         Join Filter: (n.oid = p.pronamespace)
-        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N..N rows=NN width=73)
+        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.32 rows=1 width=73)
               Index Cond: (proname = 'ptest1'::text)
               Filter: ((proname ~ '^(ptest1)$'::text) AND pg_function_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
                         List of functions
  Schema |  Name  | Result data type | Argument data types | Type 
 --------+--------+------------------+---------------------+------
@@ -50,7 +50,7 @@ Sort  (cost=N..N rows=NN width=224)
 SELECT pg_get_functiondef('ptest1'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('ptest1'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                   pg_get_functiondef                  
 ------------------------------------------------------
  CREATE OR REPLACE PROCEDURE public.ptest1(IN x text)+
@@ -84,13 +84,13 @@ WHERE p.prokind <> 'a'
   AND p.proname OPERATOR(pg_catalog.~) '^(.*test.*1)$' COLLATE pg_catalog.default
   AND n.nspname OPERATOR(pg_catalog.~) '^(public)$' COLLATE pg_catalog.default
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=184.43..184.44 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop  (cost=N..N rows=NN width=224)
+  ->  Nested Loop  (cost=0.00..184.42 rows=1 width=224)
         Join Filter: (p.pronamespace = n.oid)
-        ->  Seq Scan on pg_proc p  (cost=N..N rows=NN width=73)
-              Filter: ((prokind <> 'a'::"char") AND (prokind <> 'p'::"char") AND (prorettype <> '2279'::oid) AND (prokind <> 'w'::"char") AND (proname ~ '^(.*test.*1)$'::text))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_proc p  (cost=0.00..183.33 rows=1 width=73)
+              Filter: ((prokind <> 'a'::"char") AND (prokind <> 'p'::"char") AND (prorettype <> 'NN'::oid) AND (prokind <> 'w'::"char") AND (proname ~ '^(.*test.*1)$'::text))
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.06 rows=1 width=68)
               Filter: (nspname ~ '^(public)$'::text)
                            List of functions
  Schema |     Name     | Result data type | Argument data types | Type 
@@ -120,13 +120,13 @@ WHERE (
   AND p.proname OPERATOR(pg_catalog.~) '^(.*test.*1)$' COLLATE pg_catalog.default
   AND n.nspname OPERATOR(pg_catalog.~) '^(public)$' COLLATE pg_catalog.default
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=157.99..157.99 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop  (cost=N..N rows=NN width=224)
+  ->  Nested Loop  (cost=0.00..157.98 rows=1 width=224)
         Join Filter: (p.pronamespace = n.oid)
-        ->  Seq Scan on pg_proc p  (cost=N..N rows=NN width=73)
+        ->  Seq Scan on pg_proc p  (cost=0.00..156.89 rows=1 width=73)
               Filter: ((proname ~ '^(.*test.*1)$'::text) AND (prokind = 'p'::"char"))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.06 rows=1 width=68)
               Filter: (nspname ~ '^(public)$'::text)
                         List of functions
  Schema |  Name  | Result data type | Argument data types | Type 
@@ -145,30 +145,30 @@ Query Text:
 INSERT INTO cp_test VALUES (1, x);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 CALL ptest1('xy' || 'zzy');  -- ok, constant-folded arg
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES (1, x);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 CALL ptest1(substring(random()::numeric(20,15)::text, 1, 1));  -- ok, volatile arg
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES (1, x);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 SELECT * FROM cp_test ORDER BY b COLLATE "C";
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM cp_test ORDER BY b COLLATE "C";
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=88.17..91.35 rows=1270 width=68)
   Sort Key: b COLLATE "C"
-  ->  Seq Scan on cp_test  (cost=N..N rows=NN width=68)
+  ->  Seq Scan on cp_test  (cost=0.00..22.70 rows=1270 width=68)
  a |   b   
 ---+-------
  1 | 0
@@ -200,14 +200,14 @@ FROM pg_catalog.pg_proc p
 WHERE p.proname OPERATOR(pg_catalog.~) '^(ptest1s)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_function_is_visible(p.oid)
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=9.46..9.46 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=224)
+  ->  Nested Loop Left Join  (cost=0.28..9.45 rows=1 width=224)
         Join Filter: (n.oid = p.pronamespace)
-        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N..N rows=NN width=73)
+        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.32 rows=1 width=73)
               Index Cond: (proname = 'ptest1s'::text)
               Filter: ((proname ~ '^(ptest1s)$'::text) AND pg_function_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
                         List of functions
  Schema |  Name   | Result data type | Argument data types | Type 
 --------+---------+------------------+---------------------+------
@@ -217,7 +217,7 @@ Sort  (cost=N..N rows=NN width=224)
 SELECT pg_get_functiondef('ptest1s'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('ptest1s'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                   pg_get_functiondef                   
 -------------------------------------------------------
  CREATE OR REPLACE PROCEDURE public.ptest1s(IN x text)+
@@ -233,14 +233,14 @@ CALL ptest1s('b');
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 SELECT * FROM cp_test ORDER BY b COLLATE "C";
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM cp_test ORDER BY b COLLATE "C";
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=88.17..91.35 rows=1270 width=68)
   Sort Key: b COLLATE "C"
-  ->  Seq Scan on cp_test  (cost=N..N rows=NN width=68)
+  ->  Seq Scan on cp_test  (cost=0.00..22.70 rows=1270 width=68)
  a |   b   
 ---+-------
  1 | 0
@@ -266,7 +266,7 @@ INFO:  duration: N ms  plan:
 Query Text: 
 SELECT 5;
 
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- nested CALL
 TRUNCATE cp_test;
 CREATE PROCEDURE ptest3(y text)
@@ -281,19 +281,19 @@ Query Text:
 INSERT INTO cp_test VALUES (1, x);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES (1, x);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 SELECT * FROM cp_test;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM cp_test;
-Seq Scan on cp_test  (cost=N..N rows=NN width=36)
+Seq Scan on cp_test  (cost=0.00..22.70 rows=1270 width=36)
  a | b 
 ---+---
  1 | b
@@ -312,7 +312,7 @@ Query Text:
 SELECT 1, 2;
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  a | b 
 ---+---
  1 | 2
@@ -337,7 +337,7 @@ Query Text:
 SELECT ROW(1, 2);
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  comp  
 -------
  (1,2)
@@ -359,16 +359,16 @@ INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 CALL ptest5(10, 'Hello');
 INFO:  duration: N ms  plan:
 Query Text: 
@@ -376,16 +376,16 @@ INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 CALL ptest5(10, b => 'Hello');
 INFO:  duration: N ms  plan:
 Query Text: 
@@ -393,37 +393,37 @@ INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
-CALL ptest5(b => 'Hello', a => 10);
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+CALL ptest5(b => 'Hello', a => NN);
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES(a, b);
 INSERT INTO cp_test VALUES(c, b);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 SELECT * FROM cp_test;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM cp_test;
-Seq Scan on cp_test  (cost=N..N rows=NN width=36)
+Seq Scan on cp_test  (cost=0.00..22.70 rows=1270 width=36)
   a  |   b   
 -----+-------
   10 | Hello
@@ -448,7 +448,7 @@ Query Text:
 SELECT NULL::int;
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 CREATE PROCEDURE ptest6a(inout a anyelement, out b anyelement)
 LANGUAGE SQL
 AS $$
@@ -460,7 +460,7 @@ Query Text:
 SELECT $1, $1;
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  a | b 
 ---+---
  1 | 1
@@ -472,7 +472,7 @@ Query Text:
 SELECT $1, $1;
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=64)
+Result  (cost=0.00..0.01 rows=1 width=64)
   a  |  b  
 -----+-----
  1.1 | 1.1
@@ -489,7 +489,7 @@ Query Text:
 SELECT $1, array[$1];
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=36)
+Result  (cost=0.00..0.01 rows=1 width=36)
  b |  c  
 ---+-----
  1 | {1}
@@ -501,7 +501,7 @@ Query Text:
 SELECT $1, array[$1];
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=64)
+Result  (cost=0.00..0.01 rows=1 width=64)
   b  |   c   
 -----+-------
  1.1 | {1.1}
@@ -518,7 +518,7 @@ Query Text:
 SELECT $1, 1;
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  a | b 
 ---+---
  1 | 1
@@ -530,7 +530,7 @@ Query Text:
 SELECT $1, 1;
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=64)
+Result  (cost=0.00..0.01 rows=1 width=64)
   a  | b 
 -----+---
  1.1 | 1
@@ -548,7 +548,7 @@ Query Text:
 SELECT a = b;
 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
 -- empty body
 CREATE PROCEDURE ptest8(x text)
 BEGIN ATOMIC
@@ -571,14 +571,14 @@ FROM pg_catalog.pg_proc p
 WHERE p.proname OPERATOR(pg_catalog.~) '^(ptest8)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_function_is_visible(p.oid)
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=9.46..9.46 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=224)
+  ->  Nested Loop Left Join  (cost=0.28..9.45 rows=1 width=224)
         Join Filter: (n.oid = p.pronamespace)
-        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N..N rows=NN width=73)
+        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.32 rows=1 width=73)
               Index Cond: (proname = 'ptest8'::text)
               Filter: ((proname ~ '^(ptest8)$'::text) AND pg_function_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
                         List of functions
  Schema |  Name  | Result data type | Argument data types | Type 
 --------+--------+------------------+---------------------+------
@@ -588,7 +588,7 @@ Sort  (cost=N..N rows=NN width=224)
 SELECT pg_get_functiondef('ptest8'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('ptest8'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                   pg_get_functiondef                  
 ------------------------------------------------------
  CREATE OR REPLACE PROCEDURE public.ptest8(IN x text)+
@@ -613,14 +613,14 @@ Query Text:
 INSERT INTO cp_test VALUES (1, 'a');
 SELECT 1;
 
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES (1, 'a');
 SELECT 1;
 
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a 
 ---
  1
@@ -633,14 +633,14 @@ Query Text:
 INSERT INTO cp_test VALUES (1, 'a');
 SELECT 1;
 
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: 
 INSERT INTO cp_test VALUES (1, 'a');
 SELECT 1;
 
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a 
 ---
  1
@@ -660,47 +660,47 @@ CALL ptest10(null, 7, 4);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT b - c 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a 
 ---
  3
 (1 row)
 
-CALL ptest10(a => null, b => 8, c => 2);
+CALL ptest10(a => null, b => N, c => N);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT b - c 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a 
 ---
  6
 (1 row)
 
-CALL ptest10(null, 7, c => 2);
+CALL ptest10(null, 7, c => N);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT b - c 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a 
 ---
  5
 (1 row)
 
-CALL ptest10(null, c => 4, b => 11);
+CALL ptest10(null, c => N, b => NN);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT b - c 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a 
 ---
  7
 (1 row)
 
-CALL ptest10(b => 8, c => 2, a => 0);
+CALL ptest10(b => N, c => N, a => N);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT b - c 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a 
 ---
  6
@@ -712,7 +712,7 @@ CALL ptest11(null, 11, 12, 13);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT b[1] + b[2] 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  a  
 ----
  23
@@ -739,14 +739,14 @@ FROM pg_catalog.pg_proc p
 WHERE p.proname OPERATOR(pg_catalog.~) '^(ptest10)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_function_is_visible(p.oid)
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=9.46..9.46 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=224)
+  ->  Nested Loop Left Join  (cost=0.28..9.45 rows=1 width=224)
         Join Filter: (n.oid = p.pronamespace)
-        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N..N rows=NN width=73)
+        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.32 rows=1 width=73)
               Index Cond: (proname = 'ptest10'::text)
               Filter: ((proname ~ '^(ptest10)$'::text) AND pg_function_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
                                    List of functions
  Schema |  Name   | Result data type |            Argument data types            | Type 
 --------+---------+------------------+-------------------------------------------+------
@@ -779,14 +779,14 @@ FROM pg_catalog.pg_proc p
 WHERE p.proname OPERATOR(pg_catalog.~) '^(ptest10)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_function_is_visible(p.oid)
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=9.46..9.46 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=224)
+  ->  Nested Loop Left Join  (cost=0.28..9.45 rows=1 width=224)
         Join Filter: (n.oid = p.pronamespace)
-        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N..N rows=NN width=73)
+        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.32 rows=1 width=73)
               Index Cond: (proname = 'ptest10'::text)
               Filter: ((proname ~ '^(ptest10)$'::text) AND pg_function_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
                                    List of functions
  Schema |  Name   | Result data type |           Argument data types            | Type 
 --------+---------+------------------+------------------------------------------+------
@@ -815,14 +815,14 @@ FROM pg_catalog.pg_proc p
 WHERE p.proname OPERATOR(pg_catalog.~) '^(ptest10)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_function_is_visible(p.oid)
 ORDER BY 1, 2, 4;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=9.46..9.46 rows=1 width=224)
   Sort Key: n.nspname, p.proname, (pg_get_function_arguments(p.oid))
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=224)
+  ->  Nested Loop Left Join  (cost=0.28..9.45 rows=1 width=224)
         Join Filter: (n.oid = p.pronamespace)
-        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N..N rows=NN width=73)
+        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.32 rows=1 width=73)
               Index Cond: (proname = 'ptest10'::text)
               Filter: ((proname ~ '^(ptest10)$'::text) AND pg_function_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
                                    List of functions
  Schema |  Name   | Result data type |            Argument data types            | Type 
 --------+---------+------------------+-------------------------------------------+------
@@ -892,8 +892,8 @@ Query Text:
 INSERT INTO cp_test VALUES (1, x);
 
 Query Parameters: $1 = ...
-Insert on cp_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on cp_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 RESET ROLE;
 -- ROUTINE syntax
 ALTER ROUTINE cp_testfunc1(int) RENAME TO cp_testfunc1a;

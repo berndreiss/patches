@@ -67,25 +67,25 @@ CREATE TABLE serialTest1 (f1 text, f2 serial);
 INSERT INTO serialTest1 VALUES ('foo');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO serialTest1 VALUES ('foo');
-Insert on serialtest1  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on serialtest1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INSERT INTO serialTest1 VALUES ('bar');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO serialTest1 VALUES ('bar');
-Insert on serialtest1  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on serialtest1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INSERT INTO serialTest1 VALUES ('force', 100);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO serialTest1 VALUES ('force', 100);
-Insert on serialtest1  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on serialtest1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 INSERT INTO serialTest1 VALUES ('wrong', NULL);
 ERROR:  null value in column "f2" of relation "serialtest1" violates not-null constraint
 DETAIL:  Failing row contains (wrong, null).
 SELECT * FROM serialTest1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM serialTest1;
-Seq Scan on serialtest1  (cost=N..N rows=NN width=36)
+Seq Scan on serialtest1  (cost=0.00..22.70 rows=1270 width=36)
   f1   | f2  
 -------+-----
  foo   |   1
@@ -96,7 +96,7 @@ Seq Scan on serialtest1  (cost=N..N rows=NN width=36)
 SELECT pg_get_serial_sequence('serialTest1', 'f2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_serial_sequence('serialTest1', 'f2');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   pg_get_serial_sequence   
 ---------------------------
  public.serialtest1_f2_seq
@@ -110,8 +110,8 @@ INSERT INTO serialTest2 (f1)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO serialTest2 (f1)
   VALUES ('test_defaults');
-Insert on serialtest2  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=56)
+Insert on serialtest2  (cost=0.00..0.03 rows=0 width=0)
+  ->  Result  (cost=0.00..0.03 rows=1 width=56)
 INSERT INTO serialTest2 (f1, f2, f3, f4, f5, f6)
   VALUES ('test_max_vals', 2147483647, 32767, 32767, 9223372036854775807,
           9223372036854775807),
@@ -123,8 +123,8 @@ Query Text: INSERT INTO serialTest2 (f1, f2, f3, f4, f5, f6)
           9223372036854775807),
          ('test_min_vals', -2147483648, -32768, -32768, -9223372036854775808,
           -9223372036854775808);
-Insert on serialtest2  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=56)
+Insert on serialtest2  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=56)
 -- All these INSERTs should fail:
 INSERT INTO serialTest2 (f1, f3)
   VALUES ('bogus', -32769);
@@ -153,9 +153,9 @@ ERROR:  bigint out of range
 SELECT * FROM serialTest2 ORDER BY f2 ASC;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM serialTest2 ORDER BY f2 ASC;
-Sort  (cost=N..N rows=NN width=56)
+Sort  (cost=67.82..70.25 rows=970 width=56)
   Sort Key: f2
-  ->  Seq Scan on serialtest2  (cost=N..N rows=NN width=56)
+  ->  Seq Scan on serialtest2  (cost=0.00..19.70 rows=970 width=56)
       f1       |     f2      |   f3   |   f4   |          f5          |          f6          
 ---------------+-------------+--------+--------+----------------------+----------------------
  test_min_vals | -2147483648 | -32768 | -32768 | -9223372036854775808 | -9223372036854775808
@@ -166,7 +166,7 @@ Sort  (cost=N..N rows=NN width=56)
 SELECT nextval('serialTest2_f2_seq');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('serialTest2_f2_seq');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -175,7 +175,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('serialTest2_f3_seq');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('serialTest2_f3_seq');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -184,7 +184,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('serialTest2_f4_seq');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('serialTest2_f4_seq');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -193,7 +193,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('serialTest2_f5_seq');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('serialTest2_f5_seq');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -202,7 +202,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('serialTest2_f6_seq');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('serialTest2_f6_seq');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -215,7 +215,7 @@ NOTICE:  relation "sequence_test" already exists, skipping
 SELECT nextval('sequence_test'::text);
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test'::text);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -224,7 +224,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test'::regclass);
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test'::regclass);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -233,7 +233,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT currval('sequence_test'::text);
 INFO:  duration: N ms  plan:
 Query Text: SELECT currval('sequence_test'::text);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  currval 
 ---------
        2
@@ -242,7 +242,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT currval('sequence_test'::regclass);
 INFO:  duration: N ms  plan:
 Query Text: SELECT currval('sequence_test'::regclass);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  currval 
 ---------
        2
@@ -251,7 +251,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT setval('sequence_test'::text, 32);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('sequence_test'::text, 32);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
      32
@@ -260,7 +260,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test'::regclass);
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test'::regclass);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       33
@@ -269,7 +269,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT setval('sequence_test'::text, 99, false);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('sequence_test'::text, 99, false);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
      99
@@ -278,7 +278,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test'::regclass);
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test'::regclass);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       99
@@ -287,7 +287,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT setval('sequence_test'::regclass, 32);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('sequence_test'::regclass, 32);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
      32
@@ -296,7 +296,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test'::text);
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test'::text);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       33
@@ -305,7 +305,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT setval('sequence_test'::regclass, 99, false);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('sequence_test'::regclass, 99, false);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
      99
@@ -314,7 +314,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test'::text);
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test'::text);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       99
@@ -330,7 +330,7 @@ ALTER TABLE foo_seq RENAME TO foo_seq_new;
 SELECT * FROM foo_seq_new;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo_seq_new;
-Seq Scan on foo_seq_new  (cost=N..N rows=NN width=17)
+Seq Scan on foo_seq_new  (cost=0.00..1.01 rows=1 width=17)
  last_value | log_cnt | is_called 
 ------------+---------+-----------
           1 |       0 | f
@@ -339,7 +339,7 @@ Seq Scan on foo_seq_new  (cost=N..N rows=NN width=17)
 SELECT nextval('foo_seq_new');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('foo_seq_new');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -348,7 +348,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('foo_seq_new');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('foo_seq_new');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -359,7 +359,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT last_value, log_cnt IN (31, 32) AS log_cnt_ok, is_called FROM foo_seq_new;
 INFO:  duration: N ms  plan:
 Query Text: SELECT last_value, log_cnt IN (31, 32) AS log_cnt_ok, is_called FROM foo_seq_new;
-Seq Scan on foo_seq_new  (cost=N..N rows=NN width=10)
+Seq Scan on foo_seq_new  (cost=0.00..1.01 rows=1 width=10)
  last_value | log_cnt_ok | is_called 
 ------------+------------+-----------
           2 | t          | t
@@ -371,12 +371,12 @@ ALTER TABLE serialtest1_f2_seq RENAME TO serialtest1_f2_foo;
 INSERT INTO serialTest1 VALUES ('more');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO serialTest1 VALUES ('more');
-Insert on serialtest1  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on serialtest1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 SELECT * FROM serialTest1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM serialTest1;
-Seq Scan on serialtest1  (cost=N..N rows=NN width=36)
+Seq Scan on serialtest1  (cost=0.00..22.70 rows=1270 width=36)
   f1   | f2  
 -------+-----
  foo   |   1
@@ -425,7 +425,7 @@ CREATE SEQUENCE sequence_test4 INCREMENT BY -1;
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       32
@@ -434,7 +434,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test4');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test4');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       -1
@@ -444,7 +444,7 @@ ALTER SEQUENCE sequence_test2 RESTART;
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       32
@@ -460,7 +460,7 @@ ALTER SEQUENCE sequence_test2 RESTART WITH 24
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       24
@@ -469,7 +469,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       28
@@ -478,7 +478,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       32
@@ -487,7 +487,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       36
@@ -496,7 +496,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');  -- cycled
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        5
@@ -507,7 +507,7 @@ ALTER SEQUENCE sequence_test2 RESTART WITH 24
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       24
@@ -516,7 +516,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       28
@@ -525,7 +525,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       32
@@ -534,7 +534,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       36
@@ -547,7 +547,7 @@ ALTER SEQUENCE sequence_test2 RESTART WITH -24 START WITH -24
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -24
@@ -556,7 +556,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -28
@@ -565,7 +565,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -32
@@ -574,7 +574,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -36
@@ -583,7 +583,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');  -- cycled
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
       -5
@@ -594,7 +594,7 @@ ALTER SEQUENCE sequence_test2 RESTART WITH -24
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -24
@@ -603,7 +603,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -28
@@ -612,7 +612,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -32
@@ -621,7 +621,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('sequence_test2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
      -36
@@ -639,7 +639,7 @@ ERROR:  setval: value 100 is out of bounds for sequence "sequence_test2" (5..36)
 SELECT setval('sequence_test2', 5);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('sequence_test2', 5);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
       5
@@ -653,102 +653,102 @@ SELECT * FROM information_schema.sequences
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM information_schema.sequences
   WHERE sequence_name ~ ANY(ARRAY['sequence_test', 'serialtest'])
   ORDER BY sequence_name ASC;
-Sort  (cost=N..N rows=NN width=396)
+Sort  (cost=46.32..46.32 rows=1 width=396)
   Sort Key: ((c.relname)::information_schema.sql_identifier)
-  ->  Nested Loop Anti Join  (cost=N..N rows=NN width=396)
-        ->  Hash Join  (cost=N..N rows=NN width=169)
+  ->  Nested Loop Anti Join  (cost=26.32..46.31 rows=1 width=396)
+        ->  Hash Join  (cost=26.03..29.69 rows=1 width=169)
               Hash Cond: (nc.oid = c.relnamespace)
-              ->  Seq Scan on pg_namespace nc  (cost=N..N rows=NN width=68)
+              ->  Seq Scan on pg_namespace nc  (cost=0.00..3.38 rows=73 width=68)
                     Filter: (NOT pg_is_other_temp_schema(oid))
-              ->  Hash  (cost=N..N rows=NN width=109)
-                    ->  Nested Loop  (cost=N..N rows=NN width=109)
-                          ->  Seq Scan on pg_sequence s  (cost=N..N rows=NN width=41)
-                          ->  Memoize  (cost=N..N rows=NN width=72)
+              ->  Hash  (cost=26.02..26.02 rows=1 width=109)
+                    ->  Nested Loop  (cost=0.29..26.02 rows=1 width=109)
+                          ->  Seq Scan on pg_sequence s  (cost=0.00..1.03 rows=3 width=41)
+                          ->  Memoize  (cost=0.29..8.32 rows=1 width=72)
                                 Cache Key: s.seqrelid
                                 Cache Mode: logical
-                                Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-                                ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=72)
+                                Estimates: capacity=3 distinct keys=3 lookups=3 hit percent=0.00%
+                                ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.31 rows=1 width=72)
                                       Index Cond: (oid = s.seqrelid)
                                       Filter: ((relname ~ ANY ('{sequence_test,serialtest}'::text[])) AND (relkind = 'S'::"char") AND (pg_has_role(relowner, 'USAGE'::text) OR has_sequence_privilege(oid, 'SELECT, UPDATE, USAGE'::text)))
-        ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=N..N rows=NN width=4)
-              Index Cond: ((classid = '1259'::oid) AND (objid = c.oid))
+        ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=0.28..8.30 rows=1 width=4)
+              Index Cond: ((classid = 'NN'::oid) AND (objid = c.oid))
               Filter: (deptype = 'i'::"char")
  sequence_catalog | sequence_schema |   sequence_name    | data_type | numeric_precision | numeric_precision_radix | numeric_scale | start_value |    minimum_value     |    maximum_value    | increment | cycle_option 
 ------------------+-----------------+--------------------+-----------+-------------------+-------------------------+---------------+-------------+----------------------+---------------------+-----------+--------------
@@ -782,21 +782,21 @@ Query Text: SELECT schemaname, sequencename, start_value, min_value, max_value, 
 FROM pg_sequences
 WHERE sequencename ~ ANY(ARRAY['sequence_test', 'serialtest'])
   ORDER BY sequencename ASC;
-Sort  (cost=N..N rows=NN width=177)
+Sort  (cost=29.70..29.71 rows=1 width=177)
   Sort Key: pg_sequences.sequencename
-  ->  Subquery Scan on pg_sequences  (cost=N..N rows=NN width=177)
-        ->  Hash Join  (cost=N..N rows=NN width=245)
+  ->  Subquery Scan on pg_sequences  (cost=26.02..29.69 rows=1 width=177)
+        ->  Hash Join  (cost=26.02..29.68 rows=1 width=245)
               Hash Cond: (n.oid = c.relnamespace)
-              ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+              ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=73 width=68)
                     Filter: (NOT pg_is_other_temp_schema(oid))
-              ->  Hash  (cost=N..N rows=NN width=113)
-                    ->  Nested Loop  (cost=N..N rows=NN width=113)
-                          ->  Seq Scan on pg_sequence s  (cost=N..N rows=NN width=45)
-                          ->  Memoize  (cost=N..N rows=NN width=72)
+              ->  Hash  (cost=26.01..26.01 rows=1 width=113)
+                    ->  Nested Loop  (cost=0.29..26.01 rows=1 width=113)
+                          ->  Seq Scan on pg_sequence s  (cost=0.00..1.03 rows=3 width=45)
+                          ->  Memoize  (cost=0.29..8.31 rows=1 width=72)
                                 Cache Key: s.seqrelid
                                 Cache Mode: logical
-                                Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-                                ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=72)
+                                Estimates: capacity=3 distinct keys=3 lookups=3 hit percent=0.00%
+                                ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=72)
                                       Index Cond: (oid = s.seqrelid)
                                       Filter: ((relname ~ ANY ('{sequence_test,serialtest}'::text[])) AND (relkind = 'S'::"char"))
  schemaname |    sequencename    | start_value |      min_value       |      max_value      | increment_by | cycle | cache_size | last_value 
@@ -825,7 +825,7 @@ Sort  (cost=N..N rows=NN width=177)
 SELECT * FROM pg_sequence_parameters('sequence_test4'::regclass);
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_sequence_parameters('sequence_test4'::regclass);
-Function Scan on pg_sequence_parameters  (cost=N..N rows=NN width=45)
+Function Scan on pg_sequence_parameters  (cost=0.00..0.01 rows=1 width=45)
  start_value |    minimum_value     | maximum_value | increment | cycle_option | cache_size | data_type 
 -------------+----------------------+---------------+-----------+--------------+------------+-----------
           -1 | -9223372036854775808 |            -1 |        -1 | f            |          1 |        20
@@ -842,27 +842,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(sequence_test4)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.88 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.34..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'sequence_test4'::text)
                     Filter: ((relname ~ '^(sequence_test4)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '46400';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '46400'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get sequence information */
 SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
@@ -873,9 +873,9 @@ SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
        CASE WHEN seqcycle THEN 'yes' ELSE 'no' END AS "Cycles?",
        seqcache AS "Cache"
 FROM pg_catalog.pg_sequence
-WHERE seqrelid = '46400';
-Seq Scan on pg_sequence  (cost=N..N rows=NN width=104)
-  Filter: (seqrelid = '46400'::oid)
+WHERE seqrelid = 'NN;
+Seq Scan on pg_sequence  (cost=0.00..1.04 rows=1 width=104)
+  Filter: (seqrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get the column that owns this sequence */
 SELECT pg_catalog.quote_ident(nspname) || '.' ||
@@ -890,32 +890,32 @@ INNER JOIN pg_catalog.pg_attribute a ON (
  a.attnum=d.refobjsubid)
 WHERE d.classid='pg_catalog.pg_class'::pg_catalog.regclass
  AND d.refclassid='pg_catalog.pg_class'::pg_catalog.regclass
- AND d.objid='46400'
+ AND d.objid='NN'
  AND d.deptype IN ('a', 'i')
-Nested Loop  (cost=N..N rows=NN width=33)
-  ->  Nested Loop  (cost=N..N rows=NN width=133)
+Nested Loop  (cost=0.99..17.14 rows=1 width=33)
+  ->  Nested Loop  (cost=0.85..16.95 rows=1 width=133)
         Join Filter: (c.oid = d.refobjid)
-        ->  Nested Loop  (cost=N..N rows=NN width=73)
-              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=N..N rows=NN width=9)
-                    Index Cond: ((classid = '1259'::oid) AND (objid = '46400'::oid))
-                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = '1259'::oid))
-              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=70)
+        ->  Nested Loop  (cost=0.57..16.61 rows=1 width=73)
+              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=0.28..8.31 rows=1 width=9)
+                    Index Cond: ((classid = 'NN'::oid) AND (objid = 'NN'::oid))
+                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = 'NN'::oid))
+              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..8.30 rows=1 width=70)
                     Index Cond: ((attrelid = d.refobjid) AND (attnum = d.refobjsubid))
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..0.33 rows=1 width=72)
               Index Cond: (oid = a.attrelid)
-  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.17 rows=1 width=68)
         Index Cond: (oid = c.relnamespace)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications containing this sequence */
 SELECT pubname FROM pg_catalog.pg_publication p
 WHERE p.puballsequences
- AND pg_catalog.pg_relation_is_publishable('46400')
+ AND pg_catalog.pg_relation_is_publishable('NN')
 ORDER BY 1
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=2.75..2.84 rows=38 width=64)
   Sort Key: pubname
-  ->  Result  (cost=N..N rows=NN width=64)
+  ->  Result  (cost=0.00..1.75 rows=38 width=64)
         One-Time Filter: pg_relation_is_publishable('sequence_test4'::regclass)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=64)
+        ->  Seq Scan on pg_publication p  (cost=0.00..1.75 rows=38 width=64)
               Filter: puballsequences
                        Sequence "public.sequence_test4"
   Type  | Start |       Minimum        | Maximum | Increment | Cycles? | Cache 
@@ -933,27 +933,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(serialtest2_f2_seq)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.88 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.34..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'serialtest2_f2_seq'::text)
                     Filter: ((relname ~ '^(serialtest2_f2_seq)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '46365';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '46365'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get sequence information */
 SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
@@ -964,9 +964,9 @@ SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
        CASE WHEN seqcycle THEN 'yes' ELSE 'no' END AS "Cycles?",
        seqcache AS "Cache"
 FROM pg_catalog.pg_sequence
-WHERE seqrelid = '46365';
-Seq Scan on pg_sequence  (cost=N..N rows=NN width=104)
-  Filter: (seqrelid = '46365'::oid)
+WHERE seqrelid = 'NN;
+Seq Scan on pg_sequence  (cost=0.00..1.04 rows=1 width=104)
+  Filter: (seqrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get the column that owns this sequence */
 SELECT pg_catalog.quote_ident(nspname) || '.' ||
@@ -981,32 +981,32 @@ INNER JOIN pg_catalog.pg_attribute a ON (
  a.attnum=d.refobjsubid)
 WHERE d.classid='pg_catalog.pg_class'::pg_catalog.regclass
  AND d.refclassid='pg_catalog.pg_class'::pg_catalog.regclass
- AND d.objid='46365'
+ AND d.objid='NN'
  AND d.deptype IN ('a', 'i')
-Nested Loop  (cost=N..N rows=NN width=33)
-  ->  Nested Loop  (cost=N..N rows=NN width=133)
+Nested Loop  (cost=0.99..17.14 rows=1 width=33)
+  ->  Nested Loop  (cost=0.85..16.95 rows=1 width=133)
         Join Filter: (c.oid = d.refobjid)
-        ->  Nested Loop  (cost=N..N rows=NN width=73)
-              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=N..N rows=NN width=9)
-                    Index Cond: ((classid = '1259'::oid) AND (objid = '46365'::oid))
-                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = '1259'::oid))
-              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=70)
+        ->  Nested Loop  (cost=0.57..16.61 rows=1 width=73)
+              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=0.28..8.31 rows=1 width=9)
+                    Index Cond: ((classid = 'NN'::oid) AND (objid = 'NN'::oid))
+                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = 'NN'::oid))
+              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..8.30 rows=1 width=70)
                     Index Cond: ((attrelid = d.refobjid) AND (attnum = d.refobjsubid))
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..0.33 rows=1 width=72)
               Index Cond: (oid = a.attrelid)
-  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.17 rows=1 width=68)
         Index Cond: (oid = c.relnamespace)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications containing this sequence */
 SELECT pubname FROM pg_catalog.pg_publication p
 WHERE p.puballsequences
- AND pg_catalog.pg_relation_is_publishable('46365')
+ AND pg_catalog.pg_relation_is_publishable('NN')
 ORDER BY 1
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=2.75..2.84 rows=38 width=64)
   Sort Key: pubname
-  ->  Result  (cost=N..N rows=NN width=64)
+  ->  Result  (cost=0.00..1.75 rows=38 width=64)
         One-Time Filter: pg_relation_is_publishable('serialtest2_f2_seq'::regclass)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=64)
+        ->  Seq Scan on pg_publication p  (cost=0.00..1.75 rows=38 width=64)
               Filter: puballsequences
                  Sequence "public.serialtest2_f2_seq"
   Type   | Start | Minimum |  Maximum   | Increment | Cycles? | Cache 
@@ -1024,7 +1024,7 @@ CREATE SEQUENCE seq;
 SELECT nextval('seq');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1033,7 +1033,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT lastval();
 INFO:  duration: N ms  plan:
 Query Text: SELECT lastval();
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  lastval 
 ---------
        1
@@ -1042,7 +1042,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT setval('seq', 99);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('seq', 99);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
      99
@@ -1051,7 +1051,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT lastval();
 INFO:  duration: N ms  plan:
 Query Text: SELECT lastval();
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  lastval 
 ---------
       99
@@ -1064,7 +1064,7 @@ CREATE SEQUENCE seq2;
 SELECT nextval('seq2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq2');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1073,7 +1073,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT lastval();
 INFO:  duration: N ms  plan:
 Query Text: SELECT lastval();
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  lastval 
 ---------
        1
@@ -1098,27 +1098,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(sequence_test_unlogged)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.88 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.34..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'sequence_test_unlogged'::text)
                     Filter: ((relname ~ '^(sequence_test_unlogged)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '46410';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '46410'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get sequence information */
 SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
@@ -1129,9 +1129,9 @@ SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
        CASE WHEN seqcycle THEN 'yes' ELSE 'no' END AS "Cycles?",
        seqcache AS "Cache"
 FROM pg_catalog.pg_sequence
-WHERE seqrelid = '46410';
-Seq Scan on pg_sequence  (cost=N..N rows=NN width=104)
-  Filter: (seqrelid = '46410'::oid)
+WHERE seqrelid = 'NN;
+Seq Scan on pg_sequence  (cost=0.00..1.04 rows=1 width=104)
+  Filter: (seqrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get the column that owns this sequence */
 SELECT pg_catalog.quote_ident(nspname) || '.' ||
@@ -1146,32 +1146,32 @@ INNER JOIN pg_catalog.pg_attribute a ON (
  a.attnum=d.refobjsubid)
 WHERE d.classid='pg_catalog.pg_class'::pg_catalog.regclass
  AND d.refclassid='pg_catalog.pg_class'::pg_catalog.regclass
- AND d.objid='46410'
+ AND d.objid='NN'
  AND d.deptype IN ('a', 'i')
-Nested Loop  (cost=N..N rows=NN width=33)
-  ->  Nested Loop  (cost=N..N rows=NN width=133)
+Nested Loop  (cost=0.99..17.14 rows=1 width=33)
+  ->  Nested Loop  (cost=0.85..16.95 rows=1 width=133)
         Join Filter: (c.oid = d.refobjid)
-        ->  Nested Loop  (cost=N..N rows=NN width=73)
-              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=N..N rows=NN width=9)
-                    Index Cond: ((classid = '1259'::oid) AND (objid = '46410'::oid))
-                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = '1259'::oid))
-              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=70)
+        ->  Nested Loop  (cost=0.57..16.61 rows=1 width=73)
+              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=0.28..8.31 rows=1 width=9)
+                    Index Cond: ((classid = 'NN'::oid) AND (objid = 'NN'::oid))
+                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = 'NN'::oid))
+              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..8.30 rows=1 width=70)
                     Index Cond: ((attrelid = d.refobjid) AND (attnum = d.refobjsubid))
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..0.33 rows=1 width=72)
               Index Cond: (oid = a.attrelid)
-  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.17 rows=1 width=68)
         Index Cond: (oid = c.relnamespace)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications containing this sequence */
 SELECT pubname FROM pg_catalog.pg_publication p
 WHERE p.puballsequences
- AND pg_catalog.pg_relation_is_publishable('46410')
+ AND pg_catalog.pg_relation_is_publishable('NN')
 ORDER BY 1
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=2.75..2.84 rows=38 width=64)
   Sort Key: pubname
-  ->  Result  (cost=N..N rows=NN width=64)
+  ->  Result  (cost=0.00..1.75 rows=38 width=64)
         One-Time Filter: pg_relation_is_publishable('sequence_test_unlogged'::regclass)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=64)
+        ->  Seq Scan on pg_publication p  (cost=0.00..1.75 rows=38 width=64)
               Filter: puballsequences
                    Sequence "public.sequence_test_unlogged"
   Type  | Start | Minimum |       Maximum       | Increment | Cycles? | Cache 
@@ -1190,27 +1190,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(sequence_test_unlogged)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.88 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.34..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'sequence_test_unlogged'::text)
                     Filter: ((relname ~ '^(sequence_test_unlogged)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '46410';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '46410'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get sequence information */
 SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
@@ -1221,9 +1221,9 @@ SELECT pg_catalog.format_type(seqtypid, NULL) AS "Type",
        CASE WHEN seqcycle THEN 'yes' ELSE 'no' END AS "Cycles?",
        seqcache AS "Cache"
 FROM pg_catalog.pg_sequence
-WHERE seqrelid = '46410';
-Seq Scan on pg_sequence  (cost=N..N rows=NN width=104)
-  Filter: (seqrelid = '46410'::oid)
+WHERE seqrelid = 'NN;
+Seq Scan on pg_sequence  (cost=0.00..1.04 rows=1 width=104)
+  Filter: (seqrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get the column that owns this sequence */
 SELECT pg_catalog.quote_ident(nspname) || '.' ||
@@ -1238,32 +1238,32 @@ INNER JOIN pg_catalog.pg_attribute a ON (
  a.attnum=d.refobjsubid)
 WHERE d.classid='pg_catalog.pg_class'::pg_catalog.regclass
  AND d.refclassid='pg_catalog.pg_class'::pg_catalog.regclass
- AND d.objid='46410'
+ AND d.objid='NN'
  AND d.deptype IN ('a', 'i')
-Nested Loop  (cost=N..N rows=NN width=33)
-  ->  Nested Loop  (cost=N..N rows=NN width=133)
+Nested Loop  (cost=0.99..17.14 rows=1 width=33)
+  ->  Nested Loop  (cost=0.85..16.95 rows=1 width=133)
         Join Filter: (c.oid = d.refobjid)
-        ->  Nested Loop  (cost=N..N rows=NN width=73)
-              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=N..N rows=NN width=9)
-                    Index Cond: ((classid = '1259'::oid) AND (objid = '46410'::oid))
-                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = '1259'::oid))
-              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=70)
+        ->  Nested Loop  (cost=0.57..16.61 rows=1 width=73)
+              ->  Index Scan using pg_depend_depender_index on pg_depend d  (cost=0.28..8.31 rows=1 width=9)
+                    Index Cond: ((classid = 'NN'::oid) AND (objid = 'NN'::oid))
+                    Filter: ((deptype = ANY ('{a,i}'::"char"[])) AND (refclassid = 'NN'::oid))
+              ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..8.30 rows=1 width=70)
                     Index Cond: ((attrelid = d.refobjid) AND (attnum = d.refobjsubid))
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..0.33 rows=1 width=72)
               Index Cond: (oid = a.attrelid)
-  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.17 rows=1 width=68)
         Index Cond: (oid = c.relnamespace)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications containing this sequence */
 SELECT pubname FROM pg_catalog.pg_publication p
 WHERE p.puballsequences
- AND pg_catalog.pg_relation_is_publishable('46410')
+ AND pg_catalog.pg_relation_is_publishable('NN')
 ORDER BY 1
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=2.75..2.84 rows=38 width=64)
   Sort Key: pubname
-  ->  Result  (cost=N..N rows=NN width=64)
+  ->  Result  (cost=0.00..1.75 rows=38 width=64)
         One-Time Filter: pg_relation_is_publishable('sequence_test_unlogged'::regclass)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=64)
+        ->  Seq Scan on pg_publication p  (cost=0.00..1.75 rows=38 width=64)
               Filter: puballsequences
               Unlogged sequence "public.sequence_test_unlogged"
   Type  | Start | Minimum |       Maximum       | Increment | Cycles? | Cache 
@@ -1277,7 +1277,7 @@ START TRANSACTION READ ONLY;
 SELECT nextval('sequence_test_temp1');  -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('sequence_test_temp1');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1290,7 +1290,7 @@ START TRANSACTION READ ONLY;
 SELECT setval('sequence_test_temp1', 1);  -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('sequence_test_temp1', 1);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
       1
@@ -1298,11 +1298,6 @@ Result  (cost=N..N rows=NN width=8)
 
 SELECT setval('sequence_test2', 1);  -- error
 ERROR:  cannot execute setval() in a read-only transaction
-ROLLBACK;
--- sequence can have the same name as existing type
-BEGIN;
-CREATE TYPE no_collision_problem AS ENUM ('dummy');
-CREATE SEQUENCE no_collision_problem;
 ROLLBACK;
 -- privileges tests
 CREATE USER regress_seq_user;
@@ -1323,7 +1318,7 @@ GRANT UPDATE ON seq3 TO regress_seq_user;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1338,7 +1333,7 @@ GRANT USAGE ON seq3 TO regress_seq_user;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1352,7 +1347,7 @@ CREATE SEQUENCE seq3;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1363,7 +1358,7 @@ GRANT SELECT ON seq3 TO regress_seq_user;
 SELECT currval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT currval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  currval 
 ---------
        1
@@ -1376,7 +1371,7 @@ CREATE SEQUENCE seq3;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1393,7 +1388,7 @@ CREATE SEQUENCE seq3;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1404,7 +1399,7 @@ GRANT USAGE ON seq3 TO regress_seq_user;
 SELECT currval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT currval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  currval 
 ---------
        1
@@ -1418,7 +1413,7 @@ CREATE SEQUENCE seq3;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1429,7 +1424,7 @@ GRANT SELECT ON seq3 TO regress_seq_user;
 SELECT lastval();
 INFO:  duration: N ms  plan:
 Query Text: SELECT lastval();
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  lastval 
 ---------
        1
@@ -1442,7 +1437,7 @@ CREATE SEQUENCE seq3;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1459,7 +1454,7 @@ CREATE SEQUENCE seq3;
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1470,7 +1465,7 @@ GRANT USAGE ON seq3 TO regress_seq_user;
 SELECT lastval();
 INFO:  duration: N ms  plan:
 Query Text: SELECT lastval();
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  lastval 
 ---------
        1
@@ -1490,7 +1485,7 @@ GRANT UPDATE ON seq3 TO regress_seq_user;
 SELECT setval('seq3', 5);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setval('seq3', 5);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  setval 
 --------
       5
@@ -1499,7 +1494,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('seq3');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('seq3');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        6
@@ -1522,31 +1517,31 @@ SELECT * FROM information_schema.sequences WHERE sequence_name IN
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.03 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM information_schema.sequences WHERE sequence_name IN
   ('sequence_test2', 'serialtest2_f2_seq', 'serialtest2_f3_seq',
    'serialtest2_f4_seq', 'serialtest2_f5_seq', 'serialtest2_f6_seq')
   ORDER BY sequence_name ASC;
-Sort  (cost=N..N rows=NN width=396)
+Sort  (cost=46.33..46.34 rows=1 width=396)
   Sort Key: ((c.relname)::information_schema.sql_identifier)
-  ->  Nested Loop Anti Join  (cost=N..N rows=NN width=396)
-        ->  Hash Join  (cost=N..N rows=NN width=169)
+  ->  Nested Loop Anti Join  (cost=26.33..46.32 rows=1 width=396)
+        ->  Hash Join  (cost=26.05..29.71 rows=1 width=169)
               Hash Cond: (nc.oid = c.relnamespace)
-              ->  Seq Scan on pg_namespace nc  (cost=N..N rows=NN width=68)
+              ->  Seq Scan on pg_namespace nc  (cost=0.00..3.38 rows=73 width=68)
                     Filter: (NOT pg_is_other_temp_schema(oid))
-              ->  Hash  (cost=N..N rows=NN width=109)
-                    ->  Nested Loop  (cost=N..N rows=NN width=109)
-                          ->  Seq Scan on pg_sequence s  (cost=N..N rows=NN width=41)
-                          ->  Memoize  (cost=N..N rows=NN width=72)
+              ->  Hash  (cost=26.04..26.04 rows=1 width=109)
+                    ->  Nested Loop  (cost=0.29..26.04 rows=1 width=109)
+                          ->  Seq Scan on pg_sequence s  (cost=0.00..1.03 rows=3 width=41)
+                          ->  Memoize  (cost=0.29..8.32 rows=1 width=72)
                                 Cache Key: s.seqrelid
                                 Cache Mode: logical
-                                Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-                                ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=72)
+                                Estimates: capacity=3 distinct keys=3 lookups=3 hit percent=0.00%
+                                ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.31 rows=1 width=72)
                                       Index Cond: (oid = s.seqrelid)
                                       Filter: ((relkind = 'S'::"char") AND (pg_has_role(relowner, 'USAGE'::text) OR has_sequence_privilege(oid, 'SELECT, UPDATE, USAGE'::text)) AND (relname = ANY ('{sequence_test2,serialtest2_f2_seq,serialtest2_f3_seq,serialtest2_f4_seq,serialtest2_f5_seq,serialtest2_f6_seq}'::name[])))
-        ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=N..N rows=NN width=4)
-              Index Cond: ((classid = '1259'::oid) AND (objid = c.oid))
+        ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=0.28..8.30 rows=1 width=4)
+              Index Cond: ((classid = 'NN'::oid) AND (objid = c.oid))
               Filter: (deptype = 'i'::"char")
  sequence_catalog | sequence_schema | sequence_name  | data_type | numeric_precision | numeric_precision_radix | numeric_scale | start_value | minimum_value | maximum_value | increment | cycle_option 
 ------------------+-----------------+----------------+-----------+-------------------+-------------------------+---------------+-------------+---------------+---------------+-----------+--------------
@@ -1560,7 +1555,7 @@ CREATE SEQUENCE test_seq1 CACHE 10;
 SELECT nextval('test_seq1');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('test_seq1');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        1
@@ -1569,7 +1564,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('test_seq1');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('test_seq1');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        2
@@ -1578,7 +1573,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT nextval('test_seq1');
 INFO:  duration: N ms  plan:
 Query Text: SELECT nextval('test_seq1');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  nextval 
 ---------
        3
@@ -1588,7 +1583,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT last_value, is_called, page_lsn <= pg_current_wal_lsn() as lsn FROM pg_get_sequence_data('test_seq1');
 INFO:  duration: N ms  plan:
 Query Text: SELECT last_value, is_called, page_lsn <= pg_current_wal_lsn() as lsn FROM pg_get_sequence_data('test_seq1');
-Function Scan on pg_get_sequence_data  (cost=N..N rows=NN width=10)
+Function Scan on pg_get_sequence_data  (cost=0.00..0.02 rows=1 width=10)
  last_value | is_called | lsn 
 ------------+-----------+-----
          10 | t         | t

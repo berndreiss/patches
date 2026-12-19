@@ -1,0 +1,1852 @@
+diff -ru plans/vanilla1/box.out plans/stack19/box.out
+--- plans/vanilla1/box.out	2026-12-19 20:48:09.474865019 +0100
++++ plans/stack19/box.out	2026-12-19 20:48:14.773945609 +0100
+@@ -1026,9 +1026,9 @@
+ Query Text: EXPLAIN (COSTS OFF)
+ SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
+ FROM quad_box_tbl;
+-WindowAgg  (cost=0.38..1250.42 rows=11684 width=20)
++WindowAgg  (cost=0.38..1254.42 rows=11684 width=20)
+   Window: w1 AS (ORDER BY (b <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
+-  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..1045.95 rows=11684 width=12)
++  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..1049.95 rows=11684 width=12)
+         Order By: (b <-> '(123,456)'::point)
+                                    QUERY PLAN                                   
+ --------------------------------------------------------------------------------
+@@ -1045,9 +1045,9 @@
+ Query Text: CREATE TEMP TABLE quad_box_tbl_ord_idx1 AS
+ SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
+ FROM quad_box_tbl;
+-WindowAgg  (cost=0.38..1250.42 rows=11684 width=20)
++WindowAgg  (cost=0.38..1254.42 rows=11684 width=20)
+   Window: w1 AS (ORDER BY (b <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
+-  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..1045.95 rows=11684 width=12)
++  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..1049.95 rows=11684 width=12)
+         Order By: (b <-> '(123,456)'::point)
+ SELECT *
+ FROM quad_box_tbl_ord_seq1 seq FULL JOIN quad_box_tbl_ord_idx1 idx
+diff -ru plans/vanilla1/create_index_spgist.out plans/stack19/create_index_spgist.out
+--- plans/vanilla1/create_index_spgist.out	2026-12-19 20:48:09.807870077 +0100
++++ plans/stack19/create_index_spgist.out	2026-12-19 20:48:15.108950710 +0100
+@@ -1136,8 +1136,8 @@
+ INFO:  duration: N ms  plan:
+ Query Text: EXPLAIN (COSTS OFF)
+ SELECT p, dist FROM quad_point_tbl_ord_seq1 ORDER BY p <-> '0,0' LIMIT 10;
+-Limit  (cost=0.15..0.83 rows=10 width=32)
+-  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=0.15..1192.31 rows=17408 width=32)
++Limit  (cost=0.15..0.84 rows=10 width=32)
++  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=0.15..1200.31 rows=17408 width=32)
+         Order By: (p <-> '(0,0)'::point)
+                                         QUERY PLAN                                         
+ -------------------------------------------------------------------------------------------
+@@ -1149,8 +1149,8 @@
+ SELECT p, dist FROM quad_point_tbl_ord_seq1 ORDER BY p <-> '0,0' LIMIT 10;
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT p, dist FROM quad_point_tbl_ord_seq1 ORDER BY p <-> '0,0' LIMIT 10;
+-Limit  (cost=0.15..0.83 rows=10 width=32)
+-  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=0.15..1192.31 rows=17408 width=32)
++Limit  (cost=0.15..0.84 rows=10 width=32)
++  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=0.15..1200.31 rows=17408 width=32)
+         Order By: (p <-> '(0,0)'::point)
+      p     |       dist       
+ -----------+------------------
+diff -ru plans/vanilla1/explain.out plans/stack19/explain.out
+--- plans/vanilla1/explain.out	2026-12-19 20:48:10.013873207 +0100
++++ plans/stack19/explain.out	2026-12-19 20:48:15.318953909 +0100
+@@ -322,6 +322,85 @@
+ ]
+ (1 row)
+ \a
++-- Index scans track table buffer accesses separately; make sure EXPLAIN
++-- (BUFFERS) copes without ANALYZE, i.e. when the plan was never run
++select explain_filter('explain (buffers, costs off) select * from tenk1 where uniqueN = NN');
++INFO:  duration: N ms  plan:
++Query Text: explain (buffers, costs off) select * from tenk1 where uniqueN = NN
++Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=244)
++  Index Cond: (uniqueN = NN)
++INFO:  duration: N ms  plan:
++Query Text: select explain_filter('explain (buffers, costs off) select * from tenk1 where uniqueN = NN');
++ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
++  ->  Result  (cost=0.00..0.01 rows=1 width=0)
++             explain_filter              
++-----------------------------------------
++ Index Scan using tenk1_unique1 on tenk1
++   Index Cond: (uniqueN = N)
++(2 rows)
++
++\a
++select explain_filter('explain (buffers, costs off, format json) select * from tenk1 where uniqueN = NN');
++INFO:  duration: N ms  plan:
++Query Text: explain (buffers, costs off, format json) select * from tenk1 where uniqueN = NN
++Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=244)
++  Index Cond: (uniqueN = NN)
++INFO:  duration: N ms  plan:
++Query Text: select explain_filter('explain (buffers, costs off, format json) select * from tenk1 where uniqueN = NN');
++ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
++  ->  Result  (cost=0.00..0.01 rows=1 width=0)
++explain_filter
++[
++  {
++    "Plan": {
++      "Node Type": "Index Scan",
++      "Parallel Aware": false,
++      "Async Capable": false,
++      "Scan Direction": "Forward",
++      "Index Name": "tenk1_unique1",
++      "Relation Name": "tenk1",
++      "Alias": "tenk1",
++      "Disabled": false,
++      "Index Cond": "(uniqueN = N)",
++      "Table Buffers": {
++        "Shared Hit Blocks": N,
++        "Shared Read Blocks": N,
++        "Shared Dirtied Blocks": N,
++        "Shared Written Blocks": N,
++        "Local Hit Blocks": N,
++        "Local Read Blocks": N,
++        "Local Dirtied Blocks": N,
++        "Local Written Blocks": N,
++        "Temp Read Blocks": N,
++        "Temp Written Blocks": N
++      },
++      "Shared Hit Blocks": N,
++      "Shared Read Blocks": N,
++      "Shared Dirtied Blocks": N,
++      "Shared Written Blocks": N,
++      "Local Hit Blocks": N,
++      "Local Read Blocks": N,
++      "Local Dirtied Blocks": N,
++      "Local Written Blocks": N,
++      "Temp Read Blocks": N,
++      "Temp Written Blocks": N
++    },
++    "Planning": {
++      "Shared Hit Blocks": N,
++      "Shared Read Blocks": N,
++      "Shared Dirtied Blocks": N,
++      "Shared Written Blocks": N,
++      "Local Hit Blocks": N,
++      "Local Read Blocks": N,
++      "Local Dirtied Blocks": N,
++      "Local Written Blocks": N,
++      "Temp Read Blocks": N,
++      "Temp Written Blocks": N
++    }
++  }
++]
++(1 row)
++\a
+ -- Check expansion of window definitions
+ select explain_filter('explain verbose select sum(unique1) over w, sum(unique2) over (w order by hundred), sum(tenthous) over (w order by hundred) from tenk1 window w as (partition by ten)');
+ INFO:  duration: N ms  plan:
+@@ -1036,6 +1115,54 @@
+  Execution Time: N.N ms
+ (4 rows)
+ 
++-- Buffer usage of serialization, here of detoasting the values, should be
++-- shown for serialization and not for the plan, which only reads the main
++-- table.  So serialization must show at least one local block access per
++-- page of the TOAST table, and the plan fewer than that.
++create temp table explain_serialize_tab as
++  select g as a, (select string_agg(md5((g * 10000 + i)::text), '')
++                  from generate_series(1, 1000) i) as t
++  from generate_series(1, 10) g;
++INFO:  duration: N ms  plan:
++Query Text: create temp table explain_serialize_tab as
++  select g as a, (select string_agg(md5((g * 10000 + i)::text), '')
++                  from generate_series(1, 1000) i) as t
++  from generate_series(1, 10) g;
++Function Scan on generate_series g  (cost=0.00..250.25 rows=10 width=36)
++  SubPlan expr_1
++    ->  Aggregate  (cost=25.01..25.02 rows=1 width=32)
++          ->  Function Scan on generate_series i  (cost=0.00..10.00 rows=1000 width=4)
++do $$
++declare
++    plan_json json;
++    toast_pages int;
++begin
++    select pg_relation_size(reltoastrelid) / current_setting('block_size')::int
++      into toast_pages
++      from pg_class where oid = 'explain_serialize_tab'::regclass;
++    execute 'explain (analyze, serialize, buffers, costs off, format json)
++             select * from explain_serialize_tab' into plan_json;
++    raise notice 'serialization buffers ok: %, plan buffers ok: %',
++        toast_pages > N AND
++        coalesce((plan_json->0->'Serialization'->>'Local Hit Blocks')::int, 0) +
++        coalesce((plan_json->0->'Serialization'->>'Local Read Blocks')::int, 0)
++          >= toast_pages,
++        coalesce((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        coalesce((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0)
++          < toast_pages;
++end
++$$;
++INFO:  duration: N ms  plan:
++Query Text: select pg_relation_size(reltoastrelid) / current_setting('block_size')::int
++                             from pg_class where oid = 'explain_serialize_tab'::regclass
++Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.31 rows=1 width=8)
++  Index Cond: (oid = 'NN'::oid)
++INFO:  duration: N ms  plan:
++Query Text: explain (analyze, serialize, buffers, costs off, format json)
++             select * from explain_serialize_tab
++Seq Scan on explain_serialize_tab  (cost=0.00..22.70 rows=1270 width=36)
++NOTICE:  serialization buffers ok: t, plan buffers ok: t
++drop table explain_serialize_tab;
+ -- Test tuplestore storage usage in Window aggregate (memory case)
+ select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,10) a(n)');
+ INFO:  duration: N ms  plan:
+@@ -1167,3 +1294,923 @@
+ (5 rows)
+ 
+ reset work_mem;
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage from PL/pgSQL
++-- EXCEPTION blocks, even after subtransaction rollback.
++CREATE TEMP TABLE explain_exc_tab (a int, b char(20));
++INSERT INTO explain_exc_tab VALUES (0, 'zzz');
++INFO:  duration: N ms  plan:
++Query Text: INSERT INTO explain_exc_tab VALUES (0, 'zzz');
++Insert on explain_exc_tab  (cost=0.00..0.01 rows=0 width=0)
++  ->  Result  (cost=0.00..0.01 rows=1 width=88)
++CREATE FUNCTION explain_exc_func() RETURNS void AS $$
++DECLARE
++    v int;
++BEGIN
++    WITH ins AS (INSERT INTO explain_exc_tab VALUES (1, 'aaa') RETURNING a)
++    SELECT a / 0 INTO v FROM ins;
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_explain_exception_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT explain_exc_func()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > N;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_explain_exception_buffers() AS exception_buffers_visible;
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT explain_exc_func()
++Result  (cost=0.00..0.26 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT check_explain_exception_buffers() AS exception_buffers_visible;
++Result  (cost=0.00..0.26 rows=1 width=1)
++ exception_buffers_visible 
++---------------------------
++ t
++(1 row)
++
++-- Also test with nested EXPLAIN ANALYZE (two levels of instrumentation)
++CREATE FUNCTION check_explain_exception_buffers_nested() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    total_buffers int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT check_explain_exception_buffers()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    total_buffers :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++    RETURN total_buffers > N;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT explain_exc_func()
++Result  (cost=0.00..0.26 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT check_explain_exception_buffers()
++Result  (cost=0.00..0.26 rows=1 width=1)
++INFO:  duration: N ms  plan:
++Query Text: SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
++Result  (cost=0.00..0.26 rows=1 width=1)
++ exception_buffers_nested_visible 
++----------------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_explain_exception_buffers_nested;
++DROP FUNCTION check_explain_exception_buffers;
++DROP FUNCTION explain_exc_func;
++DROP TABLE explain_exc_tab;
++-- Cursor instrumentation test.
++-- Verify that buffer usage is correctly tracked through cursor execution paths.
++-- Non-scrollable cursors exercise ExecShutdownNode after each ExecutorRun
++-- (EXEC_FLAG_BACKWARD is not set), while for scrollable cursors
++-- ExecShutdownNode never runs and nodes are only cleaned up in ExecutorEnd.
++-- In both cases, buffer usage from the inner cursor scan should be
++-- correctly reported.  The table is temporary, so that its local buffer
++-- accesses can be told apart from the shared buffer accesses of catalog
++-- lookups, and compared exactly.
++CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
++INFO:  duration: N ms  plan:
++Query Text: CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
++Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)
++CREATE FUNCTION cursor_noscroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur NO SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := N;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION cursor_scroll_scan() RETURNS bigint AS $$
++DECLARE
++    cur SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
++    rec RECORD;
++    cnt bigint := N;
++BEGIN
++    OPEN cur;
++    LOOP
++        FETCH NEXT FROM cur INTO rec;
++        EXIT WHEN NOT FOUND;
++        cnt := cnt + 1;
++    END LOOP;
++    CLOSE cur;
++    RETURN cnt;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_cursor_explain_buffers() RETURNS TABLE(noscroll_ok boolean, scroll_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    direct_buf int;
++    noscroll_buf int;
++    scroll_buf int;
++    pages int;
++BEGIN
++    pages := pg_relation_size('cursor_buf_test') / current_setting('block_size')::int;
++
++    -- Direct scan: get leaf Seq Scan node buffers.  As the first scan of the
++    -- table this can access more blocks than the table has pages, since it
++    -- also updates the visibility map, which the later scans then do not
++    -- have to repeat.
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT * FROM cursor_buf_test' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        node := node->'Plans'->0;
++    END LOOP;
++    direct_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Non-scrollable cursor path: ExecShutdownNode runs after each ExecutorRun
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_noscroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    noscroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Scrollable cursor path: ExecShutdownNode is skipped
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_scroll_scan()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    scroll_buf :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0);
++
++    -- Both cursor paths should report exactly one local buffer access per
++    -- page of the table, neither lost nor double-counted
++    RETURN QUERY SELECT
++        (direct_buf >= pages AND noscroll_buf = pages),
++        (direct_buf >= pages AND scroll_buf = pages);
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_cursor_explain_buffers();
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT * FROM cursor_buf_test
++Seq Scan on cursor_buf_test  (cost=0.00..499.20 rows=11520 width=244)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM cursor_buf_test
++Seq Scan on cursor_buf_test  (cost=0.00..499.20 rows=11520 width=244)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_noscroll_scan()
++Result  (cost=0.00..0.26 rows=1 width=8)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM cursor_buf_test
++Seq Scan on cursor_buf_test  (cost=0.00..499.20 rows=11520 width=244)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT cursor_scroll_scan()
++Result  (cost=0.00..0.26 rows=1 width=8)
++INFO:  duration: N ms  plan:
++Query Text: SELECT
++        (direct_buf >= pages AND noscroll_buf = pages),
++        (direct_buf >= pages AND scroll_buf = pages)
++Result  (cost=0.00..0.01 rows=1 width=2)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM check_cursor_explain_buffers();
++Function Scan on check_cursor_explain_buffers  (cost=0.25..10.25 rows=1000 width=2)
++ noscroll_ok | scroll_ok 
++-------------+-----------
++ t           | t
++(1 row)
++
++-- Local buffer accesses of the top plan node of an EXPLAIN ANALYZE
++CREATE FUNCTION explain_local_blocks(query text) RETURNS int AS $$
++DECLARE
++    plan_json json;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan_json;
++    RETURN COALESCE((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
++        COALESCE((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0);
++END;
++$$ LANGUAGE plpgsql;
++-- Buffer usage of an EXPLAIN ANALYZE that fails after scanning the whole
++-- table, with the error caught by an exception block, should be included in
++-- the statement that ran it: at least one local block access per page, and
++-- not twice that.  (The lower bound shows that nothing was lost, the upper
++-- one that nothing was counted twice, with room for the few additional
++-- blocks a statement can access.)
++CREATE FUNCTION explain_fail_after_scan() RETURNS void AS $$
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
++        SELECT 1 / (count(*) - 10000) FROM cursor_buf_test';
++EXCEPTION WHEN division_by_zero THEN
++    NULL;
++END;
++$$ LANGUAGE plpgsql;
++SELECT explain_local_blocks('SELECT explain_fail_after_scan()')
++    BETWEEN pages AND 2 * pages - 1 AS failed_explain_buffers_ok
++FROM (SELECT pg_relation_size('cursor_buf_test') /
++      current_setting('block_size')::int AS pages) s;
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) SELECT explain_fail_after_scan()
++Result  (cost=0.00..0.26 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) SELECT explain_fail_after_scan()
++Result  (cost=0.00..0.26 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT explain_local_blocks('SELECT explain_fail_after_scan()')
++    BETWEEN pages AND 2 * pages - 1 AS failed_explain_buffers_ok
++FROM (SELECT pg_relation_size('cursor_buf_test') /
++      current_setting('block_size')::int AS pages) s;
++Subquery Scan on s  (cost=0.00..0.53 rows=1 width=1)
++  ->  Result  (cost=0.00..0.02 rows=1 width=8)
++ failed_explain_buffers_ok 
++---------------------------
++ t
++(1 row)
++
++DROP FUNCTION explain_fail_after_scan;
++DROP FUNCTION explain_local_blocks;
++DROP FUNCTION check_cursor_explain_buffers;
++DROP FUNCTION cursor_noscroll_scan;
++DROP FUNCTION cursor_scroll_scan;
++DROP TABLE cursor_buf_test;
++-- Test buffer usage of CTEs.
++-- The subplan of a CTE is printed as an InitPlan under the node it is attached
++-- to.  Like that of any child, its buffer usage should be included there and
++-- in the nodes above, once, and not in the CTE Scan(s) reading from it, nor in
++-- the nodes between them and the node the CTE is attached to.
++CREATE TEMP TABLE cte_buf_test AS SELECT a FROM generate_series(1, 1000) a;
++INFO:  duration: N ms  plan:
++Query Text: CREATE TEMP TABLE cte_buf_test AS SELECT a FROM generate_series(1, 1000) a;
++Function Scan on generate_series a  (cost=0.00..10.00 rows=1000 width=4)
++CREATE FUNCTION check_cte_explain_buffers(query text,
++    OUT cte_scans int, OUT on_cte_scan boolean, OUT on_parent boolean,
++    OUT on_top boolean) AS $$
++DECLARE
++    plan jsonb;
++    seq_buf int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
++        INTO plan;
++    plan := plan->0->'Plan';
++
++    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
++        INTO seq_buf
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n;
++
++    SELECT count(*),
++           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N)
++        INTO cte_scans, on_cte_scan
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n;
++
++    -- The node between the top node, which the CTE is attached to, and the
++    -- CTE Scan(s)
++    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N
++        INTO on_parent
++        FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n;
++
++    on_top := seq_buf > N AND
++        (plan->>'Local Hit Blocks')::int + (plan->>'Local Read Blocks')::int = seq_buf;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM c ORDER BY a LIMIT 1$$);
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) 
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM c ORDER BY a LIMIT 1
++Limit  (cost=99.25..99.25 rows=1 width=4)
++  CTE c
++    ->  Seq Scan on cte_buf_test  (cost=0.00..35.50 rows=2550 width=4)
++  ->  Sort  (cost=63.75..70.12 rows=2550 width=4)
++        Sort Key: c.a
++        ->  CTE Scan on c  (cost=0.00..51.00 rows=2550 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
++                             FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n
++Function Scan on jsonb_path_query n  (cost=0.00..27.50 rows=1000 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT count(*),
++           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N)
++                                            FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n
++Aggregate  (cost=35.00..35.01 rows=1 width=9)
++  ->  Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
++INFO:  duration: N ms  plan:
++Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N
++                               FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n
++Function Scan on jsonb_path_query n  (cost=0.00..30.00 rows=1000 width=1)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM c ORDER BY a LIMIT 1$$);
++Function Scan on check_cte_explain_buffers  (cost=0.25..0.26 rows=1 width=7)
++ cte_scans | on_cte_scan | on_parent | on_top 
++-----------+-------------+-----------+--------
++         1 | f           | f         | t
++(1 row)
++
++SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1$$);
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) 
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1
++Limit  (cost=1007.78..1007.79 rows=1 width=8)
++  CTE c
++    ->  Seq Scan on cte_buf_test  (cost=0.00..35.50 rows=2550 width=4)
++  ->  Aggregate  (cost=972.28..972.29 rows=1 width=8)
++        ->  Merge Join  (cost=390.57..891.00 rows=32512 width=0)
++              Merge Cond: (c1.a = c2.a)
++              ->  Sort  (cost=195.28..201.66 rows=2550 width=4)
++                    Sort Key: c1.a
++                    ->  CTE Scan on c c1  (cost=0.00..51.00 rows=2550 width=4)
++              ->  Sort  (cost=195.28..201.66 rows=2550 width=4)
++                    Sort Key: c2.a
++                    ->  CTE Scan on c c2  (cost=0.00..51.00 rows=2550 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
++                             FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n
++Function Scan on jsonb_path_query n  (cost=0.00..27.50 rows=1000 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT count(*),
++           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N)
++                                            FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n
++Aggregate  (cost=35.00..35.01 rows=1 width=9)
++  ->  Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
++INFO:  duration: N ms  plan:
++Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N
++                               FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n
++Function Scan on jsonb_path_query n  (cost=0.00..30.00 rows=1000 width=1)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM check_cte_explain_buffers($$
++    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
++    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1$$);
++Function Scan on check_cte_explain_buffers  (cost=0.25..0.26 rows=1 width=7)
++ cte_scans | on_cte_scan | on_parent | on_top 
++-----------+-------------+-----------+--------
++         2 | f           | f         | t
++(1 row)
++
++DROP FUNCTION check_cte_explain_buffers;
++DROP TABLE cte_buf_test;
++-- Test buffer usage of a subplan that several plan nodes reference.
++-- The qual is copied to each partition's scan, so both scans run the same
++-- subplan.  It is printed under the first of them only, and like that of any
++-- child, its buffer usage should be included in the node it is printed under,
++-- and not in the other node that ran it.
++CREATE TEMP TABLE subplan_buf_test (a int) PARTITION BY RANGE (a);
++CREATE TEMP TABLE subplan_buf_test_1 PARTITION OF subplan_buf_test
++    FOR VALUES FROM (0) TO (20);
++CREATE TEMP TABLE subplan_buf_test_2 PARTITION OF subplan_buf_test
++    FOR VALUES FROM (20) TO (40);
++INSERT INTO subplan_buf_test SELECT generate_series(0, 39);
++INFO:  duration: N ms  plan:
++Query Text: INSERT INTO subplan_buf_test SELECT generate_series(0, 39);
++Insert on subplan_buf_test  (cost=0.00..0.22 rows=0 width=0)
++  ->  ProjectSet  (cost=0.00..0.22 rows=40 width=4)
++        ->  Result  (cost=0.00..0.01 rows=1 width=0)
++CREATE TEMP TABLE subplan_buf_inner AS SELECT a FROM generate_series(1, 1000) a;
++INFO:  duration: N ms  plan:
++Query Text: CREATE TEMP TABLE subplan_buf_inner AS SELECT a FROM generate_series(1, 1000) a;
++Function Scan on generate_series a  (cost=0.00..10.00 rows=1000 width=4)
++CREATE FUNCTION check_shared_subplan_explain_buffers(
++    OUT subplans_first int, OUT subplans_second int,
++    OUT on_first boolean, OUT on_second boolean) AS $$
++DECLARE
++    plan jsonb;
++    first jsonb;
++    second jsonb;
++    subplan_buf int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM subplan_buf_test t
++        WHERE t.a < (SELECT max(i.a) FROM subplan_buf_inner i WHERE i.a > t.a)'
++        INTO plan;
++    plan := plan->0->'Plan';
++
++    SELECT n INTO first
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_1")') n;
++    SELECT n INTO second
++        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_2")') n;
++
++    subplans_first := jsonb_array_length(COALESCE(first->'Plans', '[]'));
++    subplans_second := jsonb_array_length(COALESCE(second->'Plans', '[]'));
++
++    subplan_buf := (first->'Plans'->0->>'Local Hit Blocks')::int +
++        (first->'Plans'->0->>'Local Read Blocks')::int;
++
++    on_first := subplan_buf > N AND
++        (first->>'Local Hit Blocks')::int + (first->>'Local Read Blocks')::int > subplan_buf;
++    on_second :=
++        (second->>'Local Hit Blocks')::int + (second->>'Local Read Blocks')::int >= subplan_buf;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_shared_subplan_explain_buffers();
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM subplan_buf_test t
++        WHERE t.a < (SELECT max(i.a) FROM subplan_buf_inner i WHERE i.a > t.a)
++Aggregate  (cost=224547.50..224547.51 rows=1 width=8)
++  ->  Append  (cost=0.00..224543.25 rows=1700 width=0)
++        ->  Seq Scan on subplan_buf_test_1 t_1  (cost=0.00..112267.37 rows=850 width=0)
++              Filter: (a < (SubPlan expr_1))
++              SubPlan expr_1
++                ->  Aggregate  (cost=44.00..44.01 rows=1 width=4)
++                      ->  Seq Scan on subplan_buf_inner i  (cost=0.00..41.88 rows=850 width=4)
++                            Filter: (a > t_1.a)
++        ->  Seq Scan on subplan_buf_test_2 t_2  (cost=0.00..112267.37 rows=850 width=0)
++              Filter: (a < (SubPlan expr_1))
++INFO:  duration: N ms  plan:
++Query Text: SELECT n                    FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_1")') n
++Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
++INFO:  duration: N ms  plan:
++Query Text: SELECT n                     FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_2")') n
++Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM check_shared_subplan_explain_buffers();
++Function Scan on check_shared_subplan_explain_buffers  (cost=0.25..0.26 rows=1 width=10)
++ subplans_first | subplans_second | on_first | on_second 
++----------------+-----------------+----------+-----------
++              1 |               0 | t        | f
++(1 row)
++
++DROP FUNCTION check_shared_subplan_explain_buffers;
++DROP TABLE subplan_buf_test, subplan_buf_inner;
++-- Test trigger instrumentation.
++-- The trigger scans a multi-page temporary table, so wherever its buffer
++-- usage is reported, there must be at least one local block access per page
++-- of it.
++CREATE TEMP TABLE trig_test_tab (a int);
++CREATE TEMP TABLE trig_work_tab (a int);
++INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
++INFO:  duration: N ms  plan:
++Query Text: INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
++Insert on trig_work_tab  (cost=0.00..50.02 rows=0 width=0)
++  ->  ProjectSet  (cost=0.00..50.02 rows=10000 width=4)
++        ->  Result  (cost=0.00..0.01 rows=1 width=0)
++CREATE FUNCTION trig_test_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++-- The buffer usage of a trigger is reported for the trigger itself, whether
++-- it is a BEFORE or an AFTER trigger, and is not part of any plan node, not
++-- even the ModifyTable node that fires BEFORE triggers.
++CREATE FUNCTION check_trigger_own_buffers(
++    OUT calls int, OUT on_trigger boolean, OUT on_node boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    trig json;
++    pages int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
++    node := plan_json->0->'Plan';
++    trig := plan_json->0->'Triggers'->0;
++    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
++    calls := (trig->>'Calls')::int;
++    on_trigger :=
++        COALESCE((trig->>'Local Hit Blocks')::int, 0) +
++        COALESCE((trig->>'Local Read Blocks')::int, 0) >= pages;
++    on_node :=
++        COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0) >= pages;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_trigger_own_buffers();
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM trig_work_tab
++Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_test_tab VALUES (1)
++Insert on trig_test_tab  (cost=0.00..0.01 rows=0 width=0)
++  ->  Result  (cost=0.00..0.01 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM check_trigger_own_buffers();
++Function Scan on check_trigger_own_buffers  (cost=0.25..0.26 rows=1 width=6)
++ calls | on_trigger | on_node 
++-------+------------+---------
++     1 | t          | f
++(1 row)
++
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    AFTER INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
++SELECT * FROM check_trigger_own_buffers();
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM trig_work_tab
++Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_test_tab VALUES (1)
++Insert on trig_test_tab  (cost=0.00..0.01 rows=0 width=0)
++  ->  Result  (cost=0.00..0.01 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM check_trigger_own_buffers();
++Function Scan on check_trigger_own_buffers  (cost=0.25..0.26 rows=1 width=6)
++ calls | on_trigger | on_node 
++-------+------------+---------
++     1 | t          | f
++(1 row)
++
++-- A trigger that fails leaves its entry on the instrumentation stack.  With
++-- the error caught by a function that an outer EXPLAIN ANALYZE runs, the plan
++-- node that ran the function should show what the trigger did before it
++-- failed, and what the function did after catching the error: at least two
++-- local block accesses per page of the table both of them scan, and not three.
++CREATE FUNCTION trig_fail_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM * FROM trig_work_tab;
++    RAISE EXCEPTION 'trigger failed';
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION trig_fail_caught() RETURNS void AS $$
++BEGIN
++    BEGIN
++        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
++            INSERT INTO trig_test_tab VALUES (1)';
++    EXCEPTION WHEN raise_exception THEN
++        NULL;
++    END;
++    PERFORM * FROM trig_work_tab;
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_trigger_error_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    pages int;
++BEGIN
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT trig_fail_caught()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
++    RETURN COALESCE((node->>'Local Hit Blocks')::int, 0) +
++        COALESCE((node->>'Local Read Blocks')::int, 0)
++        BETWEEN 2 * pages AND 3 * pages - 1;
++END;
++$$ LANGUAGE plpgsql;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    BEFORE INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
++SELECT check_trigger_error_buffers() AS before_trigger_error_buffers_ok;
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM trig_work_tab
++Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM trig_work_tab
++Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT trig_fail_caught()
++Result  (cost=0.00..0.26 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT check_trigger_error_buffers() AS before_trigger_error_buffers_ok;
++Result  (cost=0.00..0.26 rows=1 width=1)
++ before_trigger_error_buffers_ok 
++---------------------------------
++ t
++(1 row)
++
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++CREATE TRIGGER trig_test_trig
++    AFTER INSERT ON trig_test_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
++SELECT check_trigger_error_buffers() AS after_trigger_error_buffers_ok;
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM trig_work_tab
++Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM trig_work_tab
++Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT trig_fail_caught()
++Result  (cost=0.00..0.26 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT check_trigger_error_buffers() AS after_trigger_error_buffers_ok;
++Result  (cost=0.00..0.26 rows=1 width=1)
++ after_trigger_error_buffers_ok 
++--------------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_trigger_error_buffers;
++DROP FUNCTION trig_fail_caught;
++DROP FUNCTION check_trigger_own_buffers;
++DROP TRIGGER trig_test_trig ON trig_test_tab;
++DROP FUNCTION trig_fail_func;
++DROP FUNCTION trig_test_func;
++DROP TABLE trig_test_tab;
++DROP TABLE trig_work_tab;
++-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage of parallel workers
++-- launched by a nested statement on the plan node that ran the function.
++-- With the leader not participating, the workers do all the scanning, so the
++-- node must show at least one block access per page of the table (given a
++-- sequential scan, which is forced so that the page count is a known
++-- quantity).
++CREATE FUNCTION nested_parallel_count() RETURNS bigint AS $$
++BEGIN
++    RETURN (SELECT count(*) FROM tenk1);
++END;
++$$ LANGUAGE plpgsql;
++CREATE FUNCTION check_nested_parallel_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    node_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = N;
++    SET LOCAL parallel_tuple_cost = N;
++    SET LOCAL min_parallel_table_scan_size = N;
++    SET LOCAL max_parallel_workers_per_gather = N;
++    SET LOCAL parallel_leader_participation = off;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT nested_parallel_count()' INTO plan_json;
++    node := plan_json->0->'Plan';
++    node_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN node_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
++INFO:  duration: N ms  plan:
++Query Text: (SELECT count(*) FROM tenk1)
++Result  (cost=407.52..407.53 rows=1 width=8)
++  InitPlan expr_1
++    ->  Finalize Aggregate  (cost=407.51..407.52 rows=1 width=8)
++          ->  Gather  (cost=407.50..407.51 rows=2 width=8)
++                Workers Planned: 2
++                ->  Partial Aggregate  (cost=407.50..407.51 rows=1 width=8)
++                      ->  Parallel Seq Scan on tenk1  (cost=0.00..395.00 rows=5000 width=0)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT nested_parallel_count()
++Result  (cost=0.00..0.26 rows=1 width=8)
++INFO:  duration: N ms  plan:
++Query Text: SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
++Result  (cost=0.00..0.26 rows=1 width=1)
++ nested_parallel_buffers_on_node 
++---------------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_nested_parallel_buffers;
++DROP FUNCTION nested_parallel_count;
++-- Likewise, EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of
++-- parallel workers launched by a statement a trigger ran with the trigger.
++CREATE TEMP TABLE trig_par_tab (a int);
++CREATE FUNCTION trig_par_func() RETURNS trigger AS $$
++BEGIN
++    PERFORM count(*) FROM tenk1;
++    RETURN NEW;
++END;
++$$ LANGUAGE plpgsql;
++CREATE TRIGGER trig_par_trig
++    BEFORE INSERT ON trig_par_tab
++    FOR EACH ROW EXECUTE FUNCTION trig_par_func();
++CREATE FUNCTION check_trigger_parallel_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    trig json;
++    trig_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = N;
++    SET LOCAL parallel_tuple_cost = N;
++    SET LOCAL min_parallel_table_scan_size = N;
++    SET LOCAL max_parallel_workers_per_gather = N;
++    SET LOCAL parallel_leader_participation = off;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_par_tab VALUES (1)' INTO plan_json;
++    trig := plan_json->0->'Triggers'->0;
++    trig_buf :=
++        COALESCE((trig->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((trig->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN trig_buf >= pages;
++END;
++$$ LANGUAGE plpgsql;
++SELECT check_trigger_parallel_buffers() AS trigger_parallel_buffers;
++INFO:  duration: N ms  plan:
++Query Text: SELECT count(*) FROM tenk1
++Finalize Aggregate  (cost=407.51..407.52 rows=1 width=8)
++  ->  Gather  (cost=407.50..407.51 rows=2 width=8)
++        Workers Planned: 2
++        ->  Partial Aggregate  (cost=407.50..407.51 rows=1 width=8)
++              ->  Parallel Seq Scan on tenk1  (cost=0.00..395.00 rows=5000 width=0)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        INSERT INTO trig_par_tab VALUES (1)
++Insert on trig_par_tab  (cost=0.00..0.01 rows=0 width=0)
++  ->  Result  (cost=0.00..0.01 rows=1 width=4)
++INFO:  duration: N ms  plan:
++Query Text: SELECT check_trigger_parallel_buffers() AS trigger_parallel_buffers;
++Result  (cost=0.00..0.26 rows=1 width=1)
++ trigger_parallel_buffers 
++--------------------------
++ t
++(1 row)
++
++DROP FUNCTION check_trigger_parallel_buffers;
++DROP TRIGGER trig_par_trig ON trig_par_tab;
++DROP FUNCTION trig_par_func;
++DROP TABLE trig_par_tab;
++-- EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of a parallel
++-- scan on the scan node, combined across the leader and its workers.  Each
++-- page of the table is scanned by exactly one process, so with a sequential
++-- scan the node must show exactly one block access per page, however many
++-- workers were launched.  The Gather node above includes its children.
++CREATE FUNCTION check_parallel_scan_buffers()
++    RETURNS TABLE(is_parallel_scan boolean, scan_ok boolean, gather_ok boolean) AS $$
++DECLARE
++    plan_json json;
++    node json;
++    gather json;
++    scan_buf int;
++    gather_buf int;
++    pages int;
++BEGIN
++    SET LOCAL enable_indexscan = off;
++    SET LOCAL enable_indexonlyscan = off;
++    SET LOCAL enable_bitmapscan = off;
++    SET LOCAL parallel_setup_cost = N;
++    SET LOCAL parallel_tuple_cost = N;
++    SET LOCAL min_parallel_table_scan_size = N;
++    SET LOCAL max_parallel_workers_per_gather = N;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM tenk1' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        IF node->>'Node Type' = 'Gather' THEN
++            gather := node;
++        END IF;
++        node := node->'Plans'->0;
++    END LOOP;
++    scan_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++    gather_buf :=
++        COALESCE((gather->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((gather->>'Shared Read Blocks')::int, 0);
++    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
++    RETURN QUERY SELECT
++        (node->>'Node Type' = 'Seq Scan' AND (node->>'Parallel Aware')::boolean),
++        scan_buf = pages,
++        gather_buf >= scan_buf;
++END;
++$$ LANGUAGE plpgsql;
++SELECT * FROM check_parallel_scan_buffers();
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(*) FROM tenk1
++Finalize Aggregate  (cost=397.10..397.11 rows=1 width=8)
++  ->  Gather  (cost=397.08..397.09 rows=2 width=8)
++        Workers Planned: 2
++        ->  Partial Aggregate  (cost=397.08..397.09 rows=1 width=8)
++              ->  Parallel Seq Scan on tenk1  (cost=0.00..386.67 rows=4167 width=0)
++INFO:  duration: N ms  plan:
++Query Text: SELECT
++        (node->>'Node Type' = 'Seq Scan' AND (node->>'Parallel Aware')::boolean),
++        scan_buf = pages,
++        gather_buf >= scan_buf
++Result  (cost=0.00..0.01 rows=1 width=3)
++INFO:  duration: N ms  plan:
++Query Text: SELECT * FROM check_parallel_scan_buffers();
++Function Scan on check_parallel_scan_buffers  (cost=0.25..10.25 rows=1000 width=3)
++ is_parallel_scan | scan_ok | gather_ok 
++------------------+---------+-----------
++ t                | t       | t
++(1 row)
++
++DROP FUNCTION check_parallel_scan_buffers;
++-- Parallel index scan buffer usage.
++-- Table accesses of an index scan are tracked separately from the index
++-- accesses, and parallel workers report them to the leader separately as
++-- well.  Verify that the total shown for the scan node matches between a
++-- serial and a parallel execution where only workers do the scanning.
++CREATE TABLE par_idx_buf_test AS SELECT * FROM tenk1;
++INFO:  duration: N ms  plan:
++Query Text: CREATE TABLE par_idx_buf_test AS SELECT * FROM tenk1;
++Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)
++CREATE INDEX ON par_idx_buf_test (unique1);
++VACUUM ANALYZE par_idx_buf_test;
++CREATE FUNCTION check_parallel_indexscan_buffers() RETURNS boolean AS $$
++DECLARE
++    plan_json json;
++    node json;
++    serial_buf int;
++    parallel_buf int;
++BEGIN
++    -- Serial index scan: get the leaf scan node buffers as baseline
++    SET LOCAL max_parallel_workers_per_gather = N;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        node := node->'Plans'->0;
++    END LOOP;
++    IF node->>'Node Type' <> 'Index Scan' THEN
++        RAISE EXCEPTION 'expected Index Scan, got %', node->>'Node Type';
++    END IF;
++    serial_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++
++    -- Parallel index scan with only workers scanning
++    SET LOCAL parallel_setup_cost = N;
++    SET LOCAL parallel_tuple_cost = N;
++    SET LOCAL min_parallel_index_scan_size = N;
++    SET LOCAL min_parallel_table_scan_size = N;
++    SET LOCAL max_parallel_workers_per_gather = N;
++    SET LOCAL parallel_leader_participation = off;
++    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N' INTO plan_json;
++    node := plan_json->0->'Plan';
++    WHILE node->'Plans' IS NOT NULL LOOP
++        node := node->'Plans'->0;
++    END LOOP;
++    IF node->>'Node Type' <> 'Index Scan' OR NOT (node->>'Parallel Aware')::bool THEN
++        RAISE EXCEPTION 'expected Parallel Index Scan, got %', node->>'Node Type';
++    END IF;
++    parallel_buf :=
++        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
++        COALESCE((node->>'Shared Read Blocks')::int, 0);
++
++    -- Workers may each fetch some heap pages the other also fetched, so
++    -- allow for a little slack, but the totals must be in the same ballpark.
++    RETURN parallel_buf >= serial_buf * 0.9 AND parallel_buf <= serial_buf * 1.5;
++END;
++$$ LANGUAGE plpgsql;
++SET enable_seqscan = off;
++SET enable_bitmapscan = off;
++SET enable_indexonlyscan = off;
++SELECT check_parallel_indexscan_buffers() AS parallel_indexscan_buffers_match;
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N
++Aggregate  (cost=1696.20..1696.21 rows=1 width=8)
++  ->  Index Scan using par_idx_buf_test_unique1_idx on par_idx_buf_test  (cost=0.29..1671.20 rows=10000 width=64)
++        Index Cond: (uniqueN >= N)
++INFO:  duration: N ms  plan:
++Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
++        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N
++Finalize Aggregate  (cost=1633.72..1633.73 rows=1 width=8)
++  ->  Gather  (cost=1633.70..1633.71 rows=2 width=8)
++        Workers Planned: 2
++        ->  Partial Aggregate  (cost=1633.70..1633.71 rows=1 width=8)
++              ->  Parallel Index Scan using par_idx_buf_test_unique1_idx on par_idx_buf_test  (cost=0.29..1621.20 rows=5000 width=64)
++                    Index Cond: (uniqueN >= N)
++INFO:  duration: N ms  plan:
++Query Text: SELECT check_parallel_indexscan_buffers() AS parallel_indexscan_buffers_match;
++Result  (cost=0.00..0.26 rows=1 width=1)
++ parallel_indexscan_buffers_match 
++----------------------------------
++ t
++(1 row)
++
++RESET enable_seqscan;
++RESET enable_bitmapscan;
++RESET enable_indexonlyscan;
++DROP FUNCTION check_parallel_indexscan_buffers;
++DROP TABLE par_idx_buf_test;
+diff -ru plans/vanilla1/largeobject.out plans/stack19/largeobject.out
+--- plans/vanilla1/largeobject.out	2026-12-19 20:48:10.682883373 +0100
++++ plans/stack19/largeobject.out	2026-12-19 20:48:15.984964053 +0100
+@@ -79,7 +79,7 @@
+ \lo_unlink 42
+ INFO:  duration: N ms  plan:
+ Query Text: select proname, oid from pg_catalog.pg_proc where proname in ('lo_open', 'lo_close', 'lo_creat', 'lo_create', 'lo_unlink', 'lo_lseek', 'lo_lseek64', 'lo_tell', 'lo_tell64', 'lo_truncate', 'lo_truncate64', 'loread', 'lowrite') and pronamespace = (select oid from pg_catalog.pg_namespace where nspname = 'pg_catalog')
+-Bitmap Heap Scan on pg_proc  (cost=55.18..78.21 rows=7 width=68)
++Bitmap Heap Scan on pg_proc  (cost=55.18..78.19 rows=7 width=68)
+   Recheck Cond: ((proname = ANY ('{lo_open,lo_close,lo_creat,lo_create,lo_unlink,lo_lseek,lo_lseek64,lo_tell,lo_tell64,lo_truncate,lo_truncate64,loread,lowrite}'::name[])) AND (pronamespace = (InitPlan expr_1).col1))
+   InitPlan expr_1
+     ->  Seq Scan on pg_namespace  (cost=0.00..3.38 rows=1 width=4)
+diff -ru plans/vanilla1/oidjoins.out plans/stack19/oidjoins.out
+--- plans/vanilla1/oidjoins.out	2026-12-19 20:48:10.861886094 +0100
++++ plans/stack19/oidjoins.out	2026-12-19 20:48:16.168966857 +0100
+@@ -297,26 +297,26 @@
+ NOTICE:  checking pg_attribute {attrelid} => pg_class {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, attrelid FROM pg_attribute fk WHERE NOT EXISTS(SELECT 1 FROM pg_class pk WHERE pk.oid = fk.attrelid)
+-Hash Anti Join  (cost=239.06..1208.54 rows=1 width=10)
++Hash Anti Join  (cost=239.06..1212.47 rows=1 width=10)
+   Hash Cond: (fk.attrelid = pk.oid)
+-  ->  Seq Scan on pg_attribute fk  (cost=0.00..906.62 rows=16762 width=10)
++  ->  Seq Scan on pg_attribute fk  (cost=0.00..910.30 rows=16830 width=10)
+   ->  Hash  (cost=181.25..181.25 rows=4625 width=4)
+         ->  Seq Scan on pg_class pk  (cost=0.00..181.25 rows=4625 width=4)
+ NOTICE:  checking pg_attribute {atttypid} => pg_type {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, atttypid FROM pg_attribute fk WHERE atttypid != N AND NOT EXISTS(SELECT 1 FROM pg_type pk WHERE pk.oid = fk.atttypid)
+-Hash Anti Join  (cost=144.55..1155.91 rows=1 width=10)
++Hash Anti Join  (cost=144.55..1160.02 rows=1 width=10)
+   Hash Cond: (fk.atttypid = pk.oid)
+-  ->  Seq Scan on pg_attribute fk  (cost=0.00..948.52 rows=16757 width=10)
++  ->  Seq Scan on pg_attribute fk  (cost=0.00..952.38 rows=16825 width=10)
+         Filter: (atttypid <> 'NN'::oid)
+   ->  Hash  (cost=114.80..114.80 rows=2380 width=4)
+         ->  Seq Scan on pg_type pk  (cost=0.00..114.80 rows=2380 width=4)
+ NOTICE:  checking pg_attribute {attcollation} => pg_collation {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, attcollation FROM pg_attribute fk WHERE attcollation != N AND NOT EXISTS(SELECT 1 FROM pg_collation pk WHERE pk.oid = fk.attcollation)
+-Hash Anti Join  (cost=41.13..1009.14 rows=1 width=10)
++Hash Anti Join  (cost=41.13..1013.07 rows=1 width=10)
+   Hash Cond: (fk.attcollation = pk.oid)
+-  ->  Seq Scan on pg_attribute fk  (cost=0.00..948.52 rows=5196 width=10)
++  ->  Seq Scan on pg_attribute fk  (cost=0.00..952.38 rows=5217 width=10)
+         Filter: (attcollation <> 'NN'::oid)
+   ->  Hash  (cost=28.28..28.28 rows=1028 width=4)
+         ->  Seq Scan on pg_collation pk  (cost=0.00..28.28 rows=1028 width=4)
+@@ -402,9 +402,9 @@
+ NOTICE:  checking pg_attrdef {adrelid,adnum} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, adrelid, adnum FROM pg_attrdef fk WHERE NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.adrelid AND pk.attnum = fk.adnum)
+-Nested Loop Anti Join  (cost=0.29..538.77 rows=3 width=12)
++Nested Loop Anti Join  (cost=0.29..542.77 rows=3 width=12)
+   ->  Seq Scan on pg_attrdef fk  (cost=0.00..13.91 rows=91 width=12)
+-  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..5.76 rows=1 width=6)
++  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..5.80 rows=1 width=6)
+         Index Cond: ((attrelid = fk.adrelid) AND (attnum = fk.adnum))
+ NOTICE:  checking pg_constraint {connamespace} => pg_namespace {oid}
+ INFO:  duration: N ms  plan:
+@@ -502,9 +502,9 @@
+ NOTICE:  checking pg_constraint {conrelid,conkey} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, conrelid, conkey FROM (SELECT ctid, conrelid, unnest(conkey) as conkey FROM pg_constraint) fk WHERE conrelid != N AND conkey != N AND NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.conrelid AND pk.attnum = fk.conkey)
+-Merge Right Anti Join  (cost=90.48..1089.66 rows=304 width=12)
++Merge Right Anti Join  (cost=90.48..1094.52 rows=304 width=12)
+   Merge Cond: ((pk.attrelid = fk.conrelid) AND (pk.attnum = fk.conkey))
+-  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..1999.62 rows=16762 width=6)
++  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..2009.57 rows=16830 width=6)
+   ->  Sort  (cost=90.19..91.71 rows=609 width=12)
+         Sort Key: fk.conrelid, fk.conkey
+         ->  Subquery Scan on fk  (cost=0.00..62.02 rows=609 width=12)
+@@ -515,9 +515,9 @@
+ NOTICE:  checking pg_constraint {confrelid,confkey} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, confrelid, confkey FROM (SELECT ctid, confrelid, unnest(confkey) as confkey FROM pg_constraint) fk WHERE NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.confrelid AND pk.attnum = fk.confkey)
+-Merge Right Anti Join  (cost=470.14..2600.75 rows=3090 width=12)
++Merge Right Anti Join  (cost=470.14..2611.04 rows=3090 width=12)
+   Merge Cond: ((pk.attrelid = pg_constraint.confrelid) AND (pk.attnum = (unnest(pg_constraint.confkey))))
+-  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..1999.62 rows=16762 width=6)
++  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..2009.57 rows=16830 width=6)
+   ->  Sort  (cost=469.85..485.30 rows=6180 width=12)
+         Sort Key: pg_constraint.confrelid, (unnest(pg_constraint.confkey))
+         ->  ProjectSet  (cost=0.00..80.72 rows=6180 width=12)
+@@ -577,9 +577,9 @@
+ NOTICE:  checking pg_index {indrelid,indkey} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, indrelid, indkey FROM (SELECT ctid, indrelid, unnest(indkey) as indkey FROM pg_index) fk WHERE indrelid != N AND indkey != N AND NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.indrelid AND pk.attnum = fk.indkey)
+-Merge Right Anti Join  (cost=714.47..2702.61 rows=4990 width=12)
++Merge Right Anti Join  (cost=714.48..2712.09 rows=4987 width=12)
+   Merge Cond: ((pk.attrelid = fk.indrelid) AND (pk.attnum = fk.indkey))
+-  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..1999.62 rows=16762 width=6)
++  ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute pk  (cost=0.29..2009.57 rows=16830 width=6)
+   ->  Sort  (cost=708.59..728.82 rows=8089 width=12)
+         Sort Key: fk.indrelid, fk.indkey
+         ->  Subquery Scan on fk  (cost=0.00..183.55 rows=8089 width=12)
+@@ -1063,109 +1063,109 @@
+ NOTICE:  checking pg_statistic {starelid} => pg_class {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, starelid FROM pg_statistic fk WHERE NOT EXISTS(SELECT 1 FROM pg_class pk WHERE pk.oid = fk.starelid)
+-Hash Anti Join  (cost=239.06..339.76 rows=624 width=10)
++Hash Anti Join  (cost=239.06..341.05 rows=632 width=10)
+   Hash Cond: (fk.starelid = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..90.48 rows=1248 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..91.64 rows=1264 width=10)
+   ->  Hash  (cost=181.25..181.25 rows=4625 width=4)
+         ->  Seq Scan on pg_class pk  (cost=0.00..181.25 rows=4625 width=4)
+ NOTICE:  checking pg_statistic {staop1} => pg_operator {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, staop1 FROM pg_statistic fk WHERE staop1 != N AND NOT EXISTS(SELECT 1 FROM pg_operator pk WHERE pk.oid = fk.staop1)
+-Hash Anti Join  (cost=33.27..137.04 rows=621 width=10)
++Hash Anti Join  (cost=33.27..138.37 rows=629 width=10)
+   Hash Cond: (fk.staopN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (staopN <> 'NN'::oid)
+   ->  Hash  (cost=23.12..23.12 rows=812 width=4)
+         ->  Seq Scan on pg_operator pk  (cost=0.00..23.12 rows=812 width=4)
+ NOTICE:  checking pg_statistic {staop2} => pg_operator {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, staop2 FROM pg_statistic fk WHERE staop2 != N AND NOT EXISTS(SELECT 1 FROM pg_operator pk WHERE pk.oid = fk.staop2)
+-Hash Anti Join  (cost=33.27..137.04 rows=621 width=10)
++Hash Anti Join  (cost=33.27..138.37 rows=629 width=10)
+   Hash Cond: (fk.staopN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (staopN <> 'NN'::oid)
+   ->  Hash  (cost=23.12..23.12 rows=812 width=4)
+         ->  Seq Scan on pg_operator pk  (cost=0.00..23.12 rows=812 width=4)
+ NOTICE:  checking pg_statistic {staop3} => pg_operator {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, staop3 FROM pg_statistic fk WHERE staop3 != N AND NOT EXISTS(SELECT 1 FROM pg_operator pk WHERE pk.oid = fk.staop3)
+-Hash Anti Join  (cost=33.27..137.04 rows=621 width=10)
++Hash Anti Join  (cost=33.27..138.37 rows=629 width=10)
+   Hash Cond: (fk.staopN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (staopN <> 'NN'::oid)
+   ->  Hash  (cost=23.12..23.12 rows=812 width=4)
+         ->  Seq Scan on pg_operator pk  (cost=0.00..23.12 rows=812 width=4)
+ NOTICE:  checking pg_statistic {staop4} => pg_operator {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, staop4 FROM pg_statistic fk WHERE staop4 != N AND NOT EXISTS(SELECT 1 FROM pg_operator pk WHERE pk.oid = fk.staop4)
+-Hash Anti Join  (cost=33.27..137.04 rows=621 width=10)
++Hash Anti Join  (cost=33.27..138.37 rows=629 width=10)
+   Hash Cond: (fk.staopN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (staopN <> 'NN'::oid)
+   ->  Hash  (cost=23.12..23.12 rows=812 width=4)
+         ->  Seq Scan on pg_operator pk  (cost=0.00..23.12 rows=812 width=4)
+ NOTICE:  checking pg_statistic {staop5} => pg_operator {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, staop5 FROM pg_statistic fk WHERE staop5 != N AND NOT EXISTS(SELECT 1 FROM pg_operator pk WHERE pk.oid = fk.staop5)
+-Hash Anti Join  (cost=33.27..137.04 rows=621 width=10)
++Hash Anti Join  (cost=33.27..138.37 rows=629 width=10)
+   Hash Cond: (fk.staopN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (staopN <> 'NN'::oid)
+   ->  Hash  (cost=23.12..23.12 rows=812 width=4)
+         ->  Seq Scan on pg_operator pk  (cost=0.00..23.12 rows=812 width=4)
+ NOTICE:  checking pg_statistic {stacoll1} => pg_collation {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stacoll1 FROM pg_statistic fk WHERE stacoll1 != N AND NOT EXISTS(SELECT 1 FROM pg_collation pk WHERE pk.oid = fk.stacoll1)
+-Hash Anti Join  (cost=41.13..144.90 rows=621 width=10)
++Hash Anti Join  (cost=41.13..146.23 rows=629 width=10)
+   Hash Cond: (fk.stacollN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (stacollN <> 'NN'::oid)
+   ->  Hash  (cost=28.28..28.28 rows=1028 width=4)
+         ->  Seq Scan on pg_collation pk  (cost=0.00..28.28 rows=1028 width=4)
+ NOTICE:  checking pg_statistic {stacoll2} => pg_collation {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stacoll2 FROM pg_statistic fk WHERE stacoll2 != N AND NOT EXISTS(SELECT 1 FROM pg_collation pk WHERE pk.oid = fk.stacoll2)
+-Hash Anti Join  (cost=41.13..144.90 rows=621 width=10)
++Hash Anti Join  (cost=41.13..146.23 rows=629 width=10)
+   Hash Cond: (fk.stacollN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (stacollN <> 'NN'::oid)
+   ->  Hash  (cost=28.28..28.28 rows=1028 width=4)
+         ->  Seq Scan on pg_collation pk  (cost=0.00..28.28 rows=1028 width=4)
+ NOTICE:  checking pg_statistic {stacoll3} => pg_collation {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stacoll3 FROM pg_statistic fk WHERE stacoll3 != N AND NOT EXISTS(SELECT 1 FROM pg_collation pk WHERE pk.oid = fk.stacoll3)
+-Hash Anti Join  (cost=41.13..144.90 rows=621 width=10)
++Hash Anti Join  (cost=41.13..146.23 rows=629 width=10)
+   Hash Cond: (fk.stacollN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (stacollN <> 'NN'::oid)
+   ->  Hash  (cost=28.28..28.28 rows=1028 width=4)
+         ->  Seq Scan on pg_collation pk  (cost=0.00..28.28 rows=1028 width=4)
+ NOTICE:  checking pg_statistic {stacoll4} => pg_collation {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stacoll4 FROM pg_statistic fk WHERE stacoll4 != N AND NOT EXISTS(SELECT 1 FROM pg_collation pk WHERE pk.oid = fk.stacoll4)
+-Hash Anti Join  (cost=41.13..144.90 rows=621 width=10)
++Hash Anti Join  (cost=41.13..146.23 rows=629 width=10)
+   Hash Cond: (fk.stacollN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (stacollN <> 'NN'::oid)
+   ->  Hash  (cost=28.28..28.28 rows=1028 width=4)
+         ->  Seq Scan on pg_collation pk  (cost=0.00..28.28 rows=1028 width=4)
+ NOTICE:  checking pg_statistic {stacoll5} => pg_collation {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stacoll5 FROM pg_statistic fk WHERE stacoll5 != N AND NOT EXISTS(SELECT 1 FROM pg_collation pk WHERE pk.oid = fk.stacoll5)
+-Hash Anti Join  (cost=41.13..144.90 rows=621 width=10)
++Hash Anti Join  (cost=41.13..146.23 rows=629 width=10)
+   Hash Cond: (fk.stacollN = pk.oid)
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..93.60 rows=1242 width=10)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..94.80 rows=1258 width=10)
+         Filter: (stacollN <> 'NN'::oid)
+   ->  Hash  (cost=28.28..28.28 rows=1028 width=4)
+         ->  Seq Scan on pg_collation pk  (cost=0.00..28.28 rows=1028 width=4)
+ NOTICE:  checking pg_statistic {starelid,staattnum} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, starelid, staattnum FROM pg_statistic fk WHERE NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.starelid AND pk.attnum = fk.staattnum)
+-Hash Anti Join  (cost=1158.05..1591.18 rows=936 width=12)
++Hash Anti Join  (cost=1162.75..1602.23 rows=948 width=12)
+   Hash Cond: ((fk.starelid = pk.attrelid) AND (fk.staattnum = pk.attnum))
+-  ->  Seq Scan on pg_statistic fk  (cost=0.00..90.48 rows=1248 width=12)
+-  ->  Hash  (cost=906.62..906.62 rows=16762 width=6)
+-        ->  Seq Scan on pg_attribute pk  (cost=0.00..906.62 rows=16762 width=6)
++  ->  Seq Scan on pg_statistic fk  (cost=0.00..91.64 rows=1264 width=12)
++  ->  Hash  (cost=910.30..910.30 rows=16830 width=6)
++        ->  Seq Scan on pg_attribute pk  (cost=0.00..910.30 rows=16830 width=6)
+ NOTICE:  checking pg_statistic_ext {stxrelid} => pg_class {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stxrelid FROM pg_statistic_ext fk WHERE NOT EXISTS(SELECT 1 FROM pg_class pk WHERE pk.oid = fk.stxrelid)
+@@ -1193,12 +1193,12 @@
+ NOTICE:  checking pg_statistic_ext {stxrelid,stxkeys} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stxrelid, stxkeys FROM (SELECT ctid, stxrelid, unnest(stxkeys) as stxkeys FROM pg_statistic_ext) fk WHERE NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.stxrelid AND pk.attnum = fk.stxkeys)
+-Hash Anti Join  (cost=1158.05..1712.13 rows=1462 width=12)
++Hash Anti Join  (cost=1162.75..1718.05 rows=1462 width=12)
+   Hash Cond: ((pg_statistic_ext.stxrelid = pk.attrelid) AND ((unnest(pg_statistic_ext.stxkeys)) = pk.attnum))
+   ->  ProjectSet  (cost=0.00..18.16 rows=1950 width=12)
+         ->  Seq Scan on pg_statistic_ext  (cost=0.00..6.95 rows=195 width=42)
+-  ->  Hash  (cost=906.62..906.62 rows=16762 width=6)
+-        ->  Seq Scan on pg_attribute pk  (cost=0.00..906.62 rows=16762 width=6)
++  ->  Hash  (cost=910.30..910.30 rows=16830 width=6)
++        ->  Seq Scan on pg_attribute pk  (cost=0.00..910.30 rows=16830 width=6)
+ NOTICE:  checking pg_statistic_ext_data {stxoid} => pg_statistic_ext {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, stxoid FROM pg_statistic_ext_data fk WHERE NOT EXISTS(SELECT 1 FROM pg_statistic_ext pk WHERE pk.oid = fk.stxoid)
+@@ -1269,12 +1269,12 @@
+ NOTICE:  checking pg_trigger {tgrelid,tgattr} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, tgrelid, tgattr FROM (SELECT ctid, tgrelid, unnest(tgattr) as tgattr FROM pg_trigger) fk WHERE NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.tgrelid AND pk.attnum = fk.tgattr)
+-Hash Anti Join  (cost=1158.05..1343.46 rows=465 width=12)
++Hash Anti Join  (cost=1162.75..1348.55 rows=465 width=12)
+   Hash Cond: ((pg_trigger.tgrelid = pk.attrelid) AND ((unnest(pg_trigger.tgattr)) = pk.attnum))
+   ->  ProjectSet  (cost=0.00..15.18 rows=620 width=12)
+         ->  Seq Scan on pg_trigger  (cost=0.00..11.62 rows=62 width=42)
+-  ->  Hash  (cost=906.62..906.62 rows=16762 width=6)
+-        ->  Seq Scan on pg_attribute pk  (cost=0.00..906.62 rows=16762 width=6)
++  ->  Hash  (cost=910.30..910.30 rows=16830 width=6)
++        ->  Seq Scan on pg_attribute pk  (cost=0.00..910.30 rows=16830 width=6)
+ NOTICE:  checking pg_event_trigger {evtowner} => pg_authid {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, evtowner FROM pg_event_trigger fk WHERE NOT EXISTS(SELECT 1 FROM pg_authid pk WHERE pk.oid = fk.evtowner)
+@@ -1378,23 +1378,23 @@
+ NOTICE:  checking pg_depend {classid} => pg_class {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, classid FROM pg_depend fk WHERE NOT EXISTS(SELECT 1 FROM pg_class pk WHERE pk.oid = fk.classid)
+-Nested Loop Anti Join  (cost=0.29..499.72 rows=1 width=10)
+-  ->  Seq Scan on pg_depend fk  (cost=0.00..288.18 rows=8318 width=10)
++Nested Loop Anti Join  (cost=0.29..502.15 rows=1 width=10)
++  ->  Seq Scan on pg_depend fk  (cost=0.00..289.59 rows=8359 width=10)
+   ->  Memoize  (cost=0.29..0.37 rows=1 width=4)
+         Cache Key: fk.classid
+         Cache Mode: logical
+-        Estimates: capacity=9 distinct keys=9 lookups=8318 hit percent=99.89%
++        Estimates: capacity=9 distinct keys=9 lookups=8359 hit percent=99.89%
+         ->  Index Only Scan using pg_class_oid_index on pg_class pk  (cost=0.28..0.36 rows=1 width=4)
+               Index Cond: (oid = fk.classid)
+ NOTICE:  checking pg_depend {refclassid} => pg_class {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, refclassid FROM pg_depend fk WHERE NOT EXISTS(SELECT 1 FROM pg_class pk WHERE pk.oid = fk.refclassid)
+-Nested Loop Anti Join  (cost=0.29..499.00 rows=1 width=10)
+-  ->  Seq Scan on pg_depend fk  (cost=0.00..288.18 rows=8318 width=10)
++Nested Loop Anti Join  (cost=0.29..501.43 rows=1 width=10)
++  ->  Seq Scan on pg_depend fk  (cost=0.00..289.59 rows=8359 width=10)
+   ->  Memoize  (cost=0.29..0.37 rows=1 width=4)
+         Cache Key: fk.refclassid
+         Cache Mode: logical
+-        Estimates: capacity=7 distinct keys=7 lookups=8318 hit percent=99.92%
++        Estimates: capacity=7 distinct keys=7 lookups=8359 hit percent=99.92%
+         ->  Index Only Scan using pg_class_oid_index on pg_class pk  (cost=0.28..0.36 rows=1 width=4)
+               Index Cond: (oid = fk.refclassid)
+ NOTICE:  checking pg_database {datdba} => pg_authid {oid}
+@@ -1852,15 +1852,15 @@
+ NOTICE:  checking pg_partitioned_table {partrelid,partattrs} => pg_attribute {attrelid,attnum}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, partrelid, partattrs FROM (SELECT ctid, partrelid, unnest(partattrs) as partattrs FROM pg_partitioned_table) fk WHERE partrelid != N AND partattrs != N AND NOT EXISTS(SELECT 1 FROM pg_attribute pk WHERE pk.attrelid = fk.partrelid AND pk.attnum = fk.partattrs)
+-Hash Anti Join  (cost=1158.05..1255.13 rows=238 width=12)
++Hash Anti Join  (cost=1162.75..1260.03 rows=238 width=12)
+   Hash Cond: ((fk.partrelid = pk.attrelid) AND (fk.partattrs = pk.attnum))
+   ->  Subquery Scan on fk  (cost=0.00..9.25 rows=318 width=12)
+         Filter: (fk.partattrs <> N)
+         ->  ProjectSet  (cost=0.00..5.25 rows=320 width=12)
+               ->  Seq Scan on pg_partitioned_table  (cost=0.00..3.41 rows=32 width=42)
+                     Filter: (partrelid <> 'NN'::oid)
+-  ->  Hash  (cost=906.62..906.62 rows=16762 width=6)
+-        ->  Seq Scan on pg_attribute pk  (cost=0.00..906.62 rows=16762 width=6)
++  ->  Hash  (cost=910.30..910.30 rows=16830 width=6)
++        ->  Seq Scan on pg_attribute pk  (cost=0.00..910.30 rows=16830 width=6)
+ NOTICE:  checking pg_range {rngtypid} => pg_type {oid}
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT ctid, rngtypid FROM pg_range fk WHERE NOT EXISTS(SELECT 1 FROM pg_type pk WHERE pk.oid = fk.rngtypid)
+diff -ru plans/vanilla1/rangetypes.out plans/stack19/rangetypes.out
+--- plans/vanilla1/rangetypes.out	2026-12-19 20:48:11.220891551 +0100
++++ plans/stack19/rangetypes.out	2026-12-19 20:48:16.541972542 +0100
+@@ -1698,8 +1698,8 @@
+ select count(*) from test_range_gist where ir @> 'empty'::int4range;
+ INFO:  duration: N ms  plan:
+ Query Text: select count(*) from test_range_gist where ir @> 'empty'::int4range;
+-Aggregate  (cost=388.15..388.16 rows=1 width=8)
+-  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..372.65 rows=6200 width=0)
++Aggregate  (cost=384.15..384.16 rows=1 width=8)
++  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..368.65 rows=6200 width=0)
+         Index Cond: (ir @> 'empty'::int4range)
+  count 
+ -------
+@@ -1764,8 +1764,8 @@
+ select count(*) from test_range_gist where ir << int4range(100,500);
+ INFO:  duration: N ms  plan:
+ Query Text: select count(*) from test_range_gist where ir << int4range(100,500);
+-Aggregate  (cost=143.93..143.94 rows=1 width=8)
+-  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..143.45 rows=189 width=0)
++Aggregate  (cost=139.93..139.94 rows=1 width=8)
++  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..139.45 rows=189 width=0)
+         Index Cond: (ir << '[100,500)'::int4range)
+  count 
+ -------
+@@ -1797,8 +1797,8 @@
+ select count(*) from test_range_gist where ir &> int4range(100,500);
+ INFO:  duration: N ms  plan:
+ Query Text: select count(*) from test_range_gist where ir &> int4range(100,500);
+-Aggregate  (cost=331.97..331.98 rows=1 width=8)
+-  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..319.99 rows=4791 width=0)
++Aggregate  (cost=327.97..327.98 rows=1 width=8)
++  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..315.99 rows=4791 width=0)
+         Index Cond: (ir &> '[100,500)'::int4range)
+  count 
+ -------
+@@ -1863,8 +1863,8 @@
+ select count(*) from test_range_gist where ir << int4multirange(int4range(100,200), int4range(400,500));
+ INFO:  duration: N ms  plan:
+ Query Text: select count(*) from test_range_gist where ir << int4multirange(int4range(100,200), int4range(400,500));
+-Aggregate  (cost=221.49..221.50 rows=1 width=8)
+-  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..216.32 rows=2067 width=0)
++Aggregate  (cost=217.49..217.50 rows=1 width=8)
++  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..212.32 rows=2067 width=0)
+         Index Cond: (ir << '{[100,200),[400,500)}'::int4multirange)
+  count 
+ -------
+@@ -1874,8 +1874,8 @@
+ select count(*) from test_range_gist where ir >> int4multirange(int4range(100,200), int4range(400,500));
+ INFO:  duration: N ms  plan:
+ Query Text: select count(*) from test_range_gist where ir >> int4multirange(int4range(100,200), int4range(400,500));
+-Aggregate  (cost=221.49..221.50 rows=1 width=8)
+-  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..216.32 rows=2067 width=0)
++Aggregate  (cost=217.49..217.50 rows=1 width=8)
++  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..212.32 rows=2067 width=0)
+         Index Cond: (ir >> '{[100,200),[400,500)}'::int4multirange)
+  count 
+ -------
+@@ -1885,8 +1885,8 @@
+ select count(*) from test_range_gist where ir &< int4multirange(int4range(100,200), int4range(400,500));
+ INFO:  duration: N ms  plan:
+ Query Text: select count(*) from test_range_gist where ir &< int4multirange(int4range(100,200), int4range(400,500));
+-Aggregate  (cost=221.49..221.50 rows=1 width=8)
+-  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..216.32 rows=2067 width=0)
++Aggregate  (cost=217.49..217.50 rows=1 width=8)
++  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..212.32 rows=2067 width=0)
+         Index Cond: (ir &< '{[100,200),[400,500)}'::int4multirange)
+  count 
+ -------
+@@ -1896,8 +1896,8 @@
+ select count(*) from test_range_gist where ir &> int4multirange(int4range(100,200), int4range(400,500));
+ INFO:  duration: N ms  plan:
+ Query Text: select count(*) from test_range_gist where ir &> int4multirange(int4range(100,200), int4range(400,500));
+-Aggregate  (cost=221.49..221.50 rows=1 width=8)
+-  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..216.32 rows=2067 width=0)
++Aggregate  (cost=217.49..217.50 rows=1 width=8)
++  ->  Index Only Scan using test_range_gist_idx on test_range_gist  (cost=0.15..212.32 rows=2067 width=0)
+         Index Cond: (ir &> '{[100,200),[400,500)}'::int4multirange)
+  count 
+ -------
+diff -ru plans/vanilla1/stats.out plans/stack19/stats.out
+--- plans/vanilla1/stats.out	2026-12-19 20:48:11.495895732 +0100
++++ plans/stack19/stats.out	2026-12-19 20:48:16.820976793 +0100
+@@ -2129,6 +2129,50 @@
+  t
+ (1 row)
+ 
++-- WAL generated by statements that fail should be counted as well, also
++-- when the error is caught by an exception block.  Each INSERT writes one WAL
++-- record per row before it fails at its last row.  They run under EXPLAIN
++-- ANALYZE, so that their WAL is also measured per plan node.
++CREATE TABLE test_stats_wal_abort (a int);
++SELECT wal_records AS backend_wal_records_before
++  FROM pg_stat_get_backend_wal(pg_backend_pid()) \gset
++INFO:  duration: N ms  plan:
++Query Text: SELECT wal_records AS backend_wal_records_before
++  FROM pg_stat_get_backend_wal(pg_backend_pid()) 
++Function Scan on pg_stat_get_backend_wal  (cost=0.01..0.01 rows=1 width=8)
++EXPLAIN (ANALYZE, WAL, COSTS OFF, TIMING OFF, SUMMARY OFF)
++  INSERT INTO test_stats_wal_abort
++  SELECT 1 / (g - 1000) FROM generate_series(1, 1000) g;
++ERROR:  division by zero
++DO $$
++BEGIN
++  EXECUTE 'EXPLAIN (ANALYZE, WAL) INSERT INTO test_stats_wal_abort
++    SELECT 1 / (g - 1000) FROM generate_series(1, 1000) g';
++EXCEPTION WHEN division_by_zero THEN
++  NULL;
++END
++$$;
++SELECT pg_stat_force_next_flush();
++INFO:  duration: N ms  plan:
++Query Text: SELECT pg_stat_force_next_flush();
++Result  (cost=0.00..0.01 rows=1 width=4)
++ pg_stat_force_next_flush 
++--------------------------
++ 
++(1 row)
++
++SELECT wal_records >= :backend_wal_records_before + 2 * 999
++  FROM pg_stat_get_backend_wal(pg_backend_pid());
++INFO:  duration: N ms  plan:
++Query Text: SELECT wal_records >= N + 2 * 999
++  FROM pg_stat_get_backend_wal(pg_backend_pid());
++Function Scan on pg_stat_get_backend_wal  (cost=0.01..0.02 rows=1 width=1)
++ ?column? 
++----------
++ t
++(1 row)
++
++DROP TABLE test_stats_wal_abort;
+ -- Test pg_stat_get_backend_idset() and some allied functions.
+ -- In particular, verify that their notion of backend ID matches
+ -- our temp schema index.
+@@ -2952,7 +2996,7 @@
+         Filter: ((context = 'normal'::text) AND (object = 'relation'::text))
+ SELECT :my_io_sum_shared_after_extends > :my_io_sum_shared_before_extends;
+ INFO:  duration: N ms  plan:
+-Query Text: SELECT N > N;
++Query Text: SELECT NN > NN;
+ Result  (cost=0.00..0.01 rows=1 width=1)
+  ?column? 
+ ----------
+@@ -3384,7 +3428,7 @@
+ SELECT (:io_sum_vac_strategy_after_reuses + :io_sum_vac_strategy_after_evictions) >
+   (:io_sum_vac_strategy_before_reuses + :io_sum_vac_strategy_before_evictions);
+ INFO:  duration: N ms  plan:
+-Query Text: SELECT (231 + 16) >
++Query Text: SELECT (231 + 0) >
+   (227 + 0);
+ Result  (cost=0.00..0.01 rows=1 width=1)
+  ?column? 
+diff -ru plans/vanilla1/tsearch.out plans/stack19/tsearch.out
+--- plans/vanilla1/tsearch.out	2026-12-19 20:48:11.701898864 +0100
++++ plans/stack19/tsearch.out	2026-12-19 20:48:17.043980192 +0100
+@@ -385,8 +385,8 @@
+ explain (costs off) SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+ INFO:  duration: N ms  plan:
+ Query Text: explain (costs off) SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+-Aggregate  (cost=175.34..175.35 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..174.94 rows=160 width=0)
++Aggregate  (cost=171.34..171.35 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..170.94 rows=160 width=0)
+         Index Cond: (a @@ '''wr'' | ''qh'''::tsquery)
+                       QUERY PLAN                       
+ -------------------------------------------------------
+@@ -398,8 +398,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+-Aggregate  (cost=175.34..175.35 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..174.94 rows=160 width=0)
++Aggregate  (cost=171.34..171.35 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..170.94 rows=160 width=0)
+         Index Cond: (a @@ '''wr'' | ''qh'''::tsquery)
+  count 
+ -------
+@@ -464,8 +464,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ 'w:*|q:*';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ 'w:*|q:*';
+-Aggregate  (cost=234.30..234.31 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..233.03 rows=508 width=0)
++Aggregate  (cost=230.30..230.31 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..229.03 rows=508 width=0)
+         Index Cond: (a @@ '''w'':* | ''q'':*'::tsquery)
+  count 
+ -------
+@@ -498,8 +498,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!no_such_lexeme';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!no_such_lexeme';
+-Aggregate  (cost=234.28..234.29 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..233.02 rows=507 width=0)
++Aggregate  (cost=230.28..230.29 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..229.02 rows=507 width=0)
+         Index Cond: (a @@ '!''no_such_lexeme'''::tsquery)
+  count 
+ -------
+@@ -553,8 +553,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!pl <-> !yh';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!pl <-> !yh';
+-Aggregate  (cost=220.64..220.65 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..219.58 rows=425 width=0)
++Aggregate  (cost=216.64..216.65 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..215.58 rows=425 width=0)
+         Index Cond: (a @@ '!''pl'' <-> !''yh'''::tsquery)
+  count 
+ -------
+@@ -586,8 +586,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!(pl <-> yh)';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!(pl <-> yh)';
+-Aggregate  (cost=234.22..234.23 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..232.96 rows=504 width=0)
++Aggregate  (cost=230.22..230.23 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..228.96 rows=504 width=0)
+         Index Cond: (a @@ '!( ''pl'' <-> ''yh'' )'::tsquery)
+  count 
+ -------
+@@ -597,8 +597,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!(yh <-> pl)';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!(yh <-> pl)';
+-Aggregate  (cost=234.22..234.23 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..232.96 rows=504 width=0)
++Aggregate  (cost=230.22..230.23 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..228.96 rows=504 width=0)
+         Index Cond: (a @@ '!( ''yh'' <-> ''pl'' )'::tsquery)
+  count 
+ -------
+@@ -608,8 +608,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!(qe <2> qt)';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!(qe <2> qt)';
+-Aggregate  (cost=233.90..233.91 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..232.68 rows=488 width=0)
++Aggregate  (cost=229.90..229.91 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..228.68 rows=488 width=0)
+         Index Cond: (a @@ '!( ''qe'' <2> ''qt'' )'::tsquery)
+  count 
+ -------
+@@ -641,8 +641,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:A';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:A';
+-Aggregate  (cost=225.14..225.15 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..224.02 rows=450 width=0)
++Aggregate  (cost=221.14..221.15 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..220.02 rows=450 width=0)
+         Index Cond: (a @@ '!''wd'':A'::tsquery)
+  count 
+ -------
+@@ -652,8 +652,8 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:D';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:D';
+-Aggregate  (cost=225.14..225.15 rows=1 width=8)
+-  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..224.02 rows=450 width=0)
++Aggregate  (cost=221.14..221.15 rows=1 width=8)
++  ->  Index Scan using wowidx on test_tsvector  (cost=0.14..220.02 rows=450 width=0)
+         Index Cond: (a @@ '!''wd'':D'::tsquery)
+  count 
+ -------
+@@ -665,10 +665,10 @@
+ explain (costs off) SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+ INFO:  duration: N ms  plan:
+ Query Text: explain (costs off) SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+-Aggregate  (cost=67.78..67.79 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=29.38..67.38 rows=160 width=0)
++Aggregate  (cost=63.78..63.79 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=25.38..63.38 rows=160 width=0)
+         Recheck Cond: (a @@ '''wr'' | ''qh'''::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..29.34 rows=160 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..25.34 rows=160 width=0)
+               Index Cond: (a @@ '''wr'' | ''qh'''::tsquery)
+                          QUERY PLAN                          
+ -------------------------------------------------------------
+@@ -682,10 +682,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ 'wr|qh';
+-Aggregate  (cost=67.78..67.79 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=29.38..67.38 rows=160 width=0)
++Aggregate  (cost=63.78..63.79 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=25.38..63.38 rows=160 width=0)
+         Recheck Cond: (a @@ '''wr'' | ''qh'''::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..29.34 rows=160 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..25.34 rows=160 width=0)
+               Index Cond: (a @@ '''wr'' | ''qh'''::tsquery)
+  count 
+ -------
+@@ -760,10 +760,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ 'w:*|q:*';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ 'w:*|q:*';
+-Aggregate  (cost=127.70..127.71 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=84.08..126.43 rows=508 width=0)
++Aggregate  (cost=123.70..123.71 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=80.08..122.43 rows=508 width=0)
+         Recheck Cond: (a @@ '''w'':* | ''q'':*'::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..83.95 rows=508 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..79.95 rows=508 width=0)
+               Index Cond: (a @@ '''w'':* | ''q'':*'::tsquery)
+  count 
+ -------
+@@ -773,10 +773,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ any ('{wr,qh}');
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ any ('{wr,qh}');
+-Aggregate  (cost=67.93..67.94 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=29.52..67.53 rows=160 width=0)
++Aggregate  (cost=63.92..63.93 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=25.52..63.52 rows=160 width=0)
+         Recheck Cond: (a @@ ANY ('{''wr'',''qh''}'::tsquery[]))
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..29.48 rows=160 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..25.48 rows=160 width=0)
+               Index Cond: (a @@ ANY ('{''wr'',''qh''}'::tsquery[]))
+  count 
+ -------
+@@ -799,10 +799,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!no_such_lexeme';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!no_such_lexeme';
+-Aggregate  (cost=127.68..127.69 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=84.07..126.41 rows=507 width=0)
++Aggregate  (cost=123.68..123.69 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=80.07..122.41 rows=507 width=0)
+         Recheck Cond: (a @@ '!''no_such_lexeme'''::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..83.94 rows=507 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..79.94 rows=507 width=0)
+               Index Cond: (a @@ '!''no_such_lexeme'''::tsquery)
+  count 
+ -------
+@@ -864,10 +864,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!pl <-> !yh';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!pl <-> !yh';
+-Aggregate  (cost=113.81..113.82 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=71.44..112.75 rows=425 width=0)
++Aggregate  (cost=109.81..109.82 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=67.44..108.75 rows=425 width=0)
+         Recheck Cond: (a @@ '!''pl'' <-> !''yh'''::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..71.33 rows=425 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..67.33 rows=425 width=0)
+               Index Cond: (a @@ '!''pl'' <-> !''yh'''::tsquery)
+  count 
+ -------
+@@ -903,10 +903,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!(pl <-> yh)';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!(pl <-> yh)';
+-Aggregate  (cost=127.61..127.62 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=84.05..126.35 rows=504 width=0)
++Aggregate  (cost=123.61..123.62 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=80.05..122.35 rows=504 width=0)
+         Recheck Cond: (a @@ '!( ''pl'' <-> ''yh'' )'::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..83.92 rows=504 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..79.92 rows=504 width=0)
+               Index Cond: (a @@ '!( ''pl'' <-> ''yh'' )'::tsquery)
+  count 
+ -------
+@@ -916,10 +916,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!(yh <-> pl)';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!(yh <-> pl)';
+-Aggregate  (cost=127.61..127.62 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=84.05..126.35 rows=504 width=0)
++Aggregate  (cost=123.61..123.62 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=80.05..122.35 rows=504 width=0)
+         Recheck Cond: (a @@ '!( ''yh'' <-> ''pl'' )'::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..83.92 rows=504 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..79.92 rows=504 width=0)
+               Index Cond: (a @@ '!( ''yh'' <-> ''pl'' )'::tsquery)
+  count 
+ -------
+@@ -929,10 +929,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!(qe <2> qt)';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!(qe <2> qt)';
+-Aggregate  (cost=127.24..127.25 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=83.92..126.02 rows=488 width=0)
++Aggregate  (cost=123.24..123.25 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=79.92..122.02 rows=488 width=0)
+         Recheck Cond: (a @@ '!( ''qe'' <2> ''qt'' )'::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..83.80 rows=488 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..79.80 rows=488 width=0)
+               Index Cond: (a @@ '!( ''qe'' <2> ''qt'' )'::tsquery)
+  count 
+ -------
+@@ -968,10 +968,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:A';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:A';
+-Aggregate  (cost=118.38..118.39 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=75.63..117.25 rows=450 width=0)
++Aggregate  (cost=114.38..114.39 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=71.63..113.25 rows=450 width=0)
+         Recheck Cond: (a @@ '!''wd'':A'::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..75.52 rows=450 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..71.52 rows=450 width=0)
+               Index Cond: (a @@ '!''wd'':A'::tsquery)
+  count 
+ -------
+@@ -981,10 +981,10 @@
+ SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:D';
+ INFO:  duration: N ms  plan:
+ Query Text: SELECT count(*) FROM test_tsvector WHERE a @@ '!wd:D';
+-Aggregate  (cost=118.38..118.39 rows=1 width=8)
+-  ->  Bitmap Heap Scan on test_tsvector  (cost=75.63..117.25 rows=450 width=0)
++Aggregate  (cost=114.38..114.39 rows=1 width=8)
++  ->  Bitmap Heap Scan on test_tsvector  (cost=71.63..113.25 rows=450 width=0)
+         Recheck Cond: (a @@ '!''wd'':D'::tsquery)
+-        ->  Bitmap Index Scan on wowidx  (cost=0.00..75.52 rows=450 width=0)
++        ->  Bitmap Index Scan on wowidx  (cost=0.00..71.52 rows=450 width=0)
+               Index Cond: (a @@ '!''wd'':D'::tsquery)
+  count 
+ -------

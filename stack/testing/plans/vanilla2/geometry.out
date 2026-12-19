@@ -12,7 +12,7 @@ SELECT center(f1) AS center
 INFO:  duration: N ms  plan:
 Query Text: SELECT center(f1) AS center
    FROM BOX_TBL;
-Seq Scan on box_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on box_tbl  (cost=0.00..27.00 rows=1360 width=16)
  center  
 ---------
  (1,1)
@@ -27,7 +27,7 @@ SELECT (@@ f1) AS center
 INFO:  duration: N ms  plan:
 Query Text: SELECT (@@ f1) AS center
    FROM BOX_TBL;
-Seq Scan on box_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on box_tbl  (cost=0.00..27.00 rows=1360 width=16)
  center  
 ---------
  (1,1)
@@ -42,7 +42,7 @@ SELECT point(f1) AS center
 INFO:  duration: N ms  plan:
 Query Text: SELECT point(f1) AS center
    FROM CIRCLE_TBL;
-Seq Scan on circle_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on circle_tbl  (cost=0.00..29.63 rows=1570 width=16)
   center   
 -----------
  (5,1)
@@ -60,7 +60,7 @@ SELECT (@@ f1) AS center
 INFO:  duration: N ms  plan:
 Query Text: SELECT (@@ f1) AS center
    FROM CIRCLE_TBL;
-Seq Scan on circle_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on circle_tbl  (cost=0.00..29.63 rows=1570 width=16)
   center   
 -----------
  (5,1)
@@ -75,13 +75,13 @@ Seq Scan on circle_tbl  (cost=N..N rows=NN width=16)
 
 SELECT (@@ f1) AS center
    FROM POLYGON_TBL
-   WHERE (# f1) > 2;
+   WHERE (# f1) > N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (@@ f1) AS center
    FROM POLYGON_TBL
-   WHERE (# f1) > 2;
-Seq Scan on polygon_tbl  (cost=N..N rows=NN width=16)
-  Filter: ((# f1) > 2)
+   WHERE (# f1) > N;
+Seq Scan on polygon_tbl  (cost=0.00..31.53 rows=453 width=16)
+  Filter: ((# f1) > N)
             center             
 -------------------------------
  (1.33333333333,1.33333333333)
@@ -99,7 +99,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1
    FROM POINT_TBL p1
    WHERE ishorizontal(p1.f1, point '(0,0)');
-Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
+Seq Scan on point_tbl p1  (cost=0.00..33.12 rows=617 width=16)
   Filter: ishorizontal(f1, '(0,0)'::point)
         f1        
 ------------------
@@ -116,7 +116,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1
    FROM POINT_TBL p1
    WHERE p1.f1 ?- point '(0,0)';
-Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
+Seq Scan on point_tbl p1  (cost=0.00..33.12 rows=925 width=16)
   Filter: (f1 ?- '(0,0)'::point)
         f1        
 ------------------
@@ -133,7 +133,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1
    FROM POINT_TBL p1
    WHERE isvertical(p1.f1, point '(5.1,34.5)');
-Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
+Seq Scan on point_tbl p1  (cost=0.00..33.12 rows=617 width=16)
   Filter: isvertical(f1, '(5.1,34.5)'::point)
      f1     
 ------------
@@ -148,7 +148,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1
    FROM POINT_TBL p1
    WHERE p1.f1 ?| point '(5.1,34.5)';
-Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
+Seq Scan on point_tbl p1  (cost=0.00..33.12 rows=925 width=16)
   Filter: (f1 ?| '(5.1,34.5)'::point)
      f1     
 ------------
@@ -159,10 +159,10 @@ Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
 SELECT p1.f1, p2.f1, slope(p1.f1, p2.f1) FROM POINT_TBL p1, POINT_TBL p2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1, slope(p1.f1, p2.f1) FROM POINT_TBL p1, POINT_TBL p2;
-Nested Loop  (cost=N..N rows=NN width=40)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p2  (cost=N..N rows=NN width=16)
+Nested Loop  (cost=0.00..51399.12 rows=3422500 width=40)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..37.75 rows=1850 width=16)
+        ->  Seq Scan on point_tbl p2  (cost=0.00..28.50 rows=1850 width=16)
         f1         |        f1         |     slope      
 -------------------+-------------------+----------------
  (0,0)             | (0,0)             |       Infinity
@@ -271,10 +271,10 @@ Nested Loop  (cost=N..N rows=NN width=40)
 SELECT p1.f1, p2.f1, p1.f1 + p2.f1 FROM POINT_TBL p1, POINT_TBL p2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1, p1.f1 + p2.f1 FROM POINT_TBL p1, POINT_TBL p2;
-Nested Loop  (cost=N..N rows=NN width=48)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p2  (cost=N..N rows=NN width=16)
+Nested Loop  (cost=0.00..51399.12 rows=3422500 width=48)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..37.75 rows=1850 width=16)
+        ->  Seq Scan on point_tbl p2  (cost=0.00..28.50 rows=1850 width=16)
         f1         |        f1         |      ?column?       
 -------------------+-------------------+---------------------
  (0,0)             | (0,0)             | (0,0)
@@ -383,10 +383,10 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT p1.f1, p2.f1, p1.f1 - p2.f1 FROM POINT_TBL p1, POINT_TBL p2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1, p1.f1 - p2.f1 FROM POINT_TBL p1, POINT_TBL p2;
-Nested Loop  (cost=N..N rows=NN width=48)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p2  (cost=N..N rows=NN width=16)
+Nested Loop  (cost=0.00..51399.12 rows=3422500 width=48)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..37.75 rows=1850 width=16)
+        ->  Seq Scan on point_tbl p2  (cost=0.00..28.50 rows=1850 width=16)
         f1         |        f1         |       ?column?       
 -------------------+-------------------+----------------------
  (0,0)             | (0,0)             | (0,0)
@@ -495,11 +495,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT p1.f1, p2.f1, p1.f1 * p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1[0] BETWEEN 1 AND 1000;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1, p1.f1 * p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1[0] BETWEEN 1 AND 1000;
-Nested Loop  (cost=N..N rows=NN width=48)
-  ->  Seq Scan on point_tbl p2  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-              Filter: ((f1[0] >= '1'::double precision) AND (f1[0] <= '1000'::double precision))
+Nested Loop  (cost=0.00..316.02 rows=16650 width=48)
+  ->  Seq Scan on point_tbl p2  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..37.80 rows=9 width=16)
+        ->  Seq Scan on point_tbl p1  (cost=0.00..37.75 rows=9 width=16)
+              Filter: ((f1[0] >= 'NN'::double precision) AND (f1[0] <= 'NN'::double precision))
      f1     |        f1         |       ?column?        
 ------------+-------------------+-----------------------
  (5.1,34.5) | (0,0)             | (0,0)
@@ -525,17 +525,17 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (20 rows)
 
 -- Underflow error
-SELECT p1.f1, p2.f1, p1.f1 * p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1[0] < 1;
+SELECT p1.f1, p2.f1, p1.f1 * p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1[0] < N;
 ERROR:  value out of range: underflow
 -- Divide by point
 SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1[0] BETWEEN 1 AND 1000;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1[0] BETWEEN 1 AND 1000;
-Nested Loop  (cost=N..N rows=NN width=48)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p2  (cost=N..N rows=NN width=16)
-              Filter: ((f1[0] >= '1'::double precision) AND (f1[0] <= '1000'::double precision))
+Nested Loop  (cost=0.00..316.02 rows=16650 width=48)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..37.80 rows=9 width=16)
+        ->  Seq Scan on point_tbl p2  (cost=0.00..37.75 rows=9 width=16)
+              Filter: ((f1[0] >= 'NN'::double precision) AND (f1[0] <= 'NN'::double precision))
         f1         |     f1     |                 ?column?                  
 -------------------+------------+-------------------------------------------
  (0,0)             | (5.1,34.5) | (0,0)
@@ -561,19 +561,19 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (20 rows)
 
 -- Overflow error
-SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1[0] > 1000;
+SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1[0] > NNNN;
 ERROR:  value out of range: overflow
 -- Division by 0 error
 SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1 ~= '(0,0)'::point;
 ERROR:  division by zero
 -- Distance to line
-SELECT p.f1, l.s, p.f1 <-> l.s AS dist_pl, l.s <-> p.f1 AS dist_lp FROM POINT_TBL p, LINE_TBL l;
+SELECT p.f1, l.s, p.fN <-> l.s AS dist_pl, l.s <-> p.f1 AS dist_lp FROM POINT_TBL p, LINE_TBL l;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, l.s, p.f1 <-> l.s AS dist_pl, l.s <-> p.f1 AS dist_lp FROM POINT_TBL p, LINE_TBL l;
-Nested Loop  (cost=N..N rows=NN width=56)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l  (cost=N..N rows=NN width=24)
+Query Text: SELECT p.f1, l.s, p.fN <-> l.s AS dist_pl, l.s <-> p.f1 AS dist_lp FROM POINT_TBL p, LINE_TBL l;
+Nested Loop  (cost=0.00..50886.88 rows=2904500 width=56)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l  (cost=0.00..25.70 rows=1570 width=24)
         f1         |                   s                   |      dist_pl       |      dist_lp       
 -------------------+---------------------------------------+--------------------+--------------------
  (0,0)             | {0,-1,5}                              |                  5 |                  5
@@ -679,13 +679,13 @@ Nested Loop  (cost=N..N rows=NN width=56)
 (100 rows)
 
 -- Distance to line segment
-SELECT p.f1, l.s, p.f1 <-> l.s AS dist_ps, l.s <-> p.f1 AS dist_sp FROM POINT_TBL p, LSEG_TBL l;
+SELECT p.f1, l.s, p.fN <-> l.s AS dist_ps, l.s <-> p.f1 AS dist_sp FROM POINT_TBL p, LSEG_TBL l;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, l.s, p.f1 <-> l.s AS dist_ps, l.s <-> p.f1 AS dist_sp FROM POINT_TBL p, LSEG_TBL l;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
+Query Text: SELECT p.f1, l.s, p.fN <-> l.s AS dist_ps, l.s <-> p.f1 AS dist_sp FROM POINT_TBL p, LSEG_TBL l;
+Nested Loop  (cost=0.00..44085.50 rows=2516000 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
         f1         |               s               |      dist_ps       |      dist_sp       
 -------------------+-------------------------------+--------------------+--------------------
  (0,0)             | [(1,2),(3,4)]                 |       2.2360679775 |       2.2360679775
@@ -771,13 +771,13 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (80 rows)
 
 -- Distance to box
-SELECT p.f1, b.f1, p.f1 <-> b.f1 AS dist_pb, b.f1 <-> p.f1 AS dist_bp FROM POINT_TBL p, BOX_TBL b;
+SELECT p.f1, b.f1, p.fN <-> b.f1 AS dist_pb, b.fN <-> p.f1 AS dist_bp FROM POINT_TBL p, BOX_TBL b;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, b.f1, p.f1 <-> b.f1 AS dist_pb, b.f1 <-> p.f1 AS dist_bp FROM POINT_TBL p, BOX_TBL b;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+Query Text: SELECT p.f1, b.f1, p.fN <-> b.f1 AS dist_pb, b.fN <-> p.f1 AS dist_bp FROM POINT_TBL p, BOX_TBL b;
+Nested Loop  (cost=0.00..44085.50 rows=2516000 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
         f1         |         f1          |      dist_pb       |      dist_bp       
 -------------------+---------------------+--------------------+--------------------
  (0,0)             | (2,2),(0,0)         |                  0 |                  0
@@ -833,13 +833,13 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (50 rows)
 
 -- Distance to path
-SELECT p.f1, p1.f1, p.f1 <-> p1.f1 AS dist_ppath, p1.f1 <-> p.f1 AS dist_pathp FROM POINT_TBL p, PATH_TBL p1;
+SELECT p.f1, p1.f1, p.fN <-> p1.f1 AS dist_ppath, p1.fN <-> p.f1 AS dist_pathp FROM POINT_TBL p, PATH_TBL p1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, p1.f1, p.f1 <-> p1.f1 AS dist_ppath, p1.f1 <-> p.f1 AS dist_pathp FROM POINT_TBL p, PATH_TBL p1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
+Query Text: SELECT p.f1, p1.f1, p.fN <-> p1.f1 AS dist_ppath, p1.fN <-> p.f1 AS dist_pathp FROM POINT_TBL p, PATH_TBL p1;
+Nested Loop  (cost=0.00..44085.50 rows=2516000 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
         f1         |            f1             |     dist_ppath     |     dist_pathp     
 -------------------+---------------------------+--------------------+--------------------
  (0,0)             | [(1,2),(3,4)]             |       2.2360679775 |       2.2360679775
@@ -935,13 +935,13 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (90 rows)
 
 -- Distance to polygon
-SELECT p.f1, p1.f1, p.f1 <-> p1.f1 AS dist_ppoly, p1.f1 <-> p.f1 AS dist_polyp FROM POINT_TBL p, POLYGON_TBL p1;
+SELECT p.f1, p1.f1, p.fN <-> p1.f1 AS dist_ppoly, p1.fN <-> p.f1 AS dist_polyp FROM POINT_TBL p, POLYGON_TBL p1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, p1.f1, p.f1 <-> p1.f1 AS dist_ppoly, p1.f1 <-> p.f1 AS dist_polyp FROM POINT_TBL p, POLYGON_TBL p1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
+Query Text: SELECT p.f1, p1.f1, p.fN <-> p1.f1 AS dist_ppoly, p1.fN <-> p.f1 AS dist_polyp FROM POINT_TBL p, POLYGON_TBL p1;
+Nested Loop  (cost=0.00..44085.50 rows=2516000 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
         f1         |             f1             |  dist_ppoly   |  dist_polyp   
 -------------------+----------------------------+---------------+---------------
  (0,0)             | ((2,0),(2,4),(0,0))        |             0 |             0
@@ -1018,15 +1018,15 @@ Nested Loop  (cost=N..N rows=NN width=64)
 
 -- Construct line through two points
 SELECT p1.f1, p2.f1, line(p1.f1, p2.f1)
-  FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1 <> p2.f1;
+  FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.fN <> p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1, line(p1.f1, p2.f1)
-  FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1 <> p2.f1;
-Nested Loop  (cost=N..N rows=NN width=56)
-  Join Filter: (p1.f1 <> p2.f1)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p2  (cost=N..N rows=NN width=16)
+  FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.fN <> p2.f1;
+Nested Loop  (cost=0.00..59912.60 rows=3405388 width=56)
+  Join Filter: (p1.fN <> p2.f1)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..37.75 rows=1850 width=16)
+        ->  Seq Scan on point_tbl p2  (cost=0.00..28.50 rows=1850 width=16)
         f1         |        f1         |                  line                  
 -------------------+-------------------+----------------------------------------
  (0,0)             | (-10,0)           | {0,-1,0}
@@ -1123,10 +1123,10 @@ Nested Loop  (cost=N..N rows=NN width=56)
 SELECT p.f1, l.s, p.f1 ## l.s FROM POINT_TBL p, LINE_TBL l;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, l.s, p.f1 ## l.s FROM POINT_TBL p, LINE_TBL l;
-Nested Loop  (cost=N..N rows=NN width=56)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l  (cost=N..N rows=NN width=24)
+Nested Loop  (cost=0.00..43625.62 rows=2904500 width=56)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l  (cost=0.00..25.70 rows=1570 width=24)
         f1         |                   s                   |             ?column?             
 -------------------+---------------------------------------+----------------------------------
  (0,0)             | {0,-1,5}                              | (0,5)
@@ -1235,10 +1235,10 @@ Nested Loop  (cost=N..N rows=NN width=56)
 SELECT p.f1, l.s, p.f1 ## l.s FROM POINT_TBL p, LSEG_TBL l;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, l.s, p.f1 ## l.s FROM POINT_TBL p, LSEG_TBL l;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
         f1         |               s               |             ?column?             
 -------------------+-------------------------------+----------------------------------
  (0,0)             | [(1,2),(3,4)]                 | (1,2)
@@ -1327,10 +1327,10 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p.f1, b.f1, p.f1 ## b.f1 FROM POINT_TBL p, BOX_TBL b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, b.f1, p.f1 ## b.f1 FROM POINT_TBL p, BOX_TBL b;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
         f1         |         f1          |   ?column?   
 -------------------+---------------------+--------------
  (0,0)             | (2,2),(0,0)         | (0,0)
@@ -1386,14 +1386,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (50 rows)
 
 -- On line
-SELECT p.f1, l.s FROM POINT_TBL p, LINE_TBL l WHERE p.f1 <@ l.s;
+SELECT p.f1, l.s FROM POINT_TBL p, LINE_TBL l WHERE p.fN <@ l.s;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, l.s FROM POINT_TBL p, LINE_TBL l WHERE p.f1 <@ l.s;
-Nested Loop  (cost=N..N rows=NN width=40)
-  Join Filter: (p.f1 <@ l.s)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l  (cost=N..N rows=NN width=24)
+Query Text: SELECT p.f1, l.s FROM POINT_TBL p, LINE_TBL l WHERE p.fN <@ l.s;
+Nested Loop  (cost=0.00..43625.62 rows=1452250 width=40)
+  Join Filter: (p.fN <@ l.s)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l  (cost=0.00..25.70 rows=1570 width=24)
         f1        |    s     
 ------------------+----------
  (0,0)            | {0,3,0}
@@ -1406,14 +1406,14 @@ Nested Loop  (cost=N..N rows=NN width=40)
 (7 rows)
 
 -- On line segment
-SELECT p.f1, l.s FROM POINT_TBL p, LSEG_TBL l WHERE p.f1 <@ l.s;
+SELECT p.f1, l.s FROM POINT_TBL p, LSEG_TBL l WHERE p.fN <@ l.s;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, l.s FROM POINT_TBL p, LSEG_TBL l WHERE p.f1 <@ l.s;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (p.f1 <@ l.s)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
+Query Text: SELECT p.f1, l.s FROM POINT_TBL p, LSEG_TBL l WHERE p.fN <@ l.s;
+Nested Loop  (cost=0.00..37795.50 rows=1258000 width=48)
+  Join Filter: (p.fN <@ l.s)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
         f1        |       s       
 ------------------+---------------
  (0,0)            | [(0,0),(6,6)]
@@ -1421,14 +1421,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (2 rows)
 
 -- On path
-SELECT p.f1, p1.f1 FROM POINT_TBL p, PATH_TBL p1 WHERE p.f1 <@ p1.f1;
+SELECT p.f1, p1.f1 FROM POINT_TBL p, PATH_TBL p1 WHERE p.fN <@ p1.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, p1.f1 FROM POINT_TBL p, PATH_TBL p1 WHERE p.f1 <@ p1.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (p.f1 <@ p1.f1)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
+Query Text: SELECT p.f1, p1.f1 FROM POINT_TBL p, PATH_TBL p1 WHERE p.fN <@ p1.f1;
+Nested Loop  (cost=0.00..37795.50 rows=1258000 width=48)
+  Join Filter: (p.fN <@ p1.f1)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
         f1        |            f1             
 ------------------+---------------------------
  (0,0)            | [(0,0),(3,0),(4,5),(1,6)]
@@ -1447,7 +1447,7 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT s FROM LINE_TBL WHERE ?| s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT s FROM LINE_TBL WHERE ?| s;
-Seq Scan on line_tbl  (cost=N..N rows=NN width=24)
+Seq Scan on line_tbl  (cost=0.00..29.62 rows=785 width=24)
   Filter: (?| s)
     s     
 ----------
@@ -1459,7 +1459,7 @@ Seq Scan on line_tbl  (cost=N..N rows=NN width=24)
 SELECT s FROM LINE_TBL WHERE ?- s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT s FROM LINE_TBL WHERE ?- s;
-Seq Scan on line_tbl  (cost=N..N rows=NN width=24)
+Seq Scan on line_tbl  (cost=0.00..29.62 rows=785 width=24)
   Filter: (?- s)
     s     
 ----------
@@ -1472,11 +1472,11 @@ Seq Scan on line_tbl  (cost=N..N rows=NN width=24)
 SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s = l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s = l2.s;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
   Join Filter: (l1.s = l2.s)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l2  (cost=0.00..25.70 rows=1570 width=24)
                    s                   |                   s                   
 ---------------------------------------+---------------------------------------
  {0,-1,5}                              | {0,-1,5}
@@ -1495,11 +1495,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s ?|| l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s ?|| l2.s;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=1232450 width=48)
   Join Filter: (l1.s ?|| l2.s)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l2  (cost=0.00..25.70 rows=1570 width=24)
                    s                   |                   s                   
 ---------------------------------------+---------------------------------------
  {0,-1,5}                              | {0,-1,5}
@@ -1524,11 +1524,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s ?-| l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s ?-| l2.s;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=1232450 width=48)
   Join Filter: (l1.s ?-| l2.s)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l2  (cost=0.00..25.70 rows=1570 width=24)
     s     |    s     
 ----------+----------
  {0,-1,5} | {1,0,5}
@@ -1549,10 +1549,10 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT l1.s, l2.s, l1.s <-> l2.s FROM LINE_TBL l1, LINE_TBL l2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s, l1.s <-> l2.s FROM LINE_TBL l1, LINE_TBL l2;
-Nested Loop  (cost=N..N rows=NN width=56)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l2  (cost=N..N rows=NN width=24)
+Nested Loop  (cost=0.00..37028.82 rows=2464900 width=56)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l2  (cost=0.00..25.70 rows=1570 width=24)
                    s                   |                   s                   | ?column? 
 ---------------------------------------+---------------------------------------+----------
  {0,-1,5}                              | {0,-1,5}                              |        0
@@ -1661,11 +1661,11 @@ Nested Loop  (cost=N..N rows=NN width=56)
 SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s ?# l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LINE_TBL l1, LINE_TBL l2 WHERE l1.s ?# l2.s;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=1232450 width=48)
   Join Filter: (l1.s ?# l2.s)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l2  (cost=0.00..25.70 rows=1570 width=24)
                    s                   |                   s                   
 ---------------------------------------+---------------------------------------
  {0,-1,5}                              | {1,0,5}
@@ -1758,11 +1758,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT l.s, b.f1 FROM LINE_TBL l, BOX_TBL b WHERE l.s ?# b.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, b.f1 FROM LINE_TBL l, BOX_TBL b WHERE l.s ?# b.f1;
-Nested Loop  (cost=N..N rows=NN width=56)
+Nested Loop  (cost=0.00..32080.70 rows=1067600 width=56)
   Join Filter: (l.s ?# b.f1)
-  ->  Seq Scan on line_tbl l  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on line_tbl l  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
       s       |         f1          
 --------------+---------------------
  {1,0,5}      | (-2,2),(-8,-10)
@@ -1784,10 +1784,10 @@ Nested Loop  (cost=N..N rows=NN width=56)
 SELECT l1.s, l2.s, l1.s # l2.s FROM LINE_TBL l1, LINE_TBL l2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s, l1.s # l2.s FROM LINE_TBL l1, LINE_TBL l2;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on line_tbl l2  (cost=N..N rows=NN width=24)
+Nested Loop  (cost=0.00..37028.82 rows=2464900 width=64)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on line_tbl l2  (cost=0.00..25.70 rows=1570 width=24)
                    s                   |                   s                   |             ?column?              
 ---------------------------------------+---------------------------------------+-----------------------------------
  {0,-1,5}                              | {0,-1,5}                              | 
@@ -1896,10 +1896,10 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l.s, l1.s, l.s ## l1.s FROM LINE_TBL l, LSEG_TBL l1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, l1.s, l.s ## l1.s FROM LINE_TBL l, LSEG_TBL l1;
-Nested Loop  (cost=N..N rows=NN width=72)
-  ->  Seq Scan on line_tbl l  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..32080.70 rows=2135200 width=72)
+  ->  Seq Scan on line_tbl l  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
                    s                   |               s               |             ?column?              
 ---------------------------------------+-------------------------------+-----------------------------------
  {0,-1,5}                              | [(1,2),(3,4)]                 | (3,4)
@@ -1999,7 +1999,7 @@ HINT:  You might need to add explicit type casts.
 SELECT s, @-@ s FROM LSEG_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT s, @-@ s FROM LSEG_TBL;
-Seq Scan on lseg_tbl  (cost=N..N rows=NN width=40)
+Seq Scan on lseg_tbl  (cost=0.00..27.00 rows=1360 width=40)
                s               |   ?column?    
 -------------------------------+---------------
  [(1,2),(3,4)]                 | 2.82842712475
@@ -2016,7 +2016,7 @@ Seq Scan on lseg_tbl  (cost=N..N rows=NN width=40)
 SELECT s FROM LSEG_TBL WHERE ?| s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT s FROM LSEG_TBL WHERE ?| s;
-Seq Scan on lseg_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on lseg_tbl  (cost=0.00..27.00 rows=680 width=32)
   Filter: (?| s)
          s         
 -------------------
@@ -2027,7 +2027,7 @@ Seq Scan on lseg_tbl  (cost=N..N rows=NN width=32)
 SELECT s FROM LSEG_TBL WHERE ?- s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT s FROM LSEG_TBL WHERE ?- s;
-Seq Scan on lseg_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on lseg_tbl  (cost=0.00..27.00 rows=680 width=32)
   Filter: (?- s)
          s          
 --------------------
@@ -2038,7 +2038,7 @@ Seq Scan on lseg_tbl  (cost=N..N rows=NN width=32)
 SELECT s, @@ s FROM LSEG_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT s, @@ s FROM LSEG_TBL;
-Seq Scan on lseg_tbl  (cost=N..N rows=NN width=48)
+Seq Scan on lseg_tbl  (cost=0.00..27.00 rows=1360 width=48)
                s               |   ?column?   
 -------------------------------+--------------
  [(1,2),(3,4)]                 | (2,3)
@@ -2055,7 +2055,7 @@ Seq Scan on lseg_tbl  (cost=N..N rows=NN width=48)
 SELECT s, s::point FROM LSEG_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT s, s::point FROM LSEG_TBL;
-Seq Scan on lseg_tbl  (cost=N..N rows=NN width=48)
+Seq Scan on lseg_tbl  (cost=0.00..27.00 rows=1360 width=48)
                s               |      s       
 -------------------------------+--------------
  [(1,2),(3,4)]                 | (2,3)
@@ -2072,11 +2072,11 @@ Seq Scan on lseg_tbl  (cost=N..N rows=NN width=48)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s < l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s < l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l1.s < l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
          s          |               s               
 --------------------+-------------------------------
  [(1,2),(3,4)]      | [(0,0),(6,6)]
@@ -2106,11 +2106,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s <= l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s <= l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l1.s <= l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               
 -------------------------------+-------------------------------
  [(1,2),(3,4)]                 | [(1,2),(3,4)]
@@ -2147,11 +2147,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s = l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s = l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=9248 width=64)
   Join Filter: (l1.s = l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               
 -------------------------------+-------------------------------
  [(1,2),(3,4)]                 | [(1,2),(3,4)]
@@ -2168,11 +2168,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s >= l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s >= l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l1.s >= l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               
 -------------------------------+-------------------------------
  [(1,2),(3,4)]                 | [(1,2),(3,4)]
@@ -2209,11 +2209,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s > l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s > l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l1.s > l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |         s          
 -------------------------------+--------------------
  [(1,2),(3,4)]                 | [(-10,2),(-10,3)]
@@ -2243,11 +2243,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s != l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s != l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=1840352 width=64)
   Join Filter: (l1.s <> l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               
 -------------------------------+-------------------------------
  [(1,2),(3,4)]                 | [(0,0),(6,6)]
@@ -2312,11 +2312,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s ?|| l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s ?|| l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l1.s ?|| l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               
 -------------------------------+-------------------------------
  [(1,2),(3,4)]                 | [(1,2),(3,4)]
@@ -2338,11 +2338,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s ?-| l2.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s FROM LSEG_TBL l1, LSEG_TBL l2 WHERE l1.s ?-| l2.s;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l1.s ?-| l2.s)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
          s          |         s          
 --------------------+--------------------
  [(-10,2),(-10,3)]  | [(0,-20),(30,-20)]
@@ -2353,10 +2353,10 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l.s, l1.s, l.s <-> l1.s AS dist_sl, l1.s <-> l.s AS dist_ls FROM LSEG_TBL l, LINE_TBL l1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, l1.s, l.s <-> l1.s AS dist_sl, l1.s <-> l.s AS dist_ls FROM LSEG_TBL l, LINE_TBL l1;
-Nested Loop  (cost=N..N rows=NN width=72)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37418.70 rows=2135200 width=72)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
                s               |                   s                   |    dist_sl     |    dist_ls     
 -------------------------------+---------------------------------------+----------------+----------------
  [(1,2),(3,4)]                 | {0,-1,5}                              |              1 |              1
@@ -2445,10 +2445,10 @@ Nested Loop  (cost=N..N rows=NN width=72)
 SELECT l1.s, l2.s, l1.s <-> l2.s FROM LSEG_TBL l1, LSEG_TBL l2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s, l1.s <-> l2.s FROM LSEG_TBL l1, LSEG_TBL l2;
-Nested Loop  (cost=N..N rows=NN width=72)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=72)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               |    ?column?    
 -------------------------------+-------------------------------+----------------
  [(1,2),(3,4)]                 | [(1,2),(3,4)]                 |              0
@@ -2518,13 +2518,13 @@ Nested Loop  (cost=N..N rows=NN width=72)
 (64 rows)
 
 -- Distance to box
-SELECT l.s, b.f1, l.s <-> b.f1 AS dist_sb, b.f1 <-> l.s AS dist_bs FROM LSEG_TBL l, BOX_TBL b;
+SELECT l.s, b.f1, l.s <-> b.f1 AS dist_sb, b.fN <-> l.s AS dist_bs FROM LSEG_TBL l, BOX_TBL b;
 INFO:  duration: N ms  plan:
-Query Text: SELECT l.s, b.f1, l.s <-> b.f1 AS dist_sb, b.f1 <-> l.s AS dist_bs FROM LSEG_TBL l, BOX_TBL b;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+Query Text: SELECT l.s, b.f1, l.s <-> b.f1 AS dist_sb, b.fN <-> l.s AS dist_bs FROM LSEG_TBL l, BOX_TBL b;
+Nested Loop  (cost=0.00..32418.60 rows=1849600 width=80)
+  ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
                s               |         f1          |    dist_sb     |    dist_bs     
 -------------------------------+---------------------+----------------+----------------
  [(1,2),(3,4)]                 | (2,2),(0,0)         |              0 |              0
@@ -2573,11 +2573,11 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT l.s, l1.s FROM LSEG_TBL l, LINE_TBL l1 WHERE l.s ?# l1.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, l1.s FROM LSEG_TBL l, LINE_TBL l1 WHERE l.s ?# l1.s;
-Nested Loop  (cost=N..N rows=NN width=56)
+Nested Loop  (cost=0.00..32080.70 rows=1067600 width=56)
   Join Filter: (l.s ?# l1.s)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
                s               |      s       
 -------------------------------+--------------
  [(0,0),(6,6)]                 | {0,-1,5}
@@ -2603,11 +2603,11 @@ Nested Loop  (cost=N..N rows=NN width=56)
 SELECT l.s, b.f1 FROM LSEG_TBL l, BOX_TBL b WHERE l.s ?# b.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, b.f1 FROM LSEG_TBL l, BOX_TBL b WHERE l.s ?# b.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l.s ?# b.f1)
-  ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
          s          |         f1          
 --------------------+---------------------
  [(1,2),(3,4)]      | (2,2),(0,0)
@@ -2624,10 +2624,10 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT l1.s, l2.s, l1.s # l2.s FROM LSEG_TBL l1, LSEG_TBL l2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s, l1.s # l2.s FROM LSEG_TBL l1, LSEG_TBL l2;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=80)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               | ?column? 
 -------------------------------+-------------------------------+----------
  [(1,2),(3,4)]                 | [(1,2),(3,4)]                 | 
@@ -2700,10 +2700,10 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT l1.s, l2.s, l1.s ## l2.s FROM LSEG_TBL l1, LSEG_TBL l2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l1.s, l2.s, l1.s ## l2.s FROM LSEG_TBL l1, LSEG_TBL l2;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on lseg_tbl l1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l2  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=80)
+  ->  Seq Scan on lseg_tbl l1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l2  (cost=0.00..23.60 rows=1360 width=32)
                s               |               s               |            ?column?             
 -------------------------------+-------------------------------+---------------------------------
  [(1,2),(3,4)]                 | [(1,2),(3,4)]                 | 
@@ -2776,10 +2776,10 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT l.s, b.f1, l.s ## b.f1 FROM LSEG_TBL l, BOX_TBL b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, b.f1, l.s ## b.f1 FROM LSEG_TBL l, BOX_TBL b;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=80)
+  ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
                s               |         f1          |  ?column?   
 -------------------------------+---------------------+-------------
  [(1,2),(3,4)]                 | (2,2),(0,0)         | (1,2)
@@ -2828,11 +2828,11 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT l.s, l1.s FROM LSEG_TBL l, LINE_TBL l1 WHERE l.s <@ l1.s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, l1.s FROM LSEG_TBL l, LINE_TBL l1 WHERE l.s <@ l1.s;
-Nested Loop  (cost=N..N rows=NN width=56)
+Nested Loop  (cost=0.00..32080.70 rows=1067600 width=56)
   Join Filter: (l.s <@ l1.s)
-  ->  Seq Scan on line_tbl l1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on line_tbl l1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
                s               |                   s                   
 -------------------------------+---------------------------------------
  [(0,0),(6,6)]                 | {1,-1,0}
@@ -2843,11 +2843,11 @@ Nested Loop  (cost=N..N rows=NN width=56)
 SELECT l.s, b.f1 FROM LSEG_TBL l, BOX_TBL b WHERE l.s <@ b.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT l.s, b.f1 FROM LSEG_TBL l, BOX_TBL b WHERE l.s <@ b.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
   Join Filter: (l.s <@ b.f1)
-  ->  Seq Scan on lseg_tbl l  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on lseg_tbl l  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
  s | f1 
 ---+----
 (0 rows)
@@ -2858,7 +2858,7 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT box(f1) AS box FROM CIRCLE_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT box(f1) AS box FROM CIRCLE_TBL;
-Seq Scan on circle_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on circle_tbl  (cost=0.00..29.63 rows=1570 width=32)
                               box                               
 ----------------------------------------------------------------
  (7.12132034356,3.12132034356),(2.87867965644,-1.12132034356)
@@ -2877,10 +2877,10 @@ SELECT b.f1 + p.f1 AS translation
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1 + p.f1 AS translation
    FROM BOX_TBL b, POINT_TBL p;
-Nested Loop  (cost=N..N rows=NN width=32)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=32)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
              translation             
 -------------------------------------
  (2,2),(0,0)
@@ -2940,10 +2940,10 @@ SELECT b.f1 - p.f1 AS translation
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1 - p.f1 AS translation
    FROM BOX_TBL b, POINT_TBL p;
-Nested Loop  (cost=N..N rows=NN width=32)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=32)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
                translation               
 -----------------------------------------
  (2,2),(0,0)
@@ -3002,11 +3002,11 @@ Nested Loop  (cost=N..N rows=NN width=32)
 SELECT b.f1, p.f1, b.f1 * p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] BETWEEN 1 AND 1000;
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1, p.f1, b.f1 * p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] BETWEEN 1 AND 1000;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-              Filter: ((f1[0] >= '1'::double precision) AND (f1[0] <= '1000'::double precision))
+Nested Loop  (cost=0.00..244.97 rows=12240 width=80)
+  ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..37.80 rows=9 width=16)
+        ->  Seq Scan on point_tbl p  (cost=0.00..37.75 rows=9 width=16)
+              Filter: ((f1[0] >= 'NN'::double precision) AND (f1[0] <= 'NN'::double precision))
          f1          |     f1     |          ?column?           
 ---------------------+------------+-----------------------------
  (2,2),(0,0)         | (5.1,34.5) | (0,79.2),(-58.8,0)
@@ -3022,13 +3022,13 @@ Nested Loop  (cost=N..N rows=NN width=80)
 (10 rows)
 
 -- Overflow error
-SELECT b.f1, p.f1, b.f1 * p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] > 1000;
+SELECT b.f1, p.f1, b.f1 * p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] > NNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b.f1, p.f1, b.f1 * p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] > 1000;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
+Query Text: SELECT b.f1, p.f1, b.f1 * p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] > NNNN;
+Nested Loop  (cost=0.00..12645.07 rows=839120 width=80)
+  ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..36.21 rows=617 width=16)
+        ->  Seq Scan on point_tbl p  (cost=0.00..33.12 rows=617 width=16)
               Filter: (f1[0] > '1000'::double precision)
          f1          |        f1         |                  ?column?                  
 ---------------------+-------------------+--------------------------------------------
@@ -3053,11 +3053,11 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT b.f1, p.f1, b.f1 / p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] BETWEEN 1 AND 1000;
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1, p.f1, b.f1 / p.f1 FROM BOX_TBL b, POINT_TBL p WHERE p.f1[0] BETWEEN 1 AND 1000;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-              Filter: ((f1[0] >= '1'::double precision) AND (f1[0] <= '1000'::double precision))
+Nested Loop  (cost=0.00..244.97 rows=12240 width=80)
+  ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..37.80 rows=9 width=16)
+        ->  Seq Scan on point_tbl p  (cost=0.00..37.75 rows=9 width=16)
+              Filter: ((f1[0] >= 'NN'::double precision) AND (f1[0] <= 'NN'::double precision))
          f1          |     f1     |                               ?column?                               
 ---------------------+------------+----------------------------------------------------------------------
  (2,2),(0,0)         | (5.1,34.5) | (0.0651176557644,0),(0,-0.0483449262493)
@@ -3078,7 +3078,7 @@ SELECT f1::box
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1::box
 	FROM POINT_TBL;
-Seq Scan on point_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on point_tbl  (cost=0.00..33.12 rows=1850 width=32)
                  f1                  
 -------------------------------------
  (0,0),(0,0)
@@ -3098,10 +3098,10 @@ SELECT bound_box(a.f1, b.f1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT bound_box(a.f1, b.f1)
 	FROM BOX_TBL a, BOX_TBL b;
-Nested Loop  (cost=N..N rows=NN width=32)
-  ->  Seq Scan on box_tbl a  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=32)
+  ->  Seq Scan on box_tbl a  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b  (cost=0.00..23.60 rows=1360 width=32)
       bound_box      
 ---------------------
  (2,2),(0,0)
@@ -3132,13 +3132,13 @@ Nested Loop  (cost=N..N rows=NN width=32)
 (25 rows)
 
 -- Below box
-SELECT b1.f1, b2.f1, b1.f1 <^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
+SELECT b1.f1, b2.f1, b1.fN <^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b1.f1, b2.f1, b1.f1 <^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
-Nested Loop  (cost=N..N rows=NN width=65)
-  ->  Seq Scan on box_tbl b1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b2  (cost=N..N rows=NN width=32)
+Query Text: SELECT b1.f1, b2.f1, b1.fN <^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=65)
+  ->  Seq Scan on box_tbl b1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b2  (cost=0.00..23.60 rows=1360 width=32)
          f1          |         f1          | ?column? 
 ---------------------+---------------------+----------
  (2,2),(0,0)         | (2,2),(0,0)         | f
@@ -3169,13 +3169,13 @@ Nested Loop  (cost=N..N rows=NN width=65)
 (25 rows)
 
 -- Above box
-SELECT b1.f1, b2.f1, b1.f1 >^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
+SELECT b1.f1, b2.f1, b1.fN >^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b1.f1, b2.f1, b1.f1 >^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
-Nested Loop  (cost=N..N rows=NN width=65)
-  ->  Seq Scan on box_tbl b1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b2  (cost=N..N rows=NN width=32)
+Query Text: SELECT b1.f1, b2.f1, b1.fN >^ b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=65)
+  ->  Seq Scan on box_tbl b1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b2  (cost=0.00..23.60 rows=1360 width=32)
          f1          |         f1          | ?column? 
 ---------------------+---------------------+----------
  (2,2),(0,0)         | (2,2),(0,0)         | f
@@ -3209,10 +3209,10 @@ Nested Loop  (cost=N..N rows=NN width=65)
 SELECT b1.f1, b2.f1, b1.f1 # b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT b1.f1, b2.f1, b1.f1 # b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
-Nested Loop  (cost=N..N rows=NN width=96)
-  ->  Seq Scan on box_tbl b1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b2  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=96)
+  ->  Seq Scan on box_tbl b1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b2  (cost=0.00..23.60 rows=1360 width=32)
          f1          |         f1          |      ?column?       
 ---------------------+---------------------+---------------------
  (2,2),(0,0)         | (2,2),(0,0)         | (2,2),(0,0)
@@ -3246,7 +3246,7 @@ Nested Loop  (cost=N..N rows=NN width=96)
 SELECT f1, diagonal(f1) FROM BOX_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1, diagonal(f1) FROM BOX_TBL;
-Seq Scan on box_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on box_tbl  (cost=0.00..27.00 rows=1360 width=64)
          f1          |       diagonal        
 ---------------------+-----------------------
  (2,2),(0,0)         | [(2,2),(0,0)]
@@ -3257,13 +3257,13 @@ Seq Scan on box_tbl  (cost=N..N rows=NN width=64)
 (5 rows)
 
 -- Distance to box
-SELECT b1.f1, b2.f1, b1.f1 <-> b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
+SELECT b1.f1, b2.f1, b1.fN <-> b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b1.f1, b2.f1, b1.f1 <-> b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
-Nested Loop  (cost=N..N rows=NN width=72)
-  ->  Seq Scan on box_tbl b1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on box_tbl b2  (cost=N..N rows=NN width=32)
+Query Text: SELECT b1.f1, b2.f1, b1.fN <-> b2.f1 FROM BOX_TBL b1, BOX_TBL b2;
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=72)
+  ->  Seq Scan on box_tbl b1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on box_tbl b2  (cost=0.00..23.60 rows=1360 width=32)
          f1          |         f1          |   ?column?    
 ---------------------+---------------------+---------------
  (2,2),(0,0)         | (2,2),(0,0)         |             0
@@ -3300,7 +3300,7 @@ Nested Loop  (cost=N..N rows=NN width=72)
 SELECT f1, npoints(f1) FROM PATH_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1, npoints(f1) FROM PATH_TBL;
-Seq Scan on path_tbl  (cost=N..N rows=NN width=36)
+Seq Scan on path_tbl  (cost=0.00..27.00 rows=1360 width=36)
             f1             | npoints 
 ---------------------------+---------
  [(1,2),(3,4)]             |       2
@@ -3318,7 +3318,7 @@ Seq Scan on path_tbl  (cost=N..N rows=NN width=36)
 SELECT f1, area(f1) FROM PATH_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1, area(f1) FROM PATH_TBL;
-Seq Scan on path_tbl  (cost=N..N rows=NN width=40)
+Seq Scan on path_tbl  (cost=0.00..27.00 rows=1360 width=40)
             f1             | area 
 ---------------------------+------
  [(1,2),(3,4)]             |     
@@ -3336,7 +3336,7 @@ Seq Scan on path_tbl  (cost=N..N rows=NN width=40)
 SELECT f1, @-@ f1 FROM PATH_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1, @-@ f1 FROM PATH_TBL;
-Seq Scan on path_tbl  (cost=N..N rows=NN width=40)
+Seq Scan on path_tbl  (cost=0.00..27.00 rows=1360 width=40)
             f1             |   ?column?    
 ---------------------------+---------------
  [(1,2),(3,4)]             | 2.82842712475
@@ -3354,7 +3354,7 @@ Seq Scan on path_tbl  (cost=N..N rows=NN width=40)
 SELECT f1, f1::polygon FROM PATH_TBL WHERE isclosed(f1);
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1, f1::polygon FROM PATH_TBL WHERE isclosed(f1);
-Seq Scan on path_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on path_tbl  (cost=0.00..28.13 rows=453 width=64)
   Filter: isclosed(f1)
         f1         |        f1         
 -------------------+-------------------
@@ -3369,14 +3369,14 @@ Seq Scan on path_tbl  (cost=N..N rows=NN width=64)
 SELECT f1, f1::polygon FROM PATH_TBL WHERE isopen(f1);
 ERROR:  open path cannot be converted to polygon
 -- Has points less than path
-SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 < p2.f1;
+SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN < p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 < p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 < p2.f1)
-  ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN < p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
+  Join Filter: (p1.fN < p2.f1)
+  ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
         f1         |            f1             
 -------------------+---------------------------
  [(1,2),(3,4)]     | [(0,0),(3,0),(4,5),(1,6)]
@@ -3397,14 +3397,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (15 rows)
 
 -- Has points less than or equal to path
-SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 <= p2.f1;
+SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN <= p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 <= p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 <= p2.f1)
-  ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN <= p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
+  Join Filter: (p1.fN <= p2.f1)
+  ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
             f1             |            f1             
 ---------------------------+---------------------------
  [(1,2),(3,4)]             | [(1,2),(3,4)]
@@ -3476,14 +3476,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (66 rows)
 
 -- Has points equal to path
-SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 = p2.f1;
+SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN = p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 = p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 = p2.f1)
-  ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN = p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=9248 width=64)
+  Join Filter: (p1.fN = p2.f1)
+  ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
             f1             |            f1             
 ---------------------------+---------------------------
  [(1,2),(3,4)]             | [(1,2),(3,4)]
@@ -3540,14 +3540,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (51 rows)
 
 -- Has points greater than or equal to path
-SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 >= p2.f1;
+SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN >= p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 >= p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 >= p2.f1)
-  ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN >= p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
+  Join Filter: (p1.fN >= p2.f1)
+  ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
             f1             |            f1             
 ---------------------------+---------------------------
  [(1,2),(3,4)]             | [(1,2),(3,4)]
@@ -3619,14 +3619,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (66 rows)
 
 -- Has points greater than path
-SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 > p2.f1;
+SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN > p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 > p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 > p2.f1)
-  ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.fN > p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=924800 width=64)
+  Join Filter: (p1.fN > p2.f1)
+  ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
             f1             |        f1         
 ---------------------------+-------------------
  [(1,2),(3,4)]             | ((10,20))
@@ -3650,10 +3650,10 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1, p1.f1 + p2.f1 FROM PATH_TBL p1, PATH_TBL p2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1, p1.f1 + p2.f1 FROM PATH_TBL p1, PATH_TBL p2;
-Nested Loop  (cost=N..N rows=NN width=96)
-  ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p2  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=96)
+  ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
             f1             |            f1             |                     ?column?                      
 ---------------------------+---------------------------+---------------------------------------------------
  [(1,2),(3,4)]             | [(1,2),(3,4)]             | [(1,2),(3,4),(1,2),(3,4)]
@@ -3743,10 +3743,10 @@ Nested Loop  (cost=N..N rows=NN width=96)
 SELECT p.f1, p1.f1, p.f1 + p1.f1 FROM PATH_TBL p, POINT_TBL p1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, p1.f1, p.f1 + p1.f1 FROM PATH_TBL p, POINT_TBL p1;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=80)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p  (cost=0.00..23.60 rows=1360 width=32)
             f1             |        f1         |                                 ?column?                                  
 ---------------------------+-------------------+---------------------------------------------------------------------------
  [(1,2),(3,4)]             | (0,0)             | [(1,2),(3,4)]
@@ -3845,10 +3845,10 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT p.f1, p1.f1, p.f1 - p1.f1 FROM PATH_TBL p, POINT_TBL p1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, p1.f1, p.f1 - p1.f1 FROM PATH_TBL p, POINT_TBL p1;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=80)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p  (cost=0.00..23.60 rows=1360 width=32)
             f1             |        f1         |                                     ?column?                                      
 ---------------------------+-------------------+-----------------------------------------------------------------------------------
  [(1,2),(3,4)]             | (0,0)             | [(1,2),(3,4)]
@@ -3947,10 +3947,10 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT p.f1, p1.f1, p.f1 * p1.f1 FROM PATH_TBL p, POINT_TBL p1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, p1.f1, p.f1 * p1.f1 FROM PATH_TBL p, POINT_TBL p1;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=80)
+  ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p  (cost=0.00..23.60 rows=1360 width=32)
             f1             |        f1         |                               ?column?                               
 ---------------------------+-------------------+----------------------------------------------------------------------
  [(1,2),(3,4)]             | (0,0)             | [(0,0),(0,0)]
@@ -4049,11 +4049,11 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT p.f1, p1.f1, p.f1 / p1.f1 FROM PATH_TBL p, POINT_TBL p1 WHERE p1.f1[0] BETWEEN 1 AND 1000;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, p1.f1, p.f1 / p1.f1 FROM PATH_TBL p, POINT_TBL p1 WHERE p1.f1[0] BETWEEN 1 AND 1000;
-Nested Loop  (cost=N..N rows=NN width=80)
-  ->  Seq Scan on path_tbl p  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-              Filter: ((f1[0] >= '1'::double precision) AND (f1[0] <= '1000'::double precision))
+Nested Loop  (cost=0.00..244.97 rows=12240 width=80)
+  ->  Seq Scan on path_tbl p  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..37.80 rows=9 width=16)
+        ->  Seq Scan on point_tbl p1  (cost=0.00..37.75 rows=9 width=16)
+              Filter: ((f1[0] >= 'NN'::double precision) AND (f1[0] <= 'NN'::double precision))
             f1             |     f1     |                                                    ?column?                                                     
 ---------------------------+------------+-----------------------------------------------------------------------------------------------------------------
  [(1,2),(3,4)]             | (5.1,34.5) | [(0.0609244733856,-0.0199792807459),(0.12604212915,-0.0683242069952)]
@@ -4080,13 +4080,13 @@ Nested Loop  (cost=N..N rows=NN width=80)
 SELECT p.f1, p1.f1, p.f1 / p1.f1 FROM PATH_TBL p, POINT_TBL p1 WHERE p1.f1 ~= '(0,0)'::point;
 ERROR:  division by zero
 -- Distance to path
-SELECT p1.f1, p2.f1, p1.f1 <-> p2.f1 FROM PATH_TBL p1, PATH_TBL p2;
+SELECT p1.f1, p2.f1, p1.fN <-> p2.f1 FROM PATH_TBL p1, PATH_TBL p2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1, p1.f1 <-> p2.f1 FROM PATH_TBL p1, PATH_TBL p2;
-Nested Loop  (cost=N..N rows=NN width=72)
-  ->  Seq Scan on path_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on path_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1, p1.fN <-> p2.f1 FROM PATH_TBL p1, PATH_TBL p2;
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=72)
+  ->  Seq Scan on path_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on path_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
             f1             |            f1             |    ?column?    
 ---------------------------+---------------------------+----------------
  [(1,2),(3,4)]             | [(1,2),(3,4)]             |              0
@@ -4181,10 +4181,10 @@ SELECT p.f1, poly.f1, poly.f1 @> p.f1 AS contains
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.f1, poly.f1, poly.f1 @> p.f1 AS contains
    FROM POLYGON_TBL poly, POINT_TBL p;
-Nested Loop  (cost=N..N rows=NN width=49)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl poly  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=49)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl poly  (cost=0.00..23.60 rows=1360 width=32)
         f1         |             f1             | contains 
 -------------------+----------------------------+----------
  (0,0)             | ((2,0),(2,4),(0,0))        | t
@@ -4259,15 +4259,15 @@ Nested Loop  (cost=N..N rows=NN width=49)
  (10,10)           | ((0,1),(0,1))              | f
 (70 rows)
 
-SELECT p.f1, poly.f1, p.f1 <@ poly.f1 AS contained
+SELECT p.f1, poly.f1, p.fN <@ poly.f1 AS contained
    FROM POLYGON_TBL poly, POINT_TBL p;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p.f1, poly.f1, p.f1 <@ poly.f1 AS contained
+Query Text: SELECT p.f1, poly.f1, p.fN <@ poly.f1 AS contained
    FROM POLYGON_TBL poly, POINT_TBL p;
-Nested Loop  (cost=N..N rows=NN width=49)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl poly  (cost=N..N rows=NN width=32)
+Nested Loop  (cost=0.00..37795.50 rows=2516000 width=49)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl poly  (cost=0.00..23.60 rows=1360 width=32)
         f1         |             f1             | contained 
 -------------------+----------------------------+-----------
  (0,0)             | ((2,0),(2,4),(0,0))        | t
@@ -4347,7 +4347,7 @@ SELECT npoints(f1) AS npoints, f1 AS polygon
 INFO:  duration: N ms  plan:
 Query Text: SELECT npoints(f1) AS npoints, f1 AS polygon
    FROM POLYGON_TBL;
-Seq Scan on polygon_tbl  (cost=N..N rows=NN width=36)
+Seq Scan on polygon_tbl  (cost=0.00..27.00 rows=1360 width=36)
  npoints |          polygon           
 ---------+----------------------------
        3 | ((2,0),(2,4),(0,0))
@@ -4364,7 +4364,7 @@ SELECT polygon(f1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT polygon(f1)
    FROM BOX_TBL;
-Seq Scan on box_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on box_tbl  (cost=0.00..27.00 rows=1360 width=32)
                   polygon                  
 -------------------------------------------
  ((0,0),(0,2),(2,2),(2,0))
@@ -4379,7 +4379,7 @@ SELECT polygon(f1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT polygon(f1)
    FROM PATH_TBL WHERE isclosed(f1);
-Seq Scan on path_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on path_tbl  (cost=0.00..28.13 rows=453 width=32)
   Filter: isclosed(f1)
       polygon      
 -------------------
@@ -4397,7 +4397,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT f1 AS open_path, polygon( pclose(f1)) AS polygon
    FROM PATH_TBL
    WHERE isopen(f1);
-Seq Scan on path_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on path_tbl  (cost=0.00..29.27 rows=453 width=64)
   Filter: isopen(f1)
          open_path         |          polygon          
 ---------------------------+---------------------------
@@ -4411,7 +4411,7 @@ Seq Scan on path_tbl  (cost=N..N rows=NN width=64)
 SELECT f1, f1::box FROM POLYGON_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1, f1::box FROM POLYGON_TBL;
-Seq Scan on polygon_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on polygon_tbl  (cost=0.00..27.00 rows=1360 width=64)
              f1             |      f1      
 ----------------------------+--------------
  ((2,0),(2,4),(0,0))        | (2,4),(0,0)
@@ -4427,7 +4427,7 @@ Seq Scan on polygon_tbl  (cost=N..N rows=NN width=64)
 SELECT f1, f1::path FROM POLYGON_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1, f1::path FROM POLYGON_TBL;
-Seq Scan on polygon_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on polygon_tbl  (cost=0.00..27.00 rows=1360 width=64)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4443,11 +4443,11 @@ Seq Scan on polygon_tbl  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 ~= p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 ~= p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=9248 width=64)
   Join Filter: (p1.f1 ~= p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4462,14 +4462,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (9 rows)
 
 -- Contained by polygon
-SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 <@ p2.f1;
+SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN <@ p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 <@ p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 <@ p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN <@ p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=1850 width=64)
+  Join Filter: (p1.fN <@ p2.f1)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4490,11 +4490,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 @> p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 @> p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=1850 width=64)
   Join Filter: (p1.f1 @> p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4515,11 +4515,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 && p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 && p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=9248 width=64)
   Join Filter: (p1.f1 && p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4550,14 +4550,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (25 rows)
 
 -- Left of polygon
-SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 << p2.f1;
+SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN << p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 << p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 << p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN << p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
+  Join Filter: (p1.fN << p2.f1)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
       f1       |             f1             
 ---------------+----------------------------
  ((0,0))       | ((3,1),(3,3),(1,0))
@@ -4574,11 +4574,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 &< p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 &< p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
   Join Filter: (p1.f1 &< p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4616,14 +4616,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (32 rows)
 
 -- Right of polygon
-SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 >> p2.f1;
+SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN >> p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 >> p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 >> p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN >> p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
+  Join Filter: (p1.fN >> p2.f1)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |      f1       
 ----------------------------+---------------
  ((3,1),(3,3),(1,0))        | ((0,0))
@@ -4640,11 +4640,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 &> p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 &> p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
   Join Filter: (p1.f1 &> p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4687,14 +4687,14 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (37 rows)
 
 -- Below polygon
-SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 <<| p2.f1;
+SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN <<| p2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 <<| p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
-  Join Filter: (p1.f1 <<| p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.fN <<| p2.f1;
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
+  Join Filter: (p1.fN <<| p2.f1)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
       f1       |            f1             
 ---------------+---------------------------
  ((0,0))       | ((1,2),(3,4),(5,6),(7,8))
@@ -4708,11 +4708,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 &<| p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 &<| p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
   Join Filter: (p1.f1 &<| p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4752,11 +4752,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 |>> p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 |>> p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
   Join Filter: (p1.f1 |>> p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
             f1             |      f1       
 ---------------------------+---------------
  ((1,2),(3,4),(5,6),(7,8)) | ((0,0))
@@ -4770,11 +4770,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 |&> p2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p1.f1, p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2 WHERE p1.f1 |&> p2.f1;
-Nested Loop  (cost=N..N rows=NN width=64)
+Nested Loop  (cost=0.00..27794.60 rows=184960 width=64)
   Join Filter: (p1.f1 |&> p2.f1)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             
 ----------------------------+----------------------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))
@@ -4812,13 +4812,13 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (32 rows)
 
 -- Distance to polygon
-SELECT p1.f1, p2.f1, p1.f1 <-> p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2;
+SELECT p1.f1, p2.f1, p1.fN <-> p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT p1.f1, p2.f1, p1.f1 <-> p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2;
-Nested Loop  (cost=N..N rows=NN width=72)
-  ->  Seq Scan on polygon_tbl p1  (cost=N..N rows=NN width=32)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p2  (cost=N..N rows=NN width=32)
+Query Text: SELECT p1.f1, p2.f1, p1.fN <-> p2.f1 FROM POLYGON_TBL p1, POLYGON_TBL p2;
+Nested Loop  (cost=0.00..27794.60 rows=1849600 width=72)
+  ->  Seq Scan on polygon_tbl p1  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p2  (cost=0.00..23.60 rows=1360 width=32)
              f1             |             f1             |    ?column?    
 ----------------------------+----------------------------+----------------
  ((2,0),(2,4),(0,0))        | ((2,0),(2,4),(0,0))        |              0
@@ -4880,7 +4880,7 @@ SELECT circle(f1, 50.0)
 INFO:  duration: N ms  plan:
 Query Text: SELECT circle(f1, 50.0)
    FROM POINT_TBL;
-Seq Scan on point_tbl  (cost=N..N rows=NN width=24)
+Seq Scan on point_tbl  (cost=0.00..33.12 rows=1850 width=24)
          circle         
 ------------------------
  <(0,0),50>
@@ -4900,7 +4900,7 @@ SELECT circle(f1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT circle(f1)
    FROM BOX_TBL;
-Seq Scan on box_tbl  (cost=N..N rows=NN width=24)
+Seq Scan on box_tbl  (cost=0.00..27.00 rows=1360 width=24)
          circle         
 ------------------------
  <(1,1),1.41421356237>
@@ -4912,13 +4912,13 @@ Seq Scan on box_tbl  (cost=N..N rows=NN width=24)
 
 SELECT circle(f1)
    FROM POLYGON_TBL
-   WHERE (# f1) >= 3;
+   WHERE (# f1) >= N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT circle(f1)
    FROM POLYGON_TBL
-   WHERE (# f1) >= 3;
-Seq Scan on polygon_tbl  (cost=N..N rows=NN width=24)
-  Filter: ((# f1) >= 3)
+   WHERE (# f1) >= N;
+Seq Scan on polygon_tbl  (cost=0.00..31.53 rows=453 width=24)
+  Filter: ((# f1) >= N)
                     circle                     
 -----------------------------------------------
  <(1.33333333333,1.33333333333),2.04168905064>
@@ -4928,22 +4928,22 @@ Seq Scan on polygon_tbl  (cost=N..N rows=NN width=24)
  <(4,3),4.80664375676>
 (5 rows)
 
-SELECT c1.f1 AS circle, p1.f1 AS point, (p1.f1 <-> c1.f1) AS distance
+SELECT c1.f1 AS circle, p1.f1 AS point, (p1.fN <-> c1.f1) AS distance
    FROM CIRCLE_TBL c1, POINT_TBL p1
-   WHERE (p1.f1 <-> c1.f1) > 0
+   WHERE (p1.fN <-> c1.f1) > N
    ORDER BY distance, area(c1.f1), p1.f1[0];
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1 AS circle, p1.f1 AS point, (p1.f1 <-> c1.f1) AS distance
+Query Text: SELECT c1.f1 AS circle, p1.f1 AS point, (p1.fN <-> c1.f1) AS distance
    FROM CIRCLE_TBL c1, POINT_TBL p1
-   WHERE (p1.f1 <-> c1.f1) > 0
+   WHERE (p1.fN <-> c1.f1) > N
    ORDER BY distance, area(c1.f1), p1.f1[0];
-Sort  (cost=N..N rows=NN width=64)
-  Sort Key: ((p1.f1 <-> c1.f1)), (area(c1.f1)), (p1.f1[0])
-  ->  Nested Loop  (cost=N..N rows=NN width=64)
-        Join Filter: ((p1.f1 <-> c1.f1) > '0'::double precision)
-        ->  Seq Scan on point_tbl p1  (cost=N..N rows=NN width=16)
-        ->  Materialize  (cost=N..N rows=NN width=24)
-              ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
+Sort  (cost=224794.21..227214.63 rows=968167 width=64)
+  Sort Key: ((p1.fN <-> c1.f1)), (area(c1.f1)), (p1.f1[0])
+  ->  Nested Loop  (cost=0.00..55727.71 rows=968167 width=64)
+        Join Filter: ((p1.fN <-> c1.f1) > '0'::double precision)
+        ->  Seq Scan on point_tbl p1  (cost=0.00..28.50 rows=1850 width=16)
+        ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+              ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
      circle     |       point       |   distance    
 ----------------+-------------------+---------------
  <(1,2),3>      | (-3,4)            |   1.472135955
@@ -5010,11 +5010,11 @@ Sort  (cost=N..N rows=NN width=64)
 (61 rows)
 
 -- To polygon
-SELECT f1, f1::polygon FROM CIRCLE_TBL WHERE f1 >= '<(0,0),1>';
+SELECT f1, f1::polygon FROM CIRCLE_TBL WHERE fN >= '<(0,0),1>';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f1, f1::polygon FROM CIRCLE_TBL WHERE f1 >= '<(0,0),1>';
-Seq Scan on circle_tbl  (cost=N..N rows=NN width=56)
-  Filter: (f1 >= '<(0,0),1>'::circle)
+Query Text: SELECT f1, f1::polygon FROM CIRCLE_TBL WHERE fN >= '<(0,0),1>';
+Seq Scan on circle_tbl  (cost=0.00..29.64 rows=8 width=56)
+  Filter: (fN >= '<(0,0),1>'::circle)
        f1       |                                                                                                          f1                                                                                                          
 ----------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  <(5,1),3>      | ((2,1),(2.40192378865,2.5),(3.5,3.59807621135),(5,4),(6.5,3.59807621135),(7.59807621135,2.5),(8,1),(7.59807621135,-0.5),(6.5,-1.59807621135),(5,-2),(3.5,-1.59807621135),(2.40192378865,-0.5))
@@ -5026,11 +5026,11 @@ Seq Scan on circle_tbl  (cost=N..N rows=NN width=56)
 (6 rows)
 
 -- To polygon with less points
-SELECT f1, polygon(8, f1) FROM CIRCLE_TBL WHERE f1 >= '<(0,0),1>';
+SELECT f1, polygon(8, f1) FROM CIRCLE_TBL WHERE fN >= '<(0,0),1>';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f1, polygon(8, f1) FROM CIRCLE_TBL WHERE f1 >= '<(0,0),1>';
-Seq Scan on circle_tbl  (cost=N..N rows=NN width=56)
-  Filter: (f1 >= '<(0,0),1>'::circle)
+Query Text: SELECT f1, polygon(8, f1) FROM CIRCLE_TBL WHERE fN >= '<(0,0),1>';
+Seq Scan on circle_tbl  (cost=0.00..29.64 rows=8 width=56)
+  Filter: (fN >= '<(0,0),1>'::circle)
        f1       |                                                                             polygon                                                                              
 ----------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------
  <(5,1),3>      | ((2,1),(2.87867965644,3.12132034356),(5,4),(7.12132034356,3.12132034356),(8,1),(7.12132034356,-1.12132034356),(5,-2),(2.87867965644,-1.12132034356))
@@ -5042,20 +5042,20 @@ Seq Scan on circle_tbl  (cost=N..N rows=NN width=56)
 (6 rows)
 
 -- Error for insufficient number of points
-SELECT f1, polygon(1, f1) FROM CIRCLE_TBL WHERE f1 >= '<(0,0),1>';
+SELECT f1, polygon(1, f1) FROM CIRCLE_TBL WHERE fN >= '<(0,0),1>';
 ERROR:  must request at least 2 points
 -- Zero radius error
-SELECT f1, polygon(10, f1) FROM CIRCLE_TBL WHERE f1 < '<(0,0),1>';
+SELECT f1, polygon(10, f1) FROM CIRCLE_TBL WHERE fN < '<(0,0),1>';
 ERROR:  cannot convert circle with radius zero to polygon
 -- Same as circle
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 ~= c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 ~= c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
   Join Filter: (c1.f1 ~= c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5072,11 +5072,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 && c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 && c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
   Join Filter: (c1.f1 && c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5118,11 +5118,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 &< c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 &< c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
   Join Filter: (c1.f1 &< c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5156,14 +5156,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (28 rows)
 
 -- Left of circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 << c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN << c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 << c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 << c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN << c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
+  Join Filter: (c1.fN << c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
     f1     |       f1       
 -----------+----------------
  <(5,1),3> | <(100,200),10>
@@ -5173,14 +5173,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (4 rows)
 
 -- Right of circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 >> c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN >> c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 >> c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 >> c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN >> c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
+  Join Filter: (c1.fN >> c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |    f1     
 ----------------+-----------
  <(100,200),10> | <(5,1),3>
@@ -5193,11 +5193,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 &> c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 &> c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
   Join Filter: (c1.f1 &> c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5231,14 +5231,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (28 rows)
 
 -- Contained by circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 <@ c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN <@ c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 <@ c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 <@ c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN <@ c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=2465 width=48)
+  Join Filter: (c1.fN <@ c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5264,11 +5264,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 @> c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 @> c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=2465 width=48)
   Join Filter: (c1.f1 @> c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5291,14 +5291,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (17 rows)
 
 -- Below circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 <<| c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN <<| c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 <<| c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 <<| c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN <<| c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
+  Join Filter: (c1.fN <<| c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
       f1       |       f1       
 ---------------+----------------
  <(5,1),3>     | <(100,200),10>
@@ -5314,11 +5314,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 |>> c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 |>> c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
   Join Filter: (c1.f1 |>> c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |      f1       
 ----------------+---------------
  <(100,200),10> | <(5,1),3>
@@ -5334,11 +5334,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 &<| c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 &<| c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
   Join Filter: (c1.f1 &<| c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5376,11 +5376,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 |&> c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 |&> c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
+Nested Loop  (cost=0.00..37028.82 rows=246490 width=48)
   Join Filter: (c1.f1 |&> c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5415,14 +5415,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (29 rows)
 
 -- Area equal with circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 = c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN = c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 = c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 = c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN = c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
+  Join Filter: (c1.fN = c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5440,11 +5440,11 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 != c2.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 != c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 <> c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Nested Loop  (cost=0.00..37028.82 rows=2452576 width=48)
+  Join Filter: (c1.fN <> c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(1,2),100>
@@ -5490,14 +5490,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (40 rows)
 
 -- Area less than circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 < c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN < c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 < c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 < c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN < c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
+  Join Filter: (c1.fN < c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(1,2),100>
@@ -5523,14 +5523,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (20 rows)
 
 -- Area greater than circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 > c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN > c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 > c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 > c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN > c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
+  Join Filter: (c1.fN > c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(3,5),0>
@@ -5556,14 +5556,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (20 rows)
 
 -- Area less than or equal circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 <= c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN <= c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 <= c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 <= c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN <= c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
+  Join Filter: (c1.fN <= c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5598,14 +5598,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (29 rows)
 
 -- Area greater than or equal circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 >= c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN >= c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 >= c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 >= c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN >= c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
+  Join Filter: (c1.fN >= c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(5,1),3>
@@ -5640,14 +5640,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (29 rows)
 
 -- Area less than circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 < c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN < c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 < c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 < c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN < c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
+  Join Filter: (c1.fN < c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(1,2),100>
@@ -5673,14 +5673,14 @@ Nested Loop  (cost=N..N rows=NN width=48)
 (20 rows)
 
 -- Area greater than circle
-SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 < c2.f1;
+SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN < c2.f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 < c2.f1;
-Nested Loop  (cost=N..N rows=NN width=48)
-  Join Filter: (c1.f1 < c2.f1)
-  ->  Seq Scan on circle_tbl c1  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c2  (cost=N..N rows=NN width=24)
+Query Text: SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.fN < c2.f1;
+Nested Loop  (cost=0.00..37028.82 rows=12324 width=48)
+  Join Filter: (c1.fN < c2.f1)
+  ->  Seq Scan on circle_tbl c1  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c2  (cost=0.00..25.70 rows=1570 width=24)
        f1       |       f1       
 ----------------+----------------
  <(5,1),3>      | <(1,2),100>
@@ -5709,10 +5709,10 @@ Nested Loop  (cost=N..N rows=NN width=48)
 SELECT c.f1, p.f1, c.f1 + p.f1 FROM CIRCLE_TBL c, POINT_TBL p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1, p.f1, c.f1 + p.f1 FROM CIRCLE_TBL c, POINT_TBL p;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c  (cost=N..N rows=NN width=24)
+Nested Loop  (cost=0.00..43625.62 rows=2904500 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c  (cost=0.00..25.70 rows=1570 width=24)
        f1       |        f1         |        ?column?         
 ----------------+-------------------+-------------------------
  <(5,1),3>      | (0,0)             | <(5,1),3>
@@ -5801,10 +5801,10 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT c.f1, p.f1, c.f1 - p.f1 FROM CIRCLE_TBL c, POINT_TBL p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1, p.f1, c.f1 - p.f1 FROM CIRCLE_TBL c, POINT_TBL p;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c  (cost=N..N rows=NN width=24)
+Nested Loop  (cost=0.00..43625.62 rows=2904500 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c  (cost=0.00..25.70 rows=1570 width=24)
        f1       |        f1         |         ?column?          
 ----------------+-------------------+---------------------------
  <(5,1),3>      | (0,0)             | <(5,1),3>
@@ -5893,10 +5893,10 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT c.f1, p.f1, c.f1 * p.f1 FROM CIRCLE_TBL c, POINT_TBL p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1, p.f1, c.f1 * p.f1 FROM CIRCLE_TBL c, POINT_TBL p;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-  ->  Materialize  (cost=N..N rows=NN width=24)
-        ->  Seq Scan on circle_tbl c  (cost=N..N rows=NN width=24)
+Nested Loop  (cost=0.00..43625.62 rows=2904500 width=64)
+  ->  Seq Scan on point_tbl p  (cost=0.00..28.50 rows=1850 width=16)
+  ->  Materialize  (cost=0.00..33.55 rows=1570 width=24)
+        ->  Seq Scan on circle_tbl c  (cost=0.00..25.70 rows=1570 width=24)
        f1       |        f1         |                  ?column?                  
 ----------------+-------------------+--------------------------------------------
  <(5,1),3>      | (0,0)             | <(0,0),0>
@@ -5985,11 +5985,11 @@ Nested Loop  (cost=N..N rows=NN width=64)
 SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1[0] BETWEEN 1 AND 1000;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1[0] BETWEEN 1 AND 1000;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on circle_tbl c  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on point_tbl p  (cost=N..N rows=NN width=16)
-              Filter: ((f1[0] >= '1'::double precision) AND (f1[0] <= '1000'::double precision))
+Nested Loop  (cost=0.00..275.42 rows=14130 width=64)
+  ->  Seq Scan on circle_tbl c  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..37.80 rows=9 width=16)
+        ->  Seq Scan on point_tbl p  (cost=0.00..37.75 rows=9 width=16)
+              Filter: ((f1[0] >= 'NN'::double precision) AND (f1[0] <= 'NN'::double precision))
        f1       |     f1     |                       ?column?                       
 ----------------+------------+------------------------------------------------------
  <(5,1),3>      | (5.1,34.5) | <(0.0493315573973,-0.137635045138),0.0860217042937>
@@ -6011,19 +6011,19 @@ Nested Loop  (cost=N..N rows=NN width=64)
 (16 rows)
 
 -- Overflow error
-SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1[0] > 1000;
+SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1[0] > NNNN;
 ERROR:  value out of range: overflow
 -- Division by 0 error
 SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1 ~= '(0,0)'::point;
 ERROR:  division by zero
 -- Distance to polygon
-SELECT c.f1, p.f1, c.f1 <-> p.f1 FROM CIRCLE_TBL c, POLYGON_TBL p;
+SELECT c.f1, p.f1, c.fN <-> p.f1 FROM CIRCLE_TBL c, POLYGON_TBL p;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c.f1, p.f1, c.f1 <-> p.f1 FROM CIRCLE_TBL c, POLYGON_TBL p;
-Nested Loop  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on circle_tbl c  (cost=N..N rows=NN width=24)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on polygon_tbl p  (cost=N..N rows=NN width=32)
+Query Text: SELECT c.f1, p.f1, c.fN <-> p.f1 FROM CIRCLE_TBL c, POLYGON_TBL p;
+Nested Loop  (cost=0.00..32080.70 rows=2135200 width=64)
+  ->  Seq Scan on circle_tbl c  (cost=0.00..25.70 rows=1570 width=24)
+  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
+        ->  Seq Scan on polygon_tbl p  (cost=0.00..23.60 rows=1360 width=32)
        f1       |             f1             |    ?column?    
 ----------------+----------------------------+----------------
  <(5,1),3>      | ((2,0),(2,4),(0,0))        |              0
@@ -6091,11 +6091,11 @@ SELECT * FROM circle_tbl WHERE f1 && circle(point(1,-2), 1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM circle_tbl WHERE f1 && circle(point(1,-2), 1)
     ORDER BY area(f1);
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=14.50..14.52 rows=8 width=32)
   Sort Key: (area(f1))
-  ->  Bitmap Heap Scan on circle_tbl  (cost=N..N rows=NN width=32)
+  ->  Bitmap Heap Scan on circle_tbl  (cost=4.21..14.38 rows=8 width=32)
         Recheck Cond: (f1 && '<(1,-2),1>'::circle)
-        ->  Bitmap Index Scan on gcircleind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on gcircleind  (cost=0.00..4.20 rows=8 width=0)
               Index Cond: (f1 && '<(1,-2),1>'::circle)
       f1       
 ---------------
@@ -6112,11 +6112,11 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM circle_tbl WHERE f1 && circle(point(1,-2), 1)
     ORDER BY area(f1);
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=14.50..14.52 rows=8 width=32)
   Sort Key: (area(f1))
-  ->  Bitmap Heap Scan on circle_tbl  (cost=N..N rows=NN width=32)
+  ->  Bitmap Heap Scan on circle_tbl  (cost=4.21..14.38 rows=8 width=32)
         Recheck Cond: (f1 && '<(1,-2),1>'::circle)
-        ->  Bitmap Index Scan on gcircleind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on gcircleind  (cost=0.00..4.20 rows=8 width=0)
               Index Cond: (f1 && '<(1,-2),1>'::circle)
                        QUERY PLAN                       
 --------------------------------------------------------
@@ -6133,11 +6133,11 @@ SELECT * FROM circle_tbl WHERE f1 && circle(point(1,-2), 1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM circle_tbl WHERE f1 && circle(point(1,-2), 1)
     ORDER BY area(f1);
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=14.50..14.52 rows=8 width=32)
   Sort Key: (area(f1))
-  ->  Bitmap Heap Scan on circle_tbl  (cost=N..N rows=NN width=32)
+  ->  Bitmap Heap Scan on circle_tbl  (cost=4.21..14.38 rows=8 width=32)
         Recheck Cond: (f1 && '<(1,-2),1>'::circle)
-        ->  Bitmap Index Scan on gcircleind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on gcircleind  (cost=0.00..4.20 rows=8 width=0)
               Index Cond: (f1 && '<(1,-2),1>'::circle)
       f1       
 ---------------
@@ -6154,9 +6154,9 @@ SELECT * FROM polygon_tbl WHERE f1 @> '((1,1),(2,2),(2,1))'::polygon
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM polygon_tbl WHERE f1 @> '((1,1),(2,2),(2,1))'::polygon
     ORDER BY (poly_center(f1))[0];
-Sort  (cost=N..N rows=NN width=40)
+Sort  (cost=8.17..8.18 rows=1 width=40)
   Sort Key: ((poly_center(f1))[0])
-  ->  Index Scan using gpolygonind on polygon_tbl  (cost=N..N rows=NN width=40)
+  ->  Index Scan using gpolygonind on polygon_tbl  (cost=0.14..8.16 rows=1 width=40)
         Index Cond: (f1 @> '((1,1),(2,2),(2,1))'::polygon)
          f1          
 ---------------------
@@ -6170,9 +6170,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM polygon_tbl WHERE f1 @> '((1,1),(2,2),(2,1))'::polygon
     ORDER BY (poly_center(f1))[0];
-Sort  (cost=N..N rows=NN width=40)
+Sort  (cost=8.17..8.18 rows=1 width=40)
   Sort Key: ((poly_center(f1))[0])
-  ->  Index Scan using gpolygonind on polygon_tbl  (cost=N..N rows=NN width=40)
+  ->  Index Scan using gpolygonind on polygon_tbl  (cost=0.14..8.16 rows=1 width=40)
         Index Cond: (f1 @> '((1,1),(2,2),(2,1))'::polygon)
                          QUERY PLAN                         
 ------------------------------------------------------------
@@ -6187,9 +6187,9 @@ SELECT * FROM polygon_tbl WHERE f1 @> '((1,1),(2,2),(2,1))'::polygon
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM polygon_tbl WHERE f1 @> '((1,1),(2,2),(2,1))'::polygon
     ORDER BY (poly_center(f1))[0];
-Sort  (cost=N..N rows=NN width=40)
+Sort  (cost=8.17..8.18 rows=1 width=40)
   Sort Key: ((poly_center(f1))[0])
-  ->  Index Scan using gpolygonind on polygon_tbl  (cost=N..N rows=NN width=40)
+  ->  Index Scan using gpolygonind on polygon_tbl  (cost=0.14..8.16 rows=1 width=40)
         Index Cond: (f1 @> '((1,1),(2,2),(2,1))'::polygon)
          f1          
 ---------------------
@@ -6200,7 +6200,7 @@ Sort  (cost=N..N rows=NN width=40)
 SELECT pg_input_is_valid('(1', 'circle');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('(1', 'circle');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -6209,7 +6209,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('1,', 'circle');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('1,', 'circle');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                   message                   | detail | hint | sql_error_code 
 --------------------------------------------+--------+------+----------------
  invalid input syntax for type circle: "1," |        |      | 22P02
@@ -6218,7 +6218,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('(1,2),-1', 'circle');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('(1,2),-1', 'circle');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -6227,7 +6227,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('(1,2),-1', 'circle');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('(1,2),-1', 'circle');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                      message                      | detail | hint | sql_error_code 
 --------------------------------------------------+--------+------+----------------
  invalid input syntax for type circle: "(1,2),-1" |        |      | 22P02

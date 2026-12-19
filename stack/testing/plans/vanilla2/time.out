@@ -5,54 +5,54 @@ CREATE TABLE TIME_TBL (f1 time(2));
 INSERT INTO TIME_TBL VALUES ('00:00');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('00:00');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('01:00');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('01:00');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- as of 7.4, timezone spec should be accepted and ignored
 INSERT INTO TIME_TBL VALUES ('02:03 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('02:03 PST');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('11:59 EDT');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('11:59 EDT');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('12:00');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('12:00');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('12:01');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('12:01');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('23:59');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('23:59');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('11:59:59.99 PM');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('11:59:59.99 PM');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('2003-03-07 15:36:39 America/New_York');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('2003-03-07 15:36:39 America/New_York');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIME_TBL VALUES ('2003-07-07 15:36:39 America/New_York');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIME_TBL VALUES ('2003-07-07 15:36:39 America/New_York');
-Insert on time_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on time_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- this should fail (the timezone offset is not known)
 INSERT INTO TIME_TBL VALUES ('15:36:39 America/New_York');
 ERROR:  invalid input syntax for type time: "15:36:39 America/New_York"
@@ -61,7 +61,7 @@ LINE 1: INSERT INTO TIME_TBL VALUES ('15:36:39 America/New_York');
 SELECT f1 AS "Time" FROM TIME_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1 AS "Time" FROM TIME_TBL;
-Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
+Seq Scan on time_tbl  (cost=0.00..32.60 rows=2260 width=8)
     Time     
 -------------
  00:00:00
@@ -76,11 +76,11 @@ Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
  15:36:39
 (10 rows)
 
-SELECT f1 AS "Three" FROM TIME_TBL WHERE f1 < '05:06:07';
+SELECT f1 AS "Three" FROM TIME_TBL WHERE fN < '05:06:07';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f1 AS "Three" FROM TIME_TBL WHERE f1 < '05:06:07';
-Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
-  Filter: (f1 < '05:06:07'::time without time zone)
+Query Text: SELECT f1 AS "Three" FROM TIME_TBL WHERE fN < '05:06:07';
+Seq Scan on time_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (fN < '05:06:07'::time without time zone)
   Three   
 ----------
  00:00:00
@@ -88,11 +88,11 @@ Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
  02:03:00
 (3 rows)
 
-SELECT f1 AS "Five" FROM TIME_TBL WHERE f1 > '05:06:07';
+SELECT f1 AS "Five" FROM TIME_TBL WHERE fN > '05:06:07';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f1 AS "Five" FROM TIME_TBL WHERE f1 > '05:06:07';
-Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
-  Filter: (f1 > '05:06:07'::time without time zone)
+Query Text: SELECT f1 AS "Five" FROM TIME_TBL WHERE fN > '05:06:07';
+Seq Scan on time_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (fN > '05:06:07'::time without time zone)
     Five     
 -------------
  11:59:00
@@ -104,20 +104,20 @@ Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
  15:36:39
 (7 rows)
 
-SELECT f1 AS "None" FROM TIME_TBL WHERE f1 < '00:00';
+SELECT f1 AS "None" FROM TIME_TBL WHERE fN < '00:00';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f1 AS "None" FROM TIME_TBL WHERE f1 < '00:00';
-Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
-  Filter: (f1 < '00:00:00'::time without time zone)
+Query Text: SELECT f1 AS "None" FROM TIME_TBL WHERE fN < '00:00';
+Seq Scan on time_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (fN < '00:00:00'::time without time zone)
  None 
 ------
 (0 rows)
 
-SELECT f1 AS "Eight" FROM TIME_TBL WHERE f1 >= '00:00';
+SELECT f1 AS "Eight" FROM TIME_TBL WHERE fN >= '00:00';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f1 AS "Eight" FROM TIME_TBL WHERE f1 >= '00:00';
-Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
-  Filter: (f1 >= '00:00:00'::time without time zone)
+Query Text: SELECT f1 AS "Eight" FROM TIME_TBL WHERE fN >= '00:00';
+Seq Scan on time_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (fN >= '00:00:00'::time without time zone)
     Eight    
 -------------
  00:00:00
@@ -136,7 +136,7 @@ Seq Scan on time_tbl  (cost=N..N rows=NN width=8)
 SELECT '23:59:59.999999'::time;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '23:59:59.999999'::time;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
       time       
 -----------------
  23:59:59.999999
@@ -145,7 +145,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT '23:59:59.9999999'::time;  -- rounds up
 INFO:  duration: N ms  plan:
 Query Text: SELECT '23:59:59.9999999'::time;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
    time   
 ----------
  24:00:00
@@ -154,7 +154,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT '23:59:60'::time;  -- rounds up
 INFO:  duration: N ms  plan:
 Query Text: SELECT '23:59:60'::time;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
    time   
 ----------
  24:00:00
@@ -163,7 +163,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT '24:00:00'::time;  -- allowed
 INFO:  duration: N ms  plan:
 Query Text: SELECT '24:00:00'::time;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
    time   
 ----------
  24:00:00
@@ -189,7 +189,7 @@ LINE 1: SELECT '25:00:00'::time;
 SELECT pg_input_is_valid('12:00:00', 'time');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('12:00:00', 'time');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -198,7 +198,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('25:00:00', 'time');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('25:00:00', 'time');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -207,7 +207,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('15:36:39 America/New_York', 'time');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('15:36:39 America/New_York', 'time');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -216,7 +216,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('25:00:00', 'time');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('25:00:00', 'time');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                     message                     | detail | hint | sql_error_code 
 ------------------------------------------------+--------+------+----------------
  date/time field value out of range: "25:00:00" |        |      | 22008
@@ -225,7 +225,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT * FROM pg_input_error_info('15:36:39 America/New_York', 'time');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('15:36:39 America/New_York', 'time');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                              message                             | detail | hint | sql_error_code 
 -----------------------------------------------------------------+--------+------+----------------
  invalid input syntax for type time: "15:36:39 America/New_York" |        |      | 22007
@@ -251,7 +251,7 @@ HINT:  You might need to add explicit type casts.
 SELECT EXTRACT(MICROSECOND FROM TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT EXTRACT(MICROSECOND FROM TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  extract  
 ----------
  25575401
@@ -260,7 +260,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT EXTRACT(MILLISECOND FROM TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT EXTRACT(MILLISECOND FROM TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   extract  
 -----------
  25575.401
@@ -269,7 +269,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT EXTRACT(SECOND      FROM TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT EXTRACT(SECOND      FROM TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   extract  
 -----------
  25.575401
@@ -278,7 +278,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT EXTRACT(MINUTE      FROM TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT EXTRACT(MINUTE      FROM TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  extract 
 ---------
       30
@@ -287,7 +287,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT EXTRACT(HOUR        FROM TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT EXTRACT(HOUR        FROM TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  extract 
 ---------
       13
@@ -302,7 +302,7 @@ ERROR:  unit "timezone" not supported for type time without time zone
 SELECT EXTRACT(EPOCH       FROM TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT EXTRACT(EPOCH       FROM TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
    extract    
 --------------
  48625.575401
@@ -313,7 +313,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT date_part('microsecond', TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_part('microsecond', TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  date_part 
 -----------
   25575401
@@ -322,7 +322,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT date_part('millisecond', TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_part('millisecond', TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  date_part 
 -----------
  25575.401
@@ -331,7 +331,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT date_part('second',      TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_part('second',      TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  date_part 
 -----------
  25.575401
@@ -340,7 +340,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT date_part('epoch',       TIME '2020-05-26 13:30:25.575401');
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_part('epoch',       TIME '2020-05-26 13:30:25.575401');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
   date_part   
 --------------
  48625.575401

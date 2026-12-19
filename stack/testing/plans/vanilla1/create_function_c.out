@@ -8,7 +8,7 @@
 -- directory path and dlsuffix are passed to us in environment variables
 \getenv libdir PG_LIBDIR
 \getenv dlsuffix PG_DLSUFFIX
-\set regresslib :libdir '/regress' :dlsuffix
+\set regresslib :libdir 'PATH' :dlsuffix
 --
 -- Check LOAD command.  (The alternative of implicitly loading the library
 -- is checked in many other test scripts.)
@@ -27,8 +27,8 @@ ERROR:  42883
 \set VERBOSITY default
 SELECT regexp_replace(:'LAST_ERROR_MESSAGE', 'file ".*"', 'file "..."');
 INFO:  duration: N ms  plan:
-Query Text: SELECT regexp_replace('could not find function "nosuchsymbol" in file "/home/bernd/repos/postgres/postgres/src/test/regress/regress.so"', 'file ".*"', 'file "..."');
-Result  (cost=N..N rows=NN width=32)
+Query Text: SELECT regexp_replace('could not find function "nosuchsymbol" in file "PATH"', 'file ".*"', 'file "..."');
+Result  (cost=0.00..0.01 rows=1 width=32)
                     regexp_replace                    
 ------------------------------------------------------
  could not find function "nosuchsymbol" in file "..."

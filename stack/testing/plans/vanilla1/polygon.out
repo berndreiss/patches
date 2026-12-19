@@ -7,39 +7,39 @@ CREATE TABLE POLYGON_TBL(f1 polygon);
 INSERT INTO POLYGON_TBL(f1) VALUES ('(2.0,0.0),(2.0,4.0),(0.0,0.0)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO POLYGON_TBL(f1) VALUES ('(2.0,0.0),(2.0,4.0),(0.0,0.0)');
-Insert on polygon_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on polygon_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 INSERT INTO POLYGON_TBL(f1) VALUES ('(3.0,1.0),(3.0,3.0),(1.0,0.0)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO POLYGON_TBL(f1) VALUES ('(3.0,1.0),(3.0,3.0),(1.0,0.0)');
-Insert on polygon_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on polygon_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 INSERT INTO POLYGON_TBL(f1) VALUES ('(1,2),(3,4),(5,6),(7,8)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO POLYGON_TBL(f1) VALUES ('(1,2),(3,4),(5,6),(7,8)');
-Insert on polygon_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on polygon_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 INSERT INTO POLYGON_TBL(f1) VALUES ('(7,8),(5,6),(3,4),(1,2)'); -- Reverse
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO POLYGON_TBL(f1) VALUES ('(7,8),(5,6),(3,4),(1,2)');
-Insert on polygon_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on polygon_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 INSERT INTO POLYGON_TBL(f1) VALUES ('(1,2),(7,8),(5,6),(3,-4)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO POLYGON_TBL(f1) VALUES ('(1,2),(7,8),(5,6),(3,-4)');
-Insert on polygon_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on polygon_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 -- degenerate polygons
 INSERT INTO POLYGON_TBL(f1) VALUES ('(0.0,0.0)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO POLYGON_TBL(f1) VALUES ('(0.0,0.0)');
-Insert on polygon_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on polygon_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 INSERT INTO POLYGON_TBL(f1) VALUES ('(0.0,1.0),(0.0,1.0)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO POLYGON_TBL(f1) VALUES ('(0.0,1.0),(0.0,1.0)');
-Insert on polygon_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on polygon_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 -- bad polygon input strings
 INSERT INTO POLYGON_TBL(f1) VALUES ('0.0');
 ERROR:  invalid input syntax for type polygon: "0.0"
@@ -64,7 +64,7 @@ LINE 1: INSERT INTO POLYGON_TBL(f1) VALUES ('asdf');
 SELECT * FROM POLYGON_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM POLYGON_TBL;
-Seq Scan on polygon_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on polygon_tbl  (cost=0.00..23.60 rows=1360 width=32)
              f1             
 ----------------------------
  ((2,0),(2,4),(0,0))
@@ -89,10 +89,10 @@ Query Text: INSERT INTO quad_poly_tbl
 	SELECT (x - 1) * 100 + y, polygon(circle(point(x * 10, y * 10), 1 + (x + y) % 10))
 	FROM generate_series(1, 100) x,
 		 generate_series(1, 100) y;
-Insert on quad_poly_tbl  (cost=N..N rows=NN width=0)
-  ->  Nested Loop  (cost=N..N rows=NN width=36)
-        ->  Function Scan on generate_series x  (cost=N..N rows=NN width=4)
-        ->  Function Scan on generate_series y  (cost=N..N rows=NN width=4)
+Insert on quad_poly_tbl  (cost=0.01..551.00 rows=0 width=0)
+  ->  Nested Loop  (cost=0.01..551.00 rows=10000 width=36)
+        ->  Function Scan on generate_series x  (cost=0.00..1.00 rows=100 width=4)
+        ->  Function Scan on generate_series y  (cost=0.00..1.00 rows=100 width=4)
 INSERT INTO quad_poly_tbl
 	SELECT i, polygon '((200, 300),(210, 310),(230, 290))'
 	FROM generate_series(10001, 11000) AS i;
@@ -100,8 +100,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO quad_poly_tbl
 	SELECT i, polygon '((200, 300),(210, 310),(230, 290))'
 	FROM generate_series(10001, 11000) AS i;
-Insert on quad_poly_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=36)
+Insert on quad_poly_tbl  (cost=0.00..10.00 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..10.00 rows=1000 width=36)
 INSERT INTO quad_poly_tbl
 	VALUES
 		(11001, NULL),
@@ -113,8 +113,8 @@ Query Text: INSERT INTO quad_poly_tbl
 		(11001, NULL),
 		(11002, NULL),
 		(11003, NULL);
-Insert on quad_poly_tbl  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=36)
+Insert on quad_poly_tbl  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=36)
 CREATE INDEX quad_poly_tbl_idx ON quad_poly_tbl USING spgist(p);
 -- get reference results for ORDER BY distance from seq scan
 SET enable_seqscan = ON;
@@ -127,11 +127,11 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_poly_tbl_ord_seq2 AS
 SELECT rank() OVER (ORDER BY p <-> point '123,456') n, p <-> point '123,456' dist, id
 FROM quad_poly_tbl WHERE p <@ polygon '((300,300),(400,600),(600,500),(700,200))';
-WindowAgg  (cost=N..N rows=NN width=20)
+WindowAgg  (cost=904.37..905.23 rows=44 width=20)
   Window: w1 AS (ORDER BY ((p <-> '(123,456)'::point)) ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=904.35..904.46 rows=44 width=12)
         Sort Key: ((p <-> '(123,456)'::point))
-        ->  Seq Scan on quad_poly_tbl  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on quad_poly_tbl  (cost=0.00..903.15 rows=44 width=12)
               Filter: (p <@ '((300,300),(400,600),(600,500),(700,200))'::polygon)
 -- check results from index scan
 SET enable_seqscan = OFF;
@@ -142,10 +142,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p << polygon '((300,300),(400,600),(600
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p << polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p << '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p << '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
@@ -159,10 +159,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p << polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p << polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p << '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p << '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -174,10 +174,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p &< polygon '((300,300),(400,600),(600
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p &< polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p &< '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p &< '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
@@ -191,10 +191,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p &< polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p &< polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p &< '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p &< '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -206,10 +206,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p && polygon '((300,300),(400,600),(600
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p && polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=332.39..332.40 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=5.87..331.84 rows=222 width=0)
         Recheck Cond: (p && '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..5.82 rows=222 width=0)
               Index Cond: (p && '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
@@ -223,10 +223,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p && polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p && polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=332.39..332.40 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=5.87..331.84 rows=222 width=0)
         Recheck Cond: (p && '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..5.82 rows=222 width=0)
               Index Cond: (p && '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -238,10 +238,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p &> polygon '((300,300),(400,600),(600
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p &> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p &> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p &> '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
@@ -255,10 +255,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p &> polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p &> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p &> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p &> '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -270,10 +270,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p >> polygon '((300,300),(400,600),(600
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p >> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p >> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p >> '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
@@ -287,10 +287,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p >> polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p >> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p >> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p >> '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -302,10 +302,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p <<| polygon '((300,300),(400,600),(60
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p <<| polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p <<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p <<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                        QUERY PLAN                                       
 ----------------------------------------------------------------------------------------
@@ -319,10 +319,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p <<| polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p <<| polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p <<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p <<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -334,10 +334,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p &<| polygon '((300,300),(400,600),(60
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p &<| polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p &<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p &<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                        QUERY PLAN                                       
 ----------------------------------------------------------------------------------------
@@ -351,10 +351,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p &<| polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p &<| polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p &<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p &<| '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -366,10 +366,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p |&> polygon '((300,300),(400,600),(60
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p |&> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p |&> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p |&> '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                        QUERY PLAN                                       
 ----------------------------------------------------------------------------------------
@@ -383,10 +383,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p |&> polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p |&> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p |&> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p |&> '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -398,10 +398,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p |>> polygon '((300,300),(400,600),(60
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p |>> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p |>> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p |>> '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                        QUERY PLAN                                       
 ----------------------------------------------------------------------------------------
@@ -415,10 +415,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p |>> polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p |>> polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=489.98..489.99 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=74.50..478.90 rows=4432 width=0)
         Recheck Cond: (p |>> '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..73.39 rows=4432 width=0)
               Index Cond: (p |>> '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -430,10 +430,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p <@ polygon '((300,300),(400,600),(600
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p <@ polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=129.44..129.45 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=4.49..129.33 rows=44 width=0)
         Recheck Cond: (p <@ '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..4.48 rows=44 width=0)
               Index Cond: (p <@ '((300,300),(400,600),(600,500),(700,200))'::polygon)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
@@ -447,10 +447,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p <@ polygon '((300,300),(400,600),(600,500),(700,200))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p <@ polygon '((300,300),(400,600),(600,500),(700,200))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=129.44..129.45 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=4.49..129.33 rows=44 width=0)
         Recheck Cond: (p <@ '((300,300),(400,600),(600,500),(700,200))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..4.48 rows=44 width=0)
               Index Cond: (p <@ '((300,300),(400,600),(600,500),(700,200))'::polygon)
  count 
 -------
@@ -462,10 +462,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p @> polygon '((340,550),(343,552),(341
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p @> polygon '((340,550),(343,552),(341,553))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=129.44..129.45 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=4.49..129.33 rows=44 width=0)
         Recheck Cond: (p @> '((340,550),(343,552),(341,553))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..4.48 rows=44 width=0)
               Index Cond: (p @> '((340,550),(343,552),(341,553))'::polygon)
                                  QUERY PLAN                                  
 -----------------------------------------------------------------------------
@@ -479,10 +479,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p @> polygon '((340,550),(343,552),(341,553))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p @> polygon '((340,550),(343,552),(341,553))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=129.44..129.45 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=4.49..129.33 rows=44 width=0)
         Recheck Cond: (p @> '((340,550),(343,552),(341,553))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..4.48 rows=44 width=0)
               Index Cond: (p @> '((340,550),(343,552),(341,553))'::polygon)
  count 
 -------
@@ -494,10 +494,10 @@ SELECT count(*) FROM quad_poly_tbl WHERE p ~= polygon '((200, 300),(210, 310),(2
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_poly_tbl WHERE p ~= polygon '((200, 300),(210, 310),(230, 290))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=332.39..332.40 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=5.87..331.84 rows=222 width=0)
         Recheck Cond: (p ~= '((200,300),(210,310),(230,290))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..5.82 rows=222 width=0)
               Index Cond: (p ~= '((200,300),(210,310),(230,290))'::polygon)
                                  QUERY PLAN                                  
 -----------------------------------------------------------------------------
@@ -511,10 +511,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_poly_tbl WHERE p ~= polygon '((200, 300),(210, 310),(230, 290))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_poly_tbl WHERE p ~= polygon '((200, 300),(210, 310),(230, 290))';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=332.39..332.40 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_poly_tbl  (cost=5.87..331.84 rows=222 width=0)
         Recheck Cond: (p ~= '((200,300),(210,310),(230,290))'::polygon)
-        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on quad_poly_tbl_idx  (cost=0.00..5.82 rows=222 width=0)
               Index Cond: (p ~= '((200,300),(210,310),(230,290))'::polygon)
  count 
 -------
@@ -531,9 +531,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT rank() OVER (ORDER BY p <-> point '123,456') n, p <-> point '123,456' dist, id
 FROM quad_poly_tbl WHERE p <@ polygon '((300,300),(400,600),(600,500),(700,200))';
-WindowAgg  (cost=N..N rows=NN width=20)
+WindowAgg  (cost=4.10..173.91 rows=44 width=20)
   Window: w1 AS (ORDER BY (p <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Scan using quad_poly_tbl_idx on quad_poly_tbl  (cost=N..N rows=NN width=12)
+  ->  Index Scan using quad_poly_tbl_idx on quad_poly_tbl  (cost=0.15..173.14 rows=44 width=12)
         Index Cond: (p <@ '((300,300),(400,600),(600,500),(700,200))'::polygon)
         Order By: (p <-> '(123,456)'::point)
                                    QUERY PLAN                                    
@@ -552,9 +552,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_poly_tbl_ord_idx2 AS
 SELECT rank() OVER (ORDER BY p <-> point '123,456') n, p <-> point '123,456' dist, id
 FROM quad_poly_tbl WHERE p <@ polygon '((300,300),(400,600),(600,500),(700,200))';
-WindowAgg  (cost=N..N rows=NN width=20)
+WindowAgg  (cost=4.10..173.91 rows=44 width=20)
   Window: w1 AS (ORDER BY (p <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Scan using quad_poly_tbl_idx on quad_poly_tbl  (cost=N..N rows=NN width=12)
+  ->  Index Scan using quad_poly_tbl_idx on quad_poly_tbl  (cost=0.15..173.14 rows=44 width=12)
         Index Cond: (p <@ '((300,300),(400,600),(600,500),(700,200))'::polygon)
         Order By: (p <-> '(123,456)'::point)
 SELECT *
@@ -568,14 +568,14 @@ FROM quad_poly_tbl_ord_seq2 seq FULL JOIN quad_poly_tbl_ord_idx2 idx
 	ON seq.n = idx.n AND seq.id = idx.id AND
 		(seq.dist = idx.dist OR seq.dist IS NULL AND idx.dist IS NULL)
 WHERE seq.id IS NULL OR idx.id IS NULL;
-Hash Full Join  (cost=N..N rows=NN width=40)
+Hash Full Join  (cost=52.50..811.40 rows=17 width=40)
   Hash Cond: ((seq.n = idx.n) AND (seq.id = idx.id))
   Join Filter: ((seq.dist = idx.dist) OR ((seq.dist IS NULL) AND (idx.dist IS NULL)))
   Filter: ((seq.id IS NULL) OR (idx.id IS NULL))
-  ->  Seq Scan on quad_poly_tbl_ord_seq2 seq  (cost=N..N rows=NN width=20)
+  ->  Seq Scan on quad_poly_tbl_ord_seq2 seq  (cost=0.00..27.00 rows=1700 width=20)
         Disabled: true
-  ->  Hash  (cost=N..N rows=NN width=20)
-        ->  Seq Scan on quad_poly_tbl_ord_idx2 idx  (cost=N..N rows=NN width=20)
+  ->  Hash  (cost=27.00..27.00 rows=1700 width=20)
+        ->  Seq Scan on quad_poly_tbl_ord_idx2 idx  (cost=0.00..27.00 rows=1700 width=20)
               Disabled: true
  n | dist | id | n | dist | id 
 ---+------+----+---+------+----
@@ -588,7 +588,7 @@ RESET enable_bitmapscan;
 SELECT pg_input_is_valid('(2.0,0.8,0.1)', 'polygon');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('(2.0,0.8,0.1)', 'polygon');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -597,7 +597,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('(2.0,0.8,0.1)', 'polygon');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('(2.0,0.8,0.1)', 'polygon');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                         message                         | detail | hint | sql_error_code 
 --------------------------------------------------------+--------+------+----------------
  invalid input syntax for type polygon: "(2.0,0.8,0.1)" |        |      | 22P02
@@ -606,7 +606,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('(2.0,xyz)', 'polygon');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('(2.0,xyz)', 'polygon');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -615,7 +615,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('(2.0,xyz)', 'polygon');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('(2.0,xyz)', 'polygon');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                       message                       | detail | hint | sql_error_code 
 ----------------------------------------------------+--------+------+----------------
  invalid input syntax for type polygon: "(2.0,xyz)" |        |      | 22P02

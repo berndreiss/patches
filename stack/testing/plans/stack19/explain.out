@@ -1,0 +1,2216 @@
+--
+-- EXPLAIN
+--
+-- There are many test cases elsewhere that use EXPLAIN as a vehicle for
+-- checking something else (usually planner behavior).  This file is
+-- concerned with testing EXPLAIN in its own right.
+--
+-- To produce stable regression test output, it's usually necessary to
+-- ignore details such as exact costs or row counts.  These filter
+-- functions replace changeable output details with fixed strings.
+create function explain_filter(text) returns setof text
+language plpgsql as
+$$
+declare
+    ln text;
+begin
+    for ln in execute $1
+    loop
+        -- Replace any numeric word with just 'N'
+        ln := regexp_replace(ln, '-?\m\d+\M', 'N', 'g');
+        -- In sort output, the above won't match units-suffixed numbers
+        ln := regexp_replace(ln, '\m\d+kB', 'NkB', 'g');
+        -- Ignore text-mode buffers output because it varies depending
+        -- on the system state
+        CONTINUE WHEN (ln ~ ' +Buffers: .*');
+        -- Ignore text-mode "Planning:" line because whether it's output
+        -- varies depending on the system state
+        CONTINUE WHEN (ln = 'Planning:');
+        return next ln;
+    end loop;
+end;
+$$;
+-- To produce valid JSON output, replace numbers with "0" or "0.0" not "N"
+create function explain_filter_to_json(text) returns jsonb
+language plpgsql as
+$$
+declare
+    data text := '';
+    ln text;
+begin
+    for ln in execute $1
+    loop
+        -- Replace any numeric word with just '0'
+        ln := regexp_replace(ln, '\m\d+\M', '0', 'g');
+        data := data || ln;
+    end loop;
+    return data::jsonb;
+end;
+$$;
+-- Disable JIT, or we'll get different output on machines where that's been
+-- forced on
+set jit = off;
+-- Similarly, disable track_io_timing, to avoid output differences when
+-- enabled.
+set track_io_timing = off;
+-- Simple cases
+explain (costs off) select 1 as a, 2 as b having false;
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off) select 1 as a, 2 as b having false;
+Result  (cost=0.00..0.01 rows=1 width=8)
+  Replaces: Aggregate
+  One-Time Filter: false
+        QUERY PLAN        
+--------------------------
+ Result
+   Replaces: Aggregate
+   One-Time Filter: false
+(3 rows)
+
+select explain_filter('explain select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                     explain_filter                      
+---------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N)
+(1 row)
+
+select explain_filter('explain (analyze, buffers off) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, buffers off) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze, buffers off) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                         explain_filter                                          
+-------------------------------------------------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual time=N.N..N.N rows=N.N loops=N)
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(3 rows)
+
+select explain_filter('explain (analyze, buffers off, verbose) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, buffers off, verbose) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze, buffers off, verbose) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                             explain_filter                                             
+--------------------------------------------------------------------------------------------------------
+ Seq Scan on public.int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual time=N.N..N.N rows=N.N loops=N)
+   Output: q1, q2
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(4 rows)
+
+select explain_filter('explain (analyze, buffers, format text) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, buffers, format text) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze, buffers, format text) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                         explain_filter                                          
+-------------------------------------------------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual time=N.N..N.N rows=N.N loops=N)
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(3 rows)
+
+select explain_filter('explain (buffers, format text) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (buffers, format text) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (buffers, format text) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                     explain_filter                      
+---------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N)
+(1 row)
+
+\a
+select explain_filter('explain (analyze, buffers, io, format xml) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, buffers, io, format xml) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze, buffers, io, format xml) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+explain_filter
+<explain xmlns="http://www.postgresql.org/N/explain">
+  <Query>
+    <Plan>
+      <Node-Type>Seq Scan</Node-Type>
+      <Parallel-Aware>false</Parallel-Aware>
+      <Async-Capable>false</Async-Capable>
+      <Relation-Name>int8_tbl</Relation-Name>
+      <Alias>i8</Alias>
+      <Startup-Cost>N.N</Startup-Cost>
+      <Total-Cost>N.N</Total-Cost>
+      <Plan-Rows>N</Plan-Rows>
+      <Plan-Width>N</Plan-Width>
+      <Actual-Startup-Time>N.N</Actual-Startup-Time>
+      <Actual-Total-Time>N.N</Actual-Total-Time>
+      <Actual-Rows>N.N</Actual-Rows>
+      <Actual-Loops>N</Actual-Loops>
+      <Disabled>false</Disabled>
+      <Average-Prefetch-Distance>N.N</Average-Prefetch-Distance>
+      <Max-Prefetch-Distance>N</Max-Prefetch-Distance>
+      <Prefetch-Capacity>N</Prefetch-Capacity>
+      <I-O-Count>N</I-O-Count>
+      <I-O-Waits>N</I-O-Waits>
+      <Average-I-O-Size>N.N</Average-I-O-Size>
+      <Average-I-Os-In-Progress>N.N</Average-I-Os-In-Progress>
+      <Shared-Hit-Blocks>N</Shared-Hit-Blocks>
+      <Shared-Read-Blocks>N</Shared-Read-Blocks>
+      <Shared-Dirtied-Blocks>N</Shared-Dirtied-Blocks>
+      <Shared-Written-Blocks>N</Shared-Written-Blocks>
+      <Local-Hit-Blocks>N</Local-Hit-Blocks>
+      <Local-Read-Blocks>N</Local-Read-Blocks>
+      <Local-Dirtied-Blocks>N</Local-Dirtied-Blocks>
+      <Local-Written-Blocks>N</Local-Written-Blocks>
+      <Temp-Read-Blocks>N</Temp-Read-Blocks>
+      <Temp-Written-Blocks>N</Temp-Written-Blocks>
+    </Plan>
+    <Planning>
+      <Shared-Hit-Blocks>N</Shared-Hit-Blocks>
+      <Shared-Read-Blocks>N</Shared-Read-Blocks>
+      <Shared-Dirtied-Blocks>N</Shared-Dirtied-Blocks>
+      <Shared-Written-Blocks>N</Shared-Written-Blocks>
+      <Local-Hit-Blocks>N</Local-Hit-Blocks>
+      <Local-Read-Blocks>N</Local-Read-Blocks>
+      <Local-Dirtied-Blocks>N</Local-Dirtied-Blocks>
+      <Local-Written-Blocks>N</Local-Written-Blocks>
+      <Temp-Read-Blocks>N</Temp-Read-Blocks>
+      <Temp-Written-Blocks>N</Temp-Written-Blocks>
+    </Planning>
+    <Planning-Time>N.N</Planning-Time>
+    <Triggers>
+    </Triggers>
+    <Execution-Time>N.N</Execution-Time>
+  </Query>
+</explain>
+(1 row)
+select explain_filter('explain (analyze, serialize, buffers, io, format yaml) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, serialize, buffers, io, format yaml) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze, serialize, buffers, io, format yaml) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+explain_filter
+- Plan: 
+    Node Type: "Seq Scan"
+    Parallel Aware: false
+    Async Capable: false
+    Relation Name: "int8_tbl"
+    Alias: "i8"
+    Startup Cost: N.N
+    Total Cost: N.N
+    Plan Rows: N
+    Plan Width: N
+    Actual Startup Time: N.N
+    Actual Total Time: N.N
+    Actual Rows: N.N
+    Actual Loops: N
+    Disabled: false
+    Average Prefetch Distance: N.N
+    Max Prefetch Distance: N
+    Prefetch Capacity: N
+    I/O Count: N
+    I/O Waits: N
+    Average I/O Size: N.N
+    Average I/Os In Progress: N.N
+    Shared Hit Blocks: N
+    Shared Read Blocks: N
+    Shared Dirtied Blocks: N
+    Shared Written Blocks: N
+    Local Hit Blocks: N
+    Local Read Blocks: N
+    Local Dirtied Blocks: N
+    Local Written Blocks: N
+    Temp Read Blocks: N
+    Temp Written Blocks: N
+  Planning: 
+    Shared Hit Blocks: N
+    Shared Read Blocks: N
+    Shared Dirtied Blocks: N
+    Shared Written Blocks: N
+    Local Hit Blocks: N
+    Local Read Blocks: N
+    Local Dirtied Blocks: N
+    Local Written Blocks: N
+    Temp Read Blocks: N
+    Temp Written Blocks: N
+  Planning Time: N.N
+  Triggers: 
+  Serialization: 
+    Time: N.N
+    Output Volume: N
+    Format: "text"
+    Shared Hit Blocks: N
+    Shared Read Blocks: N
+    Shared Dirtied Blocks: N
+    Shared Written Blocks: N
+    Local Hit Blocks: N
+    Local Read Blocks: N
+    Local Dirtied Blocks: N
+    Local Written Blocks: N
+    Temp Read Blocks: N
+    Temp Written Blocks: N
+  Execution Time: N.N
+(1 row)
+select explain_filter('explain (buffers, format json) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (buffers, format json) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (buffers, format json) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+explain_filter
+[
+  {
+    "Plan": {
+      "Node Type": "Seq Scan",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Relation Name": "int8_tbl",
+      "Alias": "i8",
+      "Startup Cost": N.N,
+      "Total Cost": N.N,
+      "Plan Rows": N,
+      "Plan Width": N,
+      "Disabled": false,
+      "Shared Hit Blocks": N,
+      "Shared Read Blocks": N,
+      "Shared Dirtied Blocks": N,
+      "Shared Written Blocks": N,
+      "Local Hit Blocks": N,
+      "Local Read Blocks": N,
+      "Local Dirtied Blocks": N,
+      "Local Written Blocks": N,
+      "Temp Read Blocks": N,
+      "Temp Written Blocks": N
+    },
+    "Planning": {
+      "Shared Hit Blocks": N,
+      "Shared Read Blocks": N,
+      "Shared Dirtied Blocks": N,
+      "Shared Written Blocks": N,
+      "Local Hit Blocks": N,
+      "Local Read Blocks": N,
+      "Local Dirtied Blocks": N,
+      "Local Written Blocks": N,
+      "Temp Read Blocks": N,
+      "Temp Written Blocks": N
+    }
+  }
+]
+(1 row)
+\a
+-- Index scans track table buffer accesses separately; make sure EXPLAIN
+-- (BUFFERS) copes without ANALYZE, i.e. when the plan was never run
+select explain_filter('explain (buffers, costs off) select * from tenk1 where uniqueN = NN');
+INFO:  duration: N ms  plan:
+Query Text: explain (buffers, costs off) select * from tenk1 where uniqueN = NN
+Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=244)
+  Index Cond: (uniqueN = NN)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (buffers, costs off) select * from tenk1 where uniqueN = NN');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+             explain_filter              
+-----------------------------------------
+ Index Scan using tenk1_unique1 on tenk1
+   Index Cond: (uniqueN = N)
+(2 rows)
+
+\a
+select explain_filter('explain (buffers, costs off, format json) select * from tenk1 where uniqueN = NN');
+INFO:  duration: N ms  plan:
+Query Text: explain (buffers, costs off, format json) select * from tenk1 where uniqueN = NN
+Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=244)
+  Index Cond: (uniqueN = NN)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (buffers, costs off, format json) select * from tenk1 where uniqueN = NN');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+explain_filter
+[
+  {
+    "Plan": {
+      "Node Type": "Index Scan",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Scan Direction": "Forward",
+      "Index Name": "tenk1_unique1",
+      "Relation Name": "tenk1",
+      "Alias": "tenk1",
+      "Disabled": false,
+      "Index Cond": "(uniqueN = N)",
+      "Table Buffers": {
+        "Shared Hit Blocks": N,
+        "Shared Read Blocks": N,
+        "Shared Dirtied Blocks": N,
+        "Shared Written Blocks": N,
+        "Local Hit Blocks": N,
+        "Local Read Blocks": N,
+        "Local Dirtied Blocks": N,
+        "Local Written Blocks": N,
+        "Temp Read Blocks": N,
+        "Temp Written Blocks": N
+      },
+      "Shared Hit Blocks": N,
+      "Shared Read Blocks": N,
+      "Shared Dirtied Blocks": N,
+      "Shared Written Blocks": N,
+      "Local Hit Blocks": N,
+      "Local Read Blocks": N,
+      "Local Dirtied Blocks": N,
+      "Local Written Blocks": N,
+      "Temp Read Blocks": N,
+      "Temp Written Blocks": N
+    },
+    "Planning": {
+      "Shared Hit Blocks": N,
+      "Shared Read Blocks": N,
+      "Shared Dirtied Blocks": N,
+      "Shared Written Blocks": N,
+      "Local Hit Blocks": N,
+      "Local Read Blocks": N,
+      "Local Dirtied Blocks": N,
+      "Local Written Blocks": N,
+      "Temp Read Blocks": N,
+      "Temp Written Blocks": N
+    }
+  }
+]
+(1 row)
+\a
+-- Check expansion of window definitions
+select explain_filter('explain verbose select sum(unique1) over w, sum(unique2) over (w order by hundred), sum(tenthous) over (w order by hundred) from tenk1 window w as (partition by ten)');
+INFO:  duration: N ms  plan:
+Query Text: explain verbose select sum(unique1) over w, sum(unique2) over (w order by hundred), sum(tenthous) over (w order by hundred) from tenk1 window w as (partition by ten)
+WindowAgg  (cost=1147.05..1484.39 rows=10000 width=32)
+  Window: w AS (PARTITION BY ten)
+  ->  WindowAgg  (cost=1109.61..1334.39 rows=10000 width=36)
+        Window: w1 AS (PARTITION BY ten ORDER BY hundred)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=20)
+              Sort Key: ten, hundred
+              ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=20)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain verbose select sum(unique1) over w, sum(unique2) over (w order by hundred), sum(tenthous) over (w order by hundred) from tenk1 window w as (partition by ten)');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                            explain_filter                                             
+-------------------------------------------------------------------------------------------------------
+ WindowAgg  (cost=N.N..N.N rows=N width=N)
+   Output: sum(unique1) OVER w, (sum(unique2) OVER w1), (sum(tenthous) OVER w1), ten, hundred
+   Window: w AS (PARTITION BY tenk1.ten)
+   ->  WindowAgg  (cost=N.N..N.N rows=N width=N)
+         Output: ten, hundred, unique1, unique2, tenthous, sum(unique2) OVER w1, sum(tenthous) OVER w1
+         Window: w1 AS (PARTITION BY tenk1.ten ORDER BY tenk1.hundred)
+         ->  Sort  (cost=N.N..N.N rows=N width=N)
+               Output: ten, hundred, unique1, unique2, tenthous
+               Sort Key: tenk1.ten, tenk1.hundred
+               ->  Seq Scan on public.tenk1  (cost=N.N..N.N rows=N width=N)
+                     Output: ten, hundred, unique1, unique2, tenthous
+(11 rows)
+
+select explain_filter('explain verbose select sum(unique1) over w1, sum(unique2) over (w1 order by hundred), sum(tenthous) over (w1 order by hundred rows 10 preceding) from tenk1 window w1 as (partition by ten)');
+INFO:  duration: N ms  plan:
+Query Text: explain verbose select sum(unique1) over w1, sum(unique2) over (w1 order by hundred), sum(tenthous) over (w1 order by hundred rows 10 preceding) from tenk1 window w1 as (partition by ten)
+WindowAgg  (cost=1162.05..1634.39 rows=10000 width=32)
+  Window: w1 AS (PARTITION BY ten)
+  ->  WindowAgg  (cost=1109.62..1484.39 rows=10000 width=36)
+        Window: w3 AS (PARTITION BY ten ORDER BY hundred ROWS '10'::bigint PRECEDING)
+        ->  WindowAgg  (cost=1109.59..1309.39 rows=10000 width=28)
+              Window: w2 AS (PARTITION BY ten ORDER BY hundred)
+              ->  Sort  (cost=1109.39..1134.39 rows=10000 width=20)
+                    Sort Key: ten, hundred
+                    ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=20)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain verbose select sum(unique1) over w1, sum(unique2) over (w1 order by hundred), sum(tenthous) over (w1 order by hundred rows 10 preceding) from tenk1 window w1 as (partition by ten)');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                             explain_filter                                              
+---------------------------------------------------------------------------------------------------------
+ WindowAgg  (cost=N.N..N.N rows=N width=N)
+   Output: sum(unique1) OVER w1, (sum(unique2) OVER w2), (sum(tenthous) OVER w3), ten, hundred
+   Window: w1 AS (PARTITION BY tenk1.ten)
+   ->  WindowAgg  (cost=N.N..N.N rows=N width=N)
+         Output: ten, hundred, unique1, unique2, tenthous, (sum(unique2) OVER w2), sum(tenthous) OVER w3
+         Window: w3 AS (PARTITION BY tenk1.ten ORDER BY tenk1.hundred ROWS 'N'::bigint PRECEDING)
+         ->  WindowAgg  (cost=N.N..N.N rows=N width=N)
+               Output: ten, hundred, unique1, unique2, tenthous, sum(unique2) OVER w2
+               Window: w2 AS (PARTITION BY tenk1.ten ORDER BY tenk1.hundred)
+               ->  Sort  (cost=N.N..N.N rows=N width=N)
+                     Output: ten, hundred, unique1, unique2, tenthous
+                     Sort Key: tenk1.ten, tenk1.hundred
+                     ->  Seq Scan on public.tenk1  (cost=N.N..N.N rows=N width=N)
+                           Output: ten, hundred, unique1, unique2, tenthous
+(14 rows)
+
+-- Check output including I/O timings.  These fields are conditional
+-- but always set in JSON format, so check them only in this case.
+set track_io_timing = on;
+select explain_filter('explain (analyze, buffers, format json) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, buffers, format json) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze, buffers, format json) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+           explain_filter            
+-------------------------------------
+ [                                  +
+   {                                +
+     "Plan": {                      +
+       "Node Type": "Seq Scan",     +
+       "Parallel Aware": false,     +
+       "Async Capable": false,      +
+       "Relation Name": "int8_tbl", +
+       "Alias": "i8",               +
+       "Startup Cost": N.N,         +
+       "Total Cost": N.N,           +
+       "Plan Rows": N,              +
+       "Plan Width": N,             +
+       "Actual Startup Time": NN.N,  +
+       "Actual Total Time": NN.N,    +
+       "Actual Rows": N.N,          +
+       "Actual Loops": N,           +
+       "Disabled": false,           +
+       "Shared Hit Blocks": N,      +
+       "Shared Read Blocks": N,     +
+       "Shared Dirtied Blocks": N,  +
+       "Shared Written Blocks": N,  +
+       "Local Hit Blocks": N,       +
+       "Local Read Blocks": N,      +
+       "Local Dirtied Blocks": N,   +
+       "Local Written Blocks": N,   +
+       "Temp Read Blocks": N,       +
+       "Temp Written Blocks": N,    +
+       "Shared I/O Read Time": N.N, +
+       "Shared I/O Write Time": N.N,+
+       "Local I/O Read Time": N.N,  +
+       "Local I/O Write Time": N.N, +
+       "Temp I/O Read Time": N.N,   +
+       "Temp I/O Write Time": N.N   +
+     },                             +
+     "Planning": {                  +
+       "Shared Hit Blocks": N,      +
+       "Shared Read Blocks": N,     +
+       "Shared Dirtied Blocks": N,  +
+       "Shared Written Blocks": N,  +
+       "Local Hit Blocks": N,       +
+       "Local Read Blocks": N,      +
+       "Local Dirtied Blocks": N,   +
+       "Local Written Blocks": N,   +
+       "Temp Read Blocks": N,       +
+       "Temp Written Blocks": N,    +
+       "Shared I/O Read Time": N.N, +
+       "Shared I/O Write Time": N.N,+
+       "Local I/O Read Time": N.N,  +
+       "Local I/O Write Time": N.N, +
+       "Temp I/O Read Time": N.N,   +
+       "Temp I/O Write Time": N.N   +
+     },                             +
+     "Planning Time": N.N,          +
+     "Triggers": [                  +
+     ],                             +
+     "Execution Time": N.N          +
+   }                                +
+ ]
+(1 row)
+
+set track_io_timing = off;
+-- SETTINGS option
+-- We have to ignore other settings that might be imposed by the environment,
+-- so printing the whole Settings field unfortunately won't do.
+begin;
+set local plan_cache_mode = force_generic_plan;
+select true as "OK"
+  from explain_filter('explain (settings) select * from int8_tbl i8') ln
+  where ln ~ '^ *Settings: .*plan_cache_mode = ''force_generic_plan''';
+INFO:  duration: N ms  plan:
+Query Text: explain (settings) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select true as "OK"
+  from explain_filter('explain (settings) select * from int8_tbl i8') ln
+  where ln ~ '^ *Settings: .*plan_cache_mode = ''force_generic_plan''';
+Function Scan on explain_filter ln  (cost=0.25..12.75 rows=5 width=1)
+  Filter: (ln ~ '^ *Settings: .*plan_cache_mode = ''force_generic_plan'''::text)
+ OK 
+----
+ t
+(1 row)
+
+select explain_filter_to_json('explain (settings, format json) select * from int8_tbl i8') #> '{0,Settings,plan_cache_mode}';
+INFO:  duration: N ms  plan:
+Query Text: explain (settings, format json) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter_to_json('explain (settings, format json) select * from int8_tbl i8') #> '{0,Settings,plan_cache_mode}';
+Result  (cost=0.00..0.26 rows=1 width=32)
+       ?column?       
+----------------------
+ "force_generic_plan"
+(1 row)
+
+rollback;
+-- GENERIC_PLAN option
+select explain_filter('explain (generic_plan) select unique1 from tenk1 where thousand = $1');
+INFO:  duration: N ms  plan:
+Query Text: explain (generic_plan) select unique1 from tenk1 where thousand = $1
+Bitmap Heap Scan on tenk1  (cost=4.36..39.38 rows=10 width=4)
+  Recheck Cond: (thousand = $1)
+  ->  Bitmap Index Scan on tenk1_thous_tenthous  (cost=0.00..4.36 rows=10 width=0)
+        Index Cond: (thousand = $1)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (generic_plan) select unique1 from tenk1 where thousand = $1');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                 explain_filter                                  
+---------------------------------------------------------------------------------
+ Bitmap Heap Scan on tenk1  (cost=N.N..N.N rows=N width=N)
+   Recheck Cond: (thousand = $N)
+   ->  Bitmap Index Scan on tenk1_thous_tenthous  (cost=N.N..N.N rows=N width=N)
+         Index Cond: (thousand = $N)
+(4 rows)
+
+-- should fail
+select explain_filter('explain (analyze, generic_plan) select unique1 from tenk1 where thousand = $1');
+ERROR:  EXPLAIN options ANALYZE and GENERIC_PLAN cannot be used together
+CONTEXT:  PL/pgSQL function explain_filter(text) line 5 at FOR over EXECUTE statement
+-- MEMORY option
+select explain_filter('explain (memory) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (memory) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (memory) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                     explain_filter                      
+---------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N)
+   Memory: used=NkB  allocated=NkB
+(2 rows)
+
+select explain_filter('explain (memory, analyze, buffers off) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (memory, analyze, buffers off) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (memory, analyze, buffers off) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                         explain_filter                                          
+-------------------------------------------------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual time=N.N..N.N rows=N.N loops=N)
+   Memory: used=NkB  allocated=NkB
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(4 rows)
+
+select explain_filter('explain (memory, summary, format yaml) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (memory, summary, format yaml) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (memory, summary, format yaml) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+        explain_filter         
+-------------------------------
+ - Plan:                      +
+     Node Type: "Seq Scan"    +
+     Parallel Aware: false    +
+     Async Capable: false     +
+     Relation Name: "int8_tbl"+
+     Alias: "i8"              +
+     Startup Cost: N.N        +
+     Total Cost: N.N          +
+     Plan Rows: N             +
+     Plan Width: N            +
+     Disabled: false          +
+   Planning:                  +
+     Memory Used: N           +
+     Memory Allocated: N      +
+   Planning Time: N.N
+(1 row)
+
+select explain_filter('explain (memory, analyze, format json) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (memory, analyze, format json) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (memory, analyze, format json) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+           explain_filter           
+------------------------------------
+ [                                 +
+   {                               +
+     "Plan": {                     +
+       "Node Type": "Seq Scan",    +
+       "Parallel Aware": false,    +
+       "Async Capable": false,     +
+       "Relation Name": "int8_tbl",+
+       "Alias": "i8",              +
+       "Startup Cost": N.N,        +
+       "Total Cost": N.N,          +
+       "Plan Rows": N,             +
+       "Plan Width": N,            +
+       "Actual Startup Time": NN.N, +
+       "Actual Total Time": NN.N,   +
+       "Actual Rows": N.N,         +
+       "Actual Loops": N,          +
+       "Disabled": false,          +
+       "Shared Hit Blocks": N,     +
+       "Shared Read Blocks": N,    +
+       "Shared Dirtied Blocks": N, +
+       "Shared Written Blocks": N, +
+       "Local Hit Blocks": N,      +
+       "Local Read Blocks": N,     +
+       "Local Dirtied Blocks": N,  +
+       "Local Written Blocks": N,  +
+       "Temp Read Blocks": N,      +
+       "Temp Written Blocks": N    +
+     },                            +
+     "Planning": {                 +
+       "Shared Hit Blocks": N,     +
+       "Shared Read Blocks": N,    +
+       "Shared Dirtied Blocks": N, +
+       "Shared Written Blocks": N, +
+       "Local Hit Blocks": N,      +
+       "Local Read Blocks": N,     +
+       "Local Dirtied Blocks": N,  +
+       "Local Written Blocks": N,  +
+       "Temp Read Blocks": N,      +
+       "Temp Written Blocks": N,   +
+       "Memory Used": N,           +
+       "Memory Allocated": N       +
+     },                            +
+     "Planning Time": N.N,         +
+     "Triggers": [                 +
+     ],                            +
+     "Execution Time": N.N         +
+   }                               +
+ ]
+(1 row)
+
+prepare int8_query as select * from int8_tbl i8;
+select explain_filter('explain (memory) execute int8_query');
+INFO:  duration: N ms  plan:
+Query Text: prepare int8_query as select * from int8_tbl i8;
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (memory) execute int8_query');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                     explain_filter                      
+---------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N)
+   Memory: used=NkB  allocated=NkB
+(2 rows)
+
+-- Test EXPLAIN (GENERIC_PLAN) with partition pruning
+-- partitions should be pruned at plan time, based on constants,
+-- but there should be no pruning based on parameter placeholders
+create table gen_part (
+  key1 integer not null,
+  key2 integer not null
+) partition by list (key1);
+create table gen_part_1
+  partition of gen_part for values in (1)
+  partition by range (key2);
+create table gen_part_1_1
+  partition of gen_part_1 for values from (1) to (2);
+create table gen_part_1_2
+  partition of gen_part_1 for values from (2) to (3);
+create table gen_part_2
+  partition of gen_part for values in (2);
+-- should scan gen_part_1_1 and gen_part_1_2, but not gen_part_2
+select explain_filter('explain (generic_plan) select key1, key2 from gen_part where keyN = N and keyN = $1');
+INFO:  duration: N ms  plan:
+Query Text: explain (generic_plan) select key1, key2 from gen_part where keyN = N and keyN = $1
+Append  (cost=0.00..87.81 rows=2 width=8)
+  ->  Seq Scan on gen_part_1_1 gen_part_1  (cost=0.00..43.90 rows=1 width=8)
+        Filter: ((keyN = N) AND (keyN = $1))
+  ->  Seq Scan on gen_part_1_2 gen_part_2  (cost=0.00..43.90 rows=1 width=8)
+        Filter: ((keyN = N) AND (keyN = $1))
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (generic_plan) select key1, key2 from gen_part where keyN = N and keyN = $1');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                              explain_filter                               
+---------------------------------------------------------------------------
+ Append  (cost=N.N..N.N rows=N width=N)
+   ->  Seq Scan on gen_part_1_1 gen_part_1  (cost=N.N..N.N rows=N width=N)
+         Filter: ((keyN = N) AND (keyN = $N))
+   ->  Seq Scan on gen_part_1_2 gen_part_2  (cost=N.N..N.N rows=N width=N)
+         Filter: ((keyN = N) AND (keyN = $N))
+(5 rows)
+
+drop table gen_part;
+--
+-- Test production of per-worker data
+--
+-- Unfortunately, because we don't know how many worker processes we'll
+-- actually get (maybe none at all), we can't examine the "Workers" output
+-- in any detail.  We can check that it parses correctly as JSON, and then
+-- remove it from the displayed results.
+begin;
+-- encourage use of parallel plans
+set parallel_setup_cost=0;
+set parallel_tuple_cost=0;
+set min_parallel_table_scan_size=0;
+set max_parallel_workers_per_gather=4;
+select jsonb_pretty(
+  explain_filter_to_json('explain (analyze, verbose, buffers, format json)
+                         select * from tenk1 order by tenthous')
+  -- remove "Workers" node of the Seq Scan plan node
+  #- '{0,Plan,Plans,0,Plans,0,Workers}'
+  -- remove "Workers" node of the Sort plan node
+  #- '{0,Plan,Plans,0,Workers}'
+  -- Also remove its sort-type fields, as those aren't 100% stable
+  #- '{0,Plan,Plans,0,Sort Method}'
+  #- '{0,Plan,Plans,0,Sort Space Type}'
+);
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, verbose, buffers, format json)
+                         select * from tenk1 order by tenthous
+Gather Merge  (cost=511.15..658.50 rows=10000 width=244)
+  Workers Planned: 4
+  ->  Sort  (cost=511.10..517.35 rows=2500 width=244)
+        Sort Key: tenthous
+        ->  Parallel Seq Scan on tenk1  (cost=0.00..370.00 rows=2500 width=244)
+INFO:  duration: N ms  plan:
+Query Text: select jsonb_pretty(
+  explain_filter_to_json('explain (analyze, verbose, buffers, format json)
+                         select * from tenk1 order by tenthous')
+  -- remove "Workers" node of the Seq Scan plan node
+  #- '{0,Plan,Plans,0,Plans,0,Workers}'
+  -- remove "Workers" node of the Sort plan node
+  #- '{0,Plan,Plans,0,Workers}'
+  -- Also remove its sort-type fields, as those aren't 100% stable
+  #- '{0,Plan,Plans,0,Sort Method}'
+  #- '{0,Plan,Plans,0,Sort Space Type}'
+);
+Result  (cost=0.00..0.27 rows=1 width=32)
+                        jsonb_pretty                         
+-------------------------------------------------------------
+ [                                                          +
+     {                                                      +
+         "Plan": {                                          +
+             "Plans": [                                     +
+                 {                                          +
+                     "Plans": [                             +
+                         {                                  +
+                             "Alias": "tenk1",              +
+                             "Output": [                    +
+                                 "unique1",                 +
+                                 "unique2",                 +
+                                 "two",                     +
+                                 "four",                    +
+                                 "ten",                     +
+                                 "twenty",                  +
+                                 "hundred",                 +
+                                 "thousand",                +
+                                 "twothousand",             +
+                                 "fivethous",               +
+                                 "tenthous",                +
+                                 "odd",                     +
+                                 "even",                    +
+                                 "stringu1",                +
+                                 "stringu2",                +
+                                 "string4"                  +
+                             ],                             +
+                             "Schema": "public",            +
+                             "Disabled": false,             +
+                             "Node Type": "Seq Scan",       +
+                             "Plan Rows": 0,                +
+                             "Plan Width": 0,               +
+                             "Total Cost": 0.0,             +
+                             "Actual Rows": 0.0,            +
+                             "Actual Loops": 0,             +
+                             "Startup Cost": 0.0,           +
+                             "Async Capable": false,        +
+                             "Relation Name": "tenk1",      +
+                             "Parallel Aware": true,        +
+                             "Local Hit Blocks": 0,         +
+                             "Temp Read Blocks": N,         +
+                             "Actual Total Time": N,      +
+                             "Local Read Blocks": 0,        +
+                             "Shared Hit Blocks": 0,        +
+                             "Shared Read Blocks": 0,       +
+                             "Actual Startup Time": N,    +
+                             "Parent Relationship": "Outer",+
+                             "Temp Written Blocks": N,      +
+                             "Local Dirtied Blocks": 0,     +
+                             "Local Written Blocks": 0,     +
+                             "Shared Dirtied Blocks": 0,    +
+                             "Shared Written Blocks": 0     +
+                         }                                  +
+                     ],                                     +
+                     "Output": [                            +
+                         "unique1",                         +
+                         "unique2",                         +
+                         "two",                             +
+                         "four",                            +
+                         "ten",                             +
+                         "twenty",                          +
+                         "hundred",                         +
+                         "thousand",                        +
+                         "twothousand",                     +
+                         "fivethous",                       +
+                         "tenthous",                        +
+                         "odd",                             +
+                         "even",                            +
+                         "stringu1",                        +
+                         "stringu2",                        +
+                         "string4"                          +
+                     ],                                     +
+                     "Disabled": false,                     +
+                     "Sort Key": [                          +
+                         "tenk1.tenthous"                   +
+                     ],                                     +
+                     "Node Type": "Sort",                   +
+                     "Plan Rows": 0,                        +
+                     "Plan Width": 0,                       +
+                     "Total Cost": 0.0,                     +
+                     "Actual Rows": 0.0,                    +
+                     "Actual Loops": 0,                     +
+                     "Startup Cost": 0.0,                   +
+                     "Async Capable": false,                +
+                     "Parallel Aware": false,               +
+                     "Sort Space Used": 0,                  +
+                     "Local Hit Blocks": 0,                 +
+                     "Temp Read Blocks": N,                 +
+                     "Actual Total Time": N,              +
+                     "Local Read Blocks": 0,                +
+                     "Shared Hit Blocks": 0,                +
+                     "Shared Read Blocks": 0,               +
+                     "Actual Startup Time": N,            +
+                     "Parent Relationship": "Outer",        +
+                     "Temp Written Blocks": N,              +
+                     "Local Dirtied Blocks": 0,             +
+                     "Local Written Blocks": 0,             +
+                     "Shared Dirtied Blocks": 0,            +
+                     "Shared Written Blocks": 0             +
+                 }                                          +
+             ],                                             +
+             "Output": [                                    +
+                 "unique1",                                 +
+                 "unique2",                                 +
+                 "two",                                     +
+                 "four",                                    +
+                 "ten",                                     +
+                 "twenty",                                  +
+                 "hundred",                                 +
+                 "thousand",                                +
+                 "twothousand",                             +
+                 "fivethous",                               +
+                 "tenthous",                                +
+                 "odd",                                     +
+                 "even",                                    +
+                 "stringu1",                                +
+                 "stringu2",                                +
+                 "string4"                                  +
+             ],                                             +
+             "Disabled": false,                             +
+             "Node Type": "Gather Merge",                   +
+             "Plan Rows": 0,                                +
+             "Plan Width": 0,                               +
+             "Total Cost": 0.0,                             +
+             "Actual Rows": 0.0,                            +
+             "Actual Loops": 0,                             +
+             "Startup Cost": 0.0,                           +
+             "Async Capable": false,                        +
+             "Parallel Aware": false,                       +
+             "Workers Planned": 0,                          +
+             "Local Hit Blocks": 0,                         +
+             "Temp Read Blocks": N,                         +
+             "Workers Launched": 0,                         +
+             "Actual Total Time": N,                      +
+             "Local Read Blocks": 0,                        +
+             "Shared Hit Blocks": 0,                        +
+             "Shared Read Blocks": 0,                       +
+             "Actual Startup Time": N,                    +
+             "Temp Written Blocks": N,                      +
+             "Local Dirtied Blocks": 0,                     +
+             "Local Written Blocks": 0,                     +
+             "Shared Dirtied Blocks": 0,                    +
+             "Shared Written Blocks": 0                     +
+         },                                                 +
+         "Planning": {                                      +
+             "Local Hit Blocks": 0,                         +
+             "Temp Read Blocks": N,                         +
+             "Local Read Blocks": 0,                        +
+             "Shared Hit Blocks": 0,                        +
+             "Shared Read Blocks": 0,                       +
+             "Temp Written Blocks": N,                      +
+             "Local Dirtied Blocks": 0,                     +
+             "Local Written Blocks": 0,                     +
+             "Shared Dirtied Blocks": 0,                    +
+             "Shared Written Blocks": 0                     +
+         },                                                 +
+         "Triggers": [                                      +
+         ],                                                 +
+         "Planning Time": 0.0,                              +
+         "Execution Time": 0.0                              +
+     }                                                      +
+ ]
+(1 row)
+
+rollback;
+-- Test display of temporary objects
+create temp table t1(f1 float8);
+create function pg_temp.mysin(float8) returns float8 language plpgsql
+as 'begin return sin($1); end';
+select explain_filter('explain (verbose) select * from t1 where pg_temp.mysin(f1) < N.5');
+INFO:  duration: N ms  plan:
+Query Text: explain (verbose) select * from t1 where pg_temp.mysin(f1) < N.5
+Seq Scan on t1  (cost=0.00..603.25 rows=753 width=8)
+  Filter: (pg_temp.mysin(f1) < '0.5'::double precision)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (verbose) select * from t1 where pg_temp.mysin(f1) < N.5');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                       explain_filter                       
+------------------------------------------------------------
+ Seq Scan on pg_temp.t1  (cost=N.N..N.N rows=N width=N)
+   Output: f1
+   Filter: (pg_temp.mysin(t1.f1) < 'N.N'::double precision)
+(3 rows)
+
+-- Test compute_query_id
+set compute_query_id = on;
+select explain_filter('explain (verbose) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (verbose) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (verbose) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                         explain_filter                         
+----------------------------------------------------------------
+ Seq Scan on public.int8_tbl i8  (cost=N.N..N.N rows=N width=N)
+   Output: q1, q2
+ Query Identifier: N
+(3 rows)
+
+-- Test compute_query_id with utility statements containing plannable query
+select explain_filter('explain (verbose) declare test_cur cursor for select * from int8_tbl');
+INFO:  duration: N ms  plan:
+Query Text: explain (verbose) declare test_cur cursor for select * from int8_tbl
+Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (verbose) declare test_cur cursor for select * from int8_tbl');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                       explain_filter                        
+-------------------------------------------------------------
+ Seq Scan on public.int8_tbl  (cost=N.N..N.N rows=N width=N)
+   Output: q1, q2
+ Query Identifier: N
+(3 rows)
+
+select explain_filter('explain (verbose) create table test_ctas as select 1');
+INFO:  duration: N ms  plan:
+Query Text: explain (verbose) create table test_ctas as select 1
+Result  (cost=0.00..0.01 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (verbose) create table test_ctas as select 1');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+             explain_filter             
+----------------------------------------
+ Result  (cost=N.N..N.N rows=N width=N)
+   Output: N
+ Query Identifier: N
+(3 rows)
+
+-- Test SERIALIZE option
+select explain_filter('explain (analyze,buffers off,serialize) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,serialize) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,serialize) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                         explain_filter                                          
+-------------------------------------------------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual time=N.N..N.N rows=N.N loops=N)
+ Planning Time: N.N ms
+ Serialization: time=N.N ms  output=NkB  format=text
+ Execution Time: N.N ms
+(4 rows)
+
+select explain_filter('explain (analyze,serialize text,buffers,timing off) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,serialize text,buffers,timing off) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,serialize text,buffers,timing off) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                  explain_filter                                   
+-----------------------------------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual rows=N.N loops=N)
+ Planning Time: N.N ms
+ Serialization: output=NkB  format=text
+ Execution Time: N.N ms
+(4 rows)
+
+select explain_filter('explain (analyze,serialize binary,buffers,timing) select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,serialize binary,buffers,timing) select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,serialize binary,buffers,timing) select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                         explain_filter                                          
+-------------------------------------------------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual time=N.N..N.N rows=N.N loops=N)
+ Planning Time: N.N ms
+ Serialization: time=N.N ms  output=NkB  format=binary
+ Execution Time: N.N ms
+(4 rows)
+
+-- this tests an edge case where we have no data to return
+select explain_filter('explain (analyze,buffers off,serialize) create temp table explain_temp as select * from int8_tbl i8');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,serialize) create temp table explain_temp as select * from int8_tbl i8
+Seq Scan on int8_tbl i8  (cost=0.00..1.05 rows=5 width=16)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,serialize) create temp table explain_temp as select * from int8_tbl i8');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                         explain_filter                                          
+-------------------------------------------------------------------------------------------------
+ Seq Scan on int8_tbl i8  (cost=N.N..N.N rows=N width=N) (actual time=N.N..N.N rows=N.N loops=N)
+ Planning Time: N.N ms
+ Serialization: time=N.N ms  output=NkB  format=text
+ Execution Time: N.N ms
+(4 rows)
+
+-- Buffer usage of serialization, here of detoasting the values, should be
+-- shown for serialization and not for the plan, which only reads the main
+-- table.  So serialization must show at least one local block access per
+-- page of the TOAST table, and the plan fewer than that.
+create temp table explain_serialize_tab as
+  select g as a, (select string_agg(md5((g * 10000 + i)::text), '')
+                  from generate_series(1, 1000) i) as t
+  from generate_series(1, 10) g;
+INFO:  duration: N ms  plan:
+Query Text: create temp table explain_serialize_tab as
+  select g as a, (select string_agg(md5((g * 10000 + i)::text), '')
+                  from generate_series(1, 1000) i) as t
+  from generate_series(1, 10) g;
+Function Scan on generate_series g  (cost=0.00..250.25 rows=10 width=36)
+  SubPlan expr_1
+    ->  Aggregate  (cost=25.01..25.02 rows=1 width=32)
+          ->  Function Scan on generate_series i  (cost=0.00..10.00 rows=1000 width=4)
+do $$
+declare
+    plan_json json;
+    toast_pages int;
+begin
+    select pg_relation_size(reltoastrelid) / current_setting('block_size')::int
+      into toast_pages
+      from pg_class where oid = 'explain_serialize_tab'::regclass;
+    execute 'explain (analyze, serialize, buffers, costs off, format json)
+             select * from explain_serialize_tab' into plan_json;
+    raise notice 'serialization buffers ok: %, plan buffers ok: %',
+        toast_pages > N AND
+        coalesce((plan_json->0->'Serialization'->>'Local Hit Blocks')::int, 0) +
+        coalesce((plan_json->0->'Serialization'->>'Local Read Blocks')::int, 0)
+          >= toast_pages,
+        coalesce((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
+        coalesce((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0)
+          < toast_pages;
+end
+$$;
+INFO:  duration: N ms  plan:
+Query Text: select pg_relation_size(reltoastrelid) / current_setting('block_size')::int
+                             from pg_class where oid = 'explain_serialize_tab'::regclass
+Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.31 rows=1 width=8)
+  Index Cond: (oid = 'NN'::oid)
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze, serialize, buffers, costs off, format json)
+             select * from explain_serialize_tab
+Seq Scan on explain_serialize_tab  (cost=0.00..22.70 rows=1270 width=36)
+NOTICE:  serialization buffers ok: t, plan buffers ok: t
+drop table explain_serialize_tab;
+-- Test tuplestore storage usage in Window aggregate (memory case)
+select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,10) a(n)');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,10) a(n)
+WindowAgg  (cost=0.20..0.23 rows=10 width=8)
+  Window: w1 AS ()
+  ->  Function Scan on generate_series a  (cost=0.00..0.10 rows=10 width=4)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,10) a(n)');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                  explain_filter                                  
+----------------------------------------------------------------------------------
+ WindowAgg (actual time=N.N..N.N rows=N.N loops=N)
+   Window: w1 AS ()
+   Storage: Memory  Maximum Storage: NkB
+   ->  Function Scan on generate_series a (actual time=N.N..N.N rows=N.N loops=N)
+         Storage: Memory  Maximum Storage: NkB
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(7 rows)
+
+-- Test tuplestore storage usage in Window aggregate (disk case)
+set work_mem to 64;
+select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,2500) a(n)');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,2500) a(n)
+WindowAgg  (cost=56.23..56.25 rows=2500 width=8)
+  Window: w1 AS ()
+  ->  Function Scan on generate_series a  (cost=0.00..25.00 rows=2500 width=4)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over() from generate_series(1,2500) a(n)');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                  explain_filter                                  
+----------------------------------------------------------------------------------
+ WindowAgg (actual time=N.N..N.N rows=N.N loops=N)
+   Window: w1 AS ()
+   Storage: Disk  Maximum Storage: NkB
+   ->  Function Scan on generate_series a (actual time=N.N..N.N rows=N.N loops=N)
+         Storage: Disk  Maximum Storage: NkB
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(7 rows)
+
+-- Test tuplestore storage usage in Window aggregate (memory and disk case, final result is disk)
+select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over(partition by m) from (SELECT n < N as m, n from generate_series(1,2500) a(n))');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,costs off) select sum(n) over(partition by m) from (SELECT n < N as m, n from generate_series(1,2500) a(n))
+WindowAgg  (cost=229.21..257.35 rows=2500 width=9)
+  Window: w1 AS (PARTITION BY ((a.n < N)))
+  ->  Sort  (cost=207.35..213.60 rows=2500 width=5)
+        Sort Key: ((a.n < N))
+        ->  Function Scan on generate_series a  (cost=0.00..31.25 rows=2500 width=5)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,costs off) select sum(n) over(partition by m) from (SELECT n < N as m, n from generate_series(1,2500) a(n))');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                     explain_filter                                     
+----------------------------------------------------------------------------------------
+ WindowAgg (actual time=N.N..N.N rows=N.N loops=N)
+   Window: w1 AS (PARTITION BY ((a.n < N)))
+   Storage: Disk  Maximum Storage: NkB
+   ->  Sort (actual time=N.N..N.N rows=N.N loops=N)
+         Sort Key: ((a.n < N))
+         Sort Method: external merge  Disk: NkB
+         ->  Function Scan on generate_series a (actual time=N.N..N.N rows=N.N loops=N)
+               Storage: Disk  Maximum Storage: NkB
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(10 rows)
+
+-- Test tuplestore storage usage in Function Scan (memory case)
+select explain_filter('explain (analyze,buffers off,costs off) select count(*) from generate_series(1,10) a(n)');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,costs off) select count(*) from generate_series(1,10) a(n)
+Aggregate  (cost=0.13..0.14 rows=1 width=8)
+  ->  Function Scan on generate_series a  (cost=0.00..0.10 rows=10 width=0)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,costs off) select count(*) from generate_series(1,10) a(n)');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                  explain_filter                                  
+----------------------------------------------------------------------------------
+ Aggregate (actual time=N.N..N.N rows=N.N loops=N)
+   ->  Function Scan on generate_series a (actual time=N.N..N.N rows=N.N loops=N)
+         Storage: Memory  Maximum Storage: NkB
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(5 rows)
+
+-- Test tuplestore storage usage in Function Scan (disk case)
+select explain_filter('explain (analyze,buffers off,costs off) select count(*) from generate_series(1,2500) a(n)');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,costs off) select count(*) from generate_series(1,2500) a(n)
+Aggregate  (cost=31.25..31.26 rows=1 width=8)
+  ->  Function Scan on generate_series a  (cost=0.00..25.00 rows=2500 width=0)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,costs off) select count(*) from generate_series(1,2500) a(n)');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                  explain_filter                                  
+----------------------------------------------------------------------------------
+ Aggregate (actual time=N.N..N.N rows=N.N loops=N)
+   ->  Function Scan on generate_series a (actual time=N.N..N.N rows=N.N loops=N)
+         Storage: Disk  Maximum Storage: NkB
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(5 rows)
+
+-- Test tuplestore storage usage in Function Scan with ROWS FROM, which uses
+-- one tuplestore per function
+select explain_filter('explain (analyze,buffers off,costs off) select count(*) from rows from (generate_series(1,2500), generate_series(1,2500)) a(n,m)');
+INFO:  duration: N ms  plan:
+Query Text: explain (analyze,buffers off,costs off) select count(*) from rows from (generate_series(1,2500), generate_series(1,2500)) a(n,m)
+Aggregate  (cost=31.25..31.27 rows=1 width=8)
+  ->  Function Scan on a  (cost=0.01..25.00 rows=2500 width=0)
+INFO:  duration: N ms  plan:
+Query Text: select explain_filter('explain (analyze,buffers off,costs off) select count(*) from rows from (generate_series(1,2500), generate_series(1,2500)) a(n,m)');
+ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                          explain_filter                          
+------------------------------------------------------------------
+ Aggregate (actual time=N.N..N.N rows=N.N loops=N)
+   ->  Function Scan on a (actual time=N.N..N.N rows=N.N loops=N)
+         Storage: Disk  Maximum Storage: NkB
+ Planning Time: N.N ms
+ Execution Time: N.N ms
+(5 rows)
+
+reset work_mem;
+-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage from PL/pgSQL
+-- EXCEPTION blocks, even after subtransaction rollback.
+CREATE TEMP TABLE explain_exc_tab (a int, b char(20));
+INSERT INTO explain_exc_tab VALUES (0, 'zzz');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO explain_exc_tab VALUES (0, 'zzz');
+Insert on explain_exc_tab  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=88)
+CREATE FUNCTION explain_exc_func() RETURNS void AS $$
+DECLARE
+    v int;
+BEGIN
+    WITH ins AS (INSERT INTO explain_exc_tab VALUES (1, 'aaa') RETURNING a)
+    SELECT a / 0 INTO v FROM ins;
+EXCEPTION WHEN division_by_zero THEN
+    NULL;
+END;
+$$ LANGUAGE plpgsql;
+CREATE FUNCTION check_explain_exception_buffers() RETURNS boolean AS $$
+DECLARE
+    plan_json json;
+    node json;
+    total_buffers int;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT explain_exc_func()' INTO plan_json;
+    node := plan_json->0->'Plan';
+    total_buffers :=
+        COALESCE((node->>'Local Hit Blocks')::int, 0) +
+        COALESCE((node->>'Local Read Blocks')::int, 0);
+    RETURN total_buffers > N;
+END;
+$$ LANGUAGE plpgsql;
+SELECT check_explain_exception_buffers() AS exception_buffers_visible;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT explain_exc_func()
+Result  (cost=0.00..0.26 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT check_explain_exception_buffers() AS exception_buffers_visible;
+Result  (cost=0.00..0.26 rows=1 width=1)
+ exception_buffers_visible 
+---------------------------
+ t
+(1 row)
+
+-- Also test with nested EXPLAIN ANALYZE (two levels of instrumentation)
+CREATE FUNCTION check_explain_exception_buffers_nested() RETURNS boolean AS $$
+DECLARE
+    plan_json json;
+    node json;
+    total_buffers int;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT check_explain_exception_buffers()' INTO plan_json;
+    node := plan_json->0->'Plan';
+    total_buffers :=
+        COALESCE((node->>'Local Hit Blocks')::int, 0) +
+        COALESCE((node->>'Local Read Blocks')::int, 0);
+    RETURN total_buffers > N;
+END;
+$$ LANGUAGE plpgsql;
+SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT explain_exc_func()
+Result  (cost=0.00..0.26 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT check_explain_exception_buffers()
+Result  (cost=0.00..0.26 rows=1 width=1)
+INFO:  duration: N ms  plan:
+Query Text: SELECT check_explain_exception_buffers_nested() AS exception_buffers_nested_visible;
+Result  (cost=0.00..0.26 rows=1 width=1)
+ exception_buffers_nested_visible 
+----------------------------------
+ t
+(1 row)
+
+DROP FUNCTION check_explain_exception_buffers_nested;
+DROP FUNCTION check_explain_exception_buffers;
+DROP FUNCTION explain_exc_func;
+DROP TABLE explain_exc_tab;
+-- Cursor instrumentation test.
+-- Verify that buffer usage is correctly tracked through cursor execution paths.
+-- Non-scrollable cursors exercise ExecShutdownNode after each ExecutorRun
+-- (EXEC_FLAG_BACKWARD is not set), while for scrollable cursors
+-- ExecShutdownNode never runs and nodes are only cleaned up in ExecutorEnd.
+-- In both cases, buffer usage from the inner cursor scan should be
+-- correctly reported.  The table is temporary, so that its local buffer
+-- accesses can be told apart from the shared buffer accesses of catalog
+-- lookups, and compared exactly.
+CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
+INFO:  duration: N ms  plan:
+Query Text: CREATE TEMP TABLE cursor_buf_test AS SELECT * FROM tenk1;
+Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)
+CREATE FUNCTION cursor_noscroll_scan() RETURNS bigint AS $$
+DECLARE
+    cur NO SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
+    rec RECORD;
+    cnt bigint := N;
+BEGIN
+    OPEN cur;
+    LOOP
+        FETCH NEXT FROM cur INTO rec;
+        EXIT WHEN NOT FOUND;
+        cnt := cnt + 1;
+    END LOOP;
+    CLOSE cur;
+    RETURN cnt;
+END;
+$$ LANGUAGE plpgsql;
+CREATE FUNCTION cursor_scroll_scan() RETURNS bigint AS $$
+DECLARE
+    cur SCROLL CURSOR FOR SELECT * FROM cursor_buf_test;
+    rec RECORD;
+    cnt bigint := N;
+BEGIN
+    OPEN cur;
+    LOOP
+        FETCH NEXT FROM cur INTO rec;
+        EXIT WHEN NOT FOUND;
+        cnt := cnt + 1;
+    END LOOP;
+    CLOSE cur;
+    RETURN cnt;
+END;
+$$ LANGUAGE plpgsql;
+CREATE FUNCTION check_cursor_explain_buffers() RETURNS TABLE(noscroll_ok boolean, scroll_ok boolean) AS $$
+DECLARE
+    plan_json json;
+    node json;
+    direct_buf int;
+    noscroll_buf int;
+    scroll_buf int;
+    pages int;
+BEGIN
+    pages := pg_relation_size('cursor_buf_test') / current_setting('block_size')::int;
+
+    -- Direct scan: get leaf Seq Scan node buffers.  As the first scan of the
+    -- table this can access more blocks than the table has pages, since it
+    -- also updates the visibility map, which the later scans then do not
+    -- have to repeat.
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT * FROM cursor_buf_test' INTO plan_json;
+    node := plan_json->0->'Plan';
+    WHILE node->'Plans' IS NOT NULL LOOP
+        node := node->'Plans'->0;
+    END LOOP;
+    direct_buf :=
+        COALESCE((node->>'Local Hit Blocks')::int, 0) +
+        COALESCE((node->>'Local Read Blocks')::int, 0);
+
+    -- Non-scrollable cursor path: ExecShutdownNode runs after each ExecutorRun
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT cursor_noscroll_scan()' INTO plan_json;
+    node := plan_json->0->'Plan';
+    noscroll_buf :=
+        COALESCE((node->>'Local Hit Blocks')::int, 0) +
+        COALESCE((node->>'Local Read Blocks')::int, 0);
+
+    -- Scrollable cursor path: ExecShutdownNode is skipped
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT cursor_scroll_scan()' INTO plan_json;
+    node := plan_json->0->'Plan';
+    scroll_buf :=
+        COALESCE((node->>'Local Hit Blocks')::int, 0) +
+        COALESCE((node->>'Local Read Blocks')::int, 0);
+
+    -- Both cursor paths should report exactly one local buffer access per
+    -- page of the table, neither lost nor double-counted
+    RETURN QUERY SELECT
+        (direct_buf >= pages AND noscroll_buf = pages),
+        (direct_buf >= pages AND scroll_buf = pages);
+END;
+$$ LANGUAGE plpgsql;
+SELECT * FROM check_cursor_explain_buffers();
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT * FROM cursor_buf_test
+Seq Scan on cursor_buf_test  (cost=0.00..499.20 rows=11520 width=244)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM cursor_buf_test
+Seq Scan on cursor_buf_test  (cost=0.00..499.20 rows=11520 width=244)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT cursor_noscroll_scan()
+Result  (cost=0.00..0.26 rows=1 width=8)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM cursor_buf_test
+Seq Scan on cursor_buf_test  (cost=0.00..499.20 rows=11520 width=244)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT cursor_scroll_scan()
+Result  (cost=0.00..0.26 rows=1 width=8)
+INFO:  duration: N ms  plan:
+Query Text: SELECT
+        (direct_buf >= pages AND noscroll_buf = pages),
+        (direct_buf >= pages AND scroll_buf = pages)
+Result  (cost=0.00..0.01 rows=1 width=2)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM check_cursor_explain_buffers();
+Function Scan on check_cursor_explain_buffers  (cost=0.25..10.25 rows=1000 width=2)
+ noscroll_ok | scroll_ok 
+-------------+-----------
+ t           | t
+(1 row)
+
+-- Local buffer accesses of the top plan node of an EXPLAIN ANALYZE
+CREATE FUNCTION explain_local_blocks(query text) RETURNS int AS $$
+DECLARE
+    plan_json json;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
+        INTO plan_json;
+    RETURN COALESCE((plan_json->0->'Plan'->>'Local Hit Blocks')::int, 0) +
+        COALESCE((plan_json->0->'Plan'->>'Local Read Blocks')::int, 0);
+END;
+$$ LANGUAGE plpgsql;
+-- Buffer usage of an EXPLAIN ANALYZE that fails after scanning the whole
+-- table, with the error caught by an exception block, should be included in
+-- the statement that ran it: at least one local block access per page, and
+-- not twice that.  (The lower bound shows that nothing was lost, the upper
+-- one that nothing was counted twice, with room for the few additional
+-- blocks a statement can access.)
+CREATE FUNCTION explain_fail_after_scan() RETURNS void AS $$
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
+        SELECT 1 / (count(*) - 10000) FROM cursor_buf_test';
+EXCEPTION WHEN division_by_zero THEN
+    NULL;
+END;
+$$ LANGUAGE plpgsql;
+SELECT explain_local_blocks('SELECT explain_fail_after_scan()')
+    BETWEEN pages AND 2 * pages - 1 AS failed_explain_buffers_ok
+FROM (SELECT pg_relation_size('cursor_buf_test') /
+      current_setting('block_size')::int AS pages) s;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) SELECT explain_fail_after_scan()
+Result  (cost=0.00..0.26 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) SELECT explain_fail_after_scan()
+Result  (cost=0.00..0.26 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT explain_local_blocks('SELECT explain_fail_after_scan()')
+    BETWEEN pages AND 2 * pages - 1 AS failed_explain_buffers_ok
+FROM (SELECT pg_relation_size('cursor_buf_test') /
+      current_setting('block_size')::int AS pages) s;
+Subquery Scan on s  (cost=0.00..0.53 rows=1 width=1)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
+ failed_explain_buffers_ok 
+---------------------------
+ t
+(1 row)
+
+DROP FUNCTION explain_fail_after_scan;
+DROP FUNCTION explain_local_blocks;
+DROP FUNCTION check_cursor_explain_buffers;
+DROP FUNCTION cursor_noscroll_scan;
+DROP FUNCTION cursor_scroll_scan;
+DROP TABLE cursor_buf_test;
+-- Test buffer usage of CTEs.
+-- The subplan of a CTE is printed as an InitPlan under the node it is attached
+-- to.  Like that of any child, its buffer usage should be included there and
+-- in the nodes above, once, and not in the CTE Scan(s) reading from it, nor in
+-- the nodes between them and the node the CTE is attached to.
+CREATE TEMP TABLE cte_buf_test AS SELECT a FROM generate_series(1, 1000) a;
+INFO:  duration: N ms  plan:
+Query Text: CREATE TEMP TABLE cte_buf_test AS SELECT a FROM generate_series(1, 1000) a;
+Function Scan on generate_series a  (cost=0.00..10.00 rows=1000 width=4)
+CREATE FUNCTION check_cte_explain_buffers(query text,
+    OUT cte_scans int, OUT on_cte_scan boolean, OUT on_parent boolean,
+    OUT on_top boolean) AS $$
+DECLARE
+    plan jsonb;
+    seq_buf int;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) ' || query
+        INTO plan;
+    plan := plan->0->'Plan';
+
+    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
+        INTO seq_buf
+        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n;
+
+    SELECT count(*),
+           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N)
+        INTO cte_scans, on_cte_scan
+        FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n;
+
+    -- The node between the top node, which the CTE is attached to, and the
+    -- CTE Scan(s)
+    SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N
+        INTO on_parent
+        FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n;
+
+    on_top := seq_buf > N AND
+        (plan->>'Local Hit Blocks')::int + (plan->>'Local Read Blocks')::int = seq_buf;
+END;
+$$ LANGUAGE plpgsql;
+SELECT * FROM check_cte_explain_buffers($$
+    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
+    SELECT * FROM c ORDER BY a LIMIT 1$$);
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) 
+    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
+    SELECT * FROM c ORDER BY a LIMIT 1
+Limit  (cost=99.25..99.25 rows=1 width=4)
+  CTE c
+    ->  Seq Scan on cte_buf_test  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Sort  (cost=63.75..70.12 rows=2550 width=4)
+        Sort Key: c.a
+        ->  CTE Scan on c  (cost=0.00..51.00 rows=2550 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
+                             FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n
+Function Scan on jsonb_path_query n  (cost=0.00..27.50 rows=1000 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*),
+           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N)
+                                            FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n
+Aggregate  (cost=35.00..35.01 rows=1 width=9)
+  ->  Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
+INFO:  duration: N ms  plan:
+Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N
+                               FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n
+Function Scan on jsonb_path_query n  (cost=0.00..30.00 rows=1000 width=1)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM check_cte_explain_buffers($$
+    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
+    SELECT * FROM c ORDER BY a LIMIT 1$$);
+Function Scan on check_cte_explain_buffers  (cost=0.25..0.26 rows=1 width=7)
+ cte_scans | on_cte_scan | on_parent | on_top 
+-----------+-------------+-----------+--------
+         1 | f           | f         | t
+(1 row)
+
+SELECT * FROM check_cte_explain_buffers($$
+    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
+    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1$$);
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON) 
+    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
+    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1
+Limit  (cost=1007.78..1007.79 rows=1 width=8)
+  CTE c
+    ->  Seq Scan on cte_buf_test  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Aggregate  (cost=972.28..972.29 rows=1 width=8)
+        ->  Merge Join  (cost=390.57..891.00 rows=32512 width=0)
+              Merge Cond: (c1.a = c2.a)
+              ->  Sort  (cost=195.28..201.66 rows=2550 width=4)
+                    Sort Key: c1.a
+                    ->  CTE Scan on c c1  (cost=0.00..51.00 rows=2550 width=4)
+              ->  Sort  (cost=195.28..201.66 rows=2550 width=4)
+                    Sort Key: c2.a
+                    ->  CTE Scan on c c2  (cost=0.00..51.00 rows=2550 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int
+                             FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "Seq Scan")') n
+Function Scan on jsonb_path_query n  (cost=0.00..27.50 rows=1000 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*),
+           bool_or((n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N)
+                                            FROM jsonb_path_query(plan, 'strict $.**?(@."Node Type" == "CTE Scan")') n
+Aggregate  (cost=35.00..35.01 rows=1 width=9)
+  ->  Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
+INFO:  duration: N ms  plan:
+Query Text: SELECT (n->>'Local Hit Blocks')::int + (n->>'Local Read Blocks')::int > N
+                               FROM jsonb_path_query(plan, '$.Plans[*]?(@."Parent Relationship" != "InitPlan")') n
+Function Scan on jsonb_path_query n  (cost=0.00..30.00 rows=1000 width=1)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM check_cte_explain_buffers($$
+    WITH c AS MATERIALIZED (SELECT * FROM cte_buf_test)
+    SELECT * FROM (SELECT count(*) FROM c c1, c c2 WHERE c1.a = c2.a) s LIMIT 1$$);
+Function Scan on check_cte_explain_buffers  (cost=0.25..0.26 rows=1 width=7)
+ cte_scans | on_cte_scan | on_parent | on_top 
+-----------+-------------+-----------+--------
+         2 | f           | f         | t
+(1 row)
+
+DROP FUNCTION check_cte_explain_buffers;
+DROP TABLE cte_buf_test;
+-- Test buffer usage of a subplan that several plan nodes reference.
+-- The qual is copied to each partition's scan, so both scans run the same
+-- subplan.  It is printed under the first of them only, and like that of any
+-- child, its buffer usage should be included in the node it is printed under,
+-- and not in the other node that ran it.
+CREATE TEMP TABLE subplan_buf_test (a int) PARTITION BY RANGE (a);
+CREATE TEMP TABLE subplan_buf_test_1 PARTITION OF subplan_buf_test
+    FOR VALUES FROM (0) TO (20);
+CREATE TEMP TABLE subplan_buf_test_2 PARTITION OF subplan_buf_test
+    FOR VALUES FROM (20) TO (40);
+INSERT INTO subplan_buf_test SELECT generate_series(0, 39);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO subplan_buf_test SELECT generate_series(0, 39);
+Insert on subplan_buf_test  (cost=0.00..0.22 rows=0 width=0)
+  ->  ProjectSet  (cost=0.00..0.22 rows=40 width=4)
+        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+CREATE TEMP TABLE subplan_buf_inner AS SELECT a FROM generate_series(1, 1000) a;
+INFO:  duration: N ms  plan:
+Query Text: CREATE TEMP TABLE subplan_buf_inner AS SELECT a FROM generate_series(1, 1000) a;
+Function Scan on generate_series a  (cost=0.00..10.00 rows=1000 width=4)
+CREATE FUNCTION check_shared_subplan_explain_buffers(
+    OUT subplans_first int, OUT subplans_second int,
+    OUT on_first boolean, OUT on_second boolean) AS $$
+DECLARE
+    plan jsonb;
+    first jsonb;
+    second jsonb;
+    subplan_buf int;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(*) FROM subplan_buf_test t
+        WHERE t.a < (SELECT max(i.a) FROM subplan_buf_inner i WHERE i.a > t.a)'
+        INTO plan;
+    plan := plan->0->'Plan';
+
+    SELECT n INTO first
+        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_1")') n;
+    SELECT n INTO second
+        FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_2")') n;
+
+    subplans_first := jsonb_array_length(COALESCE(first->'Plans', '[]'));
+    subplans_second := jsonb_array_length(COALESCE(second->'Plans', '[]'));
+
+    subplan_buf := (first->'Plans'->0->>'Local Hit Blocks')::int +
+        (first->'Plans'->0->>'Local Read Blocks')::int;
+
+    on_first := subplan_buf > N AND
+        (first->>'Local Hit Blocks')::int + (first->>'Local Read Blocks')::int > subplan_buf;
+    on_second :=
+        (second->>'Local Hit Blocks')::int + (second->>'Local Read Blocks')::int >= subplan_buf;
+END;
+$$ LANGUAGE plpgsql;
+SELECT * FROM check_shared_subplan_explain_buffers();
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(*) FROM subplan_buf_test t
+        WHERE t.a < (SELECT max(i.a) FROM subplan_buf_inner i WHERE i.a > t.a)
+Aggregate  (cost=224547.50..224547.51 rows=1 width=8)
+  ->  Append  (cost=0.00..224543.25 rows=1700 width=0)
+        ->  Seq Scan on subplan_buf_test_1 t_1  (cost=0.00..112267.37 rows=850 width=0)
+              Filter: (a < (SubPlan expr_1))
+              SubPlan expr_1
+                ->  Aggregate  (cost=44.00..44.01 rows=1 width=4)
+                      ->  Seq Scan on subplan_buf_inner i  (cost=0.00..41.88 rows=850 width=4)
+                            Filter: (a > t_1.a)
+        ->  Seq Scan on subplan_buf_test_2 t_2  (cost=0.00..112267.37 rows=850 width=0)
+              Filter: (a < (SubPlan expr_1))
+INFO:  duration: N ms  plan:
+Query Text: SELECT n                    FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_1")') n
+Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
+INFO:  duration: N ms  plan:
+Query Text: SELECT n                     FROM jsonb_path_query(plan, 'strict $.**?(@."Relation Name" == "subplan_buf_test_2")') n
+Function Scan on jsonb_path_query n  (cost=0.00..10.00 rows=1000 width=32)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM check_shared_subplan_explain_buffers();
+Function Scan on check_shared_subplan_explain_buffers  (cost=0.25..0.26 rows=1 width=10)
+ subplans_first | subplans_second | on_first | on_second 
+----------------+-----------------+----------+-----------
+              1 |               0 | t        | f
+(1 row)
+
+DROP FUNCTION check_shared_subplan_explain_buffers;
+DROP TABLE subplan_buf_test, subplan_buf_inner;
+-- Test trigger instrumentation.
+-- The trigger scans a multi-page temporary table, so wherever its buffer
+-- usage is reported, there must be at least one local block access per page
+-- of it.
+CREATE TEMP TABLE trig_test_tab (a int);
+CREATE TEMP TABLE trig_work_tab (a int);
+INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO trig_work_tab SELECT generate_series(1, 10000);
+Insert on trig_work_tab  (cost=0.00..50.02 rows=0 width=0)
+  ->  ProjectSet  (cost=0.00..50.02 rows=10000 width=4)
+        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+CREATE FUNCTION trig_test_func() RETURNS trigger AS $$
+BEGIN
+    PERFORM * FROM trig_work_tab;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trig_test_trig
+    BEFORE INSERT ON trig_test_tab
+    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
+-- The buffer usage of a trigger is reported for the trigger itself, whether
+-- it is a BEFORE or an AFTER trigger, and is not part of any plan node, not
+-- even the ModifyTable node that fires BEFORE triggers.
+CREATE FUNCTION check_trigger_own_buffers(
+    OUT calls int, OUT on_trigger boolean, OUT on_node boolean) AS $$
+DECLARE
+    plan_json json;
+    node json;
+    trig json;
+    pages int;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        INSERT INTO trig_test_tab VALUES (1)' INTO plan_json;
+    node := plan_json->0->'Plan';
+    trig := plan_json->0->'Triggers'->0;
+    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
+    calls := (trig->>'Calls')::int;
+    on_trigger :=
+        COALESCE((trig->>'Local Hit Blocks')::int, 0) +
+        COALESCE((trig->>'Local Read Blocks')::int, 0) >= pages;
+    on_node :=
+        COALESCE((node->>'Local Hit Blocks')::int, 0) +
+        COALESCE((node->>'Local Read Blocks')::int, 0) >= pages;
+END;
+$$ LANGUAGE plpgsql;
+SELECT * FROM check_trigger_own_buffers();
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM trig_work_tab
+Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        INSERT INTO trig_test_tab VALUES (1)
+Insert on trig_test_tab  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM check_trigger_own_buffers();
+Function Scan on check_trigger_own_buffers  (cost=0.25..0.26 rows=1 width=6)
+ calls | on_trigger | on_node 
+-------+------------+---------
+     1 | t          | f
+(1 row)
+
+DROP TRIGGER trig_test_trig ON trig_test_tab;
+CREATE TRIGGER trig_test_trig
+    AFTER INSERT ON trig_test_tab
+    FOR EACH ROW EXECUTE FUNCTION trig_test_func();
+SELECT * FROM check_trigger_own_buffers();
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM trig_work_tab
+Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        INSERT INTO trig_test_tab VALUES (1)
+Insert on trig_test_tab  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM check_trigger_own_buffers();
+Function Scan on check_trigger_own_buffers  (cost=0.25..0.26 rows=1 width=6)
+ calls | on_trigger | on_node 
+-------+------------+---------
+     1 | t          | f
+(1 row)
+
+-- A trigger that fails leaves its entry on the instrumentation stack.  With
+-- the error caught by a function that an outer EXPLAIN ANALYZE runs, the plan
+-- node that ran the function should show what the trigger did before it
+-- failed, and what the function did after catching the error: at least two
+-- local block accesses per page of the table both of them scan, and not three.
+CREATE FUNCTION trig_fail_func() RETURNS trigger AS $$
+BEGIN
+    PERFORM * FROM trig_work_tab;
+    RAISE EXCEPTION 'trigger failed';
+END;
+$$ LANGUAGE plpgsql;
+CREATE FUNCTION trig_fail_caught() RETURNS void AS $$
+BEGIN
+    BEGIN
+        EXECUTE 'EXPLAIN (ANALYZE, BUFFERS)
+            INSERT INTO trig_test_tab VALUES (1)';
+    EXCEPTION WHEN raise_exception THEN
+        NULL;
+    END;
+    PERFORM * FROM trig_work_tab;
+END;
+$$ LANGUAGE plpgsql;
+CREATE FUNCTION check_trigger_error_buffers() RETURNS boolean AS $$
+DECLARE
+    plan_json json;
+    node json;
+    pages int;
+BEGIN
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT trig_fail_caught()' INTO plan_json;
+    node := plan_json->0->'Plan';
+    pages := pg_relation_size('trig_work_tab') / current_setting('block_size')::int;
+    RETURN COALESCE((node->>'Local Hit Blocks')::int, 0) +
+        COALESCE((node->>'Local Read Blocks')::int, 0)
+        BETWEEN 2 * pages AND 3 * pages - 1;
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER trig_test_trig ON trig_test_tab;
+CREATE TRIGGER trig_test_trig
+    BEFORE INSERT ON trig_test_tab
+    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
+SELECT check_trigger_error_buffers() AS before_trigger_error_buffers_ok;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM trig_work_tab
+Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM trig_work_tab
+Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT trig_fail_caught()
+Result  (cost=0.00..0.26 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT check_trigger_error_buffers() AS before_trigger_error_buffers_ok;
+Result  (cost=0.00..0.26 rows=1 width=1)
+ before_trigger_error_buffers_ok 
+---------------------------------
+ t
+(1 row)
+
+DROP TRIGGER trig_test_trig ON trig_test_tab;
+CREATE TRIGGER trig_test_trig
+    AFTER INSERT ON trig_test_tab
+    FOR EACH ROW EXECUTE FUNCTION trig_fail_func();
+SELECT check_trigger_error_buffers() AS after_trigger_error_buffers_ok;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM trig_work_tab
+Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM trig_work_tab
+Seq Scan on trig_work_tab  (cost=0.00..159.75 rows=11475 width=4)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT trig_fail_caught()
+Result  (cost=0.00..0.26 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT check_trigger_error_buffers() AS after_trigger_error_buffers_ok;
+Result  (cost=0.00..0.26 rows=1 width=1)
+ after_trigger_error_buffers_ok 
+--------------------------------
+ t
+(1 row)
+
+DROP FUNCTION check_trigger_error_buffers;
+DROP FUNCTION trig_fail_caught;
+DROP FUNCTION check_trigger_own_buffers;
+DROP TRIGGER trig_test_trig ON trig_test_tab;
+DROP FUNCTION trig_fail_func;
+DROP FUNCTION trig_test_func;
+DROP TABLE trig_test_tab;
+DROP TABLE trig_work_tab;
+-- EXPLAIN (ANALYZE, BUFFERS) should report buffer usage of parallel workers
+-- launched by a nested statement on the plan node that ran the function.
+-- With the leader not participating, the workers do all the scanning, so the
+-- node must show at least one block access per page of the table (given a
+-- sequential scan, which is forced so that the page count is a known
+-- quantity).
+CREATE FUNCTION nested_parallel_count() RETURNS bigint AS $$
+BEGIN
+    RETURN (SELECT count(*) FROM tenk1);
+END;
+$$ LANGUAGE plpgsql;
+CREATE FUNCTION check_nested_parallel_buffers() RETURNS boolean AS $$
+DECLARE
+    plan_json json;
+    node json;
+    node_buf int;
+    pages int;
+BEGIN
+    SET LOCAL enable_indexscan = off;
+    SET LOCAL enable_indexonlyscan = off;
+    SET LOCAL enable_bitmapscan = off;
+    SET LOCAL parallel_setup_cost = N;
+    SET LOCAL parallel_tuple_cost = N;
+    SET LOCAL min_parallel_table_scan_size = N;
+    SET LOCAL max_parallel_workers_per_gather = N;
+    SET LOCAL parallel_leader_participation = off;
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT nested_parallel_count()' INTO plan_json;
+    node := plan_json->0->'Plan';
+    node_buf :=
+        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
+        COALESCE((node->>'Shared Read Blocks')::int, 0);
+    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
+    RETURN node_buf >= pages;
+END;
+$$ LANGUAGE plpgsql;
+SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
+INFO:  duration: N ms  plan:
+Query Text: (SELECT count(*) FROM tenk1)
+Result  (cost=407.52..407.53 rows=1 width=8)
+  InitPlan expr_1
+    ->  Finalize Aggregate  (cost=407.51..407.52 rows=1 width=8)
+          ->  Gather  (cost=407.50..407.51 rows=2 width=8)
+                Workers Planned: 2
+                ->  Partial Aggregate  (cost=407.50..407.51 rows=1 width=8)
+                      ->  Parallel Seq Scan on tenk1  (cost=0.00..395.00 rows=5000 width=0)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT nested_parallel_count()
+Result  (cost=0.00..0.26 rows=1 width=8)
+INFO:  duration: N ms  plan:
+Query Text: SELECT check_nested_parallel_buffers() AS nested_parallel_buffers_on_node;
+Result  (cost=0.00..0.26 rows=1 width=1)
+ nested_parallel_buffers_on_node 
+---------------------------------
+ t
+(1 row)
+
+DROP FUNCTION check_nested_parallel_buffers;
+DROP FUNCTION nested_parallel_count;
+-- Likewise, EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of
+-- parallel workers launched by a statement a trigger ran with the trigger.
+CREATE TEMP TABLE trig_par_tab (a int);
+CREATE FUNCTION trig_par_func() RETURNS trigger AS $$
+BEGIN
+    PERFORM count(*) FROM tenk1;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trig_par_trig
+    BEFORE INSERT ON trig_par_tab
+    FOR EACH ROW EXECUTE FUNCTION trig_par_func();
+CREATE FUNCTION check_trigger_parallel_buffers() RETURNS boolean AS $$
+DECLARE
+    plan_json json;
+    trig json;
+    trig_buf int;
+    pages int;
+BEGIN
+    SET LOCAL enable_indexscan = off;
+    SET LOCAL enable_indexonlyscan = off;
+    SET LOCAL enable_bitmapscan = off;
+    SET LOCAL parallel_setup_cost = N;
+    SET LOCAL parallel_tuple_cost = N;
+    SET LOCAL min_parallel_table_scan_size = N;
+    SET LOCAL max_parallel_workers_per_gather = N;
+    SET LOCAL parallel_leader_participation = off;
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        INSERT INTO trig_par_tab VALUES (1)' INTO plan_json;
+    trig := plan_json->0->'Triggers'->0;
+    trig_buf :=
+        COALESCE((trig->>'Shared Hit Blocks')::int, 0) +
+        COALESCE((trig->>'Shared Read Blocks')::int, 0);
+    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
+    RETURN trig_buf >= pages;
+END;
+$$ LANGUAGE plpgsql;
+SELECT check_trigger_parallel_buffers() AS trigger_parallel_buffers;
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*) FROM tenk1
+Finalize Aggregate  (cost=407.51..407.52 rows=1 width=8)
+  ->  Gather  (cost=407.50..407.51 rows=2 width=8)
+        Workers Planned: 2
+        ->  Partial Aggregate  (cost=407.50..407.51 rows=1 width=8)
+              ->  Parallel Seq Scan on tenk1  (cost=0.00..395.00 rows=5000 width=0)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        INSERT INTO trig_par_tab VALUES (1)
+Insert on trig_par_tab  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: SELECT check_trigger_parallel_buffers() AS trigger_parallel_buffers;
+Result  (cost=0.00..0.26 rows=1 width=1)
+ trigger_parallel_buffers 
+--------------------------
+ t
+(1 row)
+
+DROP FUNCTION check_trigger_parallel_buffers;
+DROP TRIGGER trig_par_trig ON trig_par_tab;
+DROP FUNCTION trig_par_func;
+DROP TABLE trig_par_tab;
+-- EXPLAIN (ANALYZE, BUFFERS) should report the buffer usage of a parallel
+-- scan on the scan node, combined across the leader and its workers.  Each
+-- page of the table is scanned by exactly one process, so with a sequential
+-- scan the node must show exactly one block access per page, however many
+-- workers were launched.  The Gather node above includes its children.
+CREATE FUNCTION check_parallel_scan_buffers()
+    RETURNS TABLE(is_parallel_scan boolean, scan_ok boolean, gather_ok boolean) AS $$
+DECLARE
+    plan_json json;
+    node json;
+    gather json;
+    scan_buf int;
+    gather_buf int;
+    pages int;
+BEGIN
+    SET LOCAL enable_indexscan = off;
+    SET LOCAL enable_indexonlyscan = off;
+    SET LOCAL enable_bitmapscan = off;
+    SET LOCAL parallel_setup_cost = N;
+    SET LOCAL parallel_tuple_cost = N;
+    SET LOCAL min_parallel_table_scan_size = N;
+    SET LOCAL max_parallel_workers_per_gather = N;
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(*) FROM tenk1' INTO plan_json;
+    node := plan_json->0->'Plan';
+    WHILE node->'Plans' IS NOT NULL LOOP
+        IF node->>'Node Type' = 'Gather' THEN
+            gather := node;
+        END IF;
+        node := node->'Plans'->0;
+    END LOOP;
+    scan_buf :=
+        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
+        COALESCE((node->>'Shared Read Blocks')::int, 0);
+    gather_buf :=
+        COALESCE((gather->>'Shared Hit Blocks')::int, 0) +
+        COALESCE((gather->>'Shared Read Blocks')::int, 0);
+    pages := pg_relation_size('tenk1') / current_setting('block_size')::int;
+    RETURN QUERY SELECT
+        (node->>'Node Type' = 'Seq Scan' AND (node->>'Parallel Aware')::boolean),
+        scan_buf = pages,
+        gather_buf >= scan_buf;
+END;
+$$ LANGUAGE plpgsql;
+SELECT * FROM check_parallel_scan_buffers();
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(*) FROM tenk1
+Finalize Aggregate  (cost=397.10..397.11 rows=1 width=8)
+  ->  Gather  (cost=397.08..397.09 rows=2 width=8)
+        Workers Planned: 2
+        ->  Partial Aggregate  (cost=397.08..397.09 rows=1 width=8)
+              ->  Parallel Seq Scan on tenk1  (cost=0.00..386.67 rows=4167 width=0)
+INFO:  duration: N ms  plan:
+Query Text: SELECT
+        (node->>'Node Type' = 'Seq Scan' AND (node->>'Parallel Aware')::boolean),
+        scan_buf = pages,
+        gather_buf >= scan_buf
+Result  (cost=0.00..0.01 rows=1 width=3)
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM check_parallel_scan_buffers();
+Function Scan on check_parallel_scan_buffers  (cost=0.25..10.25 rows=1000 width=3)
+ is_parallel_scan | scan_ok | gather_ok 
+------------------+---------+-----------
+ t                | t       | t
+(1 row)
+
+DROP FUNCTION check_parallel_scan_buffers;
+-- Parallel index scan buffer usage.
+-- Table accesses of an index scan are tracked separately from the index
+-- accesses, and parallel workers report them to the leader separately as
+-- well.  Verify that the total shown for the scan node matches between a
+-- serial and a parallel execution where only workers do the scanning.
+CREATE TABLE par_idx_buf_test AS SELECT * FROM tenk1;
+INFO:  duration: N ms  plan:
+Query Text: CREATE TABLE par_idx_buf_test AS SELECT * FROM tenk1;
+Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)
+CREATE INDEX ON par_idx_buf_test (unique1);
+VACUUM ANALYZE par_idx_buf_test;
+CREATE FUNCTION check_parallel_indexscan_buffers() RETURNS boolean AS $$
+DECLARE
+    plan_json json;
+    node json;
+    serial_buf int;
+    parallel_buf int;
+BEGIN
+    -- Serial index scan: get the leaf scan node buffers as baseline
+    SET LOCAL max_parallel_workers_per_gather = N;
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N' INTO plan_json;
+    node := plan_json->0->'Plan';
+    WHILE node->'Plans' IS NOT NULL LOOP
+        node := node->'Plans'->0;
+    END LOOP;
+    IF node->>'Node Type' <> 'Index Scan' THEN
+        RAISE EXCEPTION 'expected Index Scan, got %', node->>'Node Type';
+    END IF;
+    serial_buf :=
+        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
+        COALESCE((node->>'Shared Read Blocks')::int, 0);
+
+    -- Parallel index scan with only workers scanning
+    SET LOCAL parallel_setup_cost = N;
+    SET LOCAL parallel_tuple_cost = N;
+    SET LOCAL min_parallel_index_scan_size = N;
+    SET LOCAL min_parallel_table_scan_size = N;
+    SET LOCAL max_parallel_workers_per_gather = N;
+    SET LOCAL parallel_leader_participation = off;
+    EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N' INTO plan_json;
+    node := plan_json->0->'Plan';
+    WHILE node->'Plans' IS NOT NULL LOOP
+        node := node->'Plans'->0;
+    END LOOP;
+    IF node->>'Node Type' <> 'Index Scan' OR NOT (node->>'Parallel Aware')::bool THEN
+        RAISE EXCEPTION 'expected Parallel Index Scan, got %', node->>'Node Type';
+    END IF;
+    parallel_buf :=
+        COALESCE((node->>'Shared Hit Blocks')::int, 0) +
+        COALESCE((node->>'Shared Read Blocks')::int, 0);
+
+    -- Workers may each fetch some heap pages the other also fetched, so
+    -- allow for a little slack, but the totals must be in the same ballpark.
+    RETURN parallel_buf >= serial_buf * 0.9 AND parallel_buf <= serial_buf * 1.5;
+END;
+$$ LANGUAGE plpgsql;
+SET enable_seqscan = off;
+SET enable_bitmapscan = off;
+SET enable_indexonlyscan = off;
+SELECT check_parallel_indexscan_buffers() AS parallel_indexscan_buffers_match;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N
+Aggregate  (cost=1696.20..1696.21 rows=1 width=8)
+  ->  Index Scan using par_idx_buf_test_unique1_idx on par_idx_buf_test  (cost=0.29..1671.20 rows=10000 width=64)
+        Index Cond: (uniqueN >= N)
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, FORMAT JSON)
+        SELECT count(stringu1) FROM par_idx_buf_test WHERE uniqueN >= N
+Finalize Aggregate  (cost=1633.72..1633.73 rows=1 width=8)
+  ->  Gather  (cost=1633.70..1633.71 rows=2 width=8)
+        Workers Planned: 2
+        ->  Partial Aggregate  (cost=1633.70..1633.71 rows=1 width=8)
+              ->  Parallel Index Scan using par_idx_buf_test_unique1_idx on par_idx_buf_test  (cost=0.29..1621.20 rows=5000 width=64)
+                    Index Cond: (uniqueN >= N)
+INFO:  duration: N ms  plan:
+Query Text: SELECT check_parallel_indexscan_buffers() AS parallel_indexscan_buffers_match;
+Result  (cost=0.00..0.26 rows=1 width=1)
+ parallel_indexscan_buffers_match 
+----------------------------------
+ t
+(1 row)
+
+RESET enable_seqscan;
+RESET enable_bitmapscan;
+RESET enable_indexonlyscan;
+DROP FUNCTION check_parallel_indexscan_buffers;
+DROP TABLE par_idx_buf_test;

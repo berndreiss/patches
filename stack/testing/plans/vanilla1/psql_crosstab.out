@@ -20,7 +20,7 @@ VALUES
    ('v0','h4','dbl', -3, '2014-12-15'),
    ('v0',NULL,'qux', 5, '2014-07-15'),
    ('v1','h2','quux',7, '2015-04-04');
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=104)
+Values Scan on "*VALUES*"  (cost=0.00..0.09 rows=7 width=104)
 -- make plans more stable
 ANALYZE ctv_data;
 -- running \crosstabview after query uses query in buffer
@@ -33,11 +33,11 @@ Query Text: SELECT v, EXTRACT(year FROM d), count(*)
  FROM ctv_data
  GROUP BY 1, 2
  ORDER BY 1, 2;
-GroupAggregate  (cost=N..N rows=NN width=43)
+GroupAggregate  (cost=1.19..1.34 rows=7 width=43)
   Group Key: v, (EXTRACT(year FROM d))
-  ->  Sort  (cost=N..N rows=NN width=35)
+  ->  Sort  (cost=1.19..1.20 rows=7 width=35)
         Sort Key: v, (EXTRACT(year FROM d))
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=35)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.09 rows=7 width=35)
  v  | extract | count 
 ----+---------+-------
  v0 |    2014 |     2
@@ -53,11 +53,11 @@ Query Text: SELECT v, EXTRACT(year FROM d), count(*)
  FROM ctv_data
  GROUP BY 1, 2
  ORDER BY 1, 2;
-GroupAggregate  (cost=N..N rows=NN width=43)
+GroupAggregate  (cost=1.19..1.34 rows=7 width=43)
   Group Key: v, (EXTRACT(year FROM d))
-  ->  Sort  (cost=N..N rows=NN width=35)
+  ->  Sort  (cost=1.19..1.20 rows=7 width=35)
         Sort Key: v, (EXTRACT(year FROM d))
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=35)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.09 rows=7 width=35)
  v  | 2014 | 2015 
 ----+------+------
  v0 |    2 |    1
@@ -73,11 +73,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v, to_char(d, 'Mon') AS "month name", EXTRACT(month FROM d) AS num,
  count(*) FROM ctv_data  GROUP BY 1,2,3 ORDER BY 1
  
-GroupAggregate  (cost=N..N rows=NN width=75)
+GroupAggregate  (cost=1.22..1.43 rows=7 width=75)
   Group Key: v, (to_char((d)::timestamp with time zone, 'Mon'::text)), (EXTRACT(month FROM d))
-  ->  Sort  (cost=N..N rows=NN width=67)
+  ->  Sort  (cost=1.22..1.24 rows=7 width=67)
         Sort Key: v, (to_char((d)::timestamp with time zone, 'Mon'::text)), (EXTRACT(month FROM d))
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=67)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.12 rows=7 width=67)
  v  | Jan | Apr | Jul | Dec 
 ----+-----+-----+-----+-----
  v0 |     |     |   2 |   1
@@ -100,11 +100,11 @@ Query Text: SELECT EXTRACT(year FROM d) AS year, to_char(d,'Mon') AS """month"" 
   FROM ctv_data
   GROUP BY EXTRACT(year FROM d), to_char(d,'Mon'), EXTRACT(month FROM d)
 ORDER BY month
-GroupAggregate  (cost=N..N rows=NN width=128)
+GroupAggregate  (cost=1.24..1.54 rows=7 width=128)
   Group Key: (EXTRACT(month FROM d)), (EXTRACT(year FROM d)), (to_char((d)::timestamp with time zone, 'Mon'::text))
-  ->  Sort  (cost=N..N rows=NN width=100)
+  ->  Sort  (cost=1.24..1.26 rows=7 width=100)
         Sort Key: (EXTRACT(month FROM d)), (EXTRACT(year FROM d)), (to_char((d)::timestamp with time zone, 'Mon'::text))
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=100)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.14 rows=7 width=100)
  "month" name |      2014       |      2015      
 --------------+-----------------+----------------
  Jan          |                 | sum=3 avg=3.0
@@ -119,12 +119,12 @@ SELECT v, h, string_agg(c, E'\n') FROM ctv_data GROUP BY v, h ORDER BY 1,2,3
 INFO:  duration: N ms  plan:
 Query Text: SELECT v, h, string_agg(c, E'\n') FROM ctv_data GROUP BY v, h ORDER BY 1,2,3
  
-Sort  (cost=N..N rows=NN width=38)
+Sort  (cost=1.21..1.22 rows=4 width=38)
   Sort Key: v, h, (string_agg(c, '
 '::text))
-  ->  HashAggregate  (cost=N..N rows=NN width=38)
+  ->  HashAggregate  (cost=1.12..1.17 rows=4 width=38)
         Group Key: v, h
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=10)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=10)
  v  | h4  |     | h0  |  h2  | h1  
 ----+-----+-----+-----+------+-----
  v0 | qux+| qux |     |      | 
@@ -142,16 +142,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v,h, string_agg(c, E'\n') AS c, row_number() OVER(ORDER BY h) AS r
 FROM ctv_data GROUP BY v, h ORDER BY 1,3,2
  
-Sort  (cost=N..N rows=NN width=46)
+Sort  (cost=1.32..1.33 rows=4 width=46)
   Sort Key: v, (string_agg(c, '
 '::text)), h
-  ->  WindowAgg  (cost=N..N rows=NN width=46)
+  ->  WindowAgg  (cost=1.23..1.28 rows=4 width=46)
         Window: w1 AS (ORDER BY h ROWS UNBOUNDED PRECEDING)
-        ->  Sort  (cost=N..N rows=NN width=38)
+        ->  Sort  (cost=1.21..1.22 rows=4 width=38)
               Sort Key: h
-              ->  HashAggregate  (cost=N..N rows=NN width=38)
+              ->  HashAggregate  (cost=1.12..1.17 rows=4 width=38)
                     Group Key: v, h
-                    ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=10)
+                    ->  Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=10)
  v  | h0  | h1  |  h2  | h4  |     
 ----+-----+-----+------+-----+-----
  v0 |     |     |      | qux+| qux
@@ -169,16 +169,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v, h, string_agg(c, E'\n') AS c, row_number() OVER(ORDER BY h DESC) AS r
 FROM ctv_data GROUP BY v, h ORDER BY 1,3,2
  
-Sort  (cost=N..N rows=NN width=46)
+Sort  (cost=1.32..1.33 rows=4 width=46)
   Sort Key: v, (string_agg(c, '
 '::text)), h
-  ->  WindowAgg  (cost=N..N rows=NN width=46)
+  ->  WindowAgg  (cost=1.23..1.28 rows=4 width=46)
         Window: w1 AS (ORDER BY h ROWS UNBOUNDED PRECEDING)
-        ->  Sort  (cost=N..N rows=NN width=38)
+        ->  Sort  (cost=1.21..1.22 rows=4 width=38)
               Sort Key: h DESC
-              ->  HashAggregate  (cost=N..N rows=NN width=38)
+              ->  HashAggregate  (cost=1.12..1.17 rows=4 width=38)
                     Group Key: v, h
-                    ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=10)
+                    ->  Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=10)
  v  |     | h4  |  h2  | h1  | h0  
 ----+-----+-----+------+-----+-----
  v0 | qux | qux+|      |     | 
@@ -196,16 +196,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v,h, string_agg(c, E'\n') AS c, row_number() OVER(ORDER BY h NULLS LAST) AS r
 FROM ctv_data GROUP BY v, h ORDER BY 1,3,2
  
-Sort  (cost=N..N rows=NN width=46)
+Sort  (cost=1.32..1.33 rows=4 width=46)
   Sort Key: v, (string_agg(c, '
 '::text)), h
-  ->  WindowAgg  (cost=N..N rows=NN width=46)
+  ->  WindowAgg  (cost=1.23..1.28 rows=4 width=46)
         Window: w1 AS (ORDER BY h ROWS UNBOUNDED PRECEDING)
-        ->  Sort  (cost=N..N rows=NN width=38)
+        ->  Sort  (cost=1.21..1.22 rows=4 width=38)
               Sort Key: h
-              ->  HashAggregate  (cost=N..N rows=NN width=38)
+              ->  HashAggregate  (cost=1.12..1.17 rows=4 width=38)
                     Group Key: v, h
-                    ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=10)
+                    ->  Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=10)
  v  | h0  | h1  |  h2  | h4  |     
 ----+-----+-----+------+-----+-----
  v0 |     |     |      | qux+| qux
@@ -219,13 +219,13 @@ Sort  (cost=N..N rows=NN width=46)
 SELECT null,null \crosstabview
 INFO:  duration: N ms  plan:
 Query Text: SELECT null,null 
-Result  (cost=N..N rows=NN width=64)
+Result  (cost=0.00..0.01 rows=1 width=64)
 \crosstabview: query must return at least three columns
 -- only null, no column name, 3 columns: works
 SELECT null,null,null \crosstabview
 INFO:  duration: N ms  plan:
 Query Text: SELECT null,null,null 
-Result  (cost=N..N rows=NN width=96)
+Result  (cost=0.00..0.01 rows=1 width=96)
  ?column? |  
 ----------+--
           | 
@@ -240,11 +240,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v,h, string_agg(i::text, E'\n') AS i FROM ctv_data
 GROUP BY v, h ORDER BY h,v
  
-Sort  (cost=N..N rows=NN width=38)
+Sort  (cost=1.25..1.26 rows=4 width=38)
   Sort Key: h, v
-  ->  HashAggregate  (cost=N..N rows=NN width=38)
+  ->  HashAggregate  (cost=1.16..1.21 rows=4 width=38)
         Group Key: h, v
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=10)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=10)
  v  |   h0   | h1 | h2 | h4 | #null# 
 ----+--------+----+----+----+--------
  v1 | #null# |    | 3 +|    | 
@@ -280,7 +280,7 @@ Query Text: with rows (display_bools, col_key, val) as (values
 	(false, null, true)
 ) select * from rows
  
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=3)
+Values Scan on "*VALUES*"  (cost=0.00..0.09 rows=7 width=3)
  display_bools | Nay | Aye | Wut 
 ---------------+-----+-----+-----
  Nay           | Nay |     | Aye
@@ -297,7 +297,7 @@ Query Text: with rows (tst, col, val) as (values
 	(true, null, 42), (true, null, 142857)
 ) select * from rows
  
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=37)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=37)
 \crosstabview: query result contains multiple data values for row "Aye", column "Wut"
 \pset display_true 't'
 \pset display_false 'f'
@@ -310,11 +310,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v,h,string_agg(i::text, E'\n'), string_agg(c, E'\n')
 FROM ctv_data GROUP BY v, h ORDER BY h,v
  
-Sort  (cost=N..N rows=NN width=70)
+Sort  (cost=1.28..1.29 rows=4 width=70)
   Sort Key: h, v
-  ->  HashAggregate  (cost=N..N rows=NN width=70)
+  ->  HashAggregate  (cost=1.18..1.24 rows=4 width=70)
         Group Key: h, v
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=14)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=14)
  h  |  v1  | v2  | v0  
 ----+------+-----+-----
  h0 | baz  |     | 
@@ -334,11 +334,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v,h, string_agg(i::text, E'\n') AS i, string_agg(c, E'\n') AS c
 FROM ctv_data GROUP BY v, h ORDER BY h,v
  
-Sort  (cost=N..N rows=NN width=70)
+Sort  (cost=1.28..1.29 rows=4 width=70)
   Sort Key: h, v
-  ->  HashAggregate  (cost=N..N rows=NN width=70)
+  ->  HashAggregate  (cost=1.18..1.24 rows=4 width=70)
         Group Key: h, v
-        ->  Seq Scan on ctv_data  (cost=N..N rows=NN width=14)
+        ->  Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=14)
  v  | h0  | h1  |  h2  | h4  |     
 ----+-----+-----+------+-----+-----
  v1 | baz |     | foo +|     | 
@@ -354,7 +354,7 @@ SELECT 1 as "22", 2 as b, 3 as "Foo"
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 as "22", 2 as b, 3 as "Foo"
  
-Result  (cost=N..N rows=NN width=12)
+Result  (cost=0.00..0.01 rows=1 width=12)
  22 | 2 
 ----+---
   1 | 3
@@ -366,7 +366,7 @@ SELECT v,h,c,i FROM ctv_data
 INFO:  duration: N ms  plan:
 Query Text: SELECT v,h,c,i FROM ctv_data
  
-Seq Scan on ctv_data  (cost=N..N rows=NN width=14)
+Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=14)
 \crosstabview: column name not found: "j"
 -- error: need to quote name
 SELECT 1 as "22", 2 as b, 3 as "Foo"
@@ -374,7 +374,7 @@ SELECT 1 as "22", 2 as b, 3 as "Foo"
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 as "22", 2 as b, 3 as "Foo"
  
-Result  (cost=N..N rows=NN width=12)
+Result  (cost=0.00..0.01 rows=1 width=12)
 \crosstabview: column name not found: "foo"
 -- error: need to not quote name
 SELECT 1 as "22", 2 as b, 3 as "Foo"
@@ -382,7 +382,7 @@ SELECT 1 as "22", 2 as b, 3 as "Foo"
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 as "22", 2 as b, 3 as "Foo"
  
-Result  (cost=N..N rows=NN width=12)
+Result  (cost=0.00..0.01 rows=1 width=12)
 \crosstabview: column name not found: "B"
 -- error: bad column number
 SELECT v,h,i,c FROM ctv_data
@@ -390,7 +390,7 @@ SELECT v,h,i,c FROM ctv_data
 INFO:  duration: N ms  plan:
 Query Text: SELECT v,h,i,c FROM ctv_data
  
-Seq Scan on ctv_data  (cost=N..N rows=NN width=14)
+Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=14)
 \crosstabview: column number 5 is out of range 1..4
 -- error: same H and V columns
 SELECT v,h,i,c FROM ctv_data
@@ -398,7 +398,7 @@ SELECT v,h,i,c FROM ctv_data
 INFO:  duration: N ms  plan:
 Query Text: SELECT v,h,i,c FROM ctv_data
  
-Seq Scan on ctv_data  (cost=N..N rows=NN width=14)
+Seq Scan on ctv_data  (cost=0.00..1.07 rows=7 width=14)
 \crosstabview: vertical and horizontal headers must be different columns
 -- error: too many columns
 SELECT a,a,1 FROM generate_series(1,3000) AS a
@@ -406,13 +406,13 @@ SELECT a,a,1 FROM generate_series(1,3000) AS a
 INFO:  duration: N ms  plan:
 Query Text: SELECT a,a,1 FROM generate_series(1,3000) AS a
  
-Function Scan on generate_series a  (cost=N..N rows=NN width=12)
+Function Scan on generate_series a  (cost=0.00..30.00 rows=3000 width=12)
 \crosstabview: maximum number of columns (1600) exceeded
 -- error: only one column
 SELECT 1 \crosstabview
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 \crosstabview: query must return at least three columns
 DROP TABLE ctv_data;
 -- check error reporting (bug #14476)
@@ -420,12 +420,12 @@ CREATE TABLE ctv_data (x int, y int, v text);
 INSERT INTO ctv_data SELECT 1, x, '*' || x FROM generate_series(1,10) x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO ctv_data SELECT 1, x, '*' || x FROM generate_series(1,10) x;
-Insert on ctv_data  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series x  (cost=N..N rows=NN width=40)
+Insert on ctv_data  (cost=0.00..0.18 rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=0.00..0.18 rows=10 width=40)
 SELECT * FROM ctv_data \crosstabview
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM ctv_data 
-Seq Scan on ctv_data  (cost=N..N rows=NN width=40)
+Seq Scan on ctv_data  (cost=0.00..22.00 rows=1200 width=40)
  x | 1  | 2  | 3  | 4  | 5  | 6  | 7  | 8  | 9  | 10  
 ---+----+----+----+----+----+----+----+----+----+-----
  1 | *1 | *2 | *3 | *4 | *5 | *6 | *7 | *8 | *9 | *10
@@ -434,11 +434,11 @@ Seq Scan on ctv_data  (cost=N..N rows=NN width=40)
 INSERT INTO ctv_data VALUES (1, 10, '*'); -- duplicate data to cause error
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO ctv_data VALUES (1, 10, '*');
-Insert on ctv_data  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=40)
+Insert on ctv_data  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=40)
 SELECT * FROM ctv_data \crosstabview
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM ctv_data 
-Seq Scan on ctv_data  (cost=N..N rows=NN width=40)
+Seq Scan on ctv_data  (cost=0.00..22.00 rows=1200 width=40)
 \crosstabview: query result contains multiple data values for row "1", column "10"
 DROP TABLE ctv_data;

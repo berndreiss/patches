@@ -10,18 +10,18 @@ ERROR:  bit string length 2 does not match type bit(11)
 INSERT INTO BIT_TABLE VALUES (B'00000000000');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_TABLE VALUES (B'00000000000');
-Insert on bit_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on bit_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO BIT_TABLE VALUES (B'11011000000');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_TABLE VALUES (B'11011000000');
-Insert on bit_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on bit_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO BIT_TABLE VALUES (B'01010101010');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_TABLE VALUES (B'01010101010');
-Insert on bit_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on bit_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO BIT_TABLE VALUES (B'101011111010'); -- too long
 ERROR:  bit string length 12 does not match type bit(11)
 --INSERT INTO BIT_TABLE VALUES ('X554');
@@ -29,7 +29,7 @@ ERROR:  bit string length 12 does not match type bit(11)
 SELECT * FROM BIT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM BIT_TABLE;
-Seq Scan on bit_table  (cost=N..N rows=NN width=10)
+Seq Scan on bit_table  (cost=0.00..31.40 rows=2140 width=10)
       b      
 -------------
  00000000000
@@ -41,23 +41,23 @@ CREATE TABLE VARBIT_TABLE(v BIT VARYING(11));
 INSERT INTO VARBIT_TABLE VALUES (B'');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_TABLE VALUES (B'');
-Insert on varbit_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on varbit_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO VARBIT_TABLE VALUES (B'0');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_TABLE VALUES (B'0');
-Insert on varbit_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on varbit_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO VARBIT_TABLE VALUES (B'010101');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_TABLE VALUES (B'010101');
-Insert on varbit_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on varbit_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO VARBIT_TABLE VALUES (B'01010101010');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_TABLE VALUES (B'01010101010');
-Insert on varbit_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on varbit_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO VARBIT_TABLE VALUES (B'101011111010'); -- too long
 ERROR:  bit string too long for type bit varying(11)
 --INSERT INTO VARBIT_TABLE VALUES ('X554');
@@ -65,7 +65,7 @@ ERROR:  bit string too long for type bit varying(11)
 SELECT * FROM VARBIT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM VARBIT_TABLE;
-Seq Scan on varbit_table  (cost=N..N rows=NN width=10)
+Seq Scan on varbit_table  (cost=0.00..31.40 rows=2140 width=10)
       v      
 -------------
  
@@ -99,12 +99,12 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT v, b, (v || b) AS concat
        FROM BIT_TABLE, VARBIT_TABLE
        ORDER BY 3;
-Sort  (cost=N..N rows=NN width=52)
+Sort  (cost=888482.39..899931.39 rows=4579600 width=52)
   Sort Key: ((varbit_table.v || (bit_table.b)::bit varying))
-  ->  Nested Loop  (cost=N..N rows=NN width=52)
-        ->  Seq Scan on bit_table  (cost=N..N rows=NN width=10)
-        ->  Materialize  (cost=N..N rows=NN width=10)
-              ->  Seq Scan on varbit_table  (cost=N..N rows=NN width=10)
+  ->  Nested Loop  (cost=0.00..68762.15 rows=4579600 width=52)
+        ->  Seq Scan on bit_table  (cost=0.00..31.40 rows=2140 width=10)
+        ->  Materialize  (cost=0.00..42.10 rows=2140 width=10)
+              ->  Seq Scan on varbit_table  (cost=0.00..31.40 rows=2140 width=10)
       v      |      b      |         concat         
 -------------+-------------+------------------------
              | 00000000000 | 00000000000
@@ -127,7 +127,7 @@ SELECT b, length(b) AS lb
 INFO:  duration: N ms  plan:
 Query Text: SELECT b, length(b) AS lb
        FROM BIT_TABLE;
-Seq Scan on bit_table  (cost=N..N rows=NN width=14)
+Seq Scan on bit_table  (cost=0.00..36.75 rows=2140 width=14)
       b      | lb 
 -------------+----
  00000000000 | 11
@@ -140,7 +140,7 @@ SELECT v, length(v) AS lv
 INFO:  duration: N ms  plan:
 Query Text: SELECT v, length(v) AS lv
        FROM VARBIT_TABLE;
-Seq Scan on varbit_table  (cost=N..N rows=NN width=14)
+Seq Scan on varbit_table  (cost=0.00..36.75 rows=2140 width=14)
       v      | lv 
 -------------+----
              |  0
@@ -161,7 +161,7 @@ Query Text: SELECT b,
        SUBSTRING(b FROM 7 FOR 13) AS sub_7_13,
        SUBSTRING(b FROM 6) AS sub_6
        FROM BIT_TABLE;
-Seq Scan on bit_table  (cost=N..N rows=NN width=106)
+Seq Scan on bit_table  (cost=0.00..47.45 rows=2140 width=106)
       b      | sub_2_4 | sub_7_13 | sub_6  
 -------------+---------+----------+--------
  00000000000 | 0000    | 00000    | 000000
@@ -180,7 +180,7 @@ Query Text: SELECT v,
        SUBSTRING(v FROM 7 FOR 13) AS sub_7_13,
        SUBSTRING(v FROM 6) AS sub_6
        FROM VARBIT_TABLE;
-Seq Scan on varbit_table  (cost=N..N rows=NN width=106)
+Seq Scan on varbit_table  (cost=0.00..47.45 rows=2140 width=106)
       v      | sub_2_4 | sub_7_13 | sub_6  
 -------------+---------+----------+--------
              |         |          | 
@@ -193,7 +193,7 @@ Seq Scan on varbit_table  (cost=N..N rows=NN width=106)
 SELECT SUBSTRING('01010101'::bit(8) FROM 2 FOR 2147483646) AS "1010101";
 INFO:  duration: N ms  plan:
 Query Text: SELECT SUBSTRING('01010101'::bit(8) FROM 2 FOR 2147483646) AS "1010101";
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  1010101 
 ---------
  1010101
@@ -202,7 +202,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT SUBSTRING('01010101'::bit(8) FROM -10 FOR 2147483646) AS "01010101";
 INFO:  duration: N ms  plan:
 Query Text: SELECT SUBSTRING('01010101'::bit(8) FROM -10 FOR 2147483646) AS "01010101";
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  01010101 
 ----------
  01010101
@@ -213,7 +213,7 @@ ERROR:  negative substring length not allowed
 SELECT SUBSTRING('01010101'::varbit FROM 2 FOR 2147483646) AS "1010101";
 INFO:  duration: N ms  plan:
 Query Text: SELECT SUBSTRING('01010101'::varbit FROM 2 FOR 2147483646) AS "1010101";
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  1010101 
 ---------
  1010101
@@ -222,7 +222,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT SUBSTRING('01010101'::varbit FROM -10 FOR 2147483646) AS "01010101";
 INFO:  duration: N ms  plan:
 Query Text: SELECT SUBSTRING('01010101'::varbit FROM -10 FOR 2147483646) AS "01010101";
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  01010101 
 ----------
  01010101
@@ -239,7 +239,7 @@ SELECT a, b, ~a AS "~ a", a & b AS "a & b",
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b, ~a AS "~ a", a & b AS "a & b",
        a | b AS "a | b", a # b AS "a # b" FROM varbit_table;
-Seq Scan on varbit_table  (cost=N..N rows=NN width=148)
+Seq Scan on varbit_table  (cost=0.00..44.00 rows=1700 width=148)
         a         |        b         |       ~ a        |      a & b       |      a | b       |      a # b       
 ------------------+------------------+------------------+------------------+------------------+------------------
  00001111         | 00010000         | 11110000         | 00000000         | 00011111         | 00011111
@@ -259,7 +259,7 @@ SELECT a,b,a<b AS "a<b",a<=b AS "a<=b",a=b AS "a=b",
 INFO:  duration: N ms  plan:
 Query Text: SELECT a,b,a<b AS "a<b",a<=b AS "a<=b",a=b AS "a=b",
         a>=b AS "a>=b",a>b AS "a>b",a<>b AS "a<>b" FROM varbit_table;
-Seq Scan on varbit_table  (cost=N..N rows=NN width=26)
+Seq Scan on varbit_table  (cost=0.00..52.50 rows=1700 width=26)
         a         |        b         | a<b | a<=b | a=b | a>=b | a>b | a<>b 
 ------------------+------------------+-----+------+-----+------+-----+------
  00001111         | 00010000         | t   | t    | f   | f    | f   | t
@@ -277,7 +277,7 @@ Seq Scan on varbit_table  (cost=N..N rows=NN width=26)
 SELECT a,a<<4 AS "a<<4",b,b>>2 AS "b>>2" FROM varbit_table;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a,a<<4 AS "a<<4",b,b>>2 AS "b>>2" FROM varbit_table;
-Seq Scan on varbit_table  (cost=N..N rows=NN width=84)
+Seq Scan on varbit_table  (cost=0.00..35.50 rows=1700 width=84)
         a         |       a<<4       |        b         |       b>>2       
 ------------------+------------------+------------------+------------------
  00001111         | 11110000         | 00010000         | 00000100
@@ -302,7 +302,7 @@ SELECT a,b,~a AS "~ a",a & b AS "a & b",
 INFO:  duration: N ms  plan:
 Query Text: SELECT a,b,~a AS "~ a",a & b AS "a & b",
 	a|b AS "a | b", a # b AS "a # b" FROM bit_table;
-Seq Scan on bit_table  (cost=N..N rows=NN width=148)
+Seq Scan on bit_table  (cost=0.00..44.00 rows=1700 width=148)
         a         |        b         |       ~ a        |      a & b       |      a | b       |      a # b       
 ------------------+------------------+------------------+------------------+------------------+------------------
  0000111100000000 | 0001000000000000 | 1111000011111111 | 0000000000000000 | 0001111100000000 | 0001111100000000
@@ -322,7 +322,7 @@ SELECT a,b,a<b AS "a<b",a<=b AS "a<=b",a=b AS "a=b",
 INFO:  duration: N ms  plan:
 Query Text: SELECT a,b,a<b AS "a<b",a<=b AS "a<=b",a=b AS "a=b",
         a>=b AS "a>=b",a>b AS "a>b",a<>b AS "a<>b" FROM bit_table;
-Seq Scan on bit_table  (cost=N..N rows=NN width=26)
+Seq Scan on bit_table  (cost=0.00..52.50 rows=1700 width=26)
         a         |        b         | a<b | a<=b | a=b | a>=b | a>b | a<>b 
 ------------------+------------------+-----+------+-----+------+-----+------
  0000111100000000 | 0001000000000000 | t   | t    | f   | f    | f   | t
@@ -340,7 +340,7 @@ Seq Scan on bit_table  (cost=N..N rows=NN width=26)
 SELECT a,a<<4 AS "a<<4",b,b>>2 AS "b>>2" FROM bit_table;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a,a<<4 AS "a<<4",b,b>>2 AS "b>>2" FROM bit_table;
-Seq Scan on bit_table  (cost=N..N rows=NN width=84)
+Seq Scan on bit_table  (cost=0.00..35.50 rows=1700 width=84)
         a         |       a<<4       |        b         |       b>>2       
 ------------------+------------------+------------------+------------------
  0000111100000000 | 1111000000000000 | 0001000000000000 | 0000010000000000
@@ -367,7 +367,7 @@ ERROR:  cannot XOR bit strings of different sizes
 SELECT POSITION(B'1010' IN B'0000101');   -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'1010' IN B'0000101');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -376,7 +376,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'1010' IN B'00001010');  -- 5
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'1010' IN B'00001010');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         5
@@ -385,7 +385,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'1010' IN B'00000101');  -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'1010' IN B'00000101');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -394,7 +394,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'1010' IN B'000001010');  -- 6
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'1010' IN B'000001010');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         6
@@ -403,7 +403,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'' IN B'00001010');  -- 1
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'' IN B'00001010');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         1
@@ -412,7 +412,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'0' IN B'');  -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'0' IN B'');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -421,7 +421,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'' IN B'');  -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'' IN B'');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -430,7 +430,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'101101' IN B'001011011011011000');  -- 3
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'101101' IN B'001011011011011000');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         3
@@ -439,7 +439,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'10110110' IN B'001011011011010');  -- 3
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'10110110' IN B'001011011011010');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         3
@@ -448,7 +448,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'1011011011011' IN B'001011011011011');  -- 3
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'1011011011011' IN B'001011011011011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         3
@@ -457,7 +457,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'1011011011011' IN B'00001011011011011');  -- 5
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'1011011011011' IN B'00001011011011011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         5
@@ -466,7 +466,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'11101011' IN B'11101011'); -- 1
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'11101011' IN B'11101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         1
@@ -475,7 +475,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'11101011' IN B'011101011'); -- 2
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'11101011' IN B'011101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         2
@@ -484,7 +484,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'11101011' IN B'00011101011'); -- 4
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'11101011' IN B'00011101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         4
@@ -493,7 +493,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'11101011' IN B'0000011101011'); -- 6
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'11101011' IN B'0000011101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         6
@@ -502,7 +502,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'111010110'); -- 1
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         1
@@ -511,7 +511,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'0111010110'); -- 2
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'0111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         2
@@ -520,7 +520,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'000111010110'); -- 4
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'000111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         4
@@ -529,7 +529,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'00000111010110'); -- 6
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'00000111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         6
@@ -538,7 +538,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'11101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'11101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -547,7 +547,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'011101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'011101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -556,7 +556,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'00011101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'00011101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -565,7 +565,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'0000011101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'0000011101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -574,7 +574,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'111010110'); -- 1
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         1
@@ -583,7 +583,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'0111010110'); -- 2
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'0111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         2
@@ -592,7 +592,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'000111010110'); -- 4
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'000111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         4
@@ -601,7 +601,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'00000111010110'); -- 6
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'00000111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         6
@@ -610,7 +610,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'000001110101111101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'000001110101111101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -619,7 +619,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'0000001110101111101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'0000001110101111101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -628,7 +628,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'000000001110101111101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'000000001110101111101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -637,7 +637,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'00000000001110101111101011'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'00000000001110101111101011');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -646,7 +646,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'0000011101011111010110'); -- 14
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'0000011101011111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
        14
@@ -655,7 +655,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'00000011101011111010110'); -- 15
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'00000011101011111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
        15
@@ -664,7 +664,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'0000000011101011111010110'); -- 17
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'0000000011101011111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
        17
@@ -673,7 +673,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'111010110' IN B'000000000011101011111010110'); -- 19
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'111010110' IN B'000000000011101011111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
        19
@@ -682,7 +682,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'000000000011101011111010110' IN B'000000000011101011111010110'); -- 1
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'000000000011101011111010110' IN B'000000000011101011111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         1
@@ -691,7 +691,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'00000000011101011111010110' IN B'000000000011101011111010110'); -- 2
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'00000000011101011111010110' IN B'000000000011101011111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         2
@@ -700,7 +700,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT POSITION(B'0000000000011101011111010110' IN B'000000000011101011111010110'); -- 0
 INFO:  duration: N ms  plan:
 Query Text: SELECT POSITION(B'0000000000011101011111010110' IN B'000000000011101011111010110');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  position 
 ----------
         0
@@ -711,28 +711,28 @@ CREATE TABLE BIT_SHIFT_TABLE(b BIT(16));
 INSERT INTO BIT_SHIFT_TABLE VALUES (B'1101100000000000');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_SHIFT_TABLE VALUES (B'1101100000000000');
-Insert on bit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=10)
+Insert on bit_shift_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=10)
 INSERT INTO BIT_SHIFT_TABLE SELECT b>>1 FROM BIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_SHIFT_TABLE SELECT b>>1 FROM BIT_SHIFT_TABLE;
-Insert on bit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=N..N rows=NN width=10)
+Insert on bit_shift_table  (cost=0.00..42.10 rows=0 width=0)
+  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=0.00..42.10 rows=2140 width=10)
 INSERT INTO BIT_SHIFT_TABLE SELECT b>>2 FROM BIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_SHIFT_TABLE SELECT b>>2 FROM BIT_SHIFT_TABLE;
-Insert on bit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=N..N rows=NN width=10)
+Insert on bit_shift_table  (cost=0.00..42.10 rows=0 width=0)
+  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=0.00..42.10 rows=2140 width=10)
 INSERT INTO BIT_SHIFT_TABLE SELECT b>>4 FROM BIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_SHIFT_TABLE SELECT b>>4 FROM BIT_SHIFT_TABLE;
-Insert on bit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=N..N rows=NN width=10)
+Insert on bit_shift_table  (cost=0.00..42.10 rows=0 width=0)
+  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=0.00..42.10 rows=2140 width=10)
 INSERT INTO BIT_SHIFT_TABLE SELECT b>>8 FROM BIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BIT_SHIFT_TABLE SELECT b>>8 FROM BIT_SHIFT_TABLE;
-Insert on bit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=N..N rows=NN width=10)
+Insert on bit_shift_table  (cost=0.00..42.10 rows=0 width=0)
+  ->  Seq Scan on bit_shift_table bit_shift_table_1  (cost=0.00..42.10 rows=2140 width=10)
 SELECT POSITION(B'1101' IN b),
        POSITION(B'11011' IN b),
        b
@@ -742,7 +742,7 @@ Query Text: SELECT POSITION(B'1101' IN b),
        POSITION(B'11011' IN b),
        b
        FROM BIT_SHIFT_TABLE ;
-Seq Scan on bit_shift_table  (cost=N..N rows=NN width=18)
+Seq Scan on bit_shift_table  (cost=0.00..42.10 rows=2140 width=18)
  position | position |        b         
 ----------+----------+------------------
         1 |        1 | 1101100000000000
@@ -763,12 +763,12 @@ Seq Scan on bit_shift_table  (cost=N..N rows=NN width=18)
         0 |        0 | 0000000000000001
 (16 rows)
 
-SELECT b, b >> 1 AS bsr, b << 1 AS bsl
+SELECT b, b >> N AS bsr, b << N AS bsl
        FROM BIT_SHIFT_TABLE ;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b, b >> 1 AS bsr, b << 1 AS bsl
+Query Text: SELECT b, b >> N AS bsr, b << N AS bsl
        FROM BIT_SHIFT_TABLE ;
-Seq Scan on bit_shift_table  (cost=N..N rows=NN width=74)
+Seq Scan on bit_shift_table  (cost=0.00..42.10 rows=2140 width=74)
         b         |       bsr        |       bsl        
 ------------------+------------------+------------------
  1101100000000000 | 0110110000000000 | 1011000000000000
@@ -789,12 +789,12 @@ Seq Scan on bit_shift_table  (cost=N..N rows=NN width=74)
  0000000000000001 | 0000000000000000 | 0000000000000010
 (16 rows)
 
-SELECT b, b >> 8 AS bsr8, b << 8 AS bsl8
+SELECT b, b >> N AS bsr8, b << N AS bsl8
        FROM BIT_SHIFT_TABLE ;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b, b >> 8 AS bsr8, b << 8 AS bsl8
+Query Text: SELECT b, b >> N AS bsr8, b << N AS bsl8
        FROM BIT_SHIFT_TABLE ;
-Seq Scan on bit_shift_table  (cost=N..N rows=NN width=74)
+Seq Scan on bit_shift_table  (cost=0.00..42.10 rows=2140 width=74)
         b         |       bsr8       |       bsl8       
 ------------------+------------------+------------------
  1101100000000000 | 0000000011011000 | 0000000000000000
@@ -815,12 +815,12 @@ Seq Scan on bit_shift_table  (cost=N..N rows=NN width=74)
  0000000000000001 | 0000000000000000 | 0000000100000000
 (16 rows)
 
-SELECT b::bit(15), b::bit(15) >> 1 AS bsr, b::bit(15) << 1 AS bsl
+SELECT b::bit(15), b::bit(15) >> N AS bsr, b::bit(15) << N AS bsl
        FROM BIT_SHIFT_TABLE ;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b::bit(15), b::bit(15) >> 1 AS bsr, b::bit(15) << 1 AS bsl
+Query Text: SELECT b::bit(15), b::bit(15) >> N AS bsr, b::bit(15) << N AS bsl
        FROM BIT_SHIFT_TABLE ;
-Seq Scan on bit_shift_table  (cost=N..N rows=NN width=74)
+Seq Scan on bit_shift_table  (cost=0.00..58.15 rows=2140 width=74)
         b        |       bsr       |       bsl       
 -----------------+-----------------+-----------------
  110110000000000 | 011011000000000 | 101100000000000
@@ -841,12 +841,12 @@ Seq Scan on bit_shift_table  (cost=N..N rows=NN width=74)
  000000000000000 | 000000000000000 | 000000000000000
 (16 rows)
 
-SELECT b::bit(15), b::bit(15) >> 8 AS bsr8, b::bit(15) << 8 AS bsl8
+SELECT b::bit(15), b::bit(15) >> N AS bsr8, b::bit(15) << N AS bsl8
        FROM BIT_SHIFT_TABLE ;
 INFO:  duration: N ms  plan:
-Query Text: SELECT b::bit(15), b::bit(15) >> 8 AS bsr8, b::bit(15) << 8 AS bsl8
+Query Text: SELECT b::bit(15), b::bit(15) >> N AS bsr8, b::bit(15) << N AS bsl8
        FROM BIT_SHIFT_TABLE ;
-Seq Scan on bit_shift_table  (cost=N..N rows=NN width=74)
+Seq Scan on bit_shift_table  (cost=0.00..58.15 rows=2140 width=74)
         b        |      bsr8       |      bsl8       
 -----------------+-----------------+-----------------
  110110000000000 | 000000001101100 | 000000000000000
@@ -871,28 +871,28 @@ CREATE TABLE VARBIT_SHIFT_TABLE(v BIT VARYING(20));
 INSERT INTO VARBIT_SHIFT_TABLE VALUES (B'11011');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_SHIFT_TABLE VALUES (B'11011');
-Insert on varbit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=11)
+Insert on varbit_shift_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=11)
 INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'0' AS BIT VARYING(6)) >>1 FROM VARBIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'0' AS BIT VARYING(6)) >>1 FROM VARBIT_SHIFT_TABLE;
-Insert on varbit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=N..N rows=NN width=11)
+Insert on varbit_shift_table  (cost=0.00..51.80 rows=0 width=0)
+  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=0.00..51.80 rows=2090 width=11)
 INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'00' AS BIT VARYING(8)) >>2 FROM VARBIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'00' AS BIT VARYING(8)) >>2 FROM VARBIT_SHIFT_TABLE;
-Insert on varbit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=N..N rows=NN width=11)
+Insert on varbit_shift_table  (cost=0.00..51.80 rows=0 width=0)
+  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=0.00..51.80 rows=2090 width=11)
 INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'0000' AS BIT VARYING(12)) >>4 FROM VARBIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'0000' AS BIT VARYING(12)) >>4 FROM VARBIT_SHIFT_TABLE;
-Insert on varbit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=N..N rows=NN width=11)
+Insert on varbit_shift_table  (cost=0.00..51.80 rows=0 width=0)
+  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=0.00..51.80 rows=2090 width=11)
 INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'00000000' AS BIT VARYING(20)) >>8 FROM VARBIT_SHIFT_TABLE;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARBIT_SHIFT_TABLE SELECT CAST(v || B'00000000' AS BIT VARYING(20)) >>8 FROM VARBIT_SHIFT_TABLE;
-Insert on varbit_shift_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=N..N rows=NN width=11)
+Insert on varbit_shift_table  (cost=0.00..51.80 rows=0 width=0)
+  ->  Seq Scan on varbit_shift_table varbit_shift_table_1  (cost=0.00..51.80 rows=2090 width=11)
 SELECT POSITION(B'1101' IN v),
        POSITION(B'11011' IN v),
        v
@@ -902,7 +902,7 @@ Query Text: SELECT POSITION(B'1101' IN v),
        POSITION(B'11011' IN v),
        v
        FROM VARBIT_SHIFT_TABLE ;
-Seq Scan on varbit_shift_table  (cost=N..N rows=NN width=19)
+Seq Scan on varbit_shift_table  (cost=0.00..41.35 rows=2090 width=19)
  position | position |          v           
 ----------+----------+----------------------
         1 |        1 | 11011
@@ -923,12 +923,12 @@ Seq Scan on varbit_shift_table  (cost=N..N rows=NN width=19)
        16 |       16 | 00000000000000011011
 (16 rows)
 
-SELECT v, v >> 1 AS vsr, v << 1 AS vsl
+SELECT v, v >> N AS vsr, v << N AS vsl
        FROM VARBIT_SHIFT_TABLE ;
 INFO:  duration: N ms  plan:
-Query Text: SELECT v, v >> 1 AS vsr, v << 1 AS vsl
+Query Text: SELECT v, v >> N AS vsr, v << N AS vsl
        FROM VARBIT_SHIFT_TABLE ;
-Seq Scan on varbit_shift_table  (cost=N..N rows=NN width=75)
+Seq Scan on varbit_shift_table  (cost=0.00..41.35 rows=2090 width=75)
           v           |         vsr          |         vsl          
 ----------------------+----------------------+----------------------
  11011                | 01101                | 10110
@@ -949,12 +949,12 @@ Seq Scan on varbit_shift_table  (cost=N..N rows=NN width=75)
  00000000000000011011 | 00000000000000001101 | 00000000000000110110
 (16 rows)
 
-SELECT v, v >> 8 AS vsr8, v << 8 AS vsl8
+SELECT v, v >> N AS vsr8, v << N AS vsl8
        FROM VARBIT_SHIFT_TABLE ;
 INFO:  duration: N ms  plan:
-Query Text: SELECT v, v >> 8 AS vsr8, v << 8 AS vsl8
+Query Text: SELECT v, v >> N AS vsr8, v << N AS vsl8
        FROM VARBIT_SHIFT_TABLE ;
-Seq Scan on varbit_shift_table  (cost=N..N rows=NN width=75)
+Seq Scan on varbit_shift_table  (cost=0.00..41.35 rows=2090 width=75)
           v           |         vsr8         |         vsl8         
 ----------------------+----------------------+----------------------
  11011                | 00000                | 00000
@@ -981,7 +981,7 @@ DROP TABLE VARBIT_SHIFT_TABLE;
 SELECT get_bit(B'0101011000100', 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT get_bit(B'0101011000100', 10);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  get_bit 
 ---------
        1
@@ -990,7 +990,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT set_bit(B'0101011000100100', 15, 1);
 INFO:  duration: N ms  plan:
 Query Text: SELECT set_bit(B'0101011000100100', 15, 1);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
      set_bit      
 ------------------
  0101011000100101
@@ -1002,7 +1002,7 @@ ERROR:  bit index 16 out of valid range (0..15)
 SELECT overlay(B'0101011100' placing '001' from 2 for 3);
 INFO:  duration: N ms  plan:
 Query Text: SELECT overlay(B'0101011100' placing '001' from 2 for 3);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   overlay   
 ------------
  0001011100
@@ -1011,7 +1011,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT overlay(B'0101011100' placing '101' from 6);
 INFO:  duration: N ms  plan:
 Query Text: SELECT overlay(B'0101011100' placing '101' from 6);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   overlay   
 ------------
  0101010100
@@ -1020,7 +1020,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT overlay(B'0101011100' placing '001' from 11);
 INFO:  duration: N ms  plan:
 Query Text: SELECT overlay(B'0101011100' placing '001' from 11);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
     overlay    
 ---------------
  0101011100001
@@ -1029,7 +1029,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT overlay(B'0101011100' placing '001' from 20);
 INFO:  duration: N ms  plan:
 Query Text: SELECT overlay(B'0101011100' placing '001' from 20);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
     overlay    
 ---------------
  0101011100001
@@ -1039,7 +1039,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT bit_count(B'0101011100'::bit(10));
 INFO:  duration: N ms  plan:
 Query Text: SELECT bit_count(B'0101011100'::bit(10));
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  bit_count 
 -----------
          5
@@ -1048,7 +1048,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT bit_count(B'1111111111'::bit(10));
 INFO:  duration: N ms  plan:
 Query Text: SELECT bit_count(B'1111111111'::bit(10));
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  bit_count 
 -----------
         10
@@ -1057,7 +1057,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT bit_count(repeat('0', 100)::bit(100));
 INFO:  duration: N ms  plan:
 Query Text: SELECT bit_count(repeat('0', 100)::bit(100));
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  bit_count 
 -----------
          0
@@ -1066,7 +1066,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT bit_count(repeat('1', 100)::bit(100));
 INFO:  duration: N ms  plan:
 Query Text: SELECT bit_count(repeat('1', 100)::bit(100));
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  bit_count 
 -----------
        100
@@ -1075,7 +1075,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT bit_count(repeat('01', 500)::bit(1000));
 INFO:  duration: N ms  plan:
 Query Text: SELECT bit_count(repeat('01', 500)::bit(1000));
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  bit_count 
 -----------
        500
@@ -1084,7 +1084,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT bit_count(repeat('10101', 200)::bit(1000));
 INFO:  duration: N ms  plan:
 Query Text: SELECT bit_count(repeat('10101', 200)::bit(1000));
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  bit_count 
 -----------
        600
@@ -1108,26 +1108,26 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(bit_defaults)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=9.44..9.45 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+  ->  Nested Loop Left Join  (cost=0.27..9.43 rows=1 width=132)
         Join Filter: (n.oid = c.relnamespace)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.27..8.32 rows=1 width=72)
               Index Cond: (relname = 'bit_defaults'::text)
               Filter: ((relname ~ '^(bit_defaults)$'::text) AND pg_table_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '16575';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.27..9.46 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '16575'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.27..8.29 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -1141,21 +1141,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = '16575' AND a.attnum > 0 AND NOT a.attisdropped
+WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=197)
-  Index Cond: ((attrelid = '16575'::oid) AND (attnum > 0))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.28..91.59 rows=4 width=197)
+  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=32)
+    ->  Result  (cost=0.00..2.74 rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Seq Scan on pg_attrdef d  (cost=N..N rows=NN width=36)
+          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.74 rows=1 width=36)
                 Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=N..N rows=NN width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N..N rows=NN width=64)
+    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.29 rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -1164,33 +1164,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = '16575' AND r.contype = 'f'
-     AND conparentid = 0
+WHERE r.conrelid = 'NN AND r.contype = 'f'
+     AND conparentid = N
 ORDER BY conname
-Sort  (cost=N..N rows=NN width=101)
+Sort  (cost=8.30..8.31 rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N..N rows=NN width=101)
-        Index Cond: (conrelid = '16575'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.29 rows=1 width=101)
+        Index Cond: (conrelid = 'NN'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('16575')
-                     UNION ALL VALUES ('16575'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = 0
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
+                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = N
 ORDER BY conname;
-Sort  (cost=N..N rows=NN width=100)
+Sort  (cost=8.19..8.20 rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=N..N rows=NN width=100)
+  ->  Nested Loop Semi Join  (cost=0.00..8.18 rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('bit_defaults'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=N..N rows=NN width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
-        ->  Append  (cost=N..N rows=NN width=4)
-              ->  ProjectSet  (cost=N..N rows=NN width=4)
-                    ->  Result  (cost=N..N rows=NN width=0)
-              ->  Result  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on pg_constraint c  (cost=0.00..7.91 rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+        ->  Append  (cost=0.00..0.13 rows=11 width=4)
+              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
+                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
+              ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -1204,15 +1204,15 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = '16575' ORDER BY 1;
-Sort  (cost=N..N rows=NN width=193)
+WHERE pol.polrelid = 'NN ORDER BY 1;
+Sort  (cost=1.55..1.56 rows=1 width=193)
   Sort Key: pol.polname
-  ->  Seq Scan on pg_policy pol  (cost=N..N rows=NN width=193)
-        Filter: (polrelid = '16575'::oid)
+  ->  Seq Scan on pg_policy pol  (cost=0.00..1.54 rows=1 width=193)
+        Filter: (polrelid = 'NN'::oid)
         SubPlan array_1
-          ->  Sort  (cost=N..N rows=NN width=64)
+          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=N..N rows=NN width=64)
+                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -1223,12 +1223,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = '16575'
+WHERE stxrelid = 'NN
 ORDER BY nsp, stxname;
-Sort  (cost=N..N rows=NN width=141)
+Sort  (cost=0.06..0.06 rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=N..N rows=NN width=141)
-        Filter: (stxrelid = '16575'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=0.00..0.04 rows=1 width=141)
+        Filter: (stxrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -1237,7 +1237,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid ='16575' and pg_catalog.pg_relation_is_publishable('16575')
+WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -1249,7 +1249,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = '16575'
+WHERE pr.prrelid = 'NN
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -1261,98 +1261,98 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('16575')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = '16575' OR pr.prrelid = pg_catalog.pg_partition_root('16575')))
+     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
 ORDER BY 1;
-Unique  (cost=N..N rows=NN width=128)
-  ->  Sort  (cost=N..N rows=NN width=128)
+Unique  (cost=51.83..51.86 rows=3 width=128)
+  ->  Sort  (cost=51.83..51.84 rows=3 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=N..N rows=NN width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+        ->  Append  (cost=0.28..51.81 rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
+                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('bit_defaults'::regclass)
-                          ->  Nested Loop  (cost=N..N rows=NN width=64)
+                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
                                 Join Filter: (pn.pnnspid = pc.relnamespace)
-                                ->  Nested Loop  (cost=N..N rows=NN width=68)
+                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
                                       Join Filter: (p.oid = pn.pnpubid)
-                                      ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=68)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N..N rows=NN width=8)
-                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N..N rows=NN width=4)
-                                      Index Cond: (oid = '16575'::oid)
-              ->  Nested Loop Anti Join  (cost=N..N rows=NN width=128)
+                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.27..8.29 rows=1 width=4)
+                                      Index Cond: (oid = 'NN'::oid)
+              ->  Nested Loop Anti Join  (cost=0.27..43.44 rows=1 width=128)
                     Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
-                    ->  Nested Loop  (cost=N..N rows=NN width=144)
-                          ->  Nested Loop  (cost=N..N rows=NN width=136)
+                    ->  Nested Loop  (cost=0.27..8.31 rows=1 width=144)
+                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
                                 Join Filter: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=N..N rows=NN width=68)
-                                ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=72)
-                                      Filter: ((NOT prexcept) AND (prrelid = '16575'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=8)
-                                Index Cond: (oid = '16575'::oid)
-                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=N..N rows=NN width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.27..8.29 rows=1 width=8)
+                                Index Cond: (oid = 'NN'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=N..N rows=NN width=32)
-                            ->  Hash Join  (cost=N..N rows=NN width=64)
+                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
+                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=N..N rows=NN width=4)
-                                  ->  Hash  (cost=N..N rows=NN width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N rows=NN width=66)
+                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
+                                  ->  Hash  (cost=22.10..22.10 rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.28..22.10 rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
+                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('bit_defaults'::regclass)
-                          ->  Nested Loop Anti Join  (cost=N..N rows=NN width=64)
+                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
                                 Join Filter: (pr_1.prpubid = p_2.oid)
-                                ->  Seq Scan on pg_publication p_2  (cost=N..N rows=NN width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
                                       Filter: puballtables
-                                ->  Seq Scan on pg_publication_rel pr_1  (cost=N..N rows=NN width=4)
-                                      Filter: (prrelid = '16575'::oid)
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
+                                      Filter: (prrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = '16575' OR pr.prrelid = pg_catalog.pg_partition_root('16575'))
+WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=0.02..0.03 rows=1 width=64)
   Sort Key: p.pubname
-  ->  Nested Loop  (cost=N..N rows=NN width=64)
+  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
         Join Filter: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=68)
-        ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=4)
-              Filter: (prexcept AND (prrelid = '16575'::oid))
+        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
+              Filter: (prexcept AND (prrelid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = '16575'
+WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=11.83..11.84 rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=N..N rows=NN width=8)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=8)
-              Filter: (inhrelid = '16575'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=4)
+  ->  Nested Loop  (cost=0.27..11.82 rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=8)
+              Filter: (inhrelid = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.27..8.30 rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = '16575'
+WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=N..N rows=NN width=71)
+Sort  (cost=11.84..11.84 rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=N..N rows=NN width=71)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=5)
-              Filter: (inhparent = '16575'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=37)
+  ->  Nested Loop  (cost=0.27..11.83 rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=5)
+              Filter: (inhparent = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.27..8.29 rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
                      Table "public.bit_defaults"
  Column |      Type      | Collation | Nullable |       Default       
@@ -1365,12 +1365,12 @@ Sort  (cost=N..N rows=NN width=71)
 INSERT INTO bit_defaults DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO bit_defaults DEFAULT VALUES;
-Insert on bit_defaults  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on bit_defaults  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 TABLE bit_defaults;
 INFO:  duration: N ms  plan:
 Query Text: TABLE bit_defaults;
-Seq Scan on bit_defaults  (cost=N..N rows=NN width=36)
+Seq Scan on bit_defaults  (cost=0.00..22.70 rows=1270 width=36)
   b1  |  b2  |  b3  |  b4  
 ------+------+------+------
  1001 | 0101 | 1001 | 0101
@@ -1380,7 +1380,7 @@ Seq Scan on bit_defaults  (cost=N..N rows=NN width=36)
 SELECT pg_input_is_valid('01010001', 'bit(10)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('01010001', 'bit(10)');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -1389,7 +1389,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('01010001', 'bit(10)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('01010001', 'bit(10)');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                      message                     | detail | hint | sql_error_code 
 -------------------------------------------------+--------+------+----------------
  bit string length 8 does not match type bit(10) |        |      | 22026
@@ -1398,7 +1398,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('01010Z01', 'bit(8)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('01010Z01', 'bit(8)');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -1407,7 +1407,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('01010Z01', 'bit(8)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('01010Z01', 'bit(8)');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
              message             | detail | hint | sql_error_code 
 ---------------------------------+--------+------+----------------
  "Z" is not a valid binary digit |        |      | 22P02
@@ -1416,7 +1416,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('x01010Z01', 'bit(32)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('x01010Z01', 'bit(32)');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -1425,7 +1425,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('x01010Z01', 'bit(32)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('x01010Z01', 'bit(32)');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                message                | detail | hint | sql_error_code 
 --------------------------------------+--------+------+----------------
  "Z" is not a valid hexadecimal digit |        |      | 22P02
@@ -1434,7 +1434,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('01010Z01', 'varbit');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('01010Z01', 'varbit');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -1443,7 +1443,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('01010Z01', 'varbit');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('01010Z01', 'varbit');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
              message             | detail | hint | sql_error_code 
 ---------------------------------+--------+------+----------------
  "Z" is not a valid binary digit |        |      | 22P02
@@ -1452,7 +1452,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('x01010Z01', 'varbit');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('x01010Z01', 'varbit');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -1461,7 +1461,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('x01010Z01', 'varbit');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('x01010Z01', 'varbit');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                message                | detail | hint | sql_error_code 
 --------------------------------------+--------+------+----------------
  "Z" is not a valid hexadecimal digit |        |      | 22P02

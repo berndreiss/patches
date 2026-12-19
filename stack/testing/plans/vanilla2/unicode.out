@@ -1,14 +1,14 @@
 SELECT getdatabaseencoding() <> 'UTF8' AS skip_test \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT getdatabaseencoding() <> 'UTF8' AS skip_test 
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
 \if :skip_test
 \quit
 \endif
 SELECT U&'\0061\0308bc' <> U&'\00E4bc' COLLATE "C" AS sanity_check;
 INFO:  duration: N ms  plan:
 Query Text: SELECT U&'\0061\0308bc' <> U&'\00E4bc' COLLATE "C" AS sanity_check;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  sanity_check 
 --------------
  t
@@ -17,7 +17,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT unicode_version() IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT unicode_version() IS NOT NULL;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -26,7 +26,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT unicode_assigned(U&'abc');
 INFO:  duration: N ms  plan:
 Query Text: SELECT unicode_assigned(U&'abc');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  unicode_assigned 
 ------------------
  t
@@ -35,7 +35,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT unicode_assigned(U&'abc\+10FFFF');
 INFO:  duration: N ms  plan:
 Query Text: SELECT unicode_assigned(U&'abc\+10FFFF');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  unicode_assigned 
 ------------------
  f
@@ -44,7 +44,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT unicode_assigned('abc');
 INFO:  duration: N ms  plan:
 Query Text: SELECT unicode_assigned('abc');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  unicode_assigned 
 ------------------
  t
@@ -53,7 +53,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize('');
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize('');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  normalize 
 -----------
  
@@ -62,7 +62,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT normalize(U&'\0061\0308\24D1c') = U&'\00E4\24D1c' COLLATE "C" AS test_default;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\0061\0308\24D1c') = U&'\00E4\24D1c' COLLATE "C" AS test_default;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_default 
 --------------
  t
@@ -71,7 +71,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\0061\0308\24D1c', NFC) = U&'\00E4\24D1c' COLLATE "C" AS test_nfc;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\0061\0308\24D1c', NFC) = U&'\00E4\24D1c' COLLATE "C" AS test_nfc;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_nfc 
 ----------
  t
@@ -80,7 +80,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\00E4bc', NFC) = U&'\00E4bc' COLLATE "C" AS test_nfc_idem;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\00E4bc', NFC) = U&'\00E4bc' COLLATE "C" AS test_nfc_idem;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_nfc_idem 
 ---------------
  t
@@ -89,7 +89,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\00E4\24D1c', NFD) = U&'\0061\0308\24D1c' COLLATE "C" AS test_nfd;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\00E4\24D1c', NFD) = U&'\0061\0308\24D1c' COLLATE "C" AS test_nfd;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_nfd 
 ----------
  t
@@ -98,7 +98,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\0061\0308\24D1c', NFKC) = U&'\00E4bc' COLLATE "C" AS test_nfkc;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\0061\0308\24D1c', NFKC) = U&'\00E4bc' COLLATE "C" AS test_nfkc;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_nfkc 
 -----------
  t
@@ -107,7 +107,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\00E4\24D1c', NFKD) = U&'\0061\0308bc' COLLATE "C" AS test_nfkd;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\00E4\24D1c', NFKD) = U&'\0061\0308bc' COLLATE "C" AS test_nfkd;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_nfkd 
 -----------
  t
@@ -116,7 +116,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize('abc') = 'abc' COLLATE "C" AS test_ascii_idem;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize('abc') = 'abc' COLLATE "C" AS test_ascii_idem;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_ascii_idem 
 -----------------
  t
@@ -129,8 +129,8 @@ INSERT INTO unicode_ascii_input VALUES
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO unicode_ascii_input VALUES
     (''), ('abc'), (repeat('a', 64)), (repeat('b', 5000));
-Insert on unicode_ascii_input  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Insert on unicode_ascii_input  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=32)
 SELECT bool_and(normalize(val) = val COLLATE "C") AS test_ascii_idem_column,
     count(pg_column_compression(val)) AS num_compressed
 FROM unicode_ascii_input;
@@ -138,8 +138,8 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT bool_and(normalize(val) = val COLLATE "C") AS test_ascii_idem_column,
     count(pg_column_compression(val)) AS num_compressed
 FROM unicode_ascii_input;
-Aggregate  (cost=N..N rows=NN width=9)
-  ->  Seq Scan on unicode_ascii_input  (cost=N..N rows=NN width=32)
+Aggregate  (cost=40.60..40.61 rows=1 width=9)
+  ->  Seq Scan on unicode_ascii_input  (cost=0.00..23.60 rows=1360 width=32)
  test_ascii_idem_column | num_compressed 
 ------------------------+----------------
  t                      |              1
@@ -153,7 +153,7 @@ ERROR:  invalid normalization form: NFCx
 SELECT "normalize"(U&'\0061\0308', 'nFc') = U&'\00E4' COLLATE "C" AS test_form_case;
 INFO:  duration: N ms  plan:
 Query Text: SELECT "normalize"(U&'\0061\0308', 'nFc') = U&'\00E4' COLLATE "C" AS test_form_case;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_form_case 
 ----------------
  t
@@ -162,7 +162,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT U&'\00E4\24D1c' IS NORMALIZED AS test_default;
 INFO:  duration: N ms  plan:
 Query Text: SELECT U&'\00E4\24D1c' IS NORMALIZED AS test_default;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_default 
 --------------
  t
@@ -171,7 +171,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT U&'\00E4\24D1c' IS NFC NORMALIZED AS test_nfc;
 INFO:  duration: N ms  plan:
 Query Text: SELECT U&'\00E4\24D1c' IS NFC NORMALIZED AS test_nfc;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_nfc 
 ----------
  t
@@ -180,7 +180,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'abc' IS NORMALIZED AS test_ascii;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'abc' IS NORMALIZED AS test_ascii;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  test_ascii 
 ------------
  t
@@ -211,9 +211,9 @@ FROM
           (4, U&'\0061\0308\24D1c'),
           (5, '')) vals (num, val)
 ORDER BY num;
-Sort  (cost=N..N rows=NN width=40)
+Sort  (cost=0.17..0.18 rows=5 width=40)
   Sort Key: "*VALUES*".column1
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=40)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.11 rows=5 width=40)
  num | val | nfc | nfd | nfkc | nfkd 
 -----+-----+-----+-----+------+------
    1 | äbc | t   | f   | t    | f
@@ -241,9 +241,9 @@ Query Text: SELECT len,
     (U&'\0061\0308' || repeat('a', len)) IS NORMALIZED AS non_nfc_at_start
 FROM generate_series(0, 40) AS len
 ORDER BY len;
-Sort  (cost=N..N rows=NN width=6)
+Sort  (cost=2.13..2.23 rows=41 width=6)
   Sort Key: len
-  ->  Function Scan on generate_series len  (cost=N..N rows=NN width=6)
+  ->  Function Scan on generate_series len  (cost=0.00..1.03 rows=41 width=6)
  len | non_nfc_at_end | non_nfc_at_start 
 -----+----------------+------------------
    0 | f              | f
@@ -314,7 +314,7 @@ WHERE normalize(repeat('a', len) || U&'\0061\0308', NFC)
         <> (repeat('a', len) || U&'\00E4' || repeat('b', len)) COLLATE "C"
    OR unicode_assigned(repeat('a', len) || U&'\+10FFFF')
    OR NOT unicode_assigned(repeat('a', len) || U&'\00E4' || repeat('b', len));
-Function Scan on generate_series len  (cost=N..N rows=NN width=4)
+Function Scan on generate_series len  (cost=0.00..3.90 rows=41 width=4)
   Filter: ((NORMALIZE((repeat('a'::text, len) || 'ä'::text), NFC) <> ((repeat('a'::text, len) || 'ä'::text))::text) OR (NORMALIZE(((repeat('a'::text, len) || 'ä'::text) || repeat('b'::text, len)), NFD) <> (((repeat('a'::text, len) || 'ä'::text) || repeat('b'::text, len)))::text) OR (NORMALIZE(((repeat('a'::text, len) || 'ä'::text) || repeat('b'::text, len)), NFC) <> (((repeat('a'::text, len) || 'ä'::text) || repeat('b'::text, len)))::text) OR unicode_assigned((repeat('a'::text, len) || '􏿿'::text)) OR (NOT unicode_assigned(((repeat('a'::text, len) || 'ä'::text) || repeat('b'::text, len)))))
  len 
 -----
@@ -325,7 +325,7 @@ Function Scan on generate_series len  (cost=N..N rows=NN width=4)
 SELECT normalize(U&'\1100\1161', NFC) = U&'\AC00' COLLATE "C" AS hangul_lv_first;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\1100\1161', NFC) = U&'\AC00' COLLATE "C" AS hangul_lv_first;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_lv_first 
 -----------------
  t
@@ -334,7 +334,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\1112\1175', NFC) = U&'\D788' COLLATE "C" AS hangul_lv_last;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\1112\1175', NFC) = U&'\D788' COLLATE "C" AS hangul_lv_last;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_lv_last 
 ----------------
  t
@@ -344,7 +344,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\AC00\11A8', NFC) = U&'\AC01' COLLATE "C" AS hangul_lvt_first_t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\AC00\11A8', NFC) = U&'\AC01' COLLATE "C" AS hangul_lvt_first_t;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_lvt_first_t 
 --------------------
  t
@@ -353,7 +353,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\AC00\11C2', NFC) = U&'\AC1B' COLLATE "C" AS hangul_lvt_last_t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\AC00\11C2', NFC) = U&'\AC1B' COLLATE "C" AS hangul_lvt_last_t;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_lvt_last_t 
 -------------------
  t
@@ -362,7 +362,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\D788\11A8', NFC) = U&'\D789' COLLATE "C" AS hangul_lvt_last_lv;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\D788\11A8', NFC) = U&'\D789' COLLATE "C" AS hangul_lvt_last_lv;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_lvt_last_lv 
 --------------------
  t
@@ -372,7 +372,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\1100\1161\11A8', NFC) = U&'\AC01' COLLATE "C" AS hangul_full_lvt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\1100\1161\11A8', NFC) = U&'\AC01' COLLATE "C" AS hangul_full_lvt;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_full_lvt 
 -----------------
  t
@@ -381,7 +381,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\1112\1175\11C2', NFC) = U&'\D7A3' COLLATE "C" AS hangul_full_lvt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\1112\1175\11C2', NFC) = U&'\D7A3' COLLATE "C" AS hangul_full_lvt;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_full_lvt 
 -----------------
  t
@@ -391,7 +391,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\AC00\11A7', NFC) = U&'\AC00\11A7' COLLATE "C" AS hangul_tbase_not_combined;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\AC00\11A7', NFC) = U&'\AC00\11A7' COLLATE "C" AS hangul_tbase_not_combined;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_tbase_not_combined 
 ---------------------------
  t
@@ -400,7 +400,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\1100\1161\11A7', NFC) = U&'\AC00\11A7' COLLATE "C" AS hangul_lv_tbase_separate;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\1100\1161\11A7', NFC) = U&'\AC00\11A7' COLLATE "C" AS hangul_lv_tbase_separate;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_lv_tbase_separate 
 --------------------------
  t
@@ -410,7 +410,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\AC00', NFD) = U&'\1100\1161' COLLATE "C" AS hangul_nfd_lv;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\AC00', NFD) = U&'\1100\1161' COLLATE "C" AS hangul_nfd_lv;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_nfd_lv 
 ---------------
  t
@@ -419,7 +419,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\AC01', NFD) = U&'\1100\1161\11A8' COLLATE "C" AS hangul_nfd_lvt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\AC01', NFD) = U&'\1100\1161\11A8' COLLATE "C" AS hangul_nfd_lvt;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_nfd_lvt 
 ----------------
  t
@@ -428,7 +428,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT normalize(U&'\D7A3', NFD) = U&'\1112\1175\11C2' COLLATE "C" AS hangul_nfd_last;
 INFO:  duration: N ms  plan:
 Query Text: SELECT normalize(U&'\D7A3', NFD) = U&'\1112\1175\11C2' COLLATE "C" AS hangul_nfd_last;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  hangul_nfd_last 
 -----------------
  t

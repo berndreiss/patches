@@ -6,8 +6,8 @@ CREATE TABLE parallel_vacuum_table (a int) WITH (autovacuum_enabled = off);
 INSERT INTO parallel_vacuum_table SELECT i from generate_series(1, 10000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO parallel_vacuum_table SELECT i from generate_series(1, 10000) i;
-Insert on parallel_vacuum_table  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=4)
+Insert on parallel_vacuum_table  (cost=0.00..100.00 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..100.00 rows=10000 width=4)
 -- Parallel VACUUM will never be used unless there are at least two indexes
 -- that exceed min_parallel_index_scan_size.  Create two such indexes, and
 -- a third index that is smaller than min_parallel_index_scan_size.
@@ -34,10 +34,10 @@ WHERE oid = 'vacuum_in_leader_small_index'::regclass AND
   pg_relation_size(oid) <
   pg_size_bytes(current_setting('min_parallel_index_scan_size'))
 ) as leader_will_handle_small_index;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=8.30..8.31 rows=1 width=1)
   InitPlan exists_1
-    ->  Index Only Scan using pg_class_oid_index on pg_class  (cost=N..N rows=NN width=0)
-          Index Cond: (oid = '36277'::oid)
+    ->  Index Only Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=0)
+          Index Cond: (oid = 'NN'::oid)
           Filter: (pg_relation_size((oid)::regclass, 'main'::text) < pg_size_bytes(current_setting('min_parallel_index_scan_size'::text)))
  leader_will_handle_small_index 
 --------------------------------
@@ -55,9 +55,9 @@ FROM pg_class
 WHERE oid in ('regular_sized_index'::regclass, 'typically_sized_index'::regclass) AND
   pg_relation_size(oid) >=
   pg_size_bytes(current_setting('min_parallel_index_scan_size'));
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using pg_class_oid_index on pg_class  (cost=N..N rows=NN width=0)
-        Index Cond: (oid = ANY ('{36275,36276}'::oid[]))
+Aggregate  (cost=14.68..14.69 rows=1 width=8)
+  ->  Index Only Scan using pg_class_oid_index on pg_class  (cost=0.28..14.68 rows=1 width=0)
+        Index Cond: (oid = ANY ('NN'::oid[]))
         Filter: (pg_relation_size((oid)::regclass, 'main'::text) >= pg_size_bytes(current_setting('min_parallel_index_scan_size'::text)))
  trigger_parallel_vacuum_nindexes 
 ----------------------------------
@@ -68,16 +68,16 @@ Aggregate  (cost=N..N rows=NN width=8)
 DELETE FROM parallel_vacuum_table;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM parallel_vacuum_table;
-Delete on parallel_vacuum_table  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on parallel_vacuum_table  (cost=N..N rows=NN width=6)
+Delete on parallel_vacuum_table  (cost=0.00..159.75 rows=0 width=0)
+  ->  Seq Scan on parallel_vacuum_table  (cost=0.00..159.75 rows=11475 width=6)
 VACUUM (PARALLEL 4, INDEX_CLEANUP ON) parallel_vacuum_table;
 -- Since vacuum_in_leader_small_index uses deduplication, we expect an
 -- assertion failure with bug #17245 (in the absence of bugfix):
 INSERT INTO parallel_vacuum_table SELECT i FROM generate_series(1, 10000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO parallel_vacuum_table SELECT i FROM generate_series(1, 10000) i;
-Insert on parallel_vacuum_table  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=4)
+Insert on parallel_vacuum_table  (cost=0.00..100.00 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..100.00 rows=10000 width=4)
 RESET max_parallel_maintenance_workers;
 RESET min_parallel_index_scan_size;
 -- Deliberately don't drop table, to get further coverage from tools like

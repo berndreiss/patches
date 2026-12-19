@@ -3,8 +3,8 @@ CREATE TABLE testxmlschema.test1 (a int, b text);
 INSERT INTO testxmlschema.test1 VALUES (1, 'one'), (2, 'two'), (-1, null);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO testxmlschema.test1 VALUES (1, 'one'), (2, 'two'), (-1, null);
-Insert on test1  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=36)
+Insert on test1  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=36)
 CREATE DOMAIN testxmldomain AS varchar;
 CREATE TABLE testxmlschema.test2 (z int, y varchar(500), x char(6),
     w numeric(9,2), v smallint, u bigint, t real,
@@ -20,8 +20,8 @@ Query Text: INSERT INTO testxmlschema.test2 VALUES (55, 'abc', 'def',
     98.6, 2, 999, 0,
     '21:07', '21:11 +05', '2009-06-08 21:07:30', '2009-06-08 21:07:30 -07', '2009-06-08',
     NULL, 'ABC', true, 'XYZ');
-Insert on test2  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=717)
+Insert on test2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=717)
 SELECT table_to_xml('testxmlschema.test1', false, false, '');
 ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.
@@ -67,7 +67,7 @@ DETAIL:  This functionality requires the server to be built with libxml support.
 SELECT query_to_xml('SELECT * FROM testxmlschema.test1', false, false, '');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM testxmlschema.test1
-Seq Scan on test1  (cost=N..N rows=NN width=36)
+Seq Scan on test1  (cost=0.00..22.70 rows=1270 width=36)
 ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.
 SELECT query_to_xmlschema('SELECT * FROM testxmlschema.test1', false, false, '');
@@ -79,9 +79,9 @@ DETAIL:  This functionality requires the server to be built with libxml support.
 DECLARE xc CURSOR WITH HOLD FOR SELECT * FROM testxmlschema.test1 ORDER BY 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE xc CURSOR WITH HOLD FOR SELECT * FROM testxmlschema.test1 ORDER BY 1, 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: a, b
-  ->  Seq Scan on test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on test1  (cost=0.00..22.70 rows=1270 width=36)
 SELECT cursor_to_xml('xc'::refcursor, 5, false, true, '');
 ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.
@@ -103,25 +103,25 @@ ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.
 SELECT schema_to_xmlschema('testxmlschema', false, true, '');
 INFO:  duration: N ms  plan:
-Query Text: SELECT oid FROM pg_catalog.pg_class WHERE relnamespace = 41353 AND relkind IN ('r','m','v') AND pg_catalog.has_table_privilege (oid, 'SELECT') ORDER BY relname;
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=68)
-  Index Cond: (relnamespace = '41353'::oid)
+Query Text: SELECT oid FROM pg_catalog.pg_class WHERE relnamespace = NNNNN AND relkind IN ('r','m','v') AND pg_catalog.has_table_privilege (oid, 'SELECT') ORDER BY relname;
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..104.98 rows=1 width=68)
+  Index Cond: (relnamespace = 'NN'::oid)
   Filter: (has_table_privilege(oid, 'SELECT'::text) AND (relkind = ANY ('{r,m,v}'::"char"[])))
 ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.
 SELECT schema_to_xmlschema('testxmlschema', true, false, '');
 INFO:  duration: N ms  plan:
-Query Text: SELECT oid FROM pg_catalog.pg_class WHERE relnamespace = 41353 AND relkind IN ('r','m','v') AND pg_catalog.has_table_privilege (oid, 'SELECT') ORDER BY relname;
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=68)
-  Index Cond: (relnamespace = '41353'::oid)
+Query Text: SELECT oid FROM pg_catalog.pg_class WHERE relnamespace = NNNNN AND relkind IN ('r','m','v') AND pg_catalog.has_table_privilege (oid, 'SELECT') ORDER BY relname;
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..104.98 rows=1 width=68)
+  Index Cond: (relnamespace = 'NN'::oid)
   Filter: (has_table_privilege(oid, 'SELECT'::text) AND (relkind = ANY ('{r,m,v}'::"char"[])))
 ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.
 SELECT schema_to_xml_and_xmlschema('testxmlschema', true, true, 'foo');
 INFO:  duration: N ms  plan:
-Query Text: SELECT oid FROM pg_catalog.pg_class WHERE relnamespace = 41353 AND relkind IN ('r','m','v') AND pg_catalog.has_table_privilege (oid, 'SELECT') ORDER BY relname;
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=68)
-  Index Cond: (relnamespace = '41353'::oid)
+Query Text: SELECT oid FROM pg_catalog.pg_class WHERE relnamespace = NNNNN AND relkind IN ('r','m','v') AND pg_catalog.has_table_privilege (oid, 'SELECT') ORDER BY relname;
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..104.98 rows=1 width=68)
+  Index Cond: (relnamespace = 'NN'::oid)
   Filter: (has_table_privilege(oid, 'SELECT'::text) AND (relkind = ANY ('{r,m,v}'::"char"[])))
 ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.
@@ -139,7 +139,7 @@ Query Text: CREATE TABLE testxmlschema.test3
               true::testboolxmldomain c2,
               '2013-02-21'::date c3,
               '2013-02-21'::testdatexmldomain c4;
-Result  (cost=N..N rows=NN width=10)
+Result  (cost=0.00..0.01 rows=1 width=10)
 SELECT xmlforest(c1, c2, c3, c4) FROM testxmlschema.test3;
 ERROR:  unsupported XML feature
 DETAIL:  This functionality requires the server to be built with libxml support.

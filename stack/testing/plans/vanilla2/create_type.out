@@ -4,7 +4,7 @@
 -- directory path and dlsuffix are passed to us in environment variables
 \getenv libdir PG_LIBDIR
 \getenv dlsuffix PG_DLSUFFIX
-\set regresslib :libdir '/regress' :dlsuffix
+\set regresslib :libdir 'PATH' :dlsuffix
 --
 -- Test the "old style" approach of making the I/O functions first,
 -- with no explicit shell type creation.
@@ -36,7 +36,7 @@ NOTICE:  argument type city_budget is only a shell
 LINE 1: CREATE FUNCTION int44out(city_budget)
                                  ^
 CREATE TYPE widget (
-   internallength = 24,
+   internallength = NN,
    input = widget_in,
    output = widget_out,
    typmod_in = numerictypmodin,
@@ -44,7 +44,7 @@ CREATE TYPE widget (
    alignment = double
 );
 CREATE TYPE city_budget (
-   internallength = 16,
+   internallength = NN,
    input = int44in,
    output = int44out,
    element = int4,
@@ -124,11 +124,11 @@ NOTICE:  argument type text_w_default is only a shell
 LINE 1: CREATE FUNCTION text_w_default_out(text_w_default)
                                            ^
 CREATE TYPE int42 (
-   internallength = 4,
+   internallength = N,
    input = int42_in,
    output = int42_out,
    alignment = int4,
-   default = 42,
+   default = NN,
    passedbyvalue
 );
 CREATE TYPE text_w_default (
@@ -142,12 +142,12 @@ CREATE TABLE default_test (f1 text_w_default, f2 int42);
 INSERT INTO default_test DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO default_test DEFAULT VALUES;
-Insert on default_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on default_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 SELECT * FROM default_test;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM default_test;
-Seq Scan on default_test  (cost=N..N rows=NN width=36)
+Seq Scan on default_test  (cost=0.00..22.70 rows=1270 width=36)
   f1   | f2 
 -------+----
  zippo | 42
@@ -157,15 +157,15 @@ Seq Scan on default_test  (cost=N..N rows=NN width=36)
 CREATE TYPE bogus_type;
 -- invalid: non-lowercase quoted identifiers
 CREATE TYPE bogus_type (
-	"Internallength" = 4,
+	"Internallength" = N,
 	"Input" = int42_in,
 	"Output" = int42_out,
 	"Alignment" = int4,
-	"Default" = 42,
+	"Default" = NN,
 	"Passedbyvalue"
 );
 WARNING:  type attribute "Internallength" not recognized
-LINE 2:  "Internallength" = 4,
+LINE 2:  "Internallength" = N,
          ^
 WARNING:  type attribute "Input" not recognized
 LINE 3:  "Input" = int42_in,
@@ -177,7 +177,7 @@ WARNING:  type attribute "Alignment" not recognized
 LINE 5:  "Alignment" = int4,
          ^
 WARNING:  type attribute "Default" not recognized
-LINE 6:  "Default" = 42,
+LINE 6:  "Default" = NN,
          ^
 WARNING:  type attribute "Passedbyvalue" not recognized
 LINE 7:  "Passedbyvalue"
@@ -187,14 +187,14 @@ ERROR:  type input function must be specified
 CREATE TYPE bogus_type (INPUT = array_in,
     OUTPUT = array_out,
     ELEMENT = int,
-    INTERNALLENGTH = 32);
+    INTERNALLENGTH = NN);
 ERROR:  type input function array_in must return type bogus_type
 DROP TYPE bogus_type;
 -- It no longer is possible to issue CREATE TYPE without making a shell first
 CREATE TYPE bogus_type (INPUT = array_in,
     OUTPUT = array_out,
     ELEMENT = int,
-    INTERNALLENGTH = 32);
+    INTERNALLENGTH = NN);
 ERROR:  type "bogus_type" does not exist
 HINT:  Create the type as a shell type, then create its I/O functions, then do a full CREATE TYPE.
 -- Test stand-alone composite type
@@ -207,10 +207,10 @@ INFO:  duration: N ms  plan:
 Query Text: 
   SELECT * FROM default_test;
 
-Seq Scan on default_test  (cost=N..N rows=NN width=36)
+Seq Scan on default_test  (cost=0.00..22.70 rows=1270 width=36)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM get_default_test();
-Function Scan on get_default_test  (cost=N..N rows=NN width=36)
+Function Scan on get_default_test  (cost=0.25..10.25 rows=1000 width=36)
   f1   | f2 
 -------+----
  zippo | 42
@@ -269,12 +269,12 @@ LINE 1: CREATE TEMP TABLE mytab (foo widget(42,13,7));
                                      ^
 CREATE TEMP TABLE mytab (foo widget(42,13));
 SELECT format_type(atttypid,atttypmod) FROM pg_attribute
-WHERE attrelid = 'mytab'::regclass AND attnum > 0;
+WHERE attrelid = 'mytab'::regclass AND attnum > N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT format_type(atttypid,atttypmod) FROM pg_attribute
-WHERE attrelid = 'mytab'::regclass AND attnum > 0;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N rows=NN width=32)
-  Index Cond: ((attrelid = '19670'::oid) AND (attnum > 0))
+WHERE attrelid = 'mytab'::regclass AND attnum > N;
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..12.26 rows=3 width=32)
+  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
   format_type  
 ---------------
  widget(42,13)
@@ -284,12 +284,12 @@ Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N row
 INSERT INTO mytab VALUES ('(1,2,3)'), ('(-44,5.5,12)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO mytab VALUES ('(1,2,3)'), ('(-44,5.5,12)');
-Insert on mytab  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=24)
+Insert on mytab  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=24)
 TABLE mytab;
 INFO:  duration: N ms  plan:
 Query Text: TABLE mytab;
-Seq Scan on mytab  (cost=N..N rows=NN width=24)
+Seq Scan on mytab  (cost=0.00..25.70 rows=1570 width=24)
      foo      
 --------------
  (1,2,3)
@@ -300,7 +300,7 @@ Seq Scan on mytab  (cost=N..N rows=NN width=24)
 select format_type('varchar'::regtype, 42);
 INFO:  duration: N ms  plan:
 Query Text: select format_type('varchar'::regtype, 42);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
       format_type      
 -----------------------
  character varying(38)
@@ -309,7 +309,7 @@ Result  (cost=N..N rows=NN width=32)
 select format_type('bpchar'::regtype, null);
 INFO:  duration: N ms  plan:
 Query Text: select format_type('bpchar'::regtype, null);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  format_type 
 -------------
  character
@@ -319,7 +319,7 @@ Result  (cost=N..N rows=NN width=32)
 select format_type('bpchar'::regtype, -1);
 INFO:  duration: N ms  plan:
 Query Text: select format_type('bpchar'::regtype, -1);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  format_type 
 -------------
  bpchar
@@ -329,7 +329,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_input_is_valid('(1,2,3)', 'widget');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('(1,2,3)', 'widget');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -340,7 +340,7 @@ ERROR:  invalid input syntax for type widget: "(1,2)"
 SELECT pg_input_is_valid('{"(1,2,3)"}', 'widget[]');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('{"(1,2,3)"}', 'widget[]');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -351,7 +351,7 @@ ERROR:  invalid input syntax for type widget: "(1,2)"
 SELECT pg_input_is_valid('("(1,2,3)")', 'mytab');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('("(1,2,3)")', 'mytab');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -376,7 +376,7 @@ SELECT point '(1,2)' <% widget '(0,0,3)' AS t,
 INFO:  duration: N ms  plan:
 Query Text: SELECT point '(1,2)' <% widget '(0,0,3)' AS t,
        point '(1,2)' <% widget '(0,0,1)' AS f;
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  t | f 
 ---+---
  t | f
@@ -395,12 +395,12 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO city VALUES
 ('Podunk', '(1,2),(3,4)', '100,127,1000'),
 ('Gotham', '(1000,34),(1100,334)', '123456,127,-1000,6789');
-Insert on city  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=112)
+Insert on city  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=112)
 TABLE city;
 INFO:  duration: N ms  plan:
 Query Text: TABLE city;
-Seq Scan on city  (cost=N..N rows=NN width=112)
+Seq Scan on city  (cost=0.00..15.80 rows=580 width=112)
   name  |       location       |        budget         
 --------+----------------------+-----------------------
  Podunk | (3,4),(1,2)          | 100,127,1000,0
@@ -476,7 +476,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT typinput, typoutput, typreceive, typsend, typmodin, typmodout,
        typanalyze, typsubscript, typstorage
 FROM pg_type WHERE typname = 'myvarchar';
-Index Scan using pg_type_typname_nsp_index on pg_type  (cost=N..N rows=NN width=33)
+Index Scan using pg_type_typname_nsp_index on pg_type  (cost=0.28..8.29 rows=1 width=33)
   Index Cond: (typname = 'myvarchar'::name)
   typinput   |  typoutput   |  typreceive   |    typsend    |    typmodin     |    typmodout     |  typanalyze   |        typsubscript         | typstorage 
 -------------+--------------+---------------+---------------+-----------------+------------------+---------------+-----------------------------+------------
@@ -490,7 +490,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT typinput, typoutput, typreceive, typsend, typmodin, typmodout,
        typanalyze, typsubscript, typstorage
 FROM pg_type WHERE typname = '_myvarchar';
-Index Scan using pg_type_typname_nsp_index on pg_type  (cost=N..N rows=NN width=33)
+Index Scan using pg_type_typname_nsp_index on pg_type  (cost=0.28..8.29 rows=1 width=33)
   Index Cond: (typname = '_myvarchar'::name)
  typinput | typoutput | typreceive |  typsend   |    typmodin     |    typmodout     |    typanalyze    |      typsubscript       | typstorage 
 ----------+-----------+------------+------------+-----------------+------------------+------------------+-------------------------+------------
@@ -504,7 +504,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT typinput, typoutput, typreceive, typsend, typmodin, typmodout,
        typanalyze, typsubscript, typstorage
 FROM pg_type WHERE typname = 'myvarchardom';
-Index Scan using pg_type_typname_nsp_index on pg_type  (cost=N..N rows=NN width=33)
+Index Scan using pg_type_typname_nsp_index on pg_type  (cost=0.28..8.29 rows=1 width=33)
   Index Cond: (typname = 'myvarchardom'::name)
  typinput  |  typoutput   | typreceive  |    typsend    | typmodin | typmodout |  typanalyze   | typsubscript | typstorage 
 -----------+--------------+-------------+---------------+----------+-----------+---------------+--------------+------------
@@ -518,7 +518,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT typinput, typoutput, typreceive, typsend, typmodin, typmodout,
        typanalyze, typsubscript, typstorage
 FROM pg_type WHERE typname = '_myvarchardom';
-Index Scan using pg_type_typname_nsp_index on pg_type  (cost=N..N rows=NN width=33)
+Index Scan using pg_type_typname_nsp_index on pg_type  (cost=0.28..8.29 rows=1 width=33)
   Index Cond: (typname = '_myvarchardom'::name)
  typinput | typoutput | typreceive |  typsend   | typmodin | typmodout |    typanalyze    |      typsubscript       | typstorage 
 ----------+-----------+------------+------------+----------+-----------+------------------+-------------------------+------------

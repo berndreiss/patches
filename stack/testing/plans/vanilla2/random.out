@@ -12,15 +12,15 @@
 -- of failure, per https://en.wikipedia.org/wiki/Birthday_problem)
 SELECT r, count(*)
 FROM (SELECT random() r FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
+GROUP BY r HAVING count(*) > N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r, count(*)
 FROM (SELECT random() r FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
-HashAggregate  (cost=N..N rows=NN width=16)
+GROUP BY r HAVING count(*) > N;
+HashAggregate  (cost=17.50..20.00 rows=67 width=16)
   Group Key: random()
-  Filter: (count(*) > 1)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+  Filter: (count(*) > N)
+  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=8)
  r | count 
 ---+-------
 (0 rows)
@@ -28,17 +28,17 @@ HashAggregate  (cost=N..N rows=NN width=16)
 -- The range should be [0, 1).  We can expect that at least one out of 2000
 -- random values is in the lowest or highest 1% of the range with failure
 -- probability less than about 1e-9.
-SELECT count(*) FILTER (WHERE r < 0 OR r >= 1) AS out_of_range,
-       (count(*) FILTER (WHERE r < 0.01)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 0.99)) > 0 AS has_large
+SELECT count(*) FILTER (WHERE r < N OR r >= N) AS out_of_range,
+       (count(*) FILTER (WHERE r < N.01)) > N AS has_small,
+       (count(*) FILTER (WHERE r > N.99)) > N AS has_large
 FROM (SELECT random() r FROM generate_series(1, 2000)) ss;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FILTER (WHERE r < 0 OR r >= 1) AS out_of_range,
-       (count(*) FILTER (WHERE r < 0.01)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 0.99)) > 0 AS has_large
+Query Text: SELECT count(*) FILTER (WHERE r < N OR r >= N) AS out_of_range,
+       (count(*) FILTER (WHERE r < N.01)) > N AS has_small,
+       (count(*) FILTER (WHERE r > N.99)) > N AS has_large
 FROM (SELECT random() r FROM generate_series(1, 2000)) ss;
-Aggregate  (cost=N..N rows=NN width=10)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Aggregate  (cost=60.00..60.02 rows=1 width=10)
+  ->  Function Scan on generate_series  (cost=0.00..25.00 rows=2000 width=8)
  out_of_range | has_small | has_large 
 --------------+-----------+-----------
             0 | t         | t
@@ -49,8 +49,8 @@ CREATE FUNCTION ks_test_uniform_random()
 RETURNS boolean AS
 $$
 DECLARE
-  n int := 1000;        -- Number of samples
-  c float8 := 1.94947;  -- Critical value for 99.9% confidence
+  n int := NNNN;        -- Number of samples
+  c float8 := N.94947;  -- Critical value for 99.9% confidence
   ok boolean;
 BEGIN
   ok := (
@@ -80,21 +80,21 @@ Query Text: ok := (
     )
     SELECT max(abs(i/n-r)) < c / sqrt(n) FROM indexed_samples
   )
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=114.84..114.85 rows=1 width=1)
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=1)
+    ->  Aggregate  (cost=114.83..114.84 rows=1 width=1)
           CTE samples
-            ->  Sort  (cost=N..N rows=NN width=8)
+            ->  Sort  (cost=62.33..64.83 rows=1000 width=8)
                   Sort Key: (random())
-                  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
-          ->  WindowAgg  (cost=N..N rows=NN width=40)
+                  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=8)
+          ->  WindowAgg  (cost=0.00..37.50 rows=1000 width=40)
                 Window: w1 AS (ROWS UNBOUNDED PRECEDING)
-                ->  CTE Scan on samples  (cost=N..N rows=NN width=8)
+                ->  CTE Scan on samples  (cost=0.00..20.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT ks_test_uniform_random() OR
        ks_test_uniform_random() OR
        ks_test_uniform_random() AS uniform;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.76 rows=1 width=1)
  uniform 
 ---------
  t
@@ -104,15 +104,15 @@ Result  (cost=N..N rows=NN width=1)
 -- As above, there should be no duplicates in 1000 random_normal() values.
 SELECT r, count(*)
 FROM (SELECT random_normal() r FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
+GROUP BY r HAVING count(*) > N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r, count(*)
 FROM (SELECT random_normal() r FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
-HashAggregate  (cost=N..N rows=NN width=16)
+GROUP BY r HAVING count(*) > N;
+HashAggregate  (cost=17.50..20.00 rows=67 width=16)
   Group Key: random_normal('0'::double precision, '1'::double precision)
-  Filter: (count(*) > 1)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+  Filter: (count(*) > N)
+  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=8)
  r | count 
 ---+-------
 (0 rows)
@@ -126,9 +126,9 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT r, count(*)
 FROM (SELECT random_normal(10, 0) r FROM generate_series(1, 100)) ss
 GROUP BY r;
-HashAggregate  (cost=N..N rows=NN width=16)
+HashAggregate  (cost=1.75..2.75 rows=100 width=16)
   Group Key: random_normal('10'::double precision, '0'::double precision)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+  ->  Function Scan on generate_series  (cost=0.00..1.25 rows=100 width=8)
  r  | count 
 ----+-------
  10 |   100
@@ -141,9 +141,9 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT r, count(*)
 FROM (SELECT random_normal(-10, 0) r FROM generate_series(1, 100)) ss
 GROUP BY r;
-HashAggregate  (cost=N..N rows=NN width=16)
+HashAggregate  (cost=1.75..2.75 rows=100 width=16)
   Group Key: random_normal('-10'::double precision, '0'::double precision)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+  ->  Function Scan on generate_series  (cost=0.00..1.25 rows=100 width=8)
   r  | count 
 -----+-------
  -10 |   100
@@ -154,8 +154,8 @@ CREATE FUNCTION ks_test_normal_random()
 RETURNS boolean AS
 $$
 DECLARE
-  n int := 1000;        -- Number of samples
-  c float8 := 1.94947;  -- Critical value for 99.9% confidence
+  n int := NNNN;        -- Number of samples
+  c float8 := N.94947;  -- Critical value for 99.9% confidence
   ok boolean;
 BEGIN
   ok := (
@@ -186,21 +186,21 @@ Query Text: ok := (
     SELECT max(abs((1+erf(r/sqrt(2)))/2 - i/n)) < c / sqrt(n)
     FROM indexed_samples
   )
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=134.84..134.85 rows=1 width=1)
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=1)
+    ->  Aggregate  (cost=134.83..134.84 rows=1 width=1)
           CTE samples
-            ->  Sort  (cost=N..N rows=NN width=8)
+            ->  Sort  (cost=62.33..64.83 rows=1000 width=8)
                   Sort Key: (random_normal('0'::double precision, '1'::double precision))
-                  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
-          ->  WindowAgg  (cost=N..N rows=NN width=40)
+                  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=8)
+          ->  WindowAgg  (cost=0.00..37.50 rows=1000 width=40)
                 Window: w1 AS (ROWS UNBOUNDED PRECEDING)
-                ->  CTE Scan on samples  (cost=N..N rows=NN width=8)
+                ->  CTE Scan on samples  (cost=0.00..20.00 rows=1000 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT ks_test_normal_random() OR
        ks_test_normal_random() OR
        ks_test_normal_random() AS standard_normal;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.76 rows=1 width=1)
  standard_normal 
 -----------------
  t
@@ -226,7 +226,7 @@ ERROR:  upper bound cannot be infinity
 SELECT random(101, 101);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(101, 101);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  random 
 --------
     101
@@ -235,7 +235,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT random(1000000000001, 1000000000001);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(1000000000001, 1000000000001);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
     random     
 ---------------
  1000000000001
@@ -244,7 +244,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT random(3.14, 3.14);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(3.14, 3.14);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  random 
 --------
    3.14
@@ -258,16 +258,16 @@ Result  (cost=N..N rows=NN width=32)
 SELECT r, count(*)
 FROM (SELECT random(-2147483648, 2147483647) r
       FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 2;
+GROUP BY r HAVING count(*) > N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r, count(*)
 FROM (SELECT random(-2147483648, 2147483647) r
       FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 2;
-HashAggregate  (cost=N..N rows=NN width=12)
+GROUP BY r HAVING count(*) > N;
+HashAggregate  (cost=17.50..20.00 rows=67 width=12)
   Group Key: random('-2147483648'::integer, 2147483647)
-  Filter: (count(*) > 2)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=4)
+  Filter: (count(*) > N)
+  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=4)
  r | count 
 ---+-------
 (0 rows)
@@ -276,16 +276,16 @@ HashAggregate  (cost=N..N rows=NN width=12)
 SELECT r, count(*)
 FROM (SELECT random_normal(-9223372036854775808, 9223372036854775807) r
       FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
+GROUP BY r HAVING count(*) > N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r, count(*)
 FROM (SELECT random_normal(-9223372036854775808, 9223372036854775807) r
       FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
-HashAggregate  (cost=N..N rows=NN width=16)
+GROUP BY r HAVING count(*) > N;
+HashAggregate  (cost=17.50..20.00 rows=67 width=16)
   Group Key: random_normal('-9.223372036854776e+18'::double precision, '9.223372036854776e+18'::double precision)
-  Filter: (count(*) > 1)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+  Filter: (count(*) > N)
+  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=8)
  r | count 
 ---+-------
 (0 rows)
@@ -294,99 +294,99 @@ HashAggregate  (cost=N..N rows=NN width=16)
 SELECT r, count(*)
 FROM (SELECT random_normal(0, 1 - 1e-15) r
       FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
+GROUP BY r HAVING count(*) > N;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r, count(*)
 FROM (SELECT random_normal(0, 1 - 1e-15) r
       FROM generate_series(1, 1000)) ss
-GROUP BY r HAVING count(*) > 1;
-HashAggregate  (cost=N..N rows=NN width=16)
+GROUP BY r HAVING count(*) > N;
+HashAggregate  (cost=17.50..20.00 rows=67 width=16)
   Group Key: random_normal('0'::double precision, '0.999999999999999'::double precision)
-  Filter: (count(*) > 1)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+  Filter: (count(*) > N)
+  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=8)
  r | count 
 ---+-------
 (0 rows)
 
 -- Expect at least one out of 2000 random values to be in the lowest and
 -- highest 1% of the range.
-SELECT (count(*) FILTER (WHERE r < -2104533975)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 2104533974)) > 0 AS has_large
+SELECT (count(*) FILTER (WHERE r < -2104533975)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-2147483648, 2147483647) r FROM generate_series(1, 2000)) ss;
 INFO:  duration: N ms  plan:
-Query Text: SELECT (count(*) FILTER (WHERE r < -2104533975)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 2104533974)) > 0 AS has_large
+Query Text: SELECT (count(*) FILTER (WHERE r < -2104533975)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-2147483648, 2147483647) r FROM generate_series(1, 2000)) ss;
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=4)
+Aggregate  (cost=45.00..45.02 rows=1 width=2)
+  ->  Function Scan on generate_series  (cost=0.00..25.00 rows=2000 width=4)
  has_small | has_large 
 -----------+-----------
  t         | t
 (1 row)
 
-SELECT count(*) FILTER (WHERE r < -1500000000 OR r > 1500000000) AS out_of_range,
-       (count(*) FILTER (WHERE r < -1470000000)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 1470000000)) > 0 AS has_large
+SELECT count(*) FILTER (WHERE r < -1500000000 OR r > NNNNNNNNNN) AS out_of_range,
+       (count(*) FILTER (WHERE r < -1470000000)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-1500000000, 1500000000) r FROM generate_series(1, 2000)) ss;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FILTER (WHERE r < -1500000000 OR r > 1500000000) AS out_of_range,
-       (count(*) FILTER (WHERE r < -1470000000)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 1470000000)) > 0 AS has_large
+Query Text: SELECT count(*) FILTER (WHERE r < -1500000000 OR r > NNNNNNNNNN) AS out_of_range,
+       (count(*) FILTER (WHERE r < -1470000000)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-1500000000, 1500000000) r FROM generate_series(1, 2000)) ss;
-Aggregate  (cost=N..N rows=NN width=10)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=4)
+Aggregate  (cost=60.00..60.02 rows=1 width=10)
+  ->  Function Scan on generate_series  (cost=0.00..25.00 rows=2000 width=4)
  out_of_range | has_small | has_large 
 --------------+-----------+-----------
             0 | t         | t
 (1 row)
 
-SELECT (count(*) FILTER (WHERE r < -9038904596117680292)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 9038904596117680291)) > 0 AS has_large
+SELECT (count(*) FILTER (WHERE r < -9038904596117680292)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNNNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-9223372036854775808, 9223372036854775807) r
       FROM generate_series(1, 2000)) ss;
 INFO:  duration: N ms  plan:
-Query Text: SELECT (count(*) FILTER (WHERE r < -9038904596117680292)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 9038904596117680291)) > 0 AS has_large
+Query Text: SELECT (count(*) FILTER (WHERE r < -9038904596117680292)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNNNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-9223372036854775808, 9223372036854775807) r
       FROM generate_series(1, 2000)) ss;
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Aggregate  (cost=45.00..45.02 rows=1 width=2)
+  ->  Function Scan on generate_series  (cost=0.00..25.00 rows=2000 width=8)
  has_small | has_large 
 -----------+-----------
  t         | t
 (1 row)
 
-SELECT count(*) FILTER (WHERE r < -1500000000000000 OR r > 1500000000000000) AS out_of_range,
-       (count(*) FILTER (WHERE r < -1470000000000000)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 1470000000000000)) > 0 AS has_large
+SELECT count(*) FILTER (WHERE r < -1500000000000000 OR r > NNNNNNNNNNNNNNNN) AS out_of_range,
+       (count(*) FILTER (WHERE r < -1470000000000000)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-1500000000000000, 1500000000000000) r
       FROM generate_series(1, 2000)) ss;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FILTER (WHERE r < -1500000000000000 OR r > 1500000000000000) AS out_of_range,
-       (count(*) FILTER (WHERE r < -1470000000000000)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 1470000000000000)) > 0 AS has_large
+Query Text: SELECT count(*) FILTER (WHERE r < -1500000000000000 OR r > NNNNNNNNNNNNNNNN) AS out_of_range,
+       (count(*) FILTER (WHERE r < -1470000000000000)) > N AS has_small,
+       (count(*) FILTER (WHERE r > NNNNNNNNNNNNNNNN)) > N AS has_large
 FROM (SELECT random(-1500000000000000, 1500000000000000) r
       FROM generate_series(1, 2000)) ss;
-Aggregate  (cost=N..N rows=NN width=10)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Aggregate  (cost=60.00..60.02 rows=1 width=10)
+  ->  Function Scan on generate_series  (cost=0.00..25.00 rows=2000 width=8)
  out_of_range | has_small | has_large 
 --------------+-----------+-----------
             0 | t         | t
 (1 row)
 
-SELECT count(*) FILTER (WHERE r < -1.5 OR r > 1.5) AS out_of_range,
-       (count(*) FILTER (WHERE r < -1.47)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 1.47)) > 0 AS has_large
+SELECT count(*) FILTER (WHERE r < -1.5 OR r > N.5) AS out_of_range,
+       (count(*) FILTER (WHERE r < -1.47)) > N AS has_small,
+       (count(*) FILTER (WHERE r > N.47)) > N AS has_large
 FROM (SELECT random(-1.500000000000000, 1.500000000000000) r
       FROM generate_series(1, 2000)) ss;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FILTER (WHERE r < -1.5 OR r > 1.5) AS out_of_range,
-       (count(*) FILTER (WHERE r < -1.47)) > 0 AS has_small,
-       (count(*) FILTER (WHERE r > 1.47)) > 0 AS has_large
+Query Text: SELECT count(*) FILTER (WHERE r < -1.5 OR r > N.5) AS out_of_range,
+       (count(*) FILTER (WHERE r < -1.47)) > N AS has_small,
+       (count(*) FILTER (WHERE r > N.47)) > N AS has_large
 FROM (SELECT random(-1.500000000000000, 1.500000000000000) r
       FROM generate_series(1, 2000)) ss;
-Aggregate  (cost=N..N rows=NN width=10)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=32)
+Aggregate  (cost=60.00..60.02 rows=1 width=10)
+  ->  Function Scan on generate_series  (cost=0.00..25.00 rows=2000 width=32)
  out_of_range | has_small | has_large 
 --------------+-----------+-----------
             0 | t         | t
@@ -399,10 +399,10 @@ SELECT min(r), max(r), count(r) FROM (
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(r), max(r), count(r) FROM (
   SELECT DISTINCT random(-50, 49) r FROM generate_series(1, 2500));
-Aggregate  (cost=N..N rows=NN width=16)
-  ->  HashAggregate  (cost=N..N rows=NN width=4)
+Aggregate  (cost=87.50..87.51 rows=1 width=16)
+  ->  HashAggregate  (cost=37.50..68.75 rows=2500 width=4)
         Group Key: random('-50'::integer, 49)
-        ->  Function Scan on generate_series  (cost=N..N rows=NN width=4)
+        ->  Function Scan on generate_series  (cost=0.00..31.25 rows=2500 width=4)
  min | max | count 
 -----+-----+-------
  -50 |  49 |   100
@@ -415,10 +415,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT min(r), max(r), count(r) FROM (
   SELECT DISTINCT random(123000000000, 123000000099) r
   FROM generate_series(1, 2500));
-Aggregate  (cost=N..N rows=NN width=24)
-  ->  HashAggregate  (cost=N..N rows=NN width=8)
+Aggregate  (cost=87.50..87.51 rows=1 width=24)
+  ->  HashAggregate  (cost=37.50..68.75 rows=2500 width=8)
         Group Key: random('123000000000'::bigint, '123000000099'::bigint)
-        ->  Function Scan on generate_series  (cost=N..N rows=NN width=8)
+        ->  Function Scan on generate_series  (cost=0.00..31.25 rows=2500 width=8)
      min      |     max      | count 
 --------------+--------------+-------
  123000000000 | 123000000099 |   100
@@ -429,10 +429,10 @@ SELECT min(r), max(r), count(r) FROM (
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(r), max(r), count(r) FROM (
   SELECT DISTINCT random(-0.5, 0.49) r FROM generate_series(1, 2500));
-Aggregate  (cost=N..N rows=NN width=72)
-  ->  HashAggregate  (cost=N..N rows=NN width=32)
+Aggregate  (cost=87.50..87.51 rows=1 width=72)
+  ->  HashAggregate  (cost=37.50..68.75 rows=2500 width=32)
         Group Key: random('-0.5'::numeric, 0.49)
-        ->  Function Scan on generate_series  (cost=N..N rows=NN width=32)
+        ->  Function Scan on generate_series  (cost=0.00..31.25 rows=2500 width=32)
   min  | max  | count 
 -------+------+-------
  -0.50 | 0.49 |   100
@@ -443,8 +443,8 @@ CREATE FUNCTION ks_test_uniform_random_int_in_range()
 RETURNS boolean AS
 $$
 DECLARE
-  n int := 1000;        -- Number of samples
-  c float8 := 1.94947;  -- Critical value for 99.9% confidence
+  n int := NNNN;        -- Number of samples
+  c float8 := N.94947;  -- Critical value for 99.9% confidence
   ok boolean;
 BEGIN
   ok := (
@@ -471,21 +471,21 @@ Query Text: ok := (
     )
     SELECT max(abs(i/n-r)) < c / sqrt(n) FROM indexed_samples
   )
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=117.35..117.36 rows=1 width=1)
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=1)
+    ->  Aggregate  (cost=117.33..117.35 rows=1 width=1)
           CTE samples
-            ->  Sort  (cost=N..N rows=NN width=32)
+            ->  Sort  (cost=67.33..69.83 rows=1000 width=32)
                   Sort Key: (((random(0, 999999))::numeric / 1000000.0))
-                  ->  Function Scan on generate_series  (cost=N..N rows=NN width=32)
-          ->  WindowAgg  (cost=N..N rows=NN width=64)
+                  ->  Function Scan on generate_series  (cost=0.00..17.50 rows=1000 width=32)
+          ->  WindowAgg  (cost=0.00..37.50 rows=1000 width=64)
                 Window: w1 AS (ROWS UNBOUNDED PRECEDING)
-                ->  CTE Scan on samples  (cost=N..N rows=NN width=32)
+                ->  CTE Scan on samples  (cost=0.00..20.00 rows=1000 width=32)
 INFO:  duration: N ms  plan:
 Query Text: SELECT ks_test_uniform_random_int_in_range() OR
        ks_test_uniform_random_int_in_range() OR
        ks_test_uniform_random_int_in_range() AS uniform_int;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.76 rows=1 width=1)
  uniform_int 
 -------------
  t
@@ -495,8 +495,8 @@ CREATE FUNCTION ks_test_uniform_random_bigint_in_range()
 RETURNS boolean AS
 $$
 DECLARE
-  n int := 1000;        -- Number of samples
-  c float8 := 1.94947;  -- Critical value for 99.9% confidence
+  n int := NNNN;        -- Number of samples
+  c float8 := N.94947;  -- Critical value for 99.9% confidence
   ok boolean;
 BEGIN
   ok := (
@@ -523,21 +523,21 @@ Query Text: ok := (
     )
     SELECT max(abs(i/n-r)) < c / sqrt(n) FROM indexed_samples
   )
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=117.35..117.36 rows=1 width=1)
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=1)
+    ->  Aggregate  (cost=117.33..117.35 rows=1 width=1)
           CTE samples
-            ->  Sort  (cost=N..N rows=NN width=32)
+            ->  Sort  (cost=67.33..69.83 rows=1000 width=32)
                   Sort Key: (((random('0'::bigint, '999999999999'::bigint))::numeric / 1000000000000.0))
-                  ->  Function Scan on generate_series  (cost=N..N rows=NN width=32)
-          ->  WindowAgg  (cost=N..N rows=NN width=64)
+                  ->  Function Scan on generate_series  (cost=0.00..17.50 rows=1000 width=32)
+          ->  WindowAgg  (cost=0.00..37.50 rows=1000 width=64)
                 Window: w1 AS (ROWS UNBOUNDED PRECEDING)
-                ->  CTE Scan on samples  (cost=N..N rows=NN width=32)
+                ->  CTE Scan on samples  (cost=0.00..20.00 rows=1000 width=32)
 INFO:  duration: N ms  plan:
 Query Text: SELECT ks_test_uniform_random_bigint_in_range() OR
        ks_test_uniform_random_bigint_in_range() OR
        ks_test_uniform_random_bigint_in_range() AS uniform_bigint;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.76 rows=1 width=1)
  uniform_bigint 
 ----------------
  t
@@ -547,8 +547,8 @@ CREATE FUNCTION ks_test_uniform_random_numeric_in_range()
 RETURNS boolean AS
 $$
 DECLARE
-  n int := 1000;        -- Number of samples
-  c float8 := 1.94947;  -- Critical value for 99.9% confidence
+  n int := NNNN;        -- Number of samples
+  c float8 := N.94947;  -- Critical value for 99.9% confidence
   ok boolean;
 BEGIN
   ok := (
@@ -575,21 +575,21 @@ Query Text: ok := (
     )
     SELECT max(abs(i/n-r)) < c / sqrt(n) FROM indexed_samples
   )
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=112.35..112.36 rows=1 width=1)
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=1)
+    ->  Aggregate  (cost=112.33..112.35 rows=1 width=1)
           CTE samples
-            ->  Sort  (cost=N..N rows=NN width=32)
+            ->  Sort  (cost=62.33..64.83 rows=1000 width=32)
                   Sort Key: (random('0'::numeric, 0.999999))
-                  ->  Function Scan on generate_series  (cost=N..N rows=NN width=32)
-          ->  WindowAgg  (cost=N..N rows=NN width=64)
+                  ->  Function Scan on generate_series  (cost=0.00..12.50 rows=1000 width=32)
+          ->  WindowAgg  (cost=0.00..37.50 rows=1000 width=64)
                 Window: w1 AS (ROWS UNBOUNDED PRECEDING)
-                ->  CTE Scan on samples  (cost=N..N rows=NN width=32)
+                ->  CTE Scan on samples  (cost=0.00..20.00 rows=1000 width=32)
 INFO:  duration: N ms  plan:
 Query Text: SELECT ks_test_uniform_random_numeric_in_range() OR
        ks_test_uniform_random_numeric_in_range() OR
        ks_test_uniform_random_numeric_in_range() AS uniform_numeric;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.76 rows=1 width=1)
  uniform_numeric 
 -----------------
  t
@@ -599,7 +599,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT setseed(0.5);
 INFO:  duration: N ms  plan:
 Query Text: SELECT setseed(0.5);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  setseed 
 ---------
  
@@ -608,7 +608,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT random() FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random() FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=8)
        random        
 ---------------------
   0.9851677175347999
@@ -630,7 +630,7 @@ SET extra_float_digits = -1;
 SELECT random_normal() FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random_normal() FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=8)
    random_normal   
 -------------------
   0.20853464493838
@@ -645,10 +645,10 @@ Function Scan on generate_series  (cost=N..N rows=NN width=8)
   0.47539161454401
 (10 rows)
 
-SELECT random_normal(mean => 1, stddev => 0.1) r FROM generate_series(1, 10);
+SELECT random_normal(mean => N, stddev => N.1) r FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
-Query Text: SELECT random_normal(mean => 1, stddev => 0.1) r FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Query Text: SELECT random_normal(mean => N, stddev => N.1) r FROM generate_series(1, 10);
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=8)
         r         
 ------------------
   1.0060597281173
@@ -667,7 +667,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=8)
 SELECT random(1, 6) FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(1, 6) FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=4)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=4)
  random 
 --------
       5
@@ -685,7 +685,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=4)
 SELECT random(-2147483648, 2147483647) FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(-2147483648, 2147483647) FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=4)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=4)
    random    
 -------------
    -84380014
@@ -703,7 +703,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=4)
 SELECT random(-9223372036854775808, 9223372036854775807) FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(-9223372036854775808, 9223372036854775807) FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=8)
         random        
 ----------------------
  -6205280962992680052
@@ -721,7 +721,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=8)
 SELECT random(-1e30, 1e30) FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(-1e30, 1e30) FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=32)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=32)
              random              
 ---------------------------------
  -732116469803315942112255539315
@@ -739,7 +739,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=32)
 SELECT random(-0.4, 0.4) FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(-0.4, 0.4) FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=32)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=32)
  random 
 --------
     0.1
@@ -757,7 +757,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=32)
 SELECT random(0, 1 - 1e-30) FROM generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT random(0, 1 - 1e-30) FROM generate_series(1, 10);
-Function Scan on generate_series  (cost=N..N rows=NN width=32)
+Function Scan on generate_series  (cost=0.00..0.13 rows=10 width=32)
               random              
 ----------------------------------
  0.676442053784930109917469287265
@@ -775,7 +775,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=32)
 SELECT n, random(0, trim_scale(abs(1 - 10.0^(-n)))) FROM generate_series(-20, 20) n;
 INFO:  duration: N ms  plan:
 Query Text: SELECT n, random(0, trim_scale(abs(1 - 10.0^(-n)))) FROM generate_series(-20, 20) n;
-Function Scan on generate_series n  (cost=N..N rows=NN width=36)
+Function Scan on generate_series n  (cost=0.00..1.13 rows=41 width=36)
   n  |         random         
 -----+------------------------
  -20 |   94174615760837282445
@@ -825,7 +825,7 @@ Function Scan on generate_series n  (cost=N..N rows=NN width=36)
 SELECT random('1979-02-08'::date,'2025-07-03'::date) AS random_date_multiple_years;
 INFO:  duration: N ms  plan:
 Query Text: SELECT random('1979-02-08'::date,'2025-07-03'::date) AS random_date_multiple_years;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  random_date_multiple_years 
 ----------------------------
  04-09-1986
@@ -834,7 +834,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT random('4714-11-24 BC'::date,'5874897-12-31 AD'::date) AS random_date_maximum_range;
 INFO:  duration: N ms  plan:
 Query Text: SELECT random('4714-11-24 BC'::date,'5874897-12-31 AD'::date) AS random_date_maximum_range;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  random_date_maximum_range 
 ---------------------------
  10-02-2898131
@@ -843,7 +843,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT random('1979-02-08'::date,'1979-02-08'::date) AS random_date_empty_range;
 INFO:  duration: N ms  plan:
 Query Text: SELECT random('1979-02-08'::date,'1979-02-08'::date) AS random_date_empty_range;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  random_date_empty_range 
 -------------------------
  02-08-1979
@@ -856,88 +856,88 @@ ERROR:  lower and upper bounds must be finite
 SELECT random('2024-12-31'::date, 'infinity'::date); -- fail
 ERROR:  lower and upper bounds must be finite
 -- random timestamps
-SELECT random('1979-02-08'::timestamp,'2025-07-03'::timestamp) AS random_timestamp_multiple_years;
+SELECT random('NNNN'::timestamp,'NNNN'::timestamp) AS random_timestamp_multiple_years;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('1979-02-08'::timestamp,'2025-07-03'::timestamp) AS random_timestamp_multiple_years;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamp,'NNNN'::timestamp) AS random_timestamp_multiple_years;
+Result  (cost=0.00..0.01 rows=1 width=8)
  random_timestamp_multiple_years 
 ---------------------------------
  Fri Jan 27 18:52:05.366009 2017
 (1 row)
 
-SELECT random('4714-11-24 BC'::timestamp,'294276-12-31 23:59:59.999999'::timestamp) AS random_timestamp_maximum_range;
+SELECT random('NNNN'::timestamp,'NNNN'::timestamp) AS random_timestamp_maximum_range;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('4714-11-24 BC'::timestamp,'294276-12-31 23:59:59.999999'::timestamp) AS random_timestamp_maximum_range;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamp,'NNNN'::timestamp) AS random_timestamp_maximum_range;
+Result  (cost=0.00..0.01 rows=1 width=8)
   random_timestamp_maximum_range   
 -----------------------------------
  Wed Mar 28 00:45:36.180395 226694
 (1 row)
 
-SELECT random('2024-07-01 12:00:00.000001'::timestamp, '2024-07-01 12:00:00.999999'::timestamp) AS random_narrow_range;
+SELECT random('NNNN'::timestamp, 'NNNN'::timestamp) AS random_narrow_range;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('2024-07-01 12:00:00.000001'::timestamp, '2024-07-01 12:00:00.999999'::timestamp) AS random_narrow_range;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamp, 'NNNN'::timestamp) AS random_narrow_range;
+Result  (cost=0.00..0.01 rows=1 width=8)
        random_narrow_range       
 ---------------------------------
  Mon Jul 01 12:00:00.999286 2024
 (1 row)
 
-SELECT random('1979-02-08'::timestamp,'1979-02-08'::timestamp) AS random_timestamp_empty_range;
+SELECT random('NNNN'::timestamp,'NNNN'::timestamp) AS random_timestamp_empty_range;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('1979-02-08'::timestamp,'1979-02-08'::timestamp) AS random_timestamp_empty_range;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamp,'NNNN'::timestamp) AS random_timestamp_empty_range;
+Result  (cost=0.00..0.01 rows=1 width=8)
  random_timestamp_empty_range 
 ------------------------------
  Thu Feb 08 00:00:00 1979
 (1 row)
 
-SELECT random('2024-12-31'::timestamp, '2024-01-01'::timestamp); -- fail
+SELECT random('NNNN'::timestamp, 'NNNN'::timestamp); -- fail
 ERROR:  lower bound must be less than or equal to upper bound
-SELECT random('-infinity'::timestamp, '2024-01-01'::timestamp); -- fail
+SELECT random('NNNN'::timestamp, 'NNNN'::timestamp); -- fail
 ERROR:  lower and upper bounds must be finite
-SELECT random('2024-12-31'::timestamp, 'NNNN'::timestamp); -- fail
+SELECT random('NNNN'::timestamp, 'NNNN'::timestamp); -- fail
 ERROR:  lower and upper bounds must be finite
 -- random timestamps with timezone
-SELECT random('1979-02-08 +01'::timestamptz,'2025-07-03 +02'::timestamptz) AS random_timestamptz_multiple_years;
+SELECT random('NNNN'::timestamptz,'NNNN'::timestamptz) AS random_timestamptz_multiple_years;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('1979-02-08 +01'::timestamptz,'2025-07-03 +02'::timestamptz) AS random_timestamptz_multiple_years;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamptz,'NNNN'::timestamptz) AS random_timestamptz_multiple_years;
+Result  (cost=0.00..0.01 rows=1 width=8)
   random_timestamptz_multiple_years  
 -------------------------------------
  Tue Jun 14 04:41:16.652896 2016 PDT
 (1 row)
 
-SELECT random('4714-11-24 BC +00'::timestamptz,'294276-12-31 23:59:59.999999 +00'::timestamptz) AS random_timestamptz_maximum_range;
+SELECT random('NNNN'::timestamptz,'NNNN'::timestamptz) AS random_timestamptz_maximum_range;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('4714-11-24 BC +00'::timestamptz,'294276-12-31 23:59:59.999999 +00'::timestamptz) AS random_timestamptz_maximum_range;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamptz,'NNNN'::timestamptz) AS random_timestamptz_maximum_range;
+Result  (cost=0.00..0.01 rows=1 width=8)
    random_timestamptz_maximum_range   
 --------------------------------------
  Wed Mar 26 14:07:16.980265 31603 PDT
 (1 row)
 
-SELECT random('2024-07-01 12:00:00.000001 +04'::timestamptz, '2024-07-01 12:00:00.999999 +04'::timestamptz) AS random_timestamptz_narrow_range;
+SELECT random('NNNN'::timestamptz, 'NNNN'::timestamptz) AS random_timestamptz_narrow_range;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('2024-07-01 12:00:00.000001 +04'::timestamptz, '2024-07-01 12:00:00.999999 +04'::timestamptz) AS random_timestamptz_narrow_range;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamptz, 'NNNN'::timestamptz) AS random_timestamptz_narrow_range;
+Result  (cost=0.00..0.01 rows=1 width=8)
    random_timestamptz_narrow_range   
 -------------------------------------
  Mon Jul 01 01:00:00.835808 2024 PDT
 (1 row)
 
-SELECT random('1979-02-08 +05'::timestamptz,'1979-02-08 +05'::timestamptz) AS random_timestamptz_empty_range;
+SELECT random('NNNN'::timestamptz,'NNNN'::timestamptz) AS random_timestamptz_empty_range;
 INFO:  duration: N ms  plan:
-Query Text: SELECT random('1979-02-08 +05'::timestamptz,'1979-02-08 +05'::timestamptz) AS random_timestamptz_empty_range;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT random('NNNN'::timestamptz,'NNNN'::timestamptz) AS random_timestamptz_empty_range;
+Result  (cost=0.00..0.01 rows=1 width=8)
  random_timestamptz_empty_range 
 --------------------------------
  Wed Feb 07 11:00:00 1979 PST
 (1 row)
 
-SELECT random('2024-01-01 +06'::timestamptz, '2024-01-01 +07'::timestamptz); -- fail
+SELECT random('NNNN'::timestamptz, 'NNNN'::timestamptz); -- fail
 ERROR:  lower bound must be less than or equal to upper bound
-SELECT random('-infinity'::timestamptz, '2024-01-01 +07'::timestamptz); -- fail
+SELECT random('NNNN'::timestamptz, 'NNNN'::timestamptz); -- fail
 ERROR:  lower and upper bounds must be finite
-SELECT random('2024-01-01 +06'::timestamptz, 'NNNN'::timestamptz); -- fail
+SELECT random('NNNN'::timestamptz, 'NNNN'::timestamptz); -- fail
 ERROR:  lower and upper bounds must be finite

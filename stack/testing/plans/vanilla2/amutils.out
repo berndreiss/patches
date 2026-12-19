@@ -34,10 +34,10 @@ Query Text: select prop,
          with ordinality as u(prop,ord)
  where a.amname = 'btree'
  order by ord;
-Nested Loop  (cost=N..N rows=NN width=43)
-  ->  Function Scan on unnest u  (cost=N..N rows=NN width=40)
-  ->  Materialize  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on pg_am a  (cost=N..N rows=NN width=4)
+Nested Loop  (cost=0.00..1.67 rows=19 width=43)
+  ->  Function Scan on unnest u  (cost=0.00..0.19 rows=19 width=40)
+  ->  Materialize  (cost=0.00..1.10 rows=1 width=4)
+        ->  Seq Scan on pg_am a  (cost=0.00..1.10 rows=1 width=4)
               Filter: (amname = 'btree'::name)
         prop        | AM | Index | Column 
 --------------------+----+-------+--------
@@ -95,10 +95,10 @@ Query Text: select prop,
          with ordinality as u(prop,ord)
  where a.amname = 'gist'
  order by ord;
-Nested Loop  (cost=N..N rows=NN width=43)
-  ->  Function Scan on unnest u  (cost=N..N rows=NN width=40)
-  ->  Materialize  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on pg_am a  (cost=N..N rows=NN width=4)
+Nested Loop  (cost=0.00..1.67 rows=19 width=43)
+  ->  Function Scan on unnest u  (cost=0.00..0.19 rows=19 width=40)
+  ->  Materialize  (cost=0.00..1.10 rows=1 width=4)
+        ->  Seq Scan on pg_am a  (cost=0.00..1.10 rows=1 width=4)
               Filter: (amname = 'gist'::name)
         prop        | AM | Index | Column 
 --------------------+----+-------+--------
@@ -152,7 +152,7 @@ Query Text: select prop,
                     'bogus']::text[])
          with ordinality as u(prop,ord)
  order by ord;
-Function Scan on unnest u  (cost=N..N rows=NN width=47)
+Function Scan on unnest u  (cost=0.00..0.28 rows=10 width=47)
         prop        | btree | hash | gist | spgist_radix | spgist_quad | gin | brin 
 --------------------+-------+------+------+--------------+-------------+-----+------
  asc                | t     | f    | f    | f            | f           | f   | f
@@ -192,7 +192,7 @@ Query Text: select prop,
                     'bogus']::text[])
          with ordinality as u(prop,ord)
  order by ord;
-Function Scan on unnest u  (cost=N..N rows=NN width=46)
+Function Scan on unnest u  (cost=0.00..0.13 rows=5 width=46)
      prop      | btree | hash | gist | spgist | gin | brin 
 ---------------+-------+------+------+--------+-----+------
  clusterable   | t     | f    | t    | f      | f   | f
@@ -217,12 +217,12 @@ Query Text: select amname, prop, pg_indexam_has_property(a.oid, prop) as p
          with ordinality as u(prop,ord)
  where amtype = 'i'
  order by amname, ord;
-Sort  (cost=N..N rows=NN width=105)
+Sort  (cost=2.94..3.05 rows=42 width=105)
   Sort Key: a.amname, u.ord
-  ->  Nested Loop  (cost=N..N rows=NN width=105)
-        ->  Function Scan on unnest u  (cost=N..N rows=NN width=40)
-        ->  Materialize  (cost=N..N rows=NN width=68)
-              ->  Seq Scan on pg_am a  (cost=N..N rows=NN width=68)
+  ->  Nested Loop  (cost=0.00..1.81 rows=42 width=105)
+        ->  Function Scan on unnest u  (cost=0.00..0.06 rows=6 width=40)
+        ->  Materialize  (cost=0.00..1.14 rows=7 width=68)
+              ->  Seq Scan on pg_am a  (cost=0.00..1.10 rows=7 width=68)
                     Filter: (amtype = 'i'::"char")
  amname |     prop      | p 
 --------+---------------+---
@@ -284,12 +284,12 @@ Query Text: select col, prop, pg_index_column_has_property(o, col, prop)
                (6, 'bogus')) v2(idx,prop),
        generate_series(1,4) col
  order by col, idx;
-Sort  (cost=N..N rows=NN width=41)
+Sort  (cost=1.04..1.10 rows=24 width=41)
   Sort Key: col.col, "*VALUES*".column1
-  ->  Nested Loop  (cost=N..N rows=NN width=41)
-        ->  Function Scan on generate_series col  (cost=N..N rows=NN width=4)
-        ->  Materialize  (cost=N..N rows=NN width=36)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=36)
+  ->  Nested Loop  (cost=0.00..0.49 rows=24 width=41)
+        ->  Function Scan on generate_series col  (cost=0.00..0.04 rows=4 width=4)
+        ->  Materialize  (cost=0.00..0.11 rows=6 width=36)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=36)
  col |    prop     | pg_index_column_has_property 
 -----+-------------+------------------------------
    1 | orderable   | t
@@ -336,12 +336,12 @@ Query Text: select col, prop, pg_index_column_has_property(o, col, prop)
                (8, 'bogus')) v2(idx,prop),
        generate_series(1,3) col
  order by col, idx;
-Sort  (cost=N..N rows=NN width=41)
+Sort  (cost=1.06..1.12 rows=24 width=41)
   Sort Key: col.col, "*VALUES*".column1
-  ->  Nested Loop  (cost=N..N rows=NN width=41)
-        ->  Function Scan on generate_series col  (cost=N..N rows=NN width=4)
-        ->  Materialize  (cost=N..N rows=NN width=36)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=36)
+  ->  Nested Loop  (cost=0.00..0.51 rows=24 width=41)
+        ->  Function Scan on generate_series col  (cost=0.00..0.03 rows=3 width=4)
+        ->  Materialize  (cost=0.00..0.14 rows=8 width=36)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.10 rows=8 width=36)
  col |        prop        | pg_index_column_has_property 
 -----+--------------------+------------------------------
    1 | orderable          | t

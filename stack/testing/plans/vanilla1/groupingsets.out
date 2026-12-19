@@ -26,8 +26,8 @@ values (1,1,b'0000','1'), (2,2,b'0001','1'),
        (3,4,b'0010','2'), (4,8,b'0011','2'),
        (5,16,b'0000','2'), (6,32,b'0001','2'),
        (7,64,b'0010','1'), (8,128,b'0011','1');
-Insert on gstest4  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=21)
+Insert on gstest4  (cost=0.00..0.10 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.10 rows=8 width=21)
 create temp table gstest_empty (a integer, b integer, v integer);
 create function gstest_data(v integer, out a integer, out b integer)
   returns setof record
@@ -45,13 +45,13 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by rollup (a,b);
-GroupAggregate  (cost=N..N rows=NN width=32)
+GroupAggregate  (cost=0.29..0.70 rows=21 width=32)
   Group Key: "*VALUES*".column1, "*VALUES*".column2
   Group Key: "*VALUES*".column1
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=0.29..0.32 rows=10 width=12)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
  1 | 1 |        0 |  21 |     2 |  11
@@ -73,15 +73,15 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by rollup (a,b) order by a,b;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=1.16..1.22 rows=21 width=32)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2
-  ->  GroupAggregate  (cost=N..N rows=NN width=32)
+  ->  GroupAggregate  (cost=0.29..0.70 rows=21 width=32)
         Group Key: "*VALUES*".column1, "*VALUES*".column2
         Group Key: "*VALUES*".column1
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=0.29..0.32 rows=10 width=12)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
  1 | 1 |        0 |  21 |     2 |  11
@@ -103,15 +103,15 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by rollup (a,b) order by b desc, a;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=1.16..1.22 rows=21 width=32)
   Sort Key: "*VALUES*".column2 DESC, "*VALUES*".column1
-  ->  GroupAggregate  (cost=N..N rows=NN width=32)
+  ->  GroupAggregate  (cost=0.29..0.70 rows=21 width=32)
         Group Key: "*VALUES*".column1, "*VALUES*".column2
         Group Key: "*VALUES*".column1
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=0.29..0.32 rows=10 width=12)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2 DESC NULLS LAST
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
  1 |   |        1 |  60 |     5 |  14
@@ -133,15 +133,15 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by rollup (a,b) order by coalesce(a,0)+coalesce(b,0);
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=1.22..1.27 rows=21 width=36)
   Sort Key: ((COALESCE("*VALUES*".column1, 0) + COALESCE("*VALUES*".column2, 0)))
-  ->  GroupAggregate  (cost=N..N rows=NN width=36)
+  ->  GroupAggregate  (cost=0.29..0.76 rows=21 width=36)
         Group Key: "*VALUES*".column1, "*VALUES*".column2
         Group Key: "*VALUES*".column1
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=0.29..0.32 rows=10 width=12)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
    |   |        3 | 145 |    10 |  19
@@ -172,15 +172,15 @@ Query Text: select a, b, grouping(a,b),
        percentile_disc(0.5) within group (order by v),
        rank(1,2,12) within group (order by a,b,v)
   from gstest1 group by rollup (a,b) order by a,b;
-Sort  (cost=N..N rows=NN width=88)
+Sort  (cost=1.45..1.50 rows=21 width=88)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2
-  ->  GroupAggregate  (cost=N..N rows=NN width=88)
+  ->  GroupAggregate  (cost=0.29..0.99 rows=21 width=88)
         Group Key: "*VALUES*".column1, "*VALUES*".column2
         Group Key: "*VALUES*".column1
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=0.29..0.32 rows=10 width=12)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping |            array_agg            |          string_agg           | percentile_disc | rank 
 ---+---+----------+---------------------------------+-------------------------------+-----------------+------
  1 | 1 |        0 | {10,11}                         | 11:10                         |              10 |    3
@@ -209,14 +209,14 @@ Query Text: select grouping(a), a, array_agg(b),
        rank(a) within group (order by b nulls last)
   from (values (1,1),(1,4),(1,5),(3,1),(3,2)) v(a,b)
  group by rollup (a) order by a;
-Sort  (cost=N..N rows=NN width=56)
+Sort  (cost=0.38..0.40 rows=6 width=56)
   Sort Key: "*VALUES*".column1
-  ->  GroupAggregate  (cost=N..N rows=NN width=56)
+  ->  GroupAggregate  (cost=0.12..0.30 rows=6 width=56)
         Group Key: "*VALUES*".column1
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=0.12..0.13 rows=5 width=8)
               Sort Key: "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.06 rows=5 width=8)
  grouping | a |  array_agg  | rank | rank 
 ----------+---+-------------+------+------
         0 | 1 | {1,4,5}     |    1 |    1
@@ -230,19 +230,19 @@ select a, b, sum(c), sum(sum(c)) over (order by a,b) as rsum
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(c), sum(sum(c)) over (order by a,b) as rsum
   from gstest2 group by rollup (a,b) order by rsum, a, b;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=154.69..155.69 rows=401 width=48)
   Sort Key: (sum((sum(c))) OVER w1), a, b
-  ->  WindowAgg  (cost=N..N rows=NN width=48)
+  ->  WindowAgg  (cost=129.37..137.35 rows=401 width=48)
         Window: w1 AS (ORDER BY a, b)
-        ->  Sort  (cost=N..N rows=NN width=16)
+        ->  Sort  (cost=129.33..130.33 rows=401 width=16)
               Sort Key: a, b
-              ->  GroupAggregate  (cost=N..N rows=NN width=16)
+              ->  GroupAggregate  (cost=94.38..111.99 rows=401 width=16)
                     Group Key: a, b
                     Group Key: a
                     Group Key: ()
-                    ->  Sort  (cost=N..N rows=NN width=12)
+                    ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
                           Sort Key: a, b
-                          ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+                          ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  a | b | sum | rsum 
 ---+---+-----+------
  1 | 1 |   8 |    8
@@ -261,13 +261,13 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets((), grouping sets((), grouping sets(())))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=27.02..27.03 rows=1 width=8)
   Sort Key: (sum(c)) DESC
-  ->  Aggregate  (cost=N..N rows=NN width=8)
+  ->  Aggregate  (cost=27.00..27.01 rows=1 width=8)
         Group Key: ()
         Group Key: ()
         Group Key: ()
-        ->  Seq Scan on gstest2  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=4)
  sum 
 -----
   12
@@ -282,15 +282,15 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets((), grouping sets((), grouping sets(((a, b)))))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=117.74..118.24 rows=202 width=16)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=16)
+  ->  GroupAggregate  (cost=94.38..110.00 rows=202 width=16)
         Group Key: a, b
         Group Key: ()
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
               Sort Key: a, b
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  sum 
 -----
   12
@@ -307,16 +307,16 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets(grouping sets(rollup(c), grouping sets(cube(c))))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=125.99..127.00 rows=402 width=12)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=94.38..108.60 rows=402 width=12)
         Group Key: c
         Group Key: c
         Group Key: ()
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=4)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=4)
               Sort Key: c
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=4)
  sum 
 -----
   12
@@ -334,17 +334,17 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets(a, grouping sets(a, cube(b)))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=219.32..220.82 rows=601 width=16)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=16)
+  ->  GroupAggregate  (cost=94.38..191.58 rows=601 width=16)
         Group Key: a
         Group Key: a
         Group Key: ()
         Sort Key: b
           Group Key: b
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
               Sort Key: a
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  sum 
 -----
   12
@@ -363,13 +363,13 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets(grouping sets((a, (b))))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=117.63..118.13 rows=200 width=16)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=16)
+  ->  GroupAggregate  (cost=94.38..109.98 rows=200 width=16)
         Group Key: a, b
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
               Sort Key: a, b
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  sum 
 -----
    8
@@ -384,13 +384,13 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets(grouping sets((a, b)))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=117.63..118.13 rows=200 width=16)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=16)
+  ->  GroupAggregate  (cost=94.38..109.98 rows=200 width=16)
         Group Key: a, b
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
               Sort Key: a, b
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  sum 
 -----
    8
@@ -405,15 +405,15 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets(grouping sets(a, grouping sets(a), a))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=138.27..139.77 rows=600 width=12)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=94.38..110.58 rows=600 width=12)
         Group Key: a
         Group Key: a
         Group Key: a
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=8)
               Sort Key: a
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=8)
  sum 
 -----
   10
@@ -431,9 +431,9 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets(grouping sets(a, grouping sets(a, grouping sets(a), ((a)), a, grouping sets(a), (a)), a))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=205.73..209.73 rows=1600 width=12)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=94.38..120.58 rows=1600 width=12)
         Group Key: a
         Group Key: a
         Group Key: a
@@ -442,9 +442,9 @@ Sort  (cost=N..N rows=NN width=12)
         Group Key: a
         Group Key: a
         Group Key: a
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=8)
               Sort Key: a
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=8)
  sum 
 -----
   10
@@ -472,15 +472,15 @@ INFO:  duration: N ms  plan:
 Query Text: select sum(c) from gstest2
   group by grouping sets((a,(a,b)), grouping sets((a,(a,b)),a))
   order by 1 desc;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=141.67..143.17 rows=600 width=16)
   Sort Key: (sum(c)) DESC
-  ->  GroupAggregate  (cost=N..N rows=NN width=16)
+  ->  GroupAggregate  (cost=94.38..113.98 rows=600 width=16)
         Group Key: a, b
         Group Key: a, b
         Group Key: a
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
               Sort Key: a, b
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  sum 
 -----
   10
@@ -497,12 +497,12 @@ Sort  (cost=N..N rows=NN width=16)
 select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),a);
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),a);
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=142.54..172.08 rows=404 width=24)
   Group Key: a, b
   Group Key: a
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=142.54..147.64 rows=2040 width=12)
         Sort Key: a, b
-        ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
  a | b | sum | count 
 ---+---+-----+-------
 (0 rows)
@@ -510,12 +510,12 @@ GroupAggregate  (cost=N..N rows=NN width=24)
 select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),());
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),());
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=142.54..170.09 rows=205 width=24)
   Group Key: a, b
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=142.54..147.64 rows=2040 width=12)
         Sort Key: a, b
-        ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
  a | b | sum | count 
 ---+---+-----+-------
    |   |     |     0
@@ -524,14 +524,14 @@ GroupAggregate  (cost=N..N rows=NN width=24)
 select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),(),(),());
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),(),(),());
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=142.54..170.11 rows=207 width=24)
   Group Key: a, b
   Group Key: ()
   Group Key: ()
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=142.54..147.64 rows=2040 width=12)
         Sort Key: a, b
-        ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
  a | b | sum | count 
 ---+---+-----+-------
    |   |     |     0
@@ -542,11 +542,11 @@ GroupAggregate  (cost=N..N rows=NN width=24)
 select sum(v), count(*) from gstest_empty group by grouping sets ((),(),());
 INFO:  duration: N ms  plan:
 Query Text: select sum(v), count(*) from gstest_empty group by grouping sets ((),(),());
-Aggregate  (cost=N..N rows=NN width=16)
+Aggregate  (cost=40.60..40.61 rows=1 width=16)
   Group Key: ()
   Group Key: ()
   Group Key: ()
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=4)
  sum | count 
 -----+-------
      |     0
@@ -560,15 +560,15 @@ select t1.a, t2.b, sum(t1.v), count(*) from gstest_empty t1, gstest_empty t2
 INFO:  duration: N ms  plan:
 Query Text: select t1.a, t2.b, sum(t1.v), count(*) from gstest_empty t1, gstest_empty t2
  group by grouping sets ((t1.a,t2.b),());
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=651873.91..704293.92 rows=40001 width=24)
   Group Key: t1.a, t2.b
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=651873.91..662277.91 rows=4161600 width=12)
         Sort Key: t1.a, t2.b
-        ->  Nested Loop  (cost=N..N rows=NN width=12)
-              ->  Seq Scan on gstest_empty t1  (cost=N..N rows=NN width=8)
-              ->  Materialize  (cost=N..N rows=NN width=4)
-                    ->  Seq Scan on gstest_empty t2  (cost=N..N rows=NN width=4)
+        ->  Nested Loop  (cost=0.00..52085.90 rows=4161600 width=12)
+              ->  Seq Scan on gstest_empty t1  (cost=0.00..30.40 rows=2040 width=8)
+              ->  Materialize  (cost=0.00..40.60 rows=2040 width=4)
+                    ->  Seq Scan on gstest_empty t2  (cost=0.00..30.40 rows=2040 width=4)
  a | b | sum | count 
 ---+---+-----+-------
    |   |     |     0
@@ -582,15 +582,15 @@ INFO:  duration: N ms  plan:
 Query Text: select t1.a, t2.b, grouping(t1.a, t2.b), sum(t1.v), max(t2.a)
   from gstest1 t1, gstest2 t2
  group by grouping sets ((t1.a, t2.b), ());
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=1127.48..1322.49 rows=2001 width=24)
   Group Key: "*VALUES*".column1, t2.b
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=1127.48..1161.48 rows=13600 width=16)
         Sort Key: "*VALUES*".column1, t2.b
-        ->  Nested Loop  (cost=N..N rows=NN width=16)
-              ->  Seq Scan on gstest2 t2  (cost=N..N rows=NN width=8)
-              ->  Materialize  (cost=N..N rows=NN width=8)
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=0.00..193.75 rows=13600 width=16)
+              ->  Seq Scan on gstest2 t2  (cost=0.00..23.60 rows=1360 width=8)
+              ->  Materialize  (cost=0.00..0.17 rows=10 width=8)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=8)
  a | b | grouping | sum  | max 
 ---+---+----------+------+-----
  1 | 1 |        0 |  420 |   1
@@ -611,16 +611,16 @@ INFO:  duration: N ms  plan:
 Query Text: select t1.a, t2.b, grouping(t1.a, t2.b), sum(t1.v), max(t2.a)
   from gstest1 t1 join gstest2 t2 on (t1.a=t2.a)
  group by grouping sets ((t1.a, t2.b), ());
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=31.70..33.41 rows=69 width=24)
   Group Key: "*VALUES*".column1, t2.b
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=31.70..31.87 rows=68 width=16)
         Sort Key: "*VALUES*".column1, t2.b
-        ->  Hash Join  (cost=N..N rows=NN width=16)
+        ->  Hash Join  (cost=0.25..29.63 rows=68 width=16)
               Hash Cond: (t2.a = "*VALUES*".column1)
-              ->  Seq Scan on gstest2 t2  (cost=N..N rows=NN width=8)
-              ->  Hash  (cost=N..N rows=NN width=8)
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on gstest2 t2  (cost=0.00..23.60 rows=1360 width=8)
+              ->  Hash  (cost=0.12..0.12 rows=10 width=8)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=8)
  a | b | grouping | sum | max 
 ---+---+----------+-----+-----
  1 | 1 |        0 | 420 |   1
@@ -636,16 +636,16 @@ INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a, b), sum(t1.v), max(t2.c)
   from gstest1 t1 join gstest2 t2 using (a,b)
  group by grouping sets ((a, b), ());
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=34.09..34.14 rows=2 width=24)
   Group Key: "*VALUES*".column1, "*VALUES*".column2
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=34.09..34.10 rows=1 width=16)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2
-        ->  Hash Join  (cost=N..N rows=NN width=16)
+        ->  Hash Join  (cost=0.28..34.09 rows=1 width=16)
               Hash Cond: ((t2.a = "*VALUES*".column1) AND (t2.b = "*VALUES*".column2))
-              ->  Seq Scan on gstest2 t2  (cost=N..N rows=NN width=12)
-              ->  Hash  (cost=N..N rows=NN width=12)
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2 t2  (cost=0.00..23.60 rows=1360 width=12)
+              ->  Hash  (cost=0.12..0.12 rows=10 width=12)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | max 
 ---+---+----------+-----+-----
  1 | 1 |        0 | 147 |   2
@@ -660,16 +660,16 @@ INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a, b), sum(t1.v), max(t2.c)
   from gstest1 t1 full join gstest2 t2 using (a,b)
  group by grouping sets ((a, b), ());
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=104.87..138.88 rows=1361 width=24)
   Group Key: (COALESCE("*VALUES*".column1, t2.a)), (COALESCE("*VALUES*".column2, t2.b))
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=104.87..108.27 rows=1360 width=32)
         Sort Key: (COALESCE("*VALUES*".column1, t2.a)), (COALESCE("*VALUES*".column2, t2.b))
-        ->  Hash Full Join  (cost=N..N rows=NN width=32)
+        ->  Hash Full Join  (cost=0.28..34.09 rows=1360 width=32)
               Hash Cond: ((t2.a = "*VALUES*".column1) AND (t2.b = "*VALUES*".column2))
-              ->  Seq Scan on gstest2 t2  (cost=N..N rows=NN width=12)
-              ->  Hash  (cost=N..N rows=NN width=12)
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2 t2  (cost=0.00..23.60 rows=1360 width=12)
+              ->  Hash  (cost=0.12..0.12 rows=10 width=12)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | max 
 ---+---+----------+-----+-----
  1 | 1 |        0 | 147 |   2
@@ -699,26 +699,26 @@ Query Text: select (select a),
        (select max(t2.c))
   from gstest1 t1 full join gstest2 t2 using (a,b)
  group by grouping sets ((a, b), ());
-GroupAggregate  (cost=N..N rows=NN width=32)
+GroupAggregate  (cost=104.87..203.53 rows=1361 width=32)
   Group Key: (COALESCE("*VALUES*".column1, t2.a)), (COALESCE("*VALUES*".column2, t2.b))
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=104.87..108.27 rows=1360 width=32)
         Sort Key: (COALESCE("*VALUES*".column1, t2.a)), (COALESCE("*VALUES*".column2, t2.b))
-        ->  Hash Full Join  (cost=N..N rows=NN width=32)
+        ->  Hash Full Join  (cost=0.28..34.09 rows=1360 width=32)
               Hash Cond: ((t2.a = "*VALUES*".column1) AND (t2.b = "*VALUES*".column2))
-              ->  Seq Scan on gstest2 t2  (cost=N..N rows=NN width=12)
-              ->  Hash  (cost=N..N rows=NN width=12)
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Seq Scan on gstest2 t2  (cost=0.00..23.60 rows=1360 width=12)
+              ->  Hash  (cost=0.12..0.12 rows=10 width=12)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
   SubPlan expr_2
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
   SubPlan expr_3
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
   SubPlan expr_4
-    ->  Result  (cost=N..N rows=NN width=8)
+    ->  Result  (cost=0.00..0.01 rows=1 width=8)
   SubPlan expr_5
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
  a | b | grouping | sum | max 
 ---+---+----------+-----+-----
  1 | 1 |        0 | 147 |   2
@@ -740,13 +740,13 @@ INFO:  duration: N ms  plan:
 Query Text: select a, d, grouping(a,b,c)
   from gstest3
  group by grouping sets ((a,b), (a,c));
-GroupAggregate  (cost=N..N rows=NN width=20)
+GroupAggregate  (cost=128.89..303.29 rows=3700 width=20)
   Group Key: a, b
   Sort Key: a, c
     Group Key: a, c
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=128.89..133.52 rows=1850 width=16)
         Sort Key: a, b
-        ->  Seq Scan on gstest3  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on gstest3  (cost=0.00..28.50 rows=1850 width=16)
  a | d | grouping 
 ---+---+----------
  1 | 1 |        1
@@ -766,12 +766,12 @@ Query Text: explain (costs off)
 select g as alias1, g as alias2
   from generate_series(1,3) g
  group by alias1, rollup(alias2);
-GroupAggregate  (cost=N..N rows=NN width=8)
+GroupAggregate  (cost=0.06..0.14 rows=6 width=8)
   Group Key: g, g
   Group Key: g
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=0.06..0.06 rows=3 width=8)
         Sort Key: g
-        ->  Function Scan on generate_series g  (cost=N..N rows=NN width=8)
+        ->  Function Scan on generate_series g  (cost=0.00..0.03 rows=3 width=8)
                    QUERY PLAN                   
 ------------------------------------------------
  GroupAggregate
@@ -789,12 +789,12 @@ INFO:  duration: N ms  plan:
 Query Text: select g as alias1, g as alias2
   from generate_series(1,3) g
  group by alias1, rollup(alias2);
-GroupAggregate  (cost=N..N rows=NN width=8)
+GroupAggregate  (cost=0.06..0.14 rows=6 width=8)
   Group Key: g, g
   Group Key: g
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=0.06..0.06 rows=3 width=8)
         Sort Key: g
-        ->  Function Scan on generate_series g  (cost=N..N rows=NN width=8)
+        ->  Function Scan on generate_series g  (cost=0.00..0.03 rows=3 width=8)
  alias1 | alias2 
 --------+--------
       1 |      1
@@ -815,14 +815,14 @@ Query Text: select four, x
   from (select four, ten, 'foo'::text as x from tenk1) as t
   group by grouping sets (four, x)
   having x = 'foo';
-GroupAggregate  (cost=N..N rows=NN width=36)
+GroupAggregate  (cost=1109.39..1873.83 rows=2 width=36)
   Group Key: tenk1.four
   Sort Key: ('foo'::text)
     Group Key: ('foo'::text)
   Filter: (('foo'::text) = 'foo'::text)
-  ->  Sort  (cost=N..N rows=NN width=36)
+  ->  Sort  (cost=1109.39..1134.39 rows=10000 width=36)
         Sort Key: tenk1.four
-        ->  Seq Scan on tenk1  (cost=N..N rows=NN width=36)
+        ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=36)
  four |  x  
 ------+-----
       | foo
@@ -837,15 +837,15 @@ Query Text: select four, x || 'x'
   from (select four, ten, 'foo'::text as x from tenk1) as t
   group by grouping sets (four, x)
   order by four;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=1873.89..1873.90 rows=5 width=68)
   Sort Key: tenk1.four
-  ->  GroupAggregate  (cost=N..N rows=NN width=68)
+  ->  GroupAggregate  (cost=1109.39..1873.83 rows=5 width=68)
         Group Key: tenk1.four
         Sort Key: ('foo'::text)
           Group Key: ('foo'::text)
-        ->  Sort  (cost=N..N rows=NN width=36)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=36)
               Sort Key: tenk1.four
-              ->  Seq Scan on tenk1  (cost=N..N rows=NN width=36)
+              ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=36)
  four | ?column? 
 ------+----------
     0 | 
@@ -862,13 +862,13 @@ INFO:  duration: N ms  plan:
 Query Text: select (x+y)*1, sum(z)
  from (select 1 as x, 2 as y, 3 as z) s
  group by grouping sets (x+y, x);
-GroupAggregate  (cost=N..N rows=NN width=20)
+GroupAggregate  (cost=0.02..0.09 rows=2 width=20)
   Group Key: ((1 + 2))
   Sort Key: (1)
     Group Key: (1)
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=0.02..0.03 rows=1 width=16)
         Sort Key: ((1 + 2))
-        ->  Result  (cost=N..N rows=NN width=16)
+        ->  Result  (cost=0.00..0.01 rows=1 width=16)
  ?column? | sum 
 ----------+-----
         3 |   3
@@ -876,23 +876,23 @@ GroupAggregate  (cost=N..N rows=NN width=20)
 (2 rows)
 
 select x, not x as not_x, q2 from
-  (select *, qNN = NN as x from int8_tbl i1) as t
+  (select *, qN = N as x from int8_tbl i1) as t
   group by grouping sets(x, q2)
   order by x, q2;
 INFO:  duration: N ms  plan:
 Query Text: select x, not x as not_x, q2 from
-  (select *, qNN = NN as x from int8_tbl i1) as t
+  (select *, qN = N as x from int8_tbl i1) as t
   group by grouping sets(x, q2)
   order by x, q2;
-Sort  (cost=N..N rows=NN width=10)
-  Sort Key: ((i1.qNN = NN)), i1.q2
-  ->  GroupAggregate  (cost=N..N rows=NN width=10)
-        Group Key: ((i1.qNN = NN))
+Sort  (cost=1.40..1.41 rows=7 width=10)
+  Sort Key: ((i1.qN = N)), i1.q2
+  ->  GroupAggregate  (cost=1.12..1.30 rows=7 width=10)
+        Group Key: ((i1.qN = N))
         Sort Key: i1.q2
           Group Key: i1.q2
-        ->  Sort  (cost=N..N rows=NN width=9)
-              Sort Key: ((i1.qNN = NN))
-              ->  Seq Scan on int8_tbl i1  (cost=N..N rows=NN width=9)
+        ->  Sort  (cost=1.12..1.13 rows=5 width=9)
+              Sort Key: ((i1.qN = N))
+              ->  Seq Scan on int8_tbl i1  (cost=0.00..1.06 rows=5 width=9)
  x | not_x |        q2         
 ---+-------+-------------------
  f | t     |                  
@@ -913,16 +913,16 @@ Query Text: select x, y
   group by grouping sets (x, y)
   having y is null
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=1873.86..1873.87 rows=2 width=8)
   Sort Key: tenk1.four, tenk1.four
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=1109.39..1873.85 rows=2 width=8)
         Group Key: tenk1.four
         Sort Key: tenk1.four
           Group Key: tenk1.four
         Filter: (tenk1.four IS NULL)
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=8)
               Sort Key: tenk1.four
-              ->  Seq Scan on tenk1  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=8)
  x | y 
 ---+---
  0 |  
@@ -940,15 +940,15 @@ Query Text: select x, y || 'y'
   from (select four as x, four as y from tenk1) as t
   group by grouping sets (x, y)
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=40)
+Sort  (cost=1874.03..1874.05 rows=8 width=40)
   Sort Key: tenk1.four, (((tenk1.four)::text || 'y'::text))
-  ->  GroupAggregate  (cost=N..N rows=NN width=40)
+  ->  GroupAggregate  (cost=1109.39..1873.91 rows=8 width=40)
         Group Key: tenk1.four
         Sort Key: tenk1.four
           Group Key: tenk1.four
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=1109.39..1134.39 rows=10000 width=8)
               Sort Key: tenk1.four
-              ->  Seq Scan on tenk1  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=8)
  x | ?column? 
 ---+----------
  0 | 
@@ -967,24 +967,24 @@ set local enable_bitmapscan = off;
 explain (costs off)
 select x, y
   from (select unique1 as x, unique2 as y from tenk1) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select x, y
   from (select unique1 as x, unique2 as y from tenk1) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=8.35..8.36 rows=2 width=8)
   Sort Key: tenk1.unique1, tenk1.unique2
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=0.29..8.34 rows=2 width=8)
         Group Key: tenk1.unique1
         Sort Key: tenk1.unique2
           Group Key: tenk1.unique2
-        ->  Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=8)
-              Index Cond: (uniqueNN = NN)
+        ->  Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=8)
+              Index Cond: (uniqueN = N)
                      QUERY PLAN                      
 -----------------------------------------------------
  Sort
@@ -994,28 +994,28 @@ Sort  (cost=N..N rows=NN width=8)
          Sort Key: tenk1.unique2
            Group Key: tenk1.unique2
          ->  Index Scan using tenk1_unique1 on tenk1
-               Index Cond: (uniqueNN = NN)
+               Index Cond: (uniqueN = N)
 (8 rows)
 
 select x, y
   from (select unique1 as x, unique2 as y from tenk1) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: select x, y
   from (select unique1 as x, unique2 as y from tenk1) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=8.35..8.36 rows=2 width=8)
   Sort Key: tenk1.unique1, tenk1.unique2
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=0.29..8.34 rows=2 width=8)
         Group Key: tenk1.unique1
         Sort Key: tenk1.unique2
           Group Key: tenk1.unique2
-        ->  Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=8)
-              Index Cond: (uniqueNN = NN)
+        ->  Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=8)
+              Index Cond: (uniqueN = N)
  x |  y   
 ---+------
  1 |     
@@ -1025,26 +1025,26 @@ Sort  (cost=N..N rows=NN width=8)
 explain (costs off)
 select x, y
   from (select unique1::oid as x, unique2 as y from tenk1) as t
-  where x::integer = 1
+  where x::integer = N
   group by grouping sets (x, y)
   order by 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select x, y
   from (select unique1::oid as x, unique2 as y from tenk1) as t
-  where x::integer = 1
+  where x::integer = N
   group by grouping sets (x, y)
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=8.37..8.37 rows=2 width=8)
   Sort Key: ((tenk1.unique1)::oid), tenk1.unique2
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=8.31..8.36 rows=2 width=8)
         Group Key: ((tenk1.unique1)::oid)
         Sort Key: tenk1.unique2
           Group Key: tenk1.unique2
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=8.31..8.32 rows=1 width=8)
               Sort Key: ((tenk1.unique1)::oid)
-              ->  Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=8)
-                    Index Cond: (((unique1)::oid)::integer = 1)
+              ->  Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=8)
+                    Index Cond: (((unique1)::oid)::integer = N)
                            QUERY PLAN                            
 -----------------------------------------------------------------
  Sort
@@ -1056,30 +1056,30 @@ Sort  (cost=N..N rows=NN width=8)
          ->  Sort
                Sort Key: ((tenk1.unique1)::oid)
                ->  Index Scan using tenk1_unique1 on tenk1
-                     Index Cond: (((unique1)::oid)::integer = 1)
+                     Index Cond: (((unique1)::oid)::integer = N)
 (10 rows)
 
 select x, y
   from (select unique1::oid as x, unique2 as y from tenk1) as t
-  where x::integer = 1
+  where x::integer = N
   group by grouping sets (x, y)
   order by 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: select x, y
   from (select unique1::oid as x, unique2 as y from tenk1) as t
-  where x::integer = 1
+  where x::integer = N
   group by grouping sets (x, y)
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=8.37..8.37 rows=2 width=8)
   Sort Key: ((tenk1.unique1)::oid), tenk1.unique2
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=8.31..8.36 rows=2 width=8)
         Group Key: ((tenk1.unique1)::oid)
         Sort Key: tenk1.unique2
           Group Key: tenk1.unique2
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=8.31..8.32 rows=1 width=8)
               Sort Key: ((tenk1.unique1)::oid)
-              ->  Index Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=8)
-                    Index Cond: (((unique1)::oid)::integer = 1)
+              ->  Index Scan using tenk1_unique1 on tenk1  (cost=0.29..8.30 rows=1 width=8)
+                    Index Cond: (((unique1)::oid)::integer = N)
  x |  y   
 ---+------
  1 |     
@@ -1089,26 +1089,26 @@ Sort  (cost=N..N rows=NN width=8)
 explain (costs off)
 select x, y
   from (select t1.unique1 as x, t1.unique2 as y from tenk1 t1, tenk1 t2) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select x, y
   from (select t1.unique1 as x, t1.unique2 as y from tenk1 t1, tenk1 t2) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=1038.00..1038.01 rows=2 width=8)
   Sort Key: t1.unique1, t1.unique2
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=0.57..1037.99 rows=2 width=8)
         Group Key: t1.unique1
         Sort Key: t1.unique2
           Group Key: t1.unique2
-        ->  Nested Loop  (cost=N..N rows=NN width=8)
-              ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=8)
-                    Index Cond: (uniqueNN = NN)
-              ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=0)
+        ->  Nested Loop  (cost=0.57..298.59 rows=10000 width=8)
+              ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..8.30 rows=1 width=8)
+                    Index Cond: (uniqueN = N)
+              ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..190.28 rows=10000 width=0)
                             QUERY PLAN                             
 -------------------------------------------------------------------
  Sort
@@ -1119,31 +1119,31 @@ Sort  (cost=N..N rows=NN width=8)
            Group Key: t1.unique2
          ->  Nested Loop
                ->  Index Scan using tenk1_unique1 on tenk1 t1
-                     Index Cond: (uniqueNN = NN)
+                     Index Cond: (uniqueN = N)
                ->  Index Only Scan using tenk1_hundred on tenk1 t2
 (10 rows)
 
 select x, y
   from (select t1.unique1 as x, t1.unique2 as y from tenk1 t1, tenk1 t2) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: select x, y
   from (select t1.unique1 as x, t1.unique2 as y from tenk1 t1, tenk1 t2) as t
-  where x = 1
+  where x = N
   group by grouping sets (x, y)
   order by 1, 2;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=1038.00..1038.01 rows=2 width=8)
   Sort Key: t1.unique1, t1.unique2
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=0.57..1037.99 rows=2 width=8)
         Group Key: t1.unique1
         Sort Key: t1.unique2
           Group Key: t1.unique2
-        ->  Nested Loop  (cost=N..N rows=NN width=8)
-              ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=N..N rows=NN width=8)
-                    Index Cond: (uniqueNN = NN)
-              ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=N..N rows=NN width=0)
+        ->  Nested Loop  (cost=0.57..298.59 rows=10000 width=8)
+              ->  Index Scan using tenk1_unique1 on tenk1 t1  (cost=0.29..8.30 rows=1 width=8)
+                    Index Cond: (uniqueN = N)
+              ->  Index Only Scan using tenk1_hundred on tenk1 t2  (cost=0.29..190.28 rows=10000 width=0)
  x |  y   
 ---+------
  1 |     
@@ -1158,7 +1158,7 @@ select * from (
   from int8_tbl i1
   group by grouping sets(1, 2)
 ) ss
-where x = 1 and qNN = NN;
+where x = N and qN = NNN;
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select * from (
@@ -1166,21 +1166,21 @@ select * from (
   from int8_tbl i1
   group by grouping sets(1, 2)
 ) ss
-where x = 1 and qNN = NN;
-Subquery Scan on ss  (cost=N..N rows=NN width=44)
-  Filter: ((ss.x = 1) AND (ss.qNN = NN))
-  ->  GroupAggregate  (cost=N..N rows=NN width=44)
+where x = N and qN = NNN;
+Subquery Scan on ss  (cost=1.11..1.41 rows=1 width=44)
+  Filter: ((ss.x = N) AND (ss.qN = NNN))
+  ->  GroupAggregate  (cost=1.11..1.32 rows=6 width=44)
         Group Key: (1)
         Sort Key: i1.q1
           Group Key: i1.q1
-        ->  Sort  (cost=N..N rows=NN width=20)
+        ->  Sort  (cost=1.11..1.12 rows=5 width=20)
               Sort Key: (1)
-              ->  Seq Scan on int8_tbl i1  (cost=N..N rows=NN width=20)
+              ->  Seq Scan on int8_tbl i1  (cost=0.00..1.05 rows=5 width=20)
                     QUERY PLAN                    
 --------------------------------------------------
  Subquery Scan on ss
    Output: ss.x, ss.q1, ss.sum
-   Filter: ((ss.x = 1) AND (ss.qNN = NN))
+   Filter: ((ss.x = N) AND (ss.qN = NNN))
    ->  GroupAggregate
          Output: (1), i1.q1, sum(i1.q2)
          Group Key: (1)
@@ -1198,23 +1198,23 @@ select * from (
   from int8_tbl i1
   group by grouping sets(1, 2)
 ) ss
-where x = 1 and qNN = NN;
+where x = N and qN = NNN;
 INFO:  duration: N ms  plan:
 Query Text: select * from (
   select 1 as x, q1, sum(q2)
   from int8_tbl i1
   group by grouping sets(1, 2)
 ) ss
-where x = 1 and qNN = NN;
-Subquery Scan on ss  (cost=N..N rows=NN width=44)
-  Filter: ((ss.x = 1) AND (ss.qNN = NN))
-  ->  GroupAggregate  (cost=N..N rows=NN width=44)
+where x = N and qN = NNN;
+Subquery Scan on ss  (cost=1.11..1.41 rows=1 width=44)
+  Filter: ((ss.x = N) AND (ss.qN = NNN))
+  ->  GroupAggregate  (cost=1.11..1.32 rows=6 width=44)
         Group Key: (1)
         Sort Key: i1.q1
           Group Key: i1.q1
-        ->  Sort  (cost=N..N rows=NN width=20)
+        ->  Sort  (cost=1.11..1.12 rows=5 width=20)
               Sort Key: (1)
-              ->  Seq Scan on int8_tbl i1  (cost=N..N rows=NN width=20)
+              ->  Seq Scan on int8_tbl i1  (cost=0.00..1.05 rows=5 width=20)
  x | q1 | sum 
 ---+----+-----
 (0 rows)
@@ -1231,13 +1231,13 @@ select grouping(ss.x)
 from int8_tbl i1
 cross join lateral (select (select i1.q1) as x) ss
 group by ss.x;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=1.16..1.30 rows=5 width=12)
   Group Key: ((SubPlan expr_2))
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=1.16..1.17 rows=5 width=16)
         Sort Key: ((SubPlan expr_2))
-        ->  Seq Scan on int8_tbl i1  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on int8_tbl i1  (cost=0.00..1.10 rows=5 width=16)
               SubPlan expr_2
-                ->  Result  (cost=N..N rows=NN width=8)
+                ->  Result  (cost=0.00..0.01 rows=1 width=8)
                         QUERY PLAN                        
 ----------------------------------------------------------
  GroupAggregate
@@ -1262,13 +1262,13 @@ Query Text: select grouping(ss.x)
 from int8_tbl i1
 cross join lateral (select (select i1.q1) as x) ss
 group by ss.x;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=1.16..1.30 rows=5 width=12)
   Group Key: ((SubPlan expr_2))
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=1.16..1.17 rows=5 width=16)
         Sort Key: ((SubPlan expr_2))
-        ->  Seq Scan on int8_tbl i1  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on int8_tbl i1  (cost=0.00..1.10 rows=5 width=16)
               SubPlan expr_2
-                ->  Result  (cost=N..N rows=NN width=8)
+                ->  Result  (cost=0.00..0.01 rows=1 width=8)
  grouping 
 ----------
         0
@@ -1286,15 +1286,15 @@ select (select grouping(ss.x))
 from int8_tbl i1
 cross join lateral (select (select i1.q1) as x) ss
 group by ss.x;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=1.16..1.33 rows=5 width=12)
   Group Key: ((SubPlan expr_3))
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=1.16..1.17 rows=5 width=16)
         Sort Key: ((SubPlan expr_3))
-        ->  Seq Scan on int8_tbl i1  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on int8_tbl i1  (cost=0.00..1.10 rows=5 width=16)
               SubPlan expr_3
-                ->  Result  (cost=N..N rows=NN width=8)
+                ->  Result  (cost=0.00..0.01 rows=1 width=8)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
                    QUERY PLAN                   
 ------------------------------------------------
  GroupAggregate
@@ -1322,15 +1322,15 @@ Query Text: select (select grouping(ss.x))
 from int8_tbl i1
 cross join lateral (select (select i1.q1) as x) ss
 group by ss.x;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=1.16..1.33 rows=5 width=12)
   Group Key: ((SubPlan expr_3))
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=1.16..1.17 rows=5 width=16)
         Sort Key: ((SubPlan expr_3))
-        ->  Seq Scan on int8_tbl i1  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on int8_tbl i1  (cost=0.00..1.10 rows=5 width=16)
               SubPlan expr_3
-                ->  Result  (cost=N..N rows=NN width=8)
+                ->  Result  (cost=0.00..0.01 rows=1 width=8)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
  grouping 
 ----------
         0
@@ -1343,23 +1343,23 @@ select a, b, sum(v.x)
  group by rollup (a,b);
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v.x)
   from (values (1),(2)) v(x), gstest_data(v.x)
  group by rollup (a,b);
-GroupAggregate  (cost=N..N rows=NN width=16)
+GroupAggregate  (cost=149.93..173.94 rows=401 width=16)
   Group Key: gstest_data.a, gstest_data.b
   Group Key: gstest_data.a
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=149.93..154.93 rows=2000 width=12)
         Sort Key: gstest_data.a, gstest_data.b
-        ->  Nested Loop  (cost=N..N rows=NN width=12)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-              ->  Function Scan on gstest_data  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=0.25..40.27 rows=2000 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+              ->  Function Scan on gstest_data  (cost=0.25..10.25 rows=1000 width=8)
  a | b | sum 
 ---+---+-----
  1 | 1 |   1
@@ -1385,11 +1385,11 @@ explain (costs off)
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select min(unique1) from tenk1 GROUP BY ();
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.31..0.32 rows=1 width=4)
   Replaces: MinMaxAggregate
   InitPlan minmax_1
-    ->  Limit  (cost=N..N rows=NN width=4)
-          ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=N..N rows=NN width=4)
+    ->  Limit  (cost=0.29..0.31 rows=1 width=4)
+          ->  Index Only Scan using tenk1_unique1 on tenk1  (cost=0.29..291.29 rows=10000 width=4)
                 Index Cond: (unique1 IS NOT NULL)
                          QUERY PLAN                         
 ------------------------------------------------------------
@@ -1410,11 +1410,11 @@ select pg_get_viewdef('gstest_view'::regclass, true);
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N..N rows=NN width=734)
-  Index Cond: ((ev_class = '30136'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: select pg_get_viewdef('gstest_view'::regclass, true);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
             pg_get_viewdef             
 ---------------------------------------
   SELECT a,                           +
@@ -1431,18 +1431,18 @@ Result  (cost=N..N rows=NN width=32)
 select(select (select grouping(a,b) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP(e,f);
 INFO:  duration: N ms  plan:
 Query Text: select(select (select grouping(a,b) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP(e,f);
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=0.05..0.09 rows=3 width=12)
   Group Key: (6), (7)
   Group Key: (6)
   Group Key: ()
   InitPlan expr_1
-    ->  GroupAggregate  (cost=N..N rows=NN width=12)
-          ->  Result  (cost=N..N rows=NN width=0)
+    ->  GroupAggregate  (cost=0.00..0.03 rows=1 width=12)
+          ->  Result  (cost=0.00..0.01 rows=1 width=0)
           SubPlan expr_2
-            ->  Result  (cost=N..N rows=NN width=4)
-  ->  Sort  (cost=N..N rows=NN width=8)
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+  ->  Sort  (cost=0.02..0.03 rows=1 width=8)
         Sort Key: (6), (7)
-        ->  Result  (cost=N..N rows=NN width=8)
+        ->  Result  (cost=0.00..0.01 rows=1 width=8)
  grouping 
 ----------
         0
@@ -1453,18 +1453,18 @@ GroupAggregate  (cost=N..N rows=NN width=12)
 select(select (select grouping(e,f) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP(e,f);
 INFO:  duration: N ms  plan:
 Query Text: select(select (select grouping(e,f) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP(e,f);
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=0.02..0.12 rows=3 width=12)
   Group Key: (6), (7)
   Group Key: (6)
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=0.02..0.03 rows=1 width=8)
         Sort Key: (6), (7)
-        ->  Result  (cost=N..N rows=NN width=8)
+        ->  Result  (cost=0.00..0.01 rows=1 width=8)
   SubPlan expr_1
-    ->  Group  (cost=N..N rows=NN width=12)
+    ->  Group  (cost=0.01..0.02 rows=1 width=12)
           InitPlan expr_2
-            ->  Result  (cost=N..N rows=NN width=4)
-          ->  Result  (cost=N..N rows=NN width=0)
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=0.00..0.01 rows=1 width=0)
  grouping 
 ----------
         0
@@ -1475,19 +1475,19 @@ GroupAggregate  (cost=N..N rows=NN width=12)
 select(select (select grouping(c) from (values (1)) v2(c) GROUP BY c) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP(e,f);
 INFO:  duration: N ms  plan:
 Query Text: select(select (select grouping(c) from (values (1)) v2(c) GROUP BY c) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP(e,f);
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=0.05..0.09 rows=3 width=12)
   Group Key: (6), (7)
   Group Key: (6)
   Group Key: ()
   InitPlan expr_1
-    ->  Group  (cost=N..N rows=NN width=12)
+    ->  Group  (cost=0.02..0.03 rows=1 width=12)
           InitPlan expr_2
-            ->  GroupAggregate  (cost=N..N rows=NN width=8)
-                  ->  Result  (cost=N..N rows=NN width=0)
-          ->  Result  (cost=N..N rows=NN width=0)
-  ->  Sort  (cost=N..N rows=NN width=8)
+            ->  GroupAggregate  (cost=0.00..0.02 rows=1 width=8)
+                  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+          ->  Result  (cost=0.00..0.01 rows=1 width=0)
+  ->  Sort  (cost=0.02..0.03 rows=1 width=8)
         Sort Key: (6), (7)
-        ->  Result  (cost=N..N rows=NN width=8)
+        ->  Result  (cost=0.00..0.01 rows=1 width=8)
  grouping 
 ----------
         0
@@ -1499,7 +1499,7 @@ GroupAggregate  (cost=N..N rows=NN width=12)
 select a, b, c, d from gstest2 group by rollup(a,b),grouping sets(c,d);
 INFO:  duration: N ms  plan:
 Query Text: select a, b, c, d from gstest2 group by rollup(a,b),grouping sets(c,d);
-GroupAggregate  (cost=N..N rows=NN width=16)
+GroupAggregate  (cost=94.38..204.37 rows=1200 width=16)
   Group Key: c, a, b
   Group Key: c, a
   Group Key: c
@@ -1507,9 +1507,9 @@ GroupAggregate  (cost=N..N rows=NN width=16)
     Group Key: d, a, b
     Group Key: d, a
     Group Key: d
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=94.38..97.78 rows=1360 width=16)
         Sort Key: c, a, b
-        ->  Seq Scan on gstest2  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=16)
  a | b | c | d 
 ---+---+---+---
  1 | 1 | 1 |  
@@ -1535,11 +1535,11 @@ GroupAggregate  (cost=N..N rows=NN width=16)
 select a, b from (values (1,2),(2,3)) v(a,b) group by a,b, grouping sets(a);
 INFO:  duration: N ms  plan:
 Query Text: select a, b from (values (1,2),(2,3)) v(a,b) group by a,b, grouping sets(a);
-Group  (cost=N..N rows=NN width=8)
+Group  (cost=0.04..0.05 rows=2 width=8)
   Group Key: "*VALUES*".column1, "*VALUES*".column2
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=0.04..0.04 rows=2 width=8)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8)
  a | b 
 ---+---
  1 | 2
@@ -1552,17 +1552,17 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by grouping sets ((a,b),(a+1,b+1),(a+2,b+2)) order by 3,6;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=2.58..2.66 rows=30 width=48)
   Sort Key: (GROUPING("*VALUES*".column1, "*VALUES*".column2)), (max("*VALUES*".column3))
-  ->  GroupAggregate  (cost=N..N rows=NN width=48)
+  ->  GroupAggregate  (cost=0.39..1.85 rows=30 width=48)
         Group Key: "*VALUES*".column1, "*VALUES*".column2
         Sort Key: (("*VALUES*".column1 + 1)), (("*VALUES*".column2 + 1))
           Group Key: (("*VALUES*".column1 + 1)), (("*VALUES*".column2 + 1))
         Sort Key: (("*VALUES*".column1 + 2)), (("*VALUES*".column2 + 2))
           Group Key: (("*VALUES*".column1 + 2)), (("*VALUES*".column2 + 2))
-        ->  Sort  (cost=N..N rows=NN width=28)
+        ->  Sort  (cost=0.39..0.42 rows=10 width=28)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=28)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.23 rows=10 width=28)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
  1 | 1 |        0 |  21 |     2 |  11
@@ -1591,18 +1591,18 @@ Sort  (cost=N..N rows=NN width=48)
 select(select (select grouping(a,b) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP((e+1),(f+1));
 INFO:  duration: N ms  plan:
 Query Text: select(select (select grouping(a,b) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY ROLLUP((e+1),(f+1));
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=0.06..0.11 rows=3 width=12)
   Group Key: ((6 + 1)), ((7 + 1))
   Group Key: ((6 + 1))
   Group Key: ()
   InitPlan expr_1
-    ->  GroupAggregate  (cost=N..N rows=NN width=12)
-          ->  Result  (cost=N..N rows=NN width=0)
+    ->  GroupAggregate  (cost=0.00..0.03 rows=1 width=12)
+          ->  Result  (cost=0.00..0.01 rows=1 width=0)
           SubPlan expr_2
-            ->  Result  (cost=N..N rows=NN width=4)
-  ->  Sort  (cost=N..N rows=NN width=8)
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+  ->  Sort  (cost=0.03..0.03 rows=1 width=8)
         Sort Key: ((6 + 1)), ((7 + 1))
-        ->  Result  (cost=N..N rows=NN width=8)
+        ->  Result  (cost=0.00..0.01 rows=1 width=8)
  grouping 
 ----------
         0
@@ -1613,22 +1613,22 @@ GroupAggregate  (cost=N..N rows=NN width=12)
 select(select (select grouping(a,b) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY CUBE((e+1),(f+1)) ORDER BY (e+1),(f+1);
 INFO:  duration: N ms  plan:
 Query Text: select(select (select grouping(a,b) from (values (1)) v2(c)) from (values (1,2)) v1(a,b) group by (a,b)) from (values(6,7)) v3(e,f) GROUP BY CUBE((e+1),(f+1)) ORDER BY (e+1),(f+1);
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=0.18..0.19 rows=4 width=12)
   Sort Key: ((6 + 1)), ((7 + 1))
   InitPlan expr_1
-    ->  GroupAggregate  (cost=N..N rows=NN width=12)
-          ->  Result  (cost=N..N rows=NN width=0)
+    ->  GroupAggregate  (cost=0.00..0.03 rows=1 width=12)
+          ->  Result  (cost=0.00..0.01 rows=1 width=0)
           SubPlan expr_2
-            ->  Result  (cost=N..N rows=NN width=4)
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+  ->  GroupAggregate  (cost=0.03..0.11 rows=4 width=12)
         Group Key: ((6 + 1)), ((7 + 1))
         Group Key: ((6 + 1))
         Group Key: ()
         Sort Key: ((7 + 1))
           Group Key: ((7 + 1))
-        ->  Sort  (cost=N..N rows=NN width=8)
+        ->  Sort  (cost=0.03..0.03 rows=1 width=8)
               Sort Key: ((6 + 1)), ((7 + 1))
-              ->  Result  (cost=N..N rows=NN width=8)
+              ->  Result  (cost=0.00..0.01 rows=1 width=8)
  grouping 
 ----------
         0
@@ -1642,21 +1642,21 @@ select a, b, sum(c), sum(sum(c)) over (order by a,b) as rsum
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(c), sum(sum(c)) over (order by a,b) as rsum
   from gstest2 group by cube (a,b) order by rsum, a, b;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=262.48..263.98 rows=601 width=48)
   Sort Key: (sum((sum(c))) OVER w1), a, b
-  ->  WindowAgg  (cost=N..N rows=NN width=48)
+  ->  WindowAgg  (cost=222.78..234.74 rows=601 width=48)
         Window: w1 AS (ORDER BY a, b)
-        ->  Sort  (cost=N..N rows=NN width=16)
+        ->  Sort  (cost=222.72..224.22 rows=601 width=16)
               Sort Key: a, b
-              ->  GroupAggregate  (cost=N..N rows=NN width=16)
+              ->  GroupAggregate  (cost=94.38..194.98 rows=601 width=16)
                     Group Key: a, b
                     Group Key: a
                     Group Key: ()
                     Sort Key: b
                       Group Key: b
-                    ->  Sort  (cost=N..N rows=NN width=12)
+                    ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
                           Sort Key: a, b
-                          ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+                          ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  a | b | sum | rsum 
 ---+---+-----+------
  1 | 1 |   8 |    8
@@ -1672,13 +1672,13 @@ Sort  (cost=N..N rows=NN width=48)
 select a, b, sum(c) from (values (1,1,10),(1,1,11),(1,2,12),(1,2,13),(1,3,14),(2,3,15),(3,3,16),(3,4,17),(4,1,18),(4,1,19)) v(a,b,c) group by rollup (a,b);
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(c) from (values (1,1,10),(1,1,11),(1,2,12),(1,2,13),(1,3,14),(2,3,15),(3,3,16),(3,4,17),(4,1,18),(4,1,19)) v(a,b,c) group by rollup (a,b);
-GroupAggregate  (cost=N..N rows=NN width=16)
+GroupAggregate  (cost=0.29..0.60 rows=21 width=16)
   Group Key: "*VALUES*".column1, "*VALUES*".column2
   Group Key: "*VALUES*".column1
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=0.29..0.32 rows=10 width=12)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | sum 
 ---+---+-----
  1 | 1 |  21
@@ -1700,27 +1700,27 @@ select a, b, sum(v.x)
  group by cube (a,b) order by a,b;
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v.x)
   from (values (1),(2)) v(x), gstest_data(v.x)
  group by cube (a,b) order by a,b;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=328.34..329.84 rows=601 width=16)
   Sort Key: gstest_data.a, gstest_data.b
-  ->  GroupAggregate  (cost=N..N rows=NN width=16)
+  ->  GroupAggregate  (cost=149.93..300.60 rows=601 width=16)
         Group Key: gstest_data.a, gstest_data.b
         Group Key: gstest_data.a
         Group Key: ()
         Sort Key: gstest_data.b
           Group Key: gstest_data.b
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=149.93..154.93 rows=2000 width=12)
               Sort Key: gstest_data.a, gstest_data.b
-              ->  Nested Loop  (cost=N..N rows=NN width=12)
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-                    ->  Function Scan on gstest_data  (cost=N..N rows=NN width=8)
+              ->  Nested Loop  (cost=0.25..40.27 rows=2000 width=12)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+                    ->  Function Scan on gstest_data  (cost=0.25..10.25 rows=1000 width=8)
  a | b | sum 
 ---+---+-----
  1 | 1 |   1
@@ -1743,16 +1743,16 @@ select * from gstest1 group by grouping sets((a,b,v),(v)) order by v,b,a;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select * from gstest1 group by grouping sets((a,b,v),(v)) order by v,b,a;
-Incremental Sort  (cost=N..N rows=NN width=12)
+Incremental Sort  (cost=0.33..1.14 rows=20 width=12)
   Sort Key: "*VALUES*".column3, "*VALUES*".column2, "*VALUES*".column1
   Presorted Key: "*VALUES*".column3
   Estimated Groups: 10
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=0.29..0.59 rows=20 width=12)
         Group Key: "*VALUES*".column3, "*VALUES*".column2, "*VALUES*".column1
         Group Key: "*VALUES*".column3
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=0.29..0.32 rows=10 width=12)
               Sort Key: "*VALUES*".column3, "*VALUES*".column2, "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
                                      QUERY PLAN                                     
 ------------------------------------------------------------------------------------
  Incremental Sort
@@ -1775,14 +1775,14 @@ LINE 1: select (select grouping(a,b) from gstest2) from gstest2 grou...
 select a, b, sum(c), count(*) from gstest2 group by grouping sets (rollup(a,b),a);
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(c), count(*) from gstest2 group by grouping sets (rollup(a,b),a);
-GroupAggregate  (cost=N..N rows=NN width=24)
+GroupAggregate  (cost=94.38..117.39 rows=601 width=24)
   Group Key: a, b
   Group Key: a
   Group Key: a
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=94.38..97.78 rows=1360 width=12)
         Sort Key: a, b
-        ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  a | b | sum | count 
 ---+---+-----+-------
  1 | 1 |   8 |     7
@@ -1803,15 +1803,15 @@ INFO:  duration: N ms  plan:
 Query Text: select ten, sum(distinct four) from onek a
 group by grouping sets((ten,four),(ten))
 having exists (select 1 from onek b where sum(distinct a.four) = b.four);
-GroupAggregate  (cost=N..N rows=NN width=16)
+GroupAggregate  (cost=94.83..114.83 rows=25 width=16)
   Group Key: a.ten, a.four
   Group Key: a.ten
   Filter: EXISTS(SubPlan exists_1)
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=94.83..97.33 rows=1000 width=8)
         Sort Key: a.ten, a.four
-        ->  Seq Scan on onek a  (cost=N..N rows=NN width=8)
+        ->  Seq Scan on onek a  (cost=0.00..45.00 rows=1000 width=8)
   SubPlan exists_1
-    ->  Seq Scan on onek b  (cost=N..N rows=NN width=0)
+    ->  Seq Scan on onek b  (cost=0.00..47.50 rows=250 width=0)
           Filter: (sum(DISTINCT a.four) = four)
  ten | sum 
 -----+-----
@@ -1846,14 +1846,14 @@ GroupAggregate  (cost=N..N rows=NN width=16)
 select a,count(*) from gstest2 group by rollup(a) order by a;
 INFO:  duration: N ms  plan:
 Query Text: select a,count(*) from gstest2 group by rollup(a) order by a;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=114.28..114.79 rows=201 width=12)
   Sort Key: a
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=94.38..106.59 rows=201 width=12)
         Group Key: a
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=4)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=4)
               Sort Key: a
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=4)
  a | count 
 ---+-------
  1 |     8
@@ -1864,15 +1864,15 @@ Sort  (cost=N..N rows=NN width=12)
 select a,count(*) from gstest2 group by rollup(a) having a is distinct from 1 order by a;
 INFO:  duration: N ms  plan:
 Query Text: select a,count(*) from gstest2 group by rollup(a) having a is distinct from 1 order by a;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=114.74..115.24 rows=200 width=12)
   Sort Key: a
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=94.38..107.10 rows=200 width=12)
         Group Key: a
         Group Key: ()
         Filter: (a IS DISTINCT FROM 1)
-        ->  Sort  (cost=N..N rows=NN width=4)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=4)
               Sort Key: a
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=4)
  a | count 
 ---+-------
  2 |     1
@@ -1884,15 +1884,15 @@ explain (costs off)
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select a,count(*) from gstest2 group by rollup(a) having a is distinct from 1 order by a;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=114.74..115.24 rows=200 width=12)
   Sort Key: a
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=94.38..107.10 rows=200 width=12)
         Group Key: a
         Group Key: ()
         Filter: (a IS DISTINCT FROM 1)
-        ->  Sort  (cost=N..N rows=NN width=4)
+        ->  Sort  (cost=94.38..97.78 rows=1360 width=4)
               Sort Key: a
-              ->  Seq Scan on gstest2  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=4)
                QUERY PLAN               
 ----------------------------------------
  Sort
@@ -1911,16 +1911,16 @@ select v.c, (select count(*) from gstest2 group by () having v.c)
 INFO:  duration: N ms  plan:
 Query Text: select v.c, (select count(*) from gstest2 group by () having v.c)
   from (values (false),(true)) v(c) order by v.c;
-Sort  (cost=N..N rows=NN width=9)
+Sort  (cost=54.05..54.06 rows=2 width=9)
   Sort Key: "*VALUES*".column1
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=9)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..54.05 rows=2 width=9)
         SubPlan expr_1
-          ->  Aggregate  (cost=N..N rows=NN width=8)
+          ->  Aggregate  (cost=27.00..27.01 rows=1 width=8)
                 Group Key: ()
                 Filter: "*VALUES*".column1
-                ->  Result  (cost=N..N rows=NN width=0)
+                ->  Result  (cost=0.00..23.60 rows=1360 width=0)
                       One-Time Filter: "*VALUES*".column1
-                      ->  Seq Scan on gstest2  (cost=N..N rows=NN width=0)
+                      ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=0)
  c | count 
 ---+-------
  f |      
@@ -1934,16 +1934,16 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select v.c, (select count(*) from gstest2 group by () having v.c)
     from (values (false),(true)) v(c) order by v.c;
-Sort  (cost=N..N rows=NN width=9)
+Sort  (cost=54.05..54.06 rows=2 width=9)
   Sort Key: "*VALUES*".column1
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=9)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..54.05 rows=2 width=9)
         SubPlan expr_1
-          ->  Aggregate  (cost=N..N rows=NN width=8)
+          ->  Aggregate  (cost=27.00..27.01 rows=1 width=8)
                 Group Key: ()
                 Filter: "*VALUES*".column1
-                ->  Result  (cost=N..N rows=NN width=0)
+                ->  Result  (cost=0.00..23.60 rows=1360 width=0)
                       One-Time Filter: "*VALUES*".column1
-                      ->  Seq Scan on gstest2  (cost=N..N rows=NN width=0)
+                      ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=0)
                         QUERY PLAN                         
 -----------------------------------------------------------
  Sort
@@ -1961,58 +1961,58 @@ Sort  (cost=N..N rows=NN width=9)
 -- test pushdown of non-degenerate HAVING clause that does not reference any
 -- columns that are nullable by grouping sets
 explain (costs off)
-select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > 1 and b > 1;
+select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > N and b > N;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
-select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > 1 and b > 1;
-GroupAggregate  (cost=N..N rows=NN width=16)
+select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > N and b > N;
+GroupAggregate  (cost=46.98..56.19 rows=125 width=16)
   Group Key: a, b
   Group Key: a
-  Filter: (b > 1)
-  ->  Sort  (cost=N..N rows=NN width=8)
+  Filter: (b > N)
+  ->  Sort  (cost=46.98..48.12 rows=453 width=8)
         Sort Key: a, b
-        ->  Seq Scan on gstest2  (cost=N..N rows=NN width=8)
-              Filter: (a > 1)
+        ->  Seq Scan on gstest2  (cost=0.00..27.00 rows=453 width=8)
+              Filter: (a > N)
            QUERY PLAN            
 ---------------------------------
  GroupAggregate
    Group Key: a, b
    Group Key: a
-   Filter: (b > 1)
+   Filter: (b > N)
    ->  Sort
          Sort Key: a, b
          ->  Seq Scan on gstest2
-               Filter: (a > 1)
+               Filter: (a > N)
 (8 rows)
 
-select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > 1 and b > 1;
+select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > N and b > N;
 INFO:  duration: N ms  plan:
-Query Text: select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > 1 and b > 1;
-GroupAggregate  (cost=N..N rows=NN width=16)
+Query Text: select a, b, count(*) from gstest2 group by grouping sets ((a, b), (a)) having a > N and b > N;
+GroupAggregate  (cost=46.98..56.19 rows=125 width=16)
   Group Key: a, b
   Group Key: a
-  Filter: (b > 1)
-  ->  Sort  (cost=N..N rows=NN width=8)
+  Filter: (b > N)
+  ->  Sort  (cost=46.98..48.12 rows=453 width=8)
         Sort Key: a, b
-        ->  Seq Scan on gstest2  (cost=N..N rows=NN width=8)
-              Filter: (a > 1)
+        ->  Seq Scan on gstest2  (cost=0.00..27.00 rows=453 width=8)
+              Filter: (a > N)
  a | b | count 
 ---+---+-------
  2 | 2 |     1
 (1 row)
 
 explain (costs off)
-select a, b, count(*) from gstest2 group by rollup(a), b having b > 1;
+select a, b, count(*) from gstest2 group by rollup(a), b having b > N;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
-select a, b, count(*) from gstest2 group by rollup(a), b having b > 1;
-GroupAggregate  (cost=N..N rows=NN width=16)
+select a, b, count(*) from gstest2 group by rollup(a), b having b > N;
+GroupAggregate  (cost=46.98..55.25 rows=374 width=16)
   Group Key: b, a
   Group Key: b
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=46.98..48.12 rows=453 width=8)
         Sort Key: b, a
-        ->  Seq Scan on gstest2  (cost=N..N rows=NN width=8)
-              Filter: (b > 1)
+        ->  Seq Scan on gstest2  (cost=0.00..27.00 rows=453 width=8)
+              Filter: (b > N)
            QUERY PLAN            
 ---------------------------------
  GroupAggregate
@@ -2021,19 +2021,19 @@ GroupAggregate  (cost=N..N rows=NN width=16)
    ->  Sort
          Sort Key: b, a
          ->  Seq Scan on gstest2
-               Filter: (b > 1)
+               Filter: (b > N)
 (7 rows)
 
-select a, b, count(*) from gstest2 group by rollup(a), b having b > 1;
+select a, b, count(*) from gstest2 group by rollup(a), b having b > N;
 INFO:  duration: N ms  plan:
-Query Text: select a, b, count(*) from gstest2 group by rollup(a), b having b > 1;
-GroupAggregate  (cost=N..N rows=NN width=16)
+Query Text: select a, b, count(*) from gstest2 group by rollup(a), b having b > N;
+GroupAggregate  (cost=46.98..55.25 rows=374 width=16)
   Group Key: b, a
   Group Key: b
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=46.98..48.12 rows=453 width=8)
         Sort Key: b, a
-        ->  Seq Scan on gstest2  (cost=N..N rows=NN width=8)
-              Filter: (b > 1)
+        ->  Seq Scan on gstest2  (cost=0.00..27.00 rows=453 width=8)
+              Filter: (b > N)
  a | b | count 
 ---+---+-------
  1 | 2 |     1
@@ -2047,10 +2047,10 @@ select count(*) from gstest2 group by grouping sets (()) having false;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select count(*) from gstest2 group by grouping sets (()) having false;
-Aggregate  (cost=N..N rows=NN width=8)
+Aggregate  (cost=0.00..0.01 rows=1 width=8)
   Group Key: ()
   Filter: false
-  ->  Result  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
         Replaces: Scan on gstest2
         One-Time Filter: false
             QUERY PLAN             
@@ -2066,10 +2066,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 select count(*) from gstest2 group by grouping sets (()) having false;
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from gstest2 group by grouping sets (()) having false;
-Aggregate  (cost=N..N rows=NN width=8)
+Aggregate  (cost=0.00..0.01 rows=1 width=8)
   Group Key: ()
   Filter: false
-  ->  Result  (cost=N..N rows=NN width=0)
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
         Replaces: Scan on gstest2
         One-Time Filter: false
  count 
@@ -2081,13 +2081,13 @@ select a, count(*) from gstest2 group by grouping sets ((a), ()) having false;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select a, count(*) from gstest2 group by grouping sets ((a), ()) having false;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=0.01..0.04 rows=1 width=12)
   Group Key: a
   Group Key: ()
   Filter: false
-  ->  Sort  (cost=N..N rows=NN width=0)
+  ->  Sort  (cost=0.01..0.02 rows=0 width=0)
         Sort Key: a
-        ->  Result  (cost=N..N rows=NN width=0)
+        ->  Result  (cost=0.00..0.00 rows=0 width=0)
               Replaces: Scan on gstest2
               One-Time Filter: false
                QUERY PLAN                
@@ -2106,13 +2106,13 @@ GroupAggregate  (cost=N..N rows=NN width=12)
 select a, count(*) from gstest2 group by grouping sets ((a), ()) having false;
 INFO:  duration: N ms  plan:
 Query Text: select a, count(*) from gstest2 group by grouping sets ((a), ()) having false;
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=0.01..0.04 rows=1 width=12)
   Group Key: a
   Group Key: ()
   Filter: false
-  ->  Sort  (cost=N..N rows=NN width=0)
+  ->  Sort  (cost=0.01..0.02 rows=0 width=0)
         Sort Key: a
-        ->  Result  (cost=N..N rows=NN width=0)
+        ->  Result  (cost=0.00..0.00 rows=0 width=0)
               Replaces: Scan on gstest2
               One-Time Filter: false
  a | count 
@@ -2124,13 +2124,13 @@ select a, b, count(*) from gstest2 group by grouping sets ((a), (b)) having fals
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select a, b, count(*) from gstest2 group by grouping sets ((a), (b)) having false;
-GroupAggregate  (cost=N..N rows=NN width=16)
+GroupAggregate  (cost=0.01..0.05 rows=2 width=16)
   Group Key: a
   Sort Key: b
     Group Key: b
-  ->  Sort  (cost=N..N rows=NN width=0)
+  ->  Sort  (cost=0.01..0.02 rows=0 width=0)
         Sort Key: a
-        ->  Result  (cost=N..N rows=NN width=0)
+        ->  Result  (cost=0.00..0.00 rows=0 width=0)
               Replaces: Scan on gstest2
               One-Time Filter: false
                QUERY PLAN                
@@ -2149,13 +2149,13 @@ GroupAggregate  (cost=N..N rows=NN width=16)
 select a, b, count(*) from gstest2 group by grouping sets ((a), (b)) having false;
 INFO:  duration: N ms  plan:
 Query Text: select a, b, count(*) from gstest2 group by grouping sets ((a), (b)) having false;
-GroupAggregate  (cost=N..N rows=NN width=16)
+GroupAggregate  (cost=0.01..0.05 rows=2 width=16)
   Group Key: a
   Sort Key: b
     Group Key: b
-  ->  Sort  (cost=N..N rows=NN width=0)
+  ->  Sort  (cost=0.01..0.02 rows=0 width=0)
         Sort Key: a
-        ->  Result  (cost=N..N rows=NN width=0)
+        ->  Result  (cost=0.00..0.00 rows=0 width=0)
               Replaces: Scan on gstest2
               One-Time Filter: false
  a | b | count 
@@ -2164,20 +2164,20 @@ GroupAggregate  (cost=N..N rows=NN width=16)
 
 -- HAVING with GROUPING queries
 select ten, grouping(ten) from onek
-group by grouping sets(ten) having grouping(ten) >= 0
+group by grouping sets(ten) having grouping(ten) >= N
 order by 2,1;
 INFO:  duration: N ms  plan:
 Query Text: select ten, grouping(ten) from onek
-group by grouping sets(ten) having grouping(ten) >= 0
+group by grouping sets(ten) having grouping(ten) >= N
 order by 2,1;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=100.01..100.02 rows=3 width=8)
   Sort Key: (GROUPING(ten)), ten
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=94.83..99.99 rows=3 width=8)
         Group Key: ten
-        Filter: (GROUPING(ten) >= 0)
-        ->  Sort  (cost=N..N rows=NN width=4)
+        Filter: (GROUPING(ten) >= N)
+        ->  Sort  (cost=94.83..97.33 rows=1000 width=4)
               Sort Key: ten
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=4)
  ten | grouping 
 -----+----------
    0 |        0
@@ -2193,22 +2193,22 @@ Sort  (cost=N..N rows=NN width=8)
 (10 rows)
 
 select ten, grouping(ten) from onek
-group by grouping sets(ten, four) having grouping(ten) > 0
+group by grouping sets(ten, four) having grouping(ten) > N
 order by 2,1;
 INFO:  duration: N ms  plan:
 Query Text: select ten, grouping(ten) from onek
-group by grouping sets(ten, four) having grouping(ten) > 0
+group by grouping sets(ten, four) having grouping(ten) > N
 order by 2,1;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=154.92..154.93 rows=4 width=12)
   Sort Key: (GROUPING(ten)), ten
-  ->  GroupAggregate  (cost=N..N rows=NN width=12)
+  ->  GroupAggregate  (cost=94.83..154.88 rows=4 width=12)
         Group Key: ten
         Sort Key: four
           Group Key: four
-        Filter: (GROUPING(ten) > 0)
-        ->  Sort  (cost=N..N rows=NN width=8)
+        Filter: (GROUPING(ten) > N)
+        ->  Sort  (cost=94.83..97.33 rows=1000 width=8)
               Sort Key: ten
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=8)
  ten | grouping 
 -----+----------
      |        1
@@ -2218,62 +2218,62 @@ Sort  (cost=N..N rows=NN width=12)
 (4 rows)
 
 select ten, grouping(ten) from onek
-group by rollup(ten) having grouping(ten) > 0
+group by rollup(ten) having grouping(ten) > N
 order by 2,1;
 INFO:  duration: N ms  plan:
 Query Text: select ten, grouping(ten) from onek
-group by rollup(ten) having grouping(ten) > 0
+group by rollup(ten) having grouping(ten) > N
 order by 2,1;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=100.04..100.05 rows=4 width=8)
   Sort Key: (GROUPING(ten)), ten
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=94.83..100.00 rows=4 width=8)
         Group Key: ten
         Group Key: ()
-        Filter: (GROUPING(ten) > 0)
-        ->  Sort  (cost=N..N rows=NN width=4)
+        Filter: (GROUPING(ten) > N)
+        ->  Sort  (cost=94.83..97.33 rows=1000 width=4)
               Sort Key: ten
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=4)
  ten | grouping 
 -----+----------
      |        1
 (1 row)
 
 select ten, grouping(ten) from onek
-group by cube(ten) having grouping(ten) > 0
+group by cube(ten) having grouping(ten) > N
 order by 2,1;
 INFO:  duration: N ms  plan:
 Query Text: select ten, grouping(ten) from onek
-group by cube(ten) having grouping(ten) > 0
+group by cube(ten) having grouping(ten) > N
 order by 2,1;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=100.04..100.05 rows=4 width=8)
   Sort Key: (GROUPING(ten)), ten
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=94.83..100.00 rows=4 width=8)
         Group Key: ten
         Group Key: ()
-        Filter: (GROUPING(ten) > 0)
-        ->  Sort  (cost=N..N rows=NN width=4)
+        Filter: (GROUPING(ten) > N)
+        ->  Sort  (cost=94.83..97.33 rows=1000 width=4)
               Sort Key: ten
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=4)
  ten | grouping 
 -----+----------
      |        1
 (1 row)
 
 select ten, grouping(ten) from onek
-group by (ten) having grouping(ten) >= 0
+group by (ten) having grouping(ten) >= N
 order by 2,1;
 INFO:  duration: N ms  plan:
 Query Text: select ten, grouping(ten) from onek
-group by (ten) having grouping(ten) >= 0
+group by (ten) having grouping(ten) >= N
 order by 2,1;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=100.01..100.02 rows=3 width=8)
   Sort Key: (GROUPING(ten)), ten
-  ->  GroupAggregate  (cost=N..N rows=NN width=8)
+  ->  GroupAggregate  (cost=94.83..99.99 rows=3 width=8)
         Group Key: ten
-        Filter: (GROUPING(ten) >= 0)
-        ->  Sort  (cost=N..N rows=NN width=4)
+        Filter: (GROUPING(ten) >= N)
+        ->  Sort  (cost=94.83..97.33 rows=1000 width=4)
               Sort Key: ten
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=4)
+              ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=4)
  ten | grouping 
 -----+----------
    0 |        0
@@ -2294,12 +2294,12 @@ group by rollup(ten);
 INFO:  duration: N ms  plan:
 Query Text: select ten, sum(distinct four) filter (where four::text ~ '123') from onek a
 group by rollup(ten);
-GroupAggregate  (cost=N..N rows=NN width=12)
+GroupAggregate  (cost=94.83..109.94 rows=11 width=12)
   Group Key: ten
   Group Key: ()
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=94.83..97.33 rows=1000 width=8)
         Sort Key: ten
-        ->  Seq Scan on onek a  (cost=N..N rows=NN width=8)
+        ->  Seq Scan on onek a  (cost=0.00..45.00 rows=1000 width=8)
  ten | sum 
 -----+-----
    0 |    
@@ -2319,19 +2319,19 @@ GroupAggregate  (cost=N..N rows=NN width=12)
 select * from (values (1),(2)) v(a) left join lateral (select v.a, four, ten, count(*) from onek group by cube(four,ten)) s on true order by v.a,four,ten;
 INFO:  duration: N ms  plan:
 Query Text: select * from (values (1),(2)) v(a) left join lateral (select v.a, four, ten, count(*) from onek group by cube(four,ten)) s on true order by v.a,four,ten;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=330.27..330.55 rows=110 width=24)
   Sort Key: "*VALUES*".column1, onek.four, onek.ten
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=24)
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-        ->  GroupAggregate  (cost=N..N rows=NN width=20)
+  ->  Nested Loop Left Join  (cost=94.83..326.54 rows=110 width=24)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+        ->  GroupAggregate  (cost=94.83..162.71 rows=55 width=20)
               Group Key: onek.four, onek.ten
               Group Key: onek.four
               Group Key: ()
               Sort Key: onek.ten
                 Group Key: onek.ten
-              ->  Sort  (cost=N..N rows=NN width=8)
+              ->  Sort  (cost=94.83..97.33 rows=1000 width=8)
                     Sort Key: onek.four, onek.ten
-                    ->  Seq Scan on onek  (cost=N..N rows=NN width=8)
+                    ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=8)
  a | a | four | ten | count 
 ---+---+------+-----+-------
  1 | 1 |    0 |   0 |    50
@@ -2409,20 +2409,20 @@ Sort  (cost=N..N rows=NN width=24)
 select array(select row(v.a,s1.*) from (select two,four, count(*) from onek group by cube(two,four) order by two,four) s1) from (values (1),(2)) v(a);
 INFO:  duration: N ms  plan:
 Query Text: select array(select row(v.a,s1.*) from (select two,four, count(*) from onek group by cube(two,four) order by two,four) s1) from (values (1),(2)) v(a);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..325.30 rows=2 width=32)
   SubPlan array_1
-    ->  Subquery Scan on s1  (cost=N..N rows=NN width=32)
-          ->  Sort  (cost=N..N rows=NN width=16)
+    ->  Subquery Scan on s1  (cost=162.60..162.64 rows=15 width=32)
+          ->  Sort  (cost=162.60..162.64 rows=15 width=16)
                 Sort Key: onek.two, onek.four
-                ->  GroupAggregate  (cost=N..N rows=NN width=16)
+                ->  GroupAggregate  (cost=94.83..162.31 rows=15 width=16)
                       Group Key: onek.two, onek.four
                       Group Key: onek.two
                       Group Key: ()
                       Sort Key: onek.four
                         Group Key: onek.four
-                      ->  Sort  (cost=N..N rows=NN width=8)
+                      ->  Sort  (cost=94.83..97.33 rows=1000 width=8)
                             Sort Key: onek.two, onek.four
-                            ->  Seq Scan on onek  (cost=N..N rows=NN width=8)
+                            ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=8)
                                                                         array                                                                         
 ------------------------------------------------------------------------------------------------------------------------------------------------------
  {"(1,0,0,250)","(1,0,2,250)","(1,0,,500)","(1,1,1,250)","(1,1,3,250)","(1,1,,500)","(1,,0,250)","(1,,1,250)","(1,,2,250)","(1,,3,250)","(1,,,1000)"}
@@ -2433,14 +2433,14 @@ Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
 select sum(ten) from onek group by two, rollup(four::text) order by 1;
 INFO:  duration: N ms  plan:
 Query Text: select sum(ten) from onek group by two, rollup(four::text) order by 1;
-Sort  (cost=N..N rows=NN width=44)
+Sort  (cost=110.15..110.17 rows=10 width=44)
   Sort Key: (sum(ten))
-  ->  GroupAggregate  (cost=N..N rows=NN width=44)
+  ->  GroupAggregate  (cost=99.83..109.98 rows=10 width=44)
         Group Key: two, ((four)::text)
         Group Key: two
-        ->  Sort  (cost=N..N rows=NN width=40)
+        ->  Sort  (cost=99.83..102.33 rows=1000 width=40)
               Sort Key: two, ((four)::text)
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=40)
+              ->  Seq Scan on onek  (cost=0.00..50.00 rows=1000 width=40)
  sum  
 ------
  1000
@@ -2454,14 +2454,14 @@ Sort  (cost=N..N rows=NN width=44)
 select sum(ten) from onek group by rollup(four::text), two order by 1;
 INFO:  duration: N ms  plan:
 Query Text: select sum(ten) from onek group by rollup(four::text), two order by 1;
-Sort  (cost=N..N rows=NN width=44)
+Sort  (cost=110.15..110.17 rows=10 width=44)
   Sort Key: (sum(ten))
-  ->  GroupAggregate  (cost=N..N rows=NN width=44)
+  ->  GroupAggregate  (cost=99.83..109.98 rows=10 width=44)
         Group Key: two, ((four)::text)
         Group Key: two
-        ->  Sort  (cost=N..N rows=NN width=40)
+        ->  Sort  (cost=99.83..102.33 rows=1000 width=40)
               Sort Key: two, ((four)::text)
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=40)
+              ->  Seq Scan on onek  (cost=0.00..50.00 rows=1000 width=40)
  sum  
 ------
  1000
@@ -2487,12 +2487,12 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by grouping sets ((a),(b)) order by 3,1,2;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=1.01..1.06 rows=20 width=32)
   Sort Key: (GROUPING("*VALUES*".column1, "*VALUES*".column2)), "*VALUES*".column1, "*VALUES*".column2
-  ->  HashAggregate  (cost=N..N rows=NN width=32)
+  ->  HashAggregate  (cost=0.23..0.58 rows=20 width=32)
         Hash Key: "*VALUES*".column1
         Hash Key: "*VALUES*".column2
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
  1 |   |        1 |  60 |     5 |  14
@@ -2510,12 +2510,12 @@ explain (costs off) select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by grouping sets ((a),(b)) order by 3,1,2;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=1.01..1.06 rows=20 width=32)
   Sort Key: (GROUPING("*VALUES*".column1, "*VALUES*".column2)), "*VALUES*".column1, "*VALUES*".column2
-  ->  HashAggregate  (cost=N..N rows=NN width=32)
+  ->  HashAggregate  (cost=0.23..0.58 rows=20 width=32)
         Hash Key: "*VALUES*".column1
         Hash Key: "*VALUES*".column2
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
                                                QUERY PLAN                                               
 --------------------------------------------------------------------------------------------------------
  Sort
@@ -2531,14 +2531,14 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by cube(a,b) order by 3,1,2;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=1.68..1.76 rows=31 width=32)
   Sort Key: (GROUPING("*VALUES*".column1, "*VALUES*".column2)), "*VALUES*".column1, "*VALUES*".column2
-  ->  MixedAggregate  (cost=N..N rows=NN width=32)
+  ->  MixedAggregate  (cost=0.00..0.91 rows=31 width=32)
         Hash Key: "*VALUES*".column1, "*VALUES*".column2
         Hash Key: "*VALUES*".column1
         Hash Key: "*VALUES*".column2
         Group Key: ()
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
  1 | 1 |        0 |  21 |     2 |  11
@@ -2564,14 +2564,14 @@ explain (costs off) select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off) select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by cube(a,b) order by 3,1,2;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=1.68..1.76 rows=31 width=32)
   Sort Key: (GROUPING("*VALUES*".column1, "*VALUES*".column2)), "*VALUES*".column1, "*VALUES*".column2
-  ->  MixedAggregate  (cost=N..N rows=NN width=32)
+  ->  MixedAggregate  (cost=0.00..0.91 rows=31 width=32)
         Hash Key: "*VALUES*".column1, "*VALUES*".column2
         Hash Key: "*VALUES*".column1
         Hash Key: "*VALUES*".column2
         Group Key: ()
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
                                                QUERY PLAN                                               
 --------------------------------------------------------------------------------------------------------
  Sort
@@ -2592,15 +2592,15 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select a, b, grouping(a,b), array_agg(v order by v)
     from gstest1 group by cube(a,b);
-GroupAggregate  (cost=N..N rows=NN width=44)
+GroupAggregate  (cost=0.29..1.10 rows=31 width=44)
   Group Key: "*VALUES*".column1, "*VALUES*".column2
   Group Key: "*VALUES*".column1
   Group Key: ()
   Sort Key: "*VALUES*".column2
     Group Key: "*VALUES*".column2
-  ->  Sort  (cost=N..N rows=NN width=12)
+  ->  Sort  (cost=0.29..0.32 rows=10 width=12)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=12)
                         QUERY PLAN                        
 ----------------------------------------------------------
  GroupAggregate
@@ -2622,12 +2622,12 @@ INFO:  duration: N ms  plan:
 Query Text: select unsortable_col, count(*)
   from gstest4 group by grouping sets ((unsortable_col),(unsortable_col))
   order by unsortable_col::text;
-Sort  (cost=N..N rows=NN width=44)
+Sort  (cost=66.49..67.49 rows=400 width=44)
   Sort Key: ((unsortable_col)::text)
-  ->  HashAggregate  (cost=N..N rows=NN width=44)
+  ->  HashAggregate  (cost=34.90..49.20 rows=400 width=44)
         Hash Key: unsortable_col
         Hash Key: unsortable_col
-        ->  Seq Scan on gstest4  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on gstest4  (cost=0.00..26.60 rows=1660 width=4)
  unsortable_col | count 
 ----------------+-------
               1 |     4
@@ -2648,14 +2648,14 @@ Query Text: select unhashable_col, unsortable_col,
        count(*), sum(v)
   from gstest4 group by grouping sets ((unhashable_col),(unsortable_col))
  order by 3, 5;
-Sort  (cost=N..N rows=NN width=33)
+Sort  (cost=166.72..167.72 rows=400 width=33)
   Sort Key: (GROUPING(unhashable_col, unsortable_col)), (sum(v))
-  ->  MixedAggregate  (cost=N..N rows=NN width=33)
+  ->  MixedAggregate  (cost=115.38..149.43 rows=400 width=33)
         Hash Key: unsortable_col
         Group Key: unhashable_col
-        ->  Sort  (cost=N..N rows=NN width=17)
+        ->  Sort  (cost=115.38..119.53 rows=1660 width=17)
               Sort Key: unhashable_col
-              ->  Seq Scan on gstest4  (cost=N..N rows=NN width=17)
+              ->  Seq Scan on gstest4  (cost=0.00..26.60 rows=1660 width=17)
  unhashable_col | unsortable_col | grouping | count | sum 
 ----------------+----------------+----------+-------+-----
  0000           |                |        1 |     2 |  17
@@ -2679,14 +2679,14 @@ Query Text: explain (costs off)
          count(*), sum(v)
     from gstest4 group by grouping sets ((unhashable_col),(unsortable_col))
    order by 3,5;
-Sort  (cost=N..N rows=NN width=33)
+Sort  (cost=166.72..167.72 rows=400 width=33)
   Sort Key: (GROUPING(unhashable_col, unsortable_col)), (sum(v))
-  ->  MixedAggregate  (cost=N..N rows=NN width=33)
+  ->  MixedAggregate  (cost=115.38..149.43 rows=400 width=33)
         Hash Key: unsortable_col
         Group Key: unhashable_col
-        ->  Sort  (cost=N..N rows=NN width=17)
+        ->  Sort  (cost=115.38..119.53 rows=1660 width=17)
               Sort Key: unhashable_col
-              ->  Seq Scan on gstest4  (cost=N..N rows=NN width=17)
+              ->  Seq Scan on gstest4  (cost=0.00..26.60 rows=1660 width=17)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Sort
@@ -2710,14 +2710,14 @@ Query Text: select unhashable_col, unsortable_col,
        count(*), sum(v)
   from gstest4 group by grouping sets ((v,unhashable_col),(v,unsortable_col))
  order by 3,5;
-Sort  (cost=N..N rows=NN width=37)
+Sort  (cost=175.02..176.02 rows=400 width=37)
   Sort Key: (GROUPING(unhashable_col, unsortable_col)), (sum(v))
-  ->  MixedAggregate  (cost=N..N rows=NN width=37)
+  ->  MixedAggregate  (cost=115.38..157.73 rows=400 width=37)
         Hash Key: v, unsortable_col
         Group Key: v, unhashable_col
-        ->  Sort  (cost=N..N rows=NN width=17)
+        ->  Sort  (cost=115.38..119.53 rows=1660 width=17)
               Sort Key: v, unhashable_col
-              ->  Seq Scan on gstest4  (cost=N..N rows=NN width=17)
+              ->  Seq Scan on gstest4  (cost=0.00..26.60 rows=1660 width=17)
  unhashable_col | unsortable_col | grouping | count | sum 
 ----------------+----------------+----------+-------+-----
  0000           |                |        1 |     1 |   1
@@ -2751,14 +2751,14 @@ Query Text: explain (costs off)
          count(*), sum(v)
     from gstest4 group by grouping sets ((v,unhashable_col),(v,unsortable_col))
    order by 3,5;
-Sort  (cost=N..N rows=NN width=37)
+Sort  (cost=175.02..176.02 rows=400 width=37)
   Sort Key: (GROUPING(unhashable_col, unsortable_col)), (sum(v))
-  ->  MixedAggregate  (cost=N..N rows=NN width=37)
+  ->  MixedAggregate  (cost=115.38..157.73 rows=400 width=37)
         Hash Key: v, unsortable_col
         Group Key: v, unhashable_col
-        ->  Sort  (cost=N..N rows=NN width=17)
+        ->  Sort  (cost=115.38..119.53 rows=1660 width=17)
               Sort Key: v, unhashable_col
-              ->  Seq Scan on gstest4  (cost=N..N rows=NN width=17)
+              ->  Seq Scan on gstest4  (cost=0.00..26.60 rows=1660 width=17)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Sort
@@ -2775,10 +2775,10 @@ Sort  (cost=N..N rows=NN width=37)
 select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),a);
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),a);
-HashAggregate  (cost=N..N rows=NN width=24)
+HashAggregate  (cost=50.80..70.14 rows=404 width=24)
   Hash Key: a, b
   Hash Key: a
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
  a | b | sum | count 
 ---+---+-----+-------
 (0 rows)
@@ -2788,10 +2788,10 @@ explain (costs off)
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),a);
-HashAggregate  (cost=N..N rows=NN width=24)
+HashAggregate  (cost=50.80..70.14 rows=404 width=24)
   Hash Key: a, b
   Hash Key: a
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
            QUERY PLAN           
 --------------------------------
  HashAggregate
@@ -2803,10 +2803,10 @@ HashAggregate  (cost=N..N rows=NN width=24)
 select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),());
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),());
-MixedAggregate  (cost=N..N rows=NN width=24)
+MixedAggregate  (cost=0.00..63.05 rows=205 width=24)
   Hash Key: a, b
   Group Key: ()
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
  a | b | sum | count 
 ---+---+-----+-------
    |   |     |     0
@@ -2815,12 +2815,12 @@ MixedAggregate  (cost=N..N rows=NN width=24)
 select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),(),(),());
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),(),(),());
-MixedAggregate  (cost=N..N rows=NN width=24)
+MixedAggregate  (cost=0.00..63.07 rows=207 width=24)
   Hash Key: a, b
   Group Key: ()
   Group Key: ()
   Group Key: ()
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
  a | b | sum | count 
 ---+---+-----+-------
    |   |     |     0
@@ -2833,12 +2833,12 @@ explain (costs off)
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select a, b, sum(v), count(*) from gstest_empty group by grouping sets ((a,b),(),(),());
-MixedAggregate  (cost=N..N rows=NN width=24)
+MixedAggregate  (cost=0.00..63.07 rows=207 width=24)
   Hash Key: a, b
   Group Key: ()
   Group Key: ()
   Group Key: ()
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=12)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=12)
            QUERY PLAN           
 --------------------------------
  MixedAggregate
@@ -2852,11 +2852,11 @@ MixedAggregate  (cost=N..N rows=NN width=24)
 select sum(v), count(*) from gstest_empty group by grouping sets ((),(),());
 INFO:  duration: N ms  plan:
 Query Text: select sum(v), count(*) from gstest_empty group by grouping sets ((),(),());
-Aggregate  (cost=N..N rows=NN width=16)
+Aggregate  (cost=40.60..40.61 rows=1 width=16)
   Group Key: ()
   Group Key: ()
   Group Key: ()
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=4)
  sum | count 
 -----+-------
      |     0
@@ -2869,11 +2869,11 @@ explain (costs off)
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select sum(v), count(*) from gstest_empty group by grouping sets ((),(),());
-Aggregate  (cost=N..N rows=NN width=16)
+Aggregate  (cost=40.60..40.61 rows=1 width=16)
   Group Key: ()
   Group Key: ()
   Group Key: ()
-  ->  Seq Scan on gstest_empty  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on gstest_empty  (cost=0.00..30.40 rows=2040 width=4)
            QUERY PLAN           
 --------------------------------
  Aggregate
@@ -2891,10 +2891,10 @@ INFO:  duration: N ms  plan:
 Query Text: select a, d, grouping(a,b,c)
   from gstest3
  group by grouping sets ((a,b), (a,c));
-HashAggregate  (cost=N..N rows=NN width=20)
+HashAggregate  (cost=37.75..93.25 rows=3700 width=20)
   Hash Key: a, b
   Hash Key: a, c
-  ->  Seq Scan on gstest3  (cost=N..N rows=NN width=16)
+  ->  Seq Scan on gstest3  (cost=0.00..28.50 rows=1850 width=16)
  a | d | grouping 
 ---+---+----------
  1 | 1 |        1
@@ -2912,10 +2912,10 @@ Query Text: explain (costs off)
   select a, d, grouping(a,b,c)
     from gstest3
    group by grouping sets ((a,b), (a,c));
-HashAggregate  (cost=N..N rows=NN width=20)
+HashAggregate  (cost=37.75..93.25 rows=3700 width=20)
   Hash Key: a, b
   Hash Key: a, c
-  ->  Seq Scan on gstest3  (cost=N..N rows=NN width=16)
+  ->  Seq Scan on gstest3  (cost=0.00..28.50 rows=1850 width=16)
         QUERY PLAN         
 ---------------------------
  HashAggregate
@@ -2931,23 +2931,23 @@ select a, b, sum(v.x)
  order by 1, 2, 3;
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v.x)
   from (values (1),(2)) v(x), gstest_data(v.x)
  group by grouping sets (a,b)
  order by 1, 2, 3;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=81.56..82.56 rows=400 width=16)
   Sort Key: gstest_data.a, gstest_data.b, (sum("*VALUES*".column1))
-  ->  HashAggregate  (cost=N..N rows=NN width=16)
+  ->  HashAggregate  (cost=50.27..64.28 rows=400 width=16)
         Hash Key: gstest_data.a
         Hash Key: gstest_data.b
-        ->  Nested Loop  (cost=N..N rows=NN width=12)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-              ->  Function Scan on gstest_data  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=0.25..40.27 rows=2000 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+              ->  Function Scan on gstest_data  (cost=0.25..10.25 rows=1000 width=8)
  a | b | sum 
 ---+---+-----
  1 |   |   3
@@ -2968,14 +2968,14 @@ Query Text: explain (costs off)
     from (values (1),(2)) v(x), gstest_data(v.x)
    group by grouping sets (a,b)
    order by 3, 1, 2;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=81.56..82.56 rows=400 width=16)
   Sort Key: (sum("*VALUES*".column1)), gstest_data.a, gstest_data.b
-  ->  HashAggregate  (cost=N..N rows=NN width=16)
+  ->  HashAggregate  (cost=50.27..64.28 rows=400 width=16)
         Hash Key: gstest_data.a
         Hash Key: gstest_data.b
-        ->  Nested Loop  (cost=N..N rows=NN width=12)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-              ->  Function Scan on gstest_data  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=0.25..40.27 rows=2000 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+              ->  Function Scan on gstest_data  (cost=0.25..10.25 rows=1000 width=8)
                              QUERY PLAN                              
 ---------------------------------------------------------------------
  Sort
@@ -3007,13 +3007,13 @@ select a, b, grouping(a,b), sum(v), count(*), max(v)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, grouping(a,b), sum(v), count(*), max(v)
   from gstest1 group by grouping sets ((a,b),(a+1,b+1),(a+2,b+2)) order by 3,6;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=2.01..2.09 rows=30 width=48)
   Sort Key: (GROUPING("*VALUES*".column1, "*VALUES*".column2)), (max("*VALUES*".column3))
-  ->  HashAggregate  (cost=N..N rows=NN width=48)
+  ->  HashAggregate  (cost=0.35..1.27 rows=30 width=48)
         Hash Key: "*VALUES*".column1, "*VALUES*".column2
         Hash Key: ("*VALUES*".column1 + 1), ("*VALUES*".column2 + 1)
         Hash Key: ("*VALUES*".column1 + 2), ("*VALUES*".column2 + 2)
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=28)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.23 rows=10 width=28)
  a | b | grouping | sum | count | max 
 ---+---+----------+-----+-------+-----
  1 | 1 |        0 |  21 |     2 |  11
@@ -3046,13 +3046,13 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select a, b, grouping(a,b), sum(v), count(*), max(v)
     from gstest1 group by grouping sets ((a,b),(a+1,b+1),(a+2,b+2)) order by 3,6;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=2.01..2.09 rows=30 width=48)
   Sort Key: (GROUPING("*VALUES*".column1, "*VALUES*".column2)), (max("*VALUES*".column3))
-  ->  HashAggregate  (cost=N..N rows=NN width=48)
+  ->  HashAggregate  (cost=0.35..1.27 rows=30 width=48)
         Hash Key: "*VALUES*".column1, "*VALUES*".column2
         Hash Key: ("*VALUES*".column1 + 1), ("*VALUES*".column2 + 1)
         Hash Key: ("*VALUES*".column1 + 2), ("*VALUES*".column2 + 2)
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=28)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.23 rows=10 width=28)
                                         QUERY PLAN                                         
 -------------------------------------------------------------------------------------------
  Sort
@@ -3069,18 +3069,18 @@ select a, b, sum(c), sum(sum(c)) over (order by a,b) as rsum
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(c), sum(sum(c)) over (order by a,b) as rsum
   from gstest2 group by cube (a,b) order by rsum, a, b;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=124.31..125.81 rows=601 width=48)
   Sort Key: (sum((sum(c))) OVER w1), a, b
-  ->  WindowAgg  (cost=N..N rows=NN width=48)
+  ->  WindowAgg  (cost=84.61..96.57 rows=601 width=48)
         Window: w1 AS (ORDER BY a, b)
-        ->  Sort  (cost=N..N rows=NN width=16)
+        ->  Sort  (cost=84.55..86.05 rows=601 width=16)
               Sort Key: a, b
-              ->  MixedAggregate  (cost=N..N rows=NN width=16)
+              ->  MixedAggregate  (cost=0.00..56.81 rows=601 width=16)
                     Hash Key: a, b
                     Hash Key: a
                     Hash Key: b
                     Group Key: ()
-                    ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+                    ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
  a | b | sum | rsum 
 ---+---+-----+------
  1 | 1 |   8 |    8
@@ -3100,18 +3100,18 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
   select a, b, sum(c), sum(sum(c)) over (order by a,b) as rsum
     from gstest2 group by cube (a,b) order by rsum, a, b;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=124.31..125.81 rows=601 width=48)
   Sort Key: (sum((sum(c))) OVER w1), a, b
-  ->  WindowAgg  (cost=N..N rows=NN width=48)
+  ->  WindowAgg  (cost=84.61..96.57 rows=601 width=48)
         Window: w1 AS (ORDER BY a, b)
-        ->  Sort  (cost=N..N rows=NN width=16)
+        ->  Sort  (cost=84.55..86.05 rows=601 width=16)
               Sort Key: a, b
-              ->  MixedAggregate  (cost=N..N rows=NN width=16)
+              ->  MixedAggregate  (cost=0.00..56.81 rows=601 width=16)
                     Hash Key: a, b
                     Hash Key: a
                     Hash Key: b
                     Group Key: ()
-                    ->  Seq Scan on gstest2  (cost=N..N rows=NN width=12)
+                    ->  Seq Scan on gstest2  (cost=0.00..23.60 rows=1360 width=12)
                  QUERY PLAN                  
 ---------------------------------------------
  Sort
@@ -3133,24 +3133,24 @@ select a, b, sum(v.x)
  group by cube (a,b) order by a,b;
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select v, i from generate_series(1,3) i
-Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Function Scan on generate_series i  (cost=0.00..0.03 rows=3 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select a, b, sum(v.x)
   from (values (1),(2)) v(x), gstest_data(v.x)
  group by cube (a,b) order by a,b;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=114.02..115.53 rows=601 width=16)
   Sort Key: gstest_data.a, gstest_data.b
-  ->  MixedAggregate  (cost=N..N rows=NN width=16)
+  ->  MixedAggregate  (cost=0.25..86.29 rows=601 width=16)
         Hash Key: gstest_data.a, gstest_data.b
         Hash Key: gstest_data.a
         Hash Key: gstest_data.b
         Group Key: ()
-        ->  Nested Loop  (cost=N..N rows=NN width=12)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-              ->  Function Scan on gstest_data  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=0.25..40.27 rows=2000 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+              ->  Function Scan on gstest_data  (cost=0.25..10.25 rows=1000 width=8)
  a | b | sum 
 ---+---+-----
  1 | 1 |   1
@@ -3176,16 +3176,16 @@ Query Text: explain (costs off)
   select a, b, sum(v.x)
     from (values (1),(2)) v(x), gstest_data(v.x)
    group by cube (a,b) order by a,b;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=114.02..115.53 rows=601 width=16)
   Sort Key: gstest_data.a, gstest_data.b
-  ->  MixedAggregate  (cost=N..N rows=NN width=16)
+  ->  MixedAggregate  (cost=0.25..86.29 rows=601 width=16)
         Hash Key: gstest_data.a, gstest_data.b
         Hash Key: gstest_data.a
         Hash Key: gstest_data.b
         Group Key: ()
-        ->  Nested Loop  (cost=N..N rows=NN width=12)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-              ->  Function Scan on gstest_data  (cost=N..N rows=NN width=8)
+        ->  Nested Loop  (cost=0.25..40.27 rows=2000 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+              ->  Function Scan on gstest_data  (cost=0.25..10.25 rows=1000 width=8)
                    QUERY PLAN                   
 ------------------------------------------------
  Sort
@@ -3208,14 +3208,14 @@ SET LOCAL enable_hashagg = false;
 EXPLAIN (COSTS OFF) SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=347.26..352.38 rows=2051 width=24)
   Sort Key: a, b
-  ->  GroupAggregate  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=0.15..234.43 rows=2051 width=24)
         Group Key: a
         Group Key: ()
         Sort Key: b
           Group Key: b
-        ->  Index Scan using gstest3_pkey on gstest3  (cost=N..N rows=NN width=8)
+        ->  Index Scan using gstest3_pkey on gstest3  (cost=0.15..71.90 rows=1850 width=8)
                       QUERY PLAN                      
 ------------------------------------------------------
  Sort
@@ -3231,14 +3231,14 @@ Sort  (cost=N..N rows=NN width=24)
 SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=347.26..352.38 rows=2051 width=24)
   Sort Key: a, b
-  ->  GroupAggregate  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=0.15..234.43 rows=2051 width=24)
         Group Key: a
         Group Key: ()
         Sort Key: b
           Group Key: b
-        ->  Index Scan using gstest3_pkey on gstest3  (cost=N..N rows=NN width=8)
+        ->  Index Scan using gstest3_pkey on gstest3  (cost=0.15..71.90 rows=1850 width=8)
  a | b | count | max | max 
 ---+---+-------+-----+-----
  1 |   |     1 |   1 |   1
@@ -3252,14 +3252,14 @@ SET LOCAL enable_seqscan = false;
 EXPLAIN (COSTS OFF) SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=347.26..352.38 rows=2051 width=24)
   Sort Key: a, b
-  ->  GroupAggregate  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=0.15..234.43 rows=2051 width=24)
         Group Key: a
         Group Key: ()
         Sort Key: b
           Group Key: b
-        ->  Index Scan using gstest3_pkey on gstest3  (cost=N..N rows=NN width=8)
+        ->  Index Scan using gstest3_pkey on gstest3  (cost=0.15..71.90 rows=1850 width=8)
                       QUERY PLAN                      
 ------------------------------------------------------
  Sort
@@ -3275,14 +3275,14 @@ Sort  (cost=N..N rows=NN width=24)
 SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b, count(*), max(a), max(b) FROM gstest3 GROUP BY GROUPING SETS(a, b,()) ORDER BY a, b;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=347.26..352.38 rows=2051 width=24)
   Sort Key: a, b
-  ->  GroupAggregate  (cost=N..N rows=NN width=24)
+  ->  GroupAggregate  (cost=0.15..234.43 rows=2051 width=24)
         Group Key: a
         Group Key: ()
         Sort Key: b
           Group Key: b
-        ->  Index Scan using gstest3_pkey on gstest3  (cost=N..N rows=NN width=8)
+        ->  Index Scan using gstest3_pkey on gstest3  (cost=0.15..71.90 rows=1850 width=8)
  a | b | count | max | max 
 ---+---+-------+-----+-----
  1 |   |     1 |   1 |   1
@@ -3300,20 +3300,20 @@ begin;
 insert into gstest3 values(3,4,null,5);
 INFO:  duration: N ms  plan:
 Query Text: insert into gstest3 values(3,4,null,5);
-Insert on gstest3  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=16)
+Insert on gstest3  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=16)
 set enable_hashagg = false;
-select b, c, d, grouping(b, c) AS g from gstest3 where a = 3 group by grouping sets ((a, b), (a, c));
+select b, c, d, grouping(b, c) AS g from gstest3 where a = N group by grouping sets ((a, b), (a, c));
 INFO:  duration: N ms  plan:
-Query Text: select b, c, d, grouping(b, c) AS g from gstest3 where a = 3 group by grouping sets ((a, b), (a, c));
-GroupAggregate  (cost=N..N rows=NN width=20)
+Query Text: select b, c, d, grouping(b, c) AS g from gstest3 where a = N group by grouping sets ((a, b), (a, c));
+GroupAggregate  (cost=8.18..8.24 rows=2 width=20)
   Group Key: a, b
   Sort Key: a, c
     Group Key: a, c
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=8.18..8.19 rows=1 width=16)
         Sort Key: b
-        ->  Index Scan using gstest3_pkey on gstest3  (cost=N..N rows=NN width=16)
-              Index Cond: (a = 3)
+        ->  Index Scan using gstest3_pkey on gstest3  (cost=0.15..8.17 rows=1 width=16)
+              Index Cond: (a = N)
  b | c | d | g 
 ---+---+---+---
  4 |   | 5 | 1
@@ -3325,16 +3325,16 @@ rollback;
 select * from (values (1),(2)) v(a) left join lateral (select v.a, four, ten, count(*) from onek group by cube(four,ten)) s on true order by v.a,four,ten;
 INFO:  duration: N ms  plan:
 Query Text: select * from (values (1),(2)) v(a) left join lateral (select v.a, four, ten, count(*) from onek group by cube(four,ten)) s on true order by v.a,four,ten;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=135.95..136.23 rows=110 width=24)
   Sort Key: "*VALUES*".column1, onek.four, onek.ten
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=24)
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-        ->  MixedAggregate  (cost=N..N rows=NN width=20)
+  ->  Nested Loop Left Join  (cost=0.00..132.22 rows=110 width=24)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+        ->  MixedAggregate  (cost=0.00..65.55 rows=55 width=20)
               Hash Key: onek.four, onek.ten
               Hash Key: onek.four
               Hash Key: onek.ten
               Group Key: ()
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=8)
  a | a | four | ten | count 
 ---+---+------+-----+-------
  1 | 1 |    0 |   0 |    50
@@ -3412,17 +3412,17 @@ Sort  (cost=N..N rows=NN width=24)
 select array(select row(v.a,s1.*) from (select two,four, count(*) from onek group by cube(two,four) order by two,four) s1) from (values (1),(2)) v(a);
 INFO:  duration: N ms  plan:
 Query Text: select array(select row(v.a,s1.*) from (select two,four, count(*) from onek group by cube(two,four) order by two,four) s1) from (values (1),(2)) v(a);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..130.99 rows=2 width=32)
   SubPlan array_1
-    ->  Subquery Scan on s1  (cost=N..N rows=NN width=32)
-          ->  Sort  (cost=N..N rows=NN width=16)
+    ->  Subquery Scan on s1  (cost=65.44..65.48 rows=15 width=32)
+          ->  Sort  (cost=65.44..65.48 rows=15 width=16)
                 Sort Key: onek.two, onek.four
-                ->  MixedAggregate  (cost=N..N rows=NN width=16)
+                ->  MixedAggregate  (cost=0.00..65.15 rows=15 width=16)
                       Hash Key: onek.two, onek.four
                       Hash Key: onek.two
                       Hash Key: onek.four
                       Group Key: ()
-                      ->  Seq Scan on onek  (cost=N..N rows=NN width=8)
+                      ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=8)
                                                                         array                                                                         
 ------------------------------------------------------------------------------------------------------------------------------------------------------
  {"(1,0,0,250)","(1,0,2,250)","(1,0,,500)","(1,1,1,250)","(1,1,3,250)","(1,1,,500)","(1,,0,250)","(1,,1,250)","(1,,2,250)","(1,,3,250)","(1,,,1000)"}
@@ -3434,14 +3434,14 @@ Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
 select * from (values (1),(2)) v(a) left join lateral (select v.a, four, ten, count(*) from onek group by grouping sets(four,ten)) s on true order by v.a,four,ten;
 INFO:  duration: N ms  plan:
 Query Text: select * from (values (1),(2)) v(a) left join lateral (select v.a, four, ten, count(*) from onek group by grouping sets(four,ten)) s on true order by v.a,four,ten;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=111.26..111.33 rows=28 width=24)
   Sort Key: "*VALUES*".column1, onek.four, onek.ten
-  ->  Nested Loop Left Join  (cost=N..N rows=NN width=24)
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-        ->  HashAggregate  (cost=N..N rows=NN width=20)
+  ->  Nested Loop Left Join  (cost=50.00..110.59 rows=28 width=24)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+        ->  HashAggregate  (cost=50.00..55.14 rows=14 width=20)
               Hash Key: onek.four
               Hash Key: onek.ten
-              ->  Seq Scan on onek  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=8)
  a | a | four | ten | count 
 ---+---+------+-----+-------
  1 | 1 |    0 |     |   250
@@ -3477,15 +3477,15 @@ Sort  (cost=N..N rows=NN width=24)
 select array(select row(v.a,s1.*) from (select two,four, count(*) from onek group by grouping sets(two,four) order by two,four) s1) from (values (1),(2)) v(a);
 INFO:  duration: N ms  plan:
 Query Text: select array(select row(v.a,s1.*) from (select two,four, count(*) from onek group by grouping sets(two,four) order by two,four) s1) from (values (1),(2)) v(a);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..110.33 rows=2 width=32)
   SubPlan array_1
-    ->  Subquery Scan on s1  (cost=N..N rows=NN width=32)
-          ->  Sort  (cost=N..N rows=NN width=16)
+    ->  Subquery Scan on s1  (cost=55.14..55.15 rows=6 width=32)
+          ->  Sort  (cost=55.14..55.15 rows=6 width=16)
                 Sort Key: onek.two, onek.four
-                ->  HashAggregate  (cost=N..N rows=NN width=16)
+                ->  HashAggregate  (cost=50.00..55.06 rows=6 width=16)
                       Hash Key: onek.two
                       Hash Key: onek.four
-                      ->  Seq Scan on onek  (cost=N..N rows=NN width=8)
+                      ->  Seq Scan on onek  (cost=0.00..45.00 rows=1000 width=8)
                                       array                                      
 ---------------------------------------------------------------------------------
  {"(1,0,,500)","(1,1,,500)","(1,,0,250)","(1,,1,250)","(1,,2,250)","(1,,3,250)"}
@@ -3494,7 +3494,7 @@ Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
 
 -- test the knapsack
 set enable_indexscan = false;
-set hash_mem_multiplier = 1.0;
+set hash_mem_multiplier = N.0;
 set work_mem = '64kB';
 explain (costs off)
   select unique1,
@@ -3509,7 +3509,7 @@ Query Text: explain (costs off)
          count(hundred), count(thousand), count(twothousand),
          count(*)
     from tenk1 group by grouping sets (unique1,twothousand,thousand,hundred,ten,four,two);
-MixedAggregate  (cost=N..N rows=NN width=84)
+MixedAggregate  (cost=1592.39..5493.32 rows=13116 width=84)
   Hash Key: two
   Hash Key: four
   Hash Key: ten
@@ -3519,9 +3519,9 @@ MixedAggregate  (cost=N..N rows=NN width=84)
     Group Key: twothousand
   Sort Key: thousand
     Group Key: thousand
-  ->  Sort  (cost=N..N rows=NN width=28)
+  ->  Sort  (cost=1592.39..1617.39 rows=10000 width=28)
         Sort Key: unique1
-        ->  Seq Scan on tenk1  (cost=N..N rows=NN width=28)
+        ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=28)
           QUERY PLAN           
 -------------------------------
  MixedAggregate
@@ -3552,15 +3552,15 @@ Query Text: explain (costs off)
          count(hundred), count(thousand), count(twothousand),
          count(*)
     from tenk1 group by grouping sets (unique1,hundred,ten,four,two);
-MixedAggregate  (cost=N..N rows=NN width=76)
+MixedAggregate  (cost=1592.39..2718.55 rows=10116 width=76)
   Hash Key: two
   Hash Key: four
   Hash Key: ten
   Hash Key: hundred
   Group Key: unique1
-  ->  Sort  (cost=N..N rows=NN width=28)
+  ->  Sort  (cost=1592.39..1617.39 rows=10000 width=28)
         Sort Key: unique1
-        ->  Seq Scan on tenk1  (cost=N..N rows=NN width=28)
+        ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=28)
           QUERY PLAN           
 -------------------------------
  MixedAggregate
@@ -3588,7 +3588,7 @@ Query Text: explain (costs off)
          count(hundred), count(thousand), count(twothousand),
          count(*)
     from tenk1 group by grouping sets (unique1,twothousand,thousand,hundred,ten,four,two);
-MixedAggregate  (cost=N..N rows=NN width=84)
+MixedAggregate  (cost=1350.89..3837.93 rows=13116 width=84)
   Hash Key: two
   Hash Key: four
   Hash Key: ten
@@ -3597,9 +3597,9 @@ MixedAggregate  (cost=N..N rows=NN width=84)
   Group Key: unique1
   Sort Key: twothousand
     Group Key: twothousand
-  ->  Sort  (cost=N..N rows=NN width=28)
+  ->  Sort  (cost=1350.89..1375.89 rows=10000 width=28)
         Sort Key: unique1
-        ->  Seq Scan on tenk1  (cost=N..N rows=NN width=28)
+        ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=28)
           QUERY PLAN           
 -------------------------------
  MixedAggregate
@@ -3626,13 +3626,13 @@ INFO:  duration: N ms  plan:
 Query Text: select v||'a', case grouping(v||'a') when 1 then 1 else 0 end, count(*)
   from unnest(array[1,1], array['a','b']) u(i,v)
  group by rollup(i, v||'a') order by 1,3;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=0.21..0.22 rows=5 width=48)
   Sort Key: ((v || 'a'::text)), (count(*))
-  ->  MixedAggregate  (cost=N..N rows=NN width=48)
+  ->  MixedAggregate  (cost=0.01..0.15 rows=5 width=48)
         Hash Key: i, (v || 'a'::text)
         Hash Key: i
         Group Key: ()
-        ->  Function Scan on u  (cost=N..N rows=NN width=68)
+        ->  Function Scan on u  (cost=0.01..0.03 rows=2 width=68)
  ?column? | case | count 
 ----------+------+-------
  aa       |    0 |     1
@@ -3641,20 +3641,20 @@ Sort  (cost=N..N rows=NN width=48)
           |    1 |     2
 (4 rows)
 
-select v||'a', case when grouping(v||'a') = 1 then 1 else 0 end, count(*)
+select v||'a', case when grouping(v||'a') = N then 1 else 0 end, count(*)
   from unnest(array[1,1], array['a','b']) u(i,v)
  group by rollup(i, v||'a') order by 1,3;
 INFO:  duration: N ms  plan:
-Query Text: select v||'a', case when grouping(v||'a') = 1 then 1 else 0 end, count(*)
+Query Text: select v||'a', case when grouping(v||'a') = N then 1 else 0 end, count(*)
   from unnest(array[1,1], array['a','b']) u(i,v)
  group by rollup(i, v||'a') order by 1,3;
-Sort  (cost=N..N rows=NN width=48)
+Sort  (cost=0.21..0.22 rows=5 width=48)
   Sort Key: ((v || 'a'::text)), (count(*))
-  ->  MixedAggregate  (cost=N..N rows=NN width=48)
+  ->  MixedAggregate  (cost=0.01..0.15 rows=5 width=48)
         Hash Key: i, (v || 'a'::text)
         Hash Key: i
         Group Key: ()
-        ->  Function Scan on u  (cost=N..N rows=NN width=68)
+        ->  Function Scan on u  (cost=0.01..0.03 rows=2 width=68)
  ?column? | case | count 
 ----------+------+-------
  aa       |    0 |     1
@@ -3667,19 +3667,19 @@ Sort  (cost=N..N rows=NN width=48)
 create table bug_16784(i int, j int);
 analyze bug_16784;
 alter table bug_16784 set (autovacuum_enabled = 'false');
-update pg_class set reltuples = 10 where relname='bug_16784';
+update pg_class set reltuples = NN where relname='bug_16784';
 INFO:  duration: N ms  plan:
-Query Text: update pg_class set reltuples = 10 where relname='bug_16784';
-Update on pg_class  (cost=N..N rows=NN width=0)
-  ->  Bitmap Heap Scan on pg_class  (cost=N..N rows=NN width=10)
+Query Text: update pg_class set reltuples = NN where relname='bug_16784';
+Update on pg_class  (cost=4.29..8.30 rows=0 width=0)
+  ->  Bitmap Heap Scan on pg_class  (cost=4.29..8.30 rows=1 width=10)
         Recheck Cond: (relname = 'bug_16784'::name)
-        ->  Bitmap Index Scan on pg_class_relname_nsp_index  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on pg_class_relname_nsp_index  (cost=0.00..4.29 rows=1 width=0)
               Index Cond: (relname = 'bug_16784'::name)
 insert into bug_16784 select g/10, g from generate_series(1,40) g;
 INFO:  duration: N ms  plan:
 Query Text: insert into bug_16784 select g/10, g from generate_series(1,40) g;
-Insert on bug_16784  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series g  (cost=N..N rows=NN width=8)
+Insert on bug_16784  (cost=0.00..0.50 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..0.50 rows=40 width=8)
 set work_mem='64kB';
 set enable_groupagg = false;
 select * from
@@ -3693,16 +3693,16 @@ Query Text: select * from
   lateral (select a, i, j, count(*) from
              bug_16784 group by cube(i,j)) s
   order by v.a, i, j;
-Sort  (cost=N..N rows=NN width=24)
+Sort  (cost=101.11..104.12 rows=1202 width=24)
   Sort Key: "*VALUES*".column1, bug_16784.i, bug_16784.j
-  ->  Nested Loop  (cost=N..N rows=NN width=24)
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
-        ->  MixedAggregate  (cost=N..N rows=NN width=20)
+  ->  Nested Loop  (cost=0.00..39.62 rows=1202 width=24)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+        ->  MixedAggregate  (cost=0.00..13.79 rows=601 width=20)
               Hash Key: bug_16784.i, bug_16784.j
               Hash Key: bug_16784.i
               Hash Key: bug_16784.j
               Group Key: ()
-              ->  Seq Scan on bug_16784  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on bug_16784  (cost=0.00..3.26 rows=226 width=8)
  a | a | i | j  | count 
 ---+---+---+----+-------
  1 | 1 | 0 |  1 |     1
@@ -3891,23 +3891,22 @@ INFO:  duration: N ms  plan:
 Query Text: create table gs_data_1 as
 select g%1000 as g1000, g%100 as g100, g%10 as g10, g
    from generate_series(0,1999) g;
-Function Scan on generate_series g  (cost=N..N rows=NN width=16)
+Function Scan on generate_series g  (cost=0.00..35.00 rows=2000 width=16)
 analyze gs_data_1;
 alter table gs_data_1 set (autovacuum_enabled = 'false');
-update pg_class set reltuples = 10 where relname='gs_data_1';
+update pg_class set reltuples = NN where relname='gs_data_1';
 INFO:  duration: N ms  plan:
-Query Text: update pg_class set reltuples = 10 where relname='gs_data_1';
-Update on pg_class  (cost=N..N rows=NN width=0)
-  ->  Bitmap Heap Scan on pg_class  (cost=N..N rows=NN width=10)
+Query Text: update pg_class set reltuples = NN where relname='gs_data_1';
+Update on pg_class  (cost=4.29..8.30 rows=0 width=0)
+  ->  Bitmap Heap Scan on pg_class  (cost=4.29..8.30 rows=1 width=10)
         Recheck Cond: (relname = 'gs_data_1'::name)
-        ->  Bitmap Index Scan on pg_class_relname_nsp_index  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on pg_class_relname_nsp_index  (cost=0.00..4.29 rows=1 width=0)
               Index Cond: (relname = 'gs_data_1'::name)
 set work_mem='64kB';
 -- Produce results with sorting.
 set enable_groupagg = true;
 set enable_hashagg = false;
-set jit = on;
-set jit_above_cost = 0;
+set jit_above_cost = N;
 explain (costs off)
 select g100, g10, sum(g::numeric), count(*), max(g::text)
 from gs_data_1 group by cube (g1000, g100,g10);
@@ -3915,7 +3914,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select g100, g10, sum(g::numeric), count(*), max(g::text)
 from gs_data_1 group by cube (g1000, g100,g10);
-GroupAggregate  (cost=N..N rows=NN width=84)
+GroupAggregate  (cost=16.27..18.12 rows=66 width=84)
   Group Key: g1000, g100, g10
   Group Key: g1000, g100
   Group Key: g1000
@@ -3926,9 +3925,9 @@ GroupAggregate  (cost=N..N rows=NN width=84)
   Sort Key: g10, g1000
     Group Key: g10, g1000
     Group Key: g10
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=16.27..16.29 rows=10 width=16)
         Sort Key: g1000, g100, g10
-        ->  Seq Scan on gs_data_1  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on gs_data_1  (cost=0.00..16.10 rows=10 width=16)
              QUERY PLAN             
 ------------------------------------
  GroupAggregate
@@ -3954,7 +3953,7 @@ INFO:  duration: N ms  plan:
 Query Text: create table gs_group_1 as
 select g100, g10, sum(g::numeric), count(*), max(g::text)
 from gs_data_1 group by cube (g1000, g100,g10);
-GroupAggregate  (cost=N..N rows=NN width=84)
+GroupAggregate  (cost=16.27..18.12 rows=66 width=84)
   Group Key: g1000, g100, g10
   Group Key: g1000, g100
   Group Key: g1000
@@ -3965,9 +3964,9 @@ GroupAggregate  (cost=N..N rows=NN width=84)
   Sort Key: g10, g1000
     Group Key: g10, g1000
     Group Key: g10
-  ->  Sort  (cost=N..N rows=NN width=16)
+  ->  Sort  (cost=16.27..16.29 rows=10 width=16)
         Sort Key: g1000, g100, g10
-        ->  Seq Scan on gs_data_1  (cost=N..N rows=NN width=16)
+        ->  Seq Scan on gs_data_1  (cost=0.00..16.10 rows=10 width=16)
 -- Produce results with hash aggregation.
 set enable_hashagg = true;
 set enable_groupagg = false;
@@ -3978,7 +3977,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select g100, g10, sum(g::numeric), count(*), max(g::text)
 from gs_data_1 group by cube (g1000, g100,g10);
-MixedAggregate  (cost=N..N rows=NN width=84)
+MixedAggregate  (cost=0.00..18.43 rows=66 width=84)
   Hash Key: g1000, g100, g10
   Hash Key: g1000, g100
   Hash Key: g1000
@@ -3987,7 +3986,7 @@ MixedAggregate  (cost=N..N rows=NN width=84)
   Hash Key: g10, g1000
   Hash Key: g10
   Group Key: ()
-  ->  Seq Scan on gs_data_1  (cost=N..N rows=NN width=16)
+  ->  Seq Scan on gs_data_1  (cost=0.00..16.10 rows=10 width=16)
           QUERY PLAN          
 ------------------------------
  MixedAggregate
@@ -4009,7 +4008,7 @@ INFO:  duration: N ms  plan:
 Query Text: create table gs_hash_1 as
 select g100, g10, sum(g::numeric), count(*), max(g::text)
 from gs_data_1 group by cube (g1000, g100,g10);
-MixedAggregate  (cost=N..N rows=NN width=84)
+MixedAggregate  (cost=0.00..18.43 rows=66 width=84)
   Hash Key: g1000, g100, g10
   Hash Key: g1000, g100
   Hash Key: g1000
@@ -4018,10 +4017,8 @@ MixedAggregate  (cost=N..N rows=NN width=84)
   Hash Key: g10, g1000
   Hash Key: g10
   Group Key: ()
-  ->  Seq Scan on gs_data_1  (cost=N..N rows=NN width=16)
+  ->  Seq Scan on gs_data_1  (cost=0.00..16.10 rows=10 width=16)
 set enable_groupagg = true;
-set jit_above_cost to default;
-set jit to default;
 set work_mem to default;
 set hash_mem_multiplier to default;
 -- Compare results
@@ -4032,13 +4029,13 @@ INFO:  duration: N ms  plan:
 Query Text: (select * from gs_hash_1 except select * from gs_group_1)
   union all
 (select * from gs_group_1 except select * from gs_hash_1);
-Append  (cost=N..N rows=NN width=80)
-  ->  HashSetOp Except  (cost=N..N rows=NN width=80)
-        ->  Seq Scan on gs_hash_1  (cost=N..N rows=NN width=80)
-        ->  Seq Scan on gs_group_1  (cost=N..N rows=NN width=80)
-  ->  HashSetOp Except  (cost=N..N rows=NN width=80)
-        ->  Seq Scan on gs_group_1 gs_group_1_1  (cost=N..N rows=NN width=80)
-        ->  Seq Scan on gs_hash_1 gs_hash_1_1  (cost=N..N rows=NN width=80)
+Append  (cost=172.00..347.60 rows=480 width=80)
+  ->  HashSetOp Except  (cost=172.00..172.60 rows=240 width=80)
+        ->  Seq Scan on gs_hash_1  (cost=0.00..56.00 rows=2400 width=80)
+        ->  Seq Scan on gs_group_1  (cost=0.00..56.00 rows=2400 width=80)
+  ->  HashSetOp Except  (cost=172.00..172.60 rows=240 width=80)
+        ->  Seq Scan on gs_group_1 gs_group_1_1  (cost=0.00..56.00 rows=2400 width=80)
+        ->  Seq Scan on gs_hash_1 gs_hash_1_1  (cost=0.00..56.00 rows=2400 width=80)
  g100 | g10 | sum | count | max 
 ------+-----+-----+-------+-----
 (0 rows)
@@ -4056,9 +4053,9 @@ Query Text: select a, b, c
 from (values (1, 2, 3), (4, null, 6), (7, 8, 9)) as t (a, b, c)
 group by all rollup(a, b), rollup(a, c)
 order by a, b, c;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=0.95..1.01 rows=25 width=12)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-  ->  MixedAggregate  (cost=N..N rows=NN width=12)
+  ->  MixedAggregate  (cost=0.06..0.37 rows=25 width=12)
         Hash Key: "*VALUES*".column1, "*VALUES*".column3
         Hash Key: "*VALUES*".column1, "*VALUES*".column3
         Group Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
@@ -4068,9 +4065,9 @@ Sort  (cost=N..N rows=NN width=12)
         Group Key: "*VALUES*".column1
         Group Key: "*VALUES*".column1
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=0.06..0.07 rows=3 width=12)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=12)
  a | b | c 
 ---+---+---
  1 | 2 | 3
@@ -4110,9 +4107,9 @@ Query Text: select a, b, c
 from (values (1, 2, 3), (4, null, 6), (7, 8, 9)) as t (a, b, c)
 group by rollup(a, b), rollup(a, c)
 order by a, b, c;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=0.95..1.01 rows=25 width=12)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-  ->  MixedAggregate  (cost=N..N rows=NN width=12)
+  ->  MixedAggregate  (cost=0.06..0.37 rows=25 width=12)
         Hash Key: "*VALUES*".column1, "*VALUES*".column3
         Hash Key: "*VALUES*".column1, "*VALUES*".column3
         Group Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
@@ -4122,9 +4119,9 @@ Sort  (cost=N..N rows=NN width=12)
         Group Key: "*VALUES*".column1
         Group Key: "*VALUES*".column1
         Group Key: ()
-        ->  Sort  (cost=N..N rows=NN width=12)
+        ->  Sort  (cost=0.06..0.07 rows=3 width=12)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=12)
  a | b | c 
 ---+---+---
  1 | 2 | 3
@@ -4164,15 +4161,15 @@ Query Text: select a, b, c
 from (values (1, 2, 3), (4, null, 6), (7, 8, 9)) as t (a, b, c)
 group by distinct rollup(a, b), rollup(a, c)
 order by a, b, c;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=0.47..0.50 rows=13 width=12)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-  ->  MixedAggregate  (cost=N..N rows=NN width=12)
+  ->  MixedAggregate  (cost=0.00..0.23 rows=13 width=12)
         Hash Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
         Hash Key: "*VALUES*".column1, "*VALUES*".column2
         Hash Key: "*VALUES*".column1
         Hash Key: "*VALUES*".column1, "*VALUES*".column3
         Group Key: ()
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=12)
  a | b | c 
 ---+---+---
  1 | 2 | 3
@@ -4200,10 +4197,10 @@ Query Text: select distinct a, b, c
 from (values (1, 2, 3), (4, null, 6), (7, 8, 9)) as t (a, b, c)
 group by rollup(a, b), rollup(a, c)
 order by a, b, c;
-Unique  (cost=N..N rows=NN width=12)
-  ->  Sort  (cost=N..N rows=NN width=12)
+Unique  (cost=0.95..1.20 rows=25 width=12)
+  ->  Sort  (cost=0.95..1.01 rows=25 width=12)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-        ->  MixedAggregate  (cost=N..N rows=NN width=12)
+        ->  MixedAggregate  (cost=0.06..0.37 rows=25 width=12)
               Hash Key: "*VALUES*".column1, "*VALUES*".column3
               Hash Key: "*VALUES*".column1, "*VALUES*".column3
               Group Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
@@ -4213,9 +4210,9 @@ Unique  (cost=N..N rows=NN width=12)
               Group Key: "*VALUES*".column1
               Group Key: "*VALUES*".column1
               Group Key: ()
-              ->  Sort  (cost=N..N rows=NN width=12)
+              ->  Sort  (cost=0.06..0.07 rows=3 width=12)
                     Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=12)
  a | b | c 
 ---+---+---
  1 | 2 | 3
@@ -4237,16 +4234,16 @@ select (select grouping(v1)) from (values ((select 1))) v(v1) group by cube(v1);
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select (select grouping(v1)) from (values ((select 1))) v(v1) group by cube(v1);
-MixedAggregate  (cost=N..N rows=NN width=8)
+MixedAggregate  (cost=0.02..0.07 rows=2 width=8)
   Hash Key: (InitPlan expr_3).col1
   Group Key: ()
   InitPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
   InitPlan expr_3
-    ->  Result  (cost=N..N rows=NN width=4)
-  ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
   SubPlan expr_2
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
              QUERY PLAN             
 ------------------------------------
  MixedAggregate
@@ -4264,16 +4261,16 @@ MixedAggregate  (cost=N..N rows=NN width=8)
 select (select grouping(v1)) from (values ((select 1))) v(v1) group by cube(v1);
 INFO:  duration: N ms  plan:
 Query Text: select (select grouping(v1)) from (values ((select 1))) v(v1) group by cube(v1);
-MixedAggregate  (cost=N..N rows=NN width=8)
+MixedAggregate  (cost=0.02..0.07 rows=2 width=8)
   Hash Key: (InitPlan expr_3).col1
   Group Key: ()
   InitPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
   InitPlan expr_3
-    ->  Result  (cost=N..N rows=NN width=4)
-  ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
   SubPlan expr_2
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
  grouping 
 ----------
         1
@@ -4285,14 +4282,14 @@ select (select grouping(v1)) from (values ((select 1))) v(v1) group by v1;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select (select grouping(v1)) from (values ((select 1))) v(v1) group by v1;
-GroupAggregate  (cost=N..N rows=NN width=8)
+GroupAggregate  (cost=0.02..0.05 rows=1 width=8)
   InitPlan expr_2
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
   InitPlan expr_3
-    ->  Result  (cost=N..N rows=NN width=4)
-  ->  Result  (cost=N..N rows=NN width=0)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
     QUERY PLAN     
 -------------------
  GroupAggregate
@@ -4308,14 +4305,14 @@ GroupAggregate  (cost=N..N rows=NN width=8)
 select (select grouping(v1)) from (values ((select 1))) v(v1) group by v1;
 INFO:  duration: N ms  plan:
 Query Text: select (select grouping(v1)) from (values ((select 1))) v(v1) group by v1;
-GroupAggregate  (cost=N..N rows=NN width=8)
+GroupAggregate  (cost=0.02..0.05 rows=1 width=8)
   InitPlan expr_2
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
   InitPlan expr_3
-    ->  Result  (cost=N..N rows=NN width=4)
-  ->  Result  (cost=N..N rows=NN width=0)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=4)
+    ->  Result  (cost=0.00..0.01 rows=1 width=4)
  grouping 
 ----------
         0
@@ -4326,14 +4323,14 @@ create temp table gstest5(id integer primary key, v integer);
 insert into gstest5 select i, i from generate_series(1,5)i;
 INFO:  duration: N ms  plan:
 Query Text: insert into gstest5 select i, i from generate_series(1,5)i;
-Insert on gstest5  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=8)
+Insert on gstest5  (cost=0.00..0.05 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..0.05 rows=5 width=8)
 explain (verbose, costs off)
 select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s
 from gstest5 t1
 group by grouping sets(v, s)
-order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
               then (select t1.v from gstest5 t2 where id = t1.id)
               else null end
          nulls first;
@@ -4343,28 +4340,28 @@ select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s
 from gstest5 t1
 group by grouping sets(v, s)
-order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
               then (select t1.v from gstest5 t2 where id = t1.id)
               else null end
          nulls first;
-Sort  (cost=N..N rows=NN width=16)
-  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
-  ->  HashAggregate  (cost=N..N rows=NN width=16)
+Sort  (cost=58923.80..58929.95 rows=2460 width=16)
+  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
+  ->  HashAggregate  (cost=18514.32..58785.25 rows=2460 width=16)
         Hash Key: t1.v
         Hash Key: (SubPlan expr_3)
-        ->  Seq Scan on gstest5 t1  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest5 t1  (cost=0.00..18508.67 rows=2260 width=12)
               SubPlan expr_3
-                ->  Bitmap Heap Scan on gstest5 t2  (cost=N..N rows=NN width=4)
+                ->  Bitmap Heap Scan on gstest5 t2  (cost=4.16..8.18 rows=1 width=4)
                       Recheck Cond: (id = t1.id)
-                      ->  Bitmap Index Scan on gstest5_pkey  (cost=N..N rows=NN width=0)
+                      ->  Bitmap Index Scan on gstest5_pkey  (cost=0.00..4.16 rows=1 width=0)
                             Index Cond: (id = t1.id)
                                                                            QUERY PLAN                                                                            
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
  Sort
-   Output: (GROUPING((SubPlan expr_1))), ((SubPlan expr_3)), (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END), t1.v
-   Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
+   Output: (GROUPING((SubPlan expr_1))), ((SubPlan expr_3)), (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END), t1.v
+   Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
    ->  HashAggregate
-         Output: GROUPING((SubPlan expr_1)), ((SubPlan expr_3)), CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END, t1.v
+         Output: GROUPING((SubPlan expr_1)), ((SubPlan expr_3)), CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END, t1.v
          Hash Key: t1.v
          Hash Key: (SubPlan expr_3)
          ->  Seq Scan on pg_temp.gstest5 t1
@@ -4381,7 +4378,7 @@ select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s
 from gstest5 t1
 group by grouping sets(v, s)
-order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
               then (select t1.v from gstest5 t2 where id = t1.id)
               else null end
          nulls first;
@@ -4390,20 +4387,20 @@ Query Text: select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s
 from gstest5 t1
 group by grouping sets(v, s)
-order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+order by case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
               then (select t1.v from gstest5 t2 where id = t1.id)
               else null end
          nulls first;
-Sort  (cost=N..N rows=NN width=16)
-  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
-  ->  HashAggregate  (cost=N..N rows=NN width=16)
+Sort  (cost=58923.80..58929.95 rows=2460 width=16)
+  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
+  ->  HashAggregate  (cost=18514.32..58785.25 rows=2460 width=16)
         Hash Key: t1.v
         Hash Key: (SubPlan expr_3)
-        ->  Seq Scan on gstest5 t1  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest5 t1  (cost=0.00..18508.67 rows=2260 width=12)
               SubPlan expr_3
-                ->  Bitmap Heap Scan on gstest5 t2  (cost=N..N rows=NN width=4)
+                ->  Bitmap Heap Scan on gstest5 t2  (cost=4.16..8.18 rows=1 width=4)
                       Recheck Cond: (id = t1.id)
-                      ->  Bitmap Index Scan on gstest5_pkey  (cost=N..N rows=NN width=0)
+                      ->  Bitmap Index Scan on gstest5_pkey  (cost=0.00..4.16 rows=1 width=0)
                             Index Cond: (id = t1.id)
  grouping | s 
 ----------+---
@@ -4422,7 +4419,7 @@ Sort  (cost=N..N rows=NN width=16)
 explain (verbose, costs off)
 select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s,
-       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
             then (select t1.v from gstest5 t2 where id = t1.id)
             else null end as o
 from gstest5 t1
@@ -4432,30 +4429,30 @@ INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s,
-       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
             then (select t1.v from gstest5 t2 where id = t1.id)
             else null end as o
 from gstest5 t1
 group by grouping sets(v, s)
 order by o nulls first;
-Sort  (cost=N..N rows=NN width=16)
-  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
-  ->  HashAggregate  (cost=N..N rows=NN width=16)
+Sort  (cost=58923.80..58929.95 rows=2460 width=16)
+  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
+  ->  HashAggregate  (cost=18514.32..58785.25 rows=2460 width=16)
         Hash Key: t1.v
         Hash Key: (SubPlan expr_3)
-        ->  Seq Scan on gstest5 t1  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest5 t1  (cost=0.00..18508.67 rows=2260 width=12)
               SubPlan expr_3
-                ->  Bitmap Heap Scan on gstest5 t2  (cost=N..N rows=NN width=4)
+                ->  Bitmap Heap Scan on gstest5 t2  (cost=4.16..8.18 rows=1 width=4)
                       Recheck Cond: (id = t1.id)
-                      ->  Bitmap Index Scan on gstest5_pkey  (cost=N..N rows=NN width=0)
+                      ->  Bitmap Index Scan on gstest5_pkey  (cost=0.00..4.16 rows=1 width=0)
                             Index Cond: (id = t1.id)
                                                                            QUERY PLAN                                                                            
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
  Sort
-   Output: (GROUPING((SubPlan expr_1))), ((SubPlan expr_3)), (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END), t1.v
-   Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
+   Output: (GROUPING((SubPlan expr_1))), ((SubPlan expr_3)), (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END), t1.v
+   Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
    ->  HashAggregate
-         Output: GROUPING((SubPlan expr_1)), ((SubPlan expr_3)), CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END, t1.v
+         Output: GROUPING((SubPlan expr_1)), ((SubPlan expr_3)), CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END, t1.v
          Hash Key: t1.v
          Hash Key: (SubPlan expr_3)
          ->  Seq Scan on pg_temp.gstest5 t1
@@ -4470,7 +4467,7 @@ Sort  (cost=N..N rows=NN width=16)
 
 select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s,
-       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
             then (select t1.v from gstest5 t2 where id = t1.id)
             else null end as o
 from gstest5 t1
@@ -4479,22 +4476,22 @@ order by o nulls first;
 INFO:  duration: N ms  plan:
 Query Text: select grouping((select t1.v from gstest5 t2 where id = t1.id)),
        (select t1.v from gstest5 t2 where id = t1.id) as s,
-       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = 0
+       case when grouping((select t1.v from gstest5 t2 where id = t1.id)) = N
             then (select t1.v from gstest5 t2 where id = t1.id)
             else null end as o
 from gstest5 t1
 group by grouping sets(v, s)
 order by o nulls first;
-Sort  (cost=N..N rows=NN width=16)
-  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = 0) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
-  ->  HashAggregate  (cost=N..N rows=NN width=16)
+Sort  (cost=58923.80..58929.95 rows=2460 width=16)
+  Sort Key: (CASE WHEN (GROUPING((SubPlan expr_2)) = N) THEN ((SubPlan expr_3)) ELSE NULL::integer END) NULLS FIRST
+  ->  HashAggregate  (cost=18514.32..58785.25 rows=2460 width=16)
         Hash Key: t1.v
         Hash Key: (SubPlan expr_3)
-        ->  Seq Scan on gstest5 t1  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on gstest5 t1  (cost=0.00..18508.67 rows=2260 width=12)
               SubPlan expr_3
-                ->  Bitmap Heap Scan on gstest5 t2  (cost=N..N rows=NN width=4)
+                ->  Bitmap Heap Scan on gstest5 t2  (cost=4.16..8.18 rows=1 width=4)
                       Recheck Cond: (id = t1.id)
-                      ->  Bitmap Index Scan on gstest5_pkey  (cost=N..N rows=NN width=0)
+                      ->  Bitmap Index Scan on gstest5_pkey  (cost=0.00..4.16 rows=1 width=0)
                             Index Cond: (id = t1.id)
  grouping | s | o 
 ----------+---+---
@@ -4512,32 +4509,32 @@ Sort  (cost=N..N rows=NN width=16)
 
 -- test handling of expressions that should match lower target items
 explain (costs off)
-select a < b and b < 3 from (values (1, 2)) t(a, b) group by rollup(a < b and b < 3) having a < b and b < 3;
+select a < b and b < N from (values (1, 2)) t(a, b) group by rollup(a < b and b < N) having a < b and b < N;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
-select a < b and b < 3 from (values (1, 2)) t(a, b) group by rollup(a < b and b < 3) having a < b and b < 3;
-MixedAggregate  (cost=N..N rows=NN width=1)
-  Hash Key: ((NN < NN) AND (NN < NN))
+select a < b and b < N from (values (1, 2)) t(a, b) group by rollup(a < b and b < N) having a < b and b < N;
+MixedAggregate  (cost=0.00..0.06 rows=2 width=1)
+  Hash Key: ((N < N) AND (N < N))
   Group Key: ()
-  Filter: (((NN < NN) AND (NN < NN)))
-  ->  Result  (cost=N..N rows=NN width=9)
+  Filter: (((N < N) AND (N < N)))
+  ->  Result  (cost=0.00..0.01 rows=1 width=9)
             QUERY PLAN             
 -----------------------------------
  MixedAggregate
-   Hash Key: ((NN < NN) AND (NN < NN))
+   Hash Key: ((N < N) AND (N < N))
    Group Key: ()
-   Filter: (((NN < NN) AND (NN < NN)))
+   Filter: (((N < N) AND (N < N)))
    ->  Result
 (5 rows)
 
-select a < b and b < 3 from (values (1, 2)) t(a, b) group by rollup(a < b and b < 3) having a < b and b < 3;
+select a < b and b < N from (values (1, 2)) t(a, b) group by rollup(a < b and b < N) having a < b and b < N;
 INFO:  duration: N ms  plan:
-Query Text: select a < b and b < 3 from (values (1, 2)) t(a, b) group by rollup(a < b and b < 3) having a < b and b < 3;
-MixedAggregate  (cost=N..N rows=NN width=1)
-  Hash Key: ((NN < NN) AND (NN < NN))
+Query Text: select a < b and b < N from (values (1, 2)) t(a, b) group by rollup(a < b and b < N) having a < b and b < N;
+MixedAggregate  (cost=0.00..0.06 rows=2 width=1)
+  Hash Key: ((N < N) AND (N < N))
   Group Key: ()
-  Filter: (((NN < NN) AND (NN < NN)))
-  ->  Result  (cost=N..N rows=NN width=9)
+  Filter: (((N < N) AND (N < N)))
+  ->  Result  (cost=0.00..0.01 rows=1 width=9)
  ?column? 
 ----------
  t
@@ -4548,11 +4545,11 @@ select not a from (values(true)) t(a) group by rollup(not a) having not not a;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select not a from (values(true)) t(a) group by rollup(not a) having not not a;
-MixedAggregate  (cost=N..N rows=NN width=1)
+MixedAggregate  (cost=0.00..0.03 rows=2 width=1)
   Hash Key: (NOT true)
   Group Key: ()
   Filter: (NOT ((NOT true)))
-  ->  Result  (cost=N..N rows=NN width=2)
+  ->  Result  (cost=0.00..0.01 rows=1 width=2)
           QUERY PLAN          
 ------------------------------
  MixedAggregate
@@ -4565,11 +4562,11 @@ MixedAggregate  (cost=N..N rows=NN width=1)
 select not a from (values(true)) t(a) group by rollup(not a) having not not a;
 INFO:  duration: N ms  plan:
 Query Text: select not a from (values(true)) t(a) group by rollup(not a) having not not a;
-MixedAggregate  (cost=N..N rows=NN width=1)
+MixedAggregate  (cost=0.00..0.03 rows=2 width=1)
   Hash Key: (NOT true)
   Group Key: ()
   Filter: (NOT ((NOT true)))
-  ->  Result  (cost=N..N rows=NN width=2)
+  ->  Result  (cost=0.00..0.01 rows=1 width=2)
  ?column? 
 ----------
  f
@@ -4587,14 +4584,14 @@ select distinct on (a, b) a, b
 from (values (1, 1), (2, 2)) as t (a, b) where a = b
 group by grouping sets((a, b), (a))
 order by a, b;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Sort  (cost=N..N rows=NN width=8)
+Unique  (cost=0.07..0.08 rows=2 width=8)
+  ->  Sort  (cost=0.07..0.07 rows=2 width=8)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2
-        ->  HashAggregate  (cost=N..N rows=NN width=8)
+        ->  HashAggregate  (cost=0.04..0.06 rows=2 width=8)
               Hash Key: "*VALUES*".column1, "*VALUES*".column2
               Hash Key: "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-                    Filter: (column1 = column2)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=8)
+                    Filter: (columnN = column2)
                            QUERY PLAN                           
 ----------------------------------------------------------------
  Unique
@@ -4604,7 +4601,7 @@ Unique  (cost=N..N rows=NN width=8)
                Hash Key: "*VALUES*".column1, "*VALUES*".column2
                Hash Key: "*VALUES*".column1
                ->  Values Scan on "*VALUES*"
-                     Filter: (column1 = column2)
+                     Filter: (columnN = column2)
 (8 rows)
 
 select distinct on (a, b) a, b
@@ -4616,14 +4613,14 @@ Query Text: select distinct on (a, b) a, b
 from (values (1, 1), (2, 2)) as t (a, b) where a = b
 group by grouping sets((a, b), (a))
 order by a, b;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Sort  (cost=N..N rows=NN width=8)
+Unique  (cost=0.07..0.08 rows=2 width=8)
+  ->  Sort  (cost=0.07..0.07 rows=2 width=8)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2
-        ->  HashAggregate  (cost=N..N rows=NN width=8)
+        ->  HashAggregate  (cost=0.04..0.06 rows=2 width=8)
               Hash Key: "*VALUES*".column1, "*VALUES*".column2
               Hash Key: "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-                    Filter: (column1 = column2)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=8)
+                    Filter: (columnN = column2)
  a | b 
 ---+---
  1 | 1
@@ -4643,14 +4640,14 @@ select distinct on (a, b+1) a, b+1
 from (values (1, 0), (2, 1)) as t (a, b) where a = b+1
 group by grouping sets((a, b+1), (a))
 order by a, b+1;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Sort  (cost=N..N rows=NN width=8)
+Unique  (cost=0.08..0.10 rows=2 width=8)
+  ->  Sort  (cost=0.08..0.09 rows=2 width=8)
         Sort Key: "*VALUES*".column1, (("*VALUES*".column2 + 1))
-        ->  HashAggregate  (cost=N..N rows=NN width=8)
+        ->  HashAggregate  (cost=0.04..0.07 rows=2 width=8)
               Hash Key: "*VALUES*".column1, ("*VALUES*".column2 + 1)
               Hash Key: "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-                    Filter: (column1 = (column2 + 1))
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=1 width=8)
+                    Filter: (columnN = (column2 + 1))
                               QUERY PLAN                              
 ----------------------------------------------------------------------
  Unique
@@ -4660,7 +4657,7 @@ Unique  (cost=N..N rows=NN width=8)
                Hash Key: "*VALUES*".column1, ("*VALUES*".column2 + 1)
                Hash Key: "*VALUES*".column1
                ->  Values Scan on "*VALUES*"
-                     Filter: (column1 = (column2 + 1))
+                     Filter: (columnN = (column2 + 1))
 (8 rows)
 
 select distinct on (a, b+1) a, b+1
@@ -4672,14 +4669,14 @@ Query Text: select distinct on (a, b+1) a, b+1
 from (values (1, 0), (2, 1)) as t (a, b) where a = b+1
 group by grouping sets((a, b+1), (a))
 order by a, b+1;
-Unique  (cost=N..N rows=NN width=8)
-  ->  Sort  (cost=N..N rows=NN width=8)
+Unique  (cost=0.08..0.10 rows=2 width=8)
+  ->  Sort  (cost=0.08..0.09 rows=2 width=8)
         Sort Key: "*VALUES*".column1, (("*VALUES*".column2 + 1))
-        ->  HashAggregate  (cost=N..N rows=NN width=8)
+        ->  HashAggregate  (cost=0.04..0.07 rows=2 width=8)
               Hash Key: "*VALUES*".column1, ("*VALUES*".column2 + 1)
               Hash Key: "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-                    Filter: (column1 = (column2 + 1))
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=1 width=8)
+                    Filter: (columnN = (column2 + 1))
  a | ?column? 
 ---+----------
  1 |        1
@@ -4699,13 +4696,13 @@ select a, b
 from (values (1, 1), (2, 2)) as t (a, b) where a = b
 group by grouping sets((a, b), (a))
 order by a, b nulls first;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=0.07..0.07 rows=2 width=8)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2 NULLS FIRST
-  ->  HashAggregate  (cost=N..N rows=NN width=8)
+  ->  HashAggregate  (cost=0.04..0.06 rows=2 width=8)
         Hash Key: "*VALUES*".column1, "*VALUES*".column2
         Hash Key: "*VALUES*".column1
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-              Filter: (column1 = column2)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=8)
+              Filter: (columnN = column2)
                            QUERY PLAN                           
 ----------------------------------------------------------------
  Sort
@@ -4714,7 +4711,7 @@ Sort  (cost=N..N rows=NN width=8)
          Hash Key: "*VALUES*".column1, "*VALUES*".column2
          Hash Key: "*VALUES*".column1
          ->  Values Scan on "*VALUES*"
-               Filter: (column1 = column2)
+               Filter: (columnN = column2)
 (7 rows)
 
 select a, b
@@ -4726,13 +4723,13 @@ Query Text: select a, b
 from (values (1, 1), (2, 2)) as t (a, b) where a = b
 group by grouping sets((a, b), (a))
 order by a, b nulls first;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=0.07..0.07 rows=2 width=8)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2 NULLS FIRST
-  ->  HashAggregate  (cost=N..N rows=NN width=8)
+  ->  HashAggregate  (cost=0.04..0.06 rows=2 width=8)
         Hash Key: "*VALUES*".column1, "*VALUES*".column2
         Hash Key: "*VALUES*".column1
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-              Filter: (column1 = column2)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=8)
+              Filter: (columnN = column2)
  a | b 
 ---+---
  1 |  
@@ -4746,12 +4743,12 @@ select 1 as one group by rollup(one) order by one nulls first;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select 1 as one group by rollup(one) order by one nulls first;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=0.04..0.05 rows=2 width=4)
   Sort Key: (1) NULLS FIRST
-  ->  MixedAggregate  (cost=N..N rows=NN width=4)
+  ->  MixedAggregate  (cost=0.00..0.03 rows=2 width=4)
         Hash Key: 1
         Group Key: ()
-        ->  Result  (cost=N..N rows=NN width=4)
+        ->  Result  (cost=0.00..0.01 rows=1 width=4)
          QUERY PLAN          
 -----------------------------
  Sort
@@ -4765,12 +4762,12 @@ Sort  (cost=N..N rows=NN width=4)
 select 1 as one group by rollup(one) order by one nulls first;
 INFO:  duration: N ms  plan:
 Query Text: select 1 as one group by rollup(one) order by one nulls first;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=0.04..0.05 rows=2 width=4)
   Sort Key: (1) NULLS FIRST
-  ->  MixedAggregate  (cost=N..N rows=NN width=4)
+  ->  MixedAggregate  (cost=0.00..0.03 rows=2 width=4)
         Hash Key: 1
         Group Key: ()
-        ->  Result  (cost=N..N rows=NN width=4)
+        ->  Result  (cost=0.00..0.01 rows=1 width=4)
  one 
 -----
     
@@ -4786,15 +4783,15 @@ Query Text: explain (costs off)
 select a, b, row_number() over (order by a, b nulls first)
 from (values (1, 1), (2, 2)) as t (a, b) where a = b
 group by grouping sets((a, b), (a));
-WindowAgg  (cost=N..N rows=NN width=16)
+WindowAgg  (cost=0.09..0.11 rows=2 width=16)
   Window: w1 AS (ORDER BY "*VALUES*".column1, "*VALUES*".column2 ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=0.07..0.07 rows=2 width=8)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2 NULLS FIRST
-        ->  HashAggregate  (cost=N..N rows=NN width=8)
+        ->  HashAggregate  (cost=0.04..0.06 rows=2 width=8)
               Hash Key: "*VALUES*".column1, "*VALUES*".column2
               Hash Key: "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-                    Filter: (column1 = column2)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=8)
+                    Filter: (columnN = column2)
                                          QUERY PLAN                                         
 --------------------------------------------------------------------------------------------
  WindowAgg
@@ -4805,7 +4802,7 @@ WindowAgg  (cost=N..N rows=NN width=16)
                Hash Key: "*VALUES*".column1, "*VALUES*".column2
                Hash Key: "*VALUES*".column1
                ->  Values Scan on "*VALUES*"
-                     Filter: (column1 = column2)
+                     Filter: (columnN = column2)
 (9 rows)
 
 select a, b, row_number() over (order by a, b nulls first)
@@ -4815,15 +4812,15 @@ INFO:  duration: N ms  plan:
 Query Text: select a, b, row_number() over (order by a, b nulls first)
 from (values (1, 1), (2, 2)) as t (a, b) where a = b
 group by grouping sets((a, b), (a));
-WindowAgg  (cost=N..N rows=NN width=16)
+WindowAgg  (cost=0.09..0.11 rows=2 width=16)
   Window: w1 AS (ORDER BY "*VALUES*".column1, "*VALUES*".column2 ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=N..N rows=NN width=8)
+  ->  Sort  (cost=0.07..0.07 rows=2 width=8)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2 NULLS FIRST
-        ->  HashAggregate  (cost=N..N rows=NN width=8)
+        ->  HashAggregate  (cost=0.04..0.06 rows=2 width=8)
               Hash Key: "*VALUES*".column1, "*VALUES*".column2
               Hash Key: "*VALUES*".column1
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
-                    Filter: (column1 = column2)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=1 width=8)
+                    Filter: (columnN = column2)
  a | b | row_number 
 ---+---+------------
  1 |   |          1
@@ -4844,13 +4841,13 @@ select generate_series(1, a) as g
 from (values (1, 1), (2, 2)) as t (a, b)
 group by rollup(g)
 order by 1;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=149.77..154.77 rows=2001 width=4)
   Sort Key: (generate_series(1, "*VALUES*".column1))
-  ->  MixedAggregate  (cost=N..N rows=NN width=4)
+  ->  MixedAggregate  (cost=0.00..40.05 rows=2001 width=4)
         Hash Key: generate_series(1, "*VALUES*".column1)
         Group Key: ()
-        ->  ProjectSet  (cost=N..N rows=NN width=4)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+        ->  ProjectSet  (cost=0.00..10.04 rows=2000 width=4)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
                           QUERY PLAN                          
 --------------------------------------------------------------
  Sort
@@ -4875,13 +4872,13 @@ Query Text: select generate_series(1, a) as g
 from (values (1, 1), (2, 2)) as t (a, b)
 group by rollup(g)
 order by 1;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=149.77..154.77 rows=2001 width=4)
   Sort Key: (generate_series(1, "*VALUES*".column1))
-  ->  MixedAggregate  (cost=N..N rows=NN width=4)
+  ->  MixedAggregate  (cost=0.00..40.05 rows=2001 width=4)
         Hash Key: generate_series(1, "*VALUES*".column1)
         Group Key: ()
-        ->  ProjectSet  (cost=N..N rows=NN width=4)
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+        ->  ProjectSet  (cost=0.00..10.04 rows=2000 width=4)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
  g 
 ---
  1
@@ -4900,14 +4897,14 @@ select generate_series(1, a) as g, a+b as ab
 from (values (1, 1), (2, 2)) as t (a, b)
 group by rollup(a, ab)
 order by 1, 2;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=332.35..344.85 rows=5000 width=12)
   Sort Key: (generate_series(1, "*VALUES*".column1)), (("*VALUES*".column1 + "*VALUES*".column2))
-  ->  ProjectSet  (cost=N..N rows=NN width=12)
-        ->  MixedAggregate  (cost=N..N rows=NN width=8)
+  ->  ProjectSet  (cost=0.00..25.16 rows=5000 width=12)
+        ->  MixedAggregate  (cost=0.00..0.11 rows=5 width=8)
               Hash Key: "*VALUES*".column1, ("*VALUES*".column1 + "*VALUES*".column2)
               Hash Key: "*VALUES*".column1
               Group Key: ()
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8)
                                                        QUERY PLAN                                                        
 -------------------------------------------------------------------------------------------------------------------------
  Sort
@@ -4933,14 +4930,14 @@ Query Text: select generate_series(1, a) as g, a+b as ab
 from (values (1, 1), (2, 2)) as t (a, b)
 group by rollup(a, ab)
 order by 1, 2;
-Sort  (cost=N..N rows=NN width=12)
+Sort  (cost=332.35..344.85 rows=5000 width=12)
   Sort Key: (generate_series(1, "*VALUES*".column1)), (("*VALUES*".column1 + "*VALUES*".column2))
-  ->  ProjectSet  (cost=N..N rows=NN width=12)
-        ->  MixedAggregate  (cost=N..N rows=NN width=8)
+  ->  ProjectSet  (cost=0.00..25.16 rows=5000 width=12)
+        ->  MixedAggregate  (cost=0.00..0.11 rows=5 width=8)
               Hash Key: "*VALUES*".column1, ("*VALUES*".column1 + "*VALUES*".column2)
               Hash Key: "*VALUES*".column1
               Group Key: ()
-              ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8)
  g | ab 
 ---+----
  1 |  2

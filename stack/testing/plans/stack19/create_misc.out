@@ -1,0 +1,868 @@
+--
+-- CREATE_MISC
+--
+--
+-- a is the type root
+-- b and c inherit from a (one-level single inheritance)
+-- d inherits from b and c (two-level multiple inheritance)
+-- e inherits from c (two-level single inheritance)
+-- f inherits from e (three-level single inheritance)
+--
+CREATE TABLE a_star (
+	class		char,
+	a 			int4
+);
+CREATE TABLE b_star (
+	b 			text
+) INHERITS (a_star);
+CREATE TABLE c_star (
+	c 			name
+) INHERITS (a_star);
+CREATE TABLE d_star (
+	d 			float8
+) INHERITS (b_star, c_star);
+NOTICE:  merging multiple inherited definitions of column "class"
+NOTICE:  merging multiple inherited definitions of column "a"
+CREATE TABLE e_star (
+	e 			int2
+) INHERITS (c_star);
+CREATE TABLE f_star (
+	f 			polygon
+) INHERITS (e_star);
+INSERT INTO a_star (class, a) VALUES ('a', 1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO a_star (class, a) VALUES ('a', 1);
+Insert on a_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=12)
+INSERT INTO a_star (class, a) VALUES ('a', 2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO a_star (class, a) VALUES ('a', 2);
+Insert on a_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=12)
+INSERT INTO a_star (class) VALUES ('a');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO a_star (class) VALUES ('a');
+Insert on a_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=12)
+INSERT INTO b_star (class, a, b) VALUES ('b', 3, 'mumble'::text);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO b_star (class, a, b) VALUES ('b', 3, 'mumble'::text);
+Insert on b_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+INSERT INTO b_star (class, a) VALUES ('b', 4);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO b_star (class, a) VALUES ('b', 4);
+Insert on b_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+INSERT INTO b_star (class, b) VALUES ('b', 'bumble'::text);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO b_star (class, b) VALUES ('b', 'bumble'::text);
+Insert on b_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+INSERT INTO b_star (class) VALUES ('b');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO b_star (class) VALUES ('b');
+Insert on b_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+INSERT INTO c_star (class, a, c) VALUES ('c', 5, 'hi mom'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO c_star (class, a, c) VALUES ('c', 5, 'hi mom'::name);
+Insert on c_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=76)
+INSERT INTO c_star (class, a) VALUES ('c', 6);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO c_star (class, a) VALUES ('c', 6);
+Insert on c_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=76)
+INSERT INTO c_star (class, c) VALUES ('c', 'hi paul'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO c_star (class, c) VALUES ('c', 'hi paul'::name);
+Insert on c_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=76)
+INSERT INTO c_star (class) VALUES ('c');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO c_star (class) VALUES ('c');
+Insert on c_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=76)
+INSERT INTO d_star (class, a, b, c, d)
+   VALUES ('d', 7, 'grumble'::text, 'hi sunita'::name, '0.0'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a, b, c, d)
+   VALUES ('d', 7, 'grumble'::text, 'hi sunita'::name, '0.0'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, a, b, c)
+   VALUES ('d', 8, 'stumble'::text, 'hi koko'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a, b, c)
+   VALUES ('d', 8, 'stumble'::text, 'hi koko'::name);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, a, b, d)
+   VALUES ('d', 9, 'rumble'::text, '1.1'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a, b, d)
+   VALUES ('d', 9, 'rumble'::text, '1.1'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, a, c, d)
+   VALUES ('d', 10, 'hi kristin'::name, '10.01'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a, c, d)
+   VALUES ('d', 10, 'hi kristin'::name, '10.01'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, b, c, d)
+   VALUES ('d', 'crumble'::text, 'hi boris'::name, '100.001'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, b, c, d)
+   VALUES ('d', 'crumble'::text, 'hi boris'::name, '100.001'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, a, b)
+   VALUES ('d', 11, 'fumble'::text);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a, b)
+   VALUES ('d', 11, 'fumble'::text);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, a, c)
+   VALUES ('d', 12, 'hi avi'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a, c)
+   VALUES ('d', 12, 'hi avi'::name);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, a, d)
+   VALUES ('d', 13, '1000.0001'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a, d)
+   VALUES ('d', 13, '1000.0001'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, b, c)
+   VALUES ('d', 'tumble'::text, 'hi andrew'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, b, c)
+   VALUES ('d', 'tumble'::text, 'hi andrew'::name);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, b, d)
+   VALUES ('d', 'humble'::text, '10000.00001'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, b, d)
+   VALUES ('d', 'humble'::text, '10000.00001'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, c, d)
+   VALUES ('d', 'hi ginger'::name, '100000.000001'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, c, d)
+   VALUES ('d', 'hi ginger'::name, '100000.000001'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, a) VALUES ('d', 14);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, a) VALUES ('d', 14);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, b) VALUES ('d', 'jumble'::text);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, b) VALUES ('d', 'jumble'::text);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, c) VALUES ('d', 'hi jolly'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, c) VALUES ('d', 'hi jolly'::name);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class, d) VALUES ('d', '1000000.0000001'::float8);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class, d) VALUES ('d', '1000000.0000001'::float8);
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO d_star (class) VALUES ('d');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO d_star (class) VALUES ('d');
+Insert on d_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=116)
+INSERT INTO e_star (class, a, c, e)
+   VALUES ('e', 15, 'hi carol'::name, '-1'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO e_star (class, a, c, e)
+   VALUES ('e', 15, 'hi carol'::name, '-1'::int2);
+Insert on e_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=78)
+INSERT INTO e_star (class, a, c)
+   VALUES ('e', 16, 'hi bob'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO e_star (class, a, c)
+   VALUES ('e', 16, 'hi bob'::name);
+Insert on e_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=78)
+INSERT INTO e_star (class, a, e)
+   VALUES ('e', 17, '-2'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO e_star (class, a, e)
+   VALUES ('e', 17, '-2'::int2);
+Insert on e_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=78)
+INSERT INTO e_star (class, c, e)
+   VALUES ('e', 'hi michelle'::name, '-3'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO e_star (class, c, e)
+   VALUES ('e', 'hi michelle'::name, '-3'::int2);
+Insert on e_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=78)
+INSERT INTO e_star (class, a)
+   VALUES ('e', 18);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO e_star (class, a)
+   VALUES ('e', 18);
+Insert on e_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=78)
+INSERT INTO e_star (class, c)
+   VALUES ('e', 'hi elisa'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO e_star (class, c)
+   VALUES ('e', 'hi elisa'::name);
+Insert on e_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=78)
+INSERT INTO e_star (class, e)
+   VALUES ('e', '-4'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO e_star (class, e)
+   VALUES ('e', '-4'::int2);
+Insert on e_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=78)
+INSERT INTO f_star (class, a, c, e, f)
+   VALUES ('f', 19, 'hi claire'::name, '-5'::int2, '(1,3),(2,4)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a, c, e, f)
+   VALUES ('f', 19, 'hi claire'::name, '-5'::int2, '(1,3),(2,4)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, a, c, e)
+   VALUES ('f', 20, 'hi mike'::name, '-6'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a, c, e)
+   VALUES ('f', 20, 'hi mike'::name, '-6'::int2);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, a, c, f)
+   VALUES ('f', 21, 'hi marcel'::name, '(11,44),(22,55),(33,66)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a, c, f)
+   VALUES ('f', 21, 'hi marcel'::name, '(11,44),(22,55),(33,66)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, a, e, f)
+   VALUES ('f', 22, '-7'::int2, '(111,555),(222,666),(333,777),(444,888)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a, e, f)
+   VALUES ('f', 22, '-7'::int2, '(111,555),(222,666),(333,777),(444,888)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, c, e, f)
+   VALUES ('f', 'hi keith'::name, '-8'::int2,
+	   '(1111,3333),(2222,4444)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, c, e, f)
+   VALUES ('f', 'hi keith'::name, '-8'::int2,
+	   '(1111,3333),(2222,4444)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, a, c)
+   VALUES ('f', 24, 'hi marc'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a, c)
+   VALUES ('f', 24, 'hi marc'::name);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, a, e)
+   VALUES ('f', 25, '-9'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a, e)
+   VALUES ('f', 25, '-9'::int2);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, a, f)
+   VALUES ('f', 26, '(11111,33333),(22222,44444)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a, f)
+   VALUES ('f', 26, '(11111,33333),(22222,44444)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, c, e)
+   VALUES ('f', 'hi allison'::name, '-10'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, c, e)
+   VALUES ('f', 'hi allison'::name, '-10'::int2);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, c, f)
+   VALUES ('f', 'hi jeff'::name,
+           '(111111,333333),(222222,444444)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, c, f)
+   VALUES ('f', 'hi jeff'::name,
+           '(111111,333333),(222222,444444)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, e, f)
+   VALUES ('f', '-11'::int2, '(1111111,3333333),(2222222,4444444)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, e, f)
+   VALUES ('f', '-11'::int2, '(1111111,3333333),(2222222,4444444)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, a) VALUES ('f', 27);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, a) VALUES ('f', 27);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, c) VALUES ('f', 'hi carl'::name);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, c) VALUES ('f', 'hi carl'::name);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, e) VALUES ('f', '-12'::int2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, e) VALUES ('f', '-12'::int2);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class, f)
+   VALUES ('f', '(11111111,33333333),(22222222,44444444)'::polygon);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class, f)
+   VALUES ('f', '(11111111,33333333),(22222222,44444444)'::polygon);
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+INSERT INTO f_star (class) VALUES ('f');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO f_star (class) VALUES ('f');
+Insert on f_star  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=110)
+-- Analyze the X_star tables for better plan stability in later tests
+ANALYZE a_star;
+ANALYZE b_star;
+ANALYZE c_star;
+ANALYZE d_star;
+ANALYZE e_star;
+ANALYZE f_star;
+--
+-- inheritance stress test
+--
+SELECT * FROM a_star*;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM a_star*;
+Append  (cost=0.00..6.75 rows=50 width=6)
+  ->  Seq Scan on a_star a_star_1  (cost=0.00..1.03 rows=3 width=6)
+  ->  Seq Scan on b_star a_star_2  (cost=0.00..1.04 rows=4 width=6)
+  ->  Seq Scan on c_star a_star_3  (cost=0.00..1.04 rows=4 width=6)
+  ->  Seq Scan on d_star a_star_4  (cost=0.00..1.16 rows=16 width=6)
+  ->  Seq Scan on e_star a_star_5  (cost=0.00..1.07 rows=7 width=6)
+  ->  Seq Scan on f_star a_star_6  (cost=0.00..1.16 rows=16 width=6)
+ class | a  
+-------+----
+ a     |  1
+ a     |  2
+ a     |   
+ b     |  3
+ b     |  4
+ b     |   
+ b     |   
+ c     |  5
+ c     |  6
+ c     |   
+ c     |   
+ d     |  7
+ d     |  8
+ d     |  9
+ d     | 10
+ d     |   
+ d     | 11
+ d     | 12
+ d     | 13
+ d     |   
+ d     |   
+ d     |   
+ d     | 14
+ d     |   
+ d     |   
+ d     |   
+ d     |   
+ e     | 15
+ e     | 16
+ e     | 17
+ e     |   
+ e     | 18
+ e     |   
+ e     |   
+ f     | 19
+ f     | 20
+ f     | 21
+ f     | 22
+ f     |   
+ f     | 24
+ f     | 25
+ f     | 26
+ f     |   
+ f     |   
+ f     |   
+ f     | 27
+ f     |   
+ f     |   
+ f     |   
+ f     |   
+(50 rows)
+
+SELECT *
+   FROM b_star* x
+   WHERE x.b = text 'bumble' or x.a < N;
+INFO:  duration: N ms  plan:
+Query Text: SELECT *
+   FROM b_star* x
+   WHERE x.b = text 'bumble' or x.a < N;
+Append  (cost=0.00..2.31 rows=2 width=13)
+  ->  Seq Scan on b_star x_1  (cost=0.00..1.06 rows=1 width=13)
+        Filter: ((b = 'bumble'::text) OR (a < N))
+  ->  Seq Scan on d_star x_2  (cost=0.00..1.24 rows=1 width=13)
+        Filter: ((b = 'bumble'::text) OR (a < N))
+ class | a |   b    
+-------+---+--------
+ b     |   | bumble
+(1 row)
+
+SELECT class, a
+   FROM c_star* x
+   WHERE x.c ~ text 'hi';
+INFO:  duration: N ms  plan:
+Query Text: SELECT class, a
+   FROM c_star* x
+   WHERE x.c ~ text 'hi';
+Append  (cost=0.00..4.56 rows=4 width=6)
+  ->  Seq Scan on c_star x_1  (cost=0.00..1.05 rows=1 width=6)
+        Filter: (c ~ 'hi'::text)
+  ->  Seq Scan on d_star x_2  (cost=0.00..1.20 rows=1 width=6)
+        Filter: (c ~ 'hi'::text)
+  ->  Seq Scan on e_star x_3  (cost=0.00..1.09 rows=1 width=6)
+        Filter: (c ~ 'hi'::text)
+  ->  Seq Scan on f_star x_4  (cost=0.00..1.20 rows=1 width=6)
+        Filter: (c ~ 'hi'::text)
+ class | a  
+-------+----
+ c     |  5
+ c     |   
+ d     |  7
+ d     |  8
+ d     | 10
+ d     |   
+ d     | 12
+ d     |   
+ d     |   
+ d     |   
+ e     | 15
+ e     | 16
+ e     |   
+ e     |   
+ f     | 19
+ f     | 20
+ f     | 21
+ f     |   
+ f     | 24
+ f     |   
+ f     |   
+ f     |   
+(22 rows)
+
+SELECT class, b, c
+   FROM d_star* x
+   WHERE x.a < NNN;
+INFO:  duration: N ms  plan:
+Query Text: SELECT class, b, c
+   FROM d_star* x
+   WHERE x.a < NNN;
+Seq Scan on d_star x  (cost=0.00..1.20 rows=8 width=73)
+  Filter: (a < NNN)
+ class |    b    |     c      
+-------+---------+------------
+ d     | grumble | hi sunita
+ d     | stumble | hi koko
+ d     | rumble  | 
+ d     |         | hi kristin
+ d     | fumble  | 
+ d     |         | hi avi
+ d     |         | 
+ d     |         | 
+(8 rows)
+
+SELECT class, c FROM e_star* x WHERE x.c NOTNULL;
+INFO:  duration: N ms  plan:
+Query Text: SELECT class, c FROM e_star* x WHERE x.c NOTNULL;
+Append  (cost=0.00..2.29 rows=12 width=66)
+  ->  Seq Scan on e_star x_1  (cost=0.00..1.07 rows=4 width=66)
+        Filter: (c IS NOT NULL)
+  ->  Seq Scan on f_star x_2  (cost=0.00..1.16 rows=8 width=66)
+        Filter: (c IS NOT NULL)
+ class |      c      
+-------+-------------
+ e     | hi carol
+ e     | hi bob
+ e     | hi michelle
+ e     | hi elisa
+ f     | hi claire
+ f     | hi mike
+ f     | hi marcel
+ f     | hi keith
+ f     | hi marc
+ f     | hi allison
+ f     | hi jeff
+ f     | hi carl
+(12 rows)
+
+SELECT * FROM f_star* x WHERE x.c ISNULL;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM f_star* x WHERE x.c ISNULL;
+Seq Scan on f_star x  (cost=0.00..1.16 rows=8 width=147)
+  Filter: (c IS NULL)
+ class | a  | c |  e  |                     f                     
+-------+----+---+-----+-------------------------------------------
+ f     | 22 |   |  -7 | ((111,555),(222,666),(333,777),(444,888))
+ f     | 25 |   |  -9 | 
+ f     | 26 |   |     | ((11111,33333),(22222,44444))
+ f     |    |   | -11 | ((1111111,3333333),(2222222,4444444))
+ f     | 27 |   |     | 
+ f     |    |   | -12 | 
+ f     |    |   |     | ((11111111,33333333),(22222222,44444444))
+ f     |    |   |     | 
+(8 rows)
+
+-- grouping and aggregation on inherited sets have been busted in the past...
+SELECT sum(a) FROM a_star*;
+INFO:  duration: N ms  plan:
+Query Text: SELECT sum(a) FROM a_star*;
+Aggregate  (cost=6.88..6.89 rows=1 width=8)
+  ->  Append  (cost=0.00..6.75 rows=50 width=4)
+        ->  Seq Scan on a_star a_star_1  (cost=0.00..1.03 rows=3 width=4)
+        ->  Seq Scan on b_star a_star_2  (cost=0.00..1.04 rows=4 width=4)
+        ->  Seq Scan on c_star a_star_3  (cost=0.00..1.04 rows=4 width=4)
+        ->  Seq Scan on d_star a_star_4  (cost=0.00..1.16 rows=16 width=4)
+        ->  Seq Scan on e_star a_star_5  (cost=0.00..1.07 rows=7 width=4)
+        ->  Seq Scan on f_star a_star_6  (cost=0.00..1.16 rows=16 width=4)
+ sum 
+-----
+ 355
+(1 row)
+
+SELECT class, sum(a) FROM a_star* GROUP BY class ORDER BY class;
+INFO:  duration: N ms  plan:
+Query Text: SELECT class, sum(a) FROM a_star* GROUP BY class ORDER BY class;
+Sort  (cost=7.14..7.15 rows=6 width=10)
+  Sort Key: a_star.class
+  ->  HashAggregate  (cost=7.00..7.06 rows=6 width=10)
+        Group Key: a_star.class
+        ->  Append  (cost=0.00..6.75 rows=50 width=6)
+              ->  Seq Scan on a_star a_star_1  (cost=0.00..1.03 rows=3 width=6)
+              ->  Seq Scan on b_star a_star_2  (cost=0.00..1.04 rows=4 width=6)
+              ->  Seq Scan on c_star a_star_3  (cost=0.00..1.04 rows=4 width=6)
+              ->  Seq Scan on d_star a_star_4  (cost=0.00..1.16 rows=16 width=6)
+              ->  Seq Scan on e_star a_star_5  (cost=0.00..1.07 rows=7 width=6)
+              ->  Seq Scan on f_star a_star_6  (cost=0.00..1.16 rows=16 width=6)
+ class | sum 
+-------+-----
+ a     |   3
+ b     |   7
+ c     |  11
+ d     |  84
+ e     |  66
+ f     | 184
+(6 rows)
+
+ALTER TABLE f_star RENAME COLUMN f TO ff;
+ALTER TABLE e_star* RENAME COLUMN e TO ee;
+ALTER TABLE d_star* RENAME COLUMN d TO dd;
+ALTER TABLE c_star* RENAME COLUMN c TO cc;
+ALTER TABLE b_star* RENAME COLUMN b TO bb;
+ALTER TABLE a_star* RENAME COLUMN a TO aa;
+SELECT class, aa
+   FROM a_star* x
+   WHERE aa ISNULL;
+INFO:  duration: N ms  plan:
+Query Text: SELECT class, aa
+   FROM a_star* x
+   WHERE aa ISNULL;
+Append  (cost=0.00..6.62 rows=24 width=6)
+  ->  Seq Scan on a_star x_1  (cost=0.00..1.03 rows=1 width=6)
+        Filter: (aa IS NULL)
+  ->  Seq Scan on b_star x_2  (cost=0.00..1.04 rows=2 width=6)
+        Filter: (aa IS NULL)
+  ->  Seq Scan on c_star x_3  (cost=0.00..1.04 rows=2 width=6)
+        Filter: (aa IS NULL)
+  ->  Seq Scan on d_star x_4  (cost=0.00..1.16 rows=8 width=6)
+        Filter: (aa IS NULL)
+  ->  Seq Scan on e_star x_5  (cost=0.00..1.07 rows=3 width=6)
+        Filter: (aa IS NULL)
+  ->  Seq Scan on f_star x_6  (cost=0.00..1.16 rows=8 width=6)
+        Filter: (aa IS NULL)
+ class | aa 
+-------+----
+ a     |   
+ b     |   
+ b     |   
+ c     |   
+ c     |   
+ d     |   
+ d     |   
+ d     |   
+ d     |   
+ d     |   
+ d     |   
+ d     |   
+ d     |   
+ e     |   
+ e     |   
+ e     |   
+ f     |   
+ f     |   
+ f     |   
+ f     |   
+ f     |   
+ f     |   
+ f     |   
+ f     |   
+(24 rows)
+
+-- As of Postgres 7.1, ALTER implicitly recurses,
+-- so this should be same as ALTER a_star*
+ALTER TABLE a_star RENAME COLUMN aa TO foo;
+SELECT class, foo
+   FROM a_star* x
+   WHERE x.foo >= N;
+INFO:  duration: N ms  plan:
+Query Text: SELECT class, foo
+   FROM a_star* x
+   WHERE x.foo >= N;
+Append  (cost=0.00..6.75 rows=25 width=6)
+  ->  Seq Scan on a_star x_1  (cost=0.00..1.04 rows=1 width=6)
+        Filter: (foo >= N)
+  ->  Seq Scan on b_star x_2  (cost=0.00..1.05 rows=2 width=6)
+        Filter: (foo >= N)
+  ->  Seq Scan on c_star x_3  (cost=0.00..1.05 rows=2 width=6)
+        Filter: (foo >= N)
+  ->  Seq Scan on d_star x_4  (cost=0.00..1.20 rows=8 width=6)
+        Filter: (foo >= N)
+  ->  Seq Scan on e_star x_5  (cost=0.00..1.09 rows=4 width=6)
+        Filter: (foo >= N)
+  ->  Seq Scan on f_star x_6  (cost=0.00..1.20 rows=8 width=6)
+        Filter: (foo >= N)
+ class | foo 
+-------+-----
+ a     |   2
+ b     |   3
+ b     |   4
+ c     |   5
+ c     |   6
+ d     |   7
+ d     |   8
+ d     |   9
+ d     |  10
+ d     |  11
+ d     |  12
+ d     |  13
+ d     |  14
+ e     |  15
+ e     |  16
+ e     |  17
+ e     |  18
+ f     |  19
+ f     |  20
+ f     |  21
+ f     |  22
+ f     |  24
+ f     |  25
+ f     |  26
+ f     |  27
+(25 rows)
+
+ALTER TABLE a_star RENAME COLUMN foo TO aa;
+SELECT *
+   from a_star*
+   WHERE aa < NNNN;
+INFO:  duration: N ms  plan:
+Query Text: SELECT *
+   from a_star*
+   WHERE aa < NNNN;
+Append  (cost=0.00..6.76 rows=26 width=6)
+  ->  Seq Scan on a_star a_star_1  (cost=0.00..1.04 rows=2 width=6)
+        Filter: (aa < NNNN)
+  ->  Seq Scan on b_star a_star_2  (cost=0.00..1.05 rows=2 width=6)
+        Filter: (aa < NNNN)
+  ->  Seq Scan on c_star a_star_3  (cost=0.00..1.05 rows=2 width=6)
+        Filter: (aa < NNNN)
+  ->  Seq Scan on d_star a_star_4  (cost=0.00..1.20 rows=8 width=6)
+        Filter: (aa < NNNN)
+  ->  Seq Scan on e_star a_star_5  (cost=0.00..1.09 rows=4 width=6)
+        Filter: (aa < NNNN)
+  ->  Seq Scan on f_star a_star_6  (cost=0.00..1.20 rows=8 width=6)
+        Filter: (aa < NNNN)
+ class | aa 
+-------+----
+ a     |  1
+ a     |  2
+ b     |  3
+ b     |  4
+ c     |  5
+ c     |  6
+ d     |  7
+ d     |  8
+ d     |  9
+ d     | 10
+ d     | 11
+ d     | 12
+ d     | 13
+ d     | 14
+ e     | 15
+ e     | 16
+ e     | 17
+ e     | 18
+ f     | 19
+ f     | 20
+ f     | 21
+ f     | 22
+ f     | 24
+ f     | 25
+ f     | 26
+ f     | 27
+(26 rows)
+
+ALTER TABLE f_star ADD COLUMN f int4;
+UPDATE f_star SET f = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE f_star SET f = NN;
+Update on f_star  (cost=0.00..1.16 rows=0 width=0)
+  ->  Seq Scan on f_star  (cost=0.00..1.16 rows=16 width=10)
+ALTER TABLE e_star* ADD COLUMN e int4;
+--UPDATE e_star* SET e = NN;
+SELECT * FROM e_star*;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM e_star*;
+Append  (cost=0.00..2.35 rows=23 width=76)
+  ->  Seq Scan on e_star e_star_1  (cost=0.00..1.07 rows=7 width=76)
+  ->  Seq Scan on f_star e_star_2  (cost=0.00..1.16 rows=16 width=76)
+ class | aa |     cc      | ee  | e 
+-------+----+-------------+-----+---
+ e     | 15 | hi carol    |  -1 |  
+ e     | 16 | hi bob      |     |  
+ e     | 17 |             |  -2 |  
+ e     |    | hi michelle |  -3 |  
+ e     | 18 |             |     |  
+ e     |    | hi elisa    |     |  
+ e     |    |             |  -4 |  
+ f     | 19 | hi claire   |  -5 |  
+ f     | 20 | hi mike     |  -6 |  
+ f     | 21 | hi marcel   |     |  
+ f     | 22 |             |  -7 |  
+ f     |    | hi keith    |  -8 |  
+ f     | 24 | hi marc     |     |  
+ f     | 25 |             |  -9 |  
+ f     | 26 |             |     |  
+ f     |    | hi allison  | -10 |  
+ f     |    | hi jeff     |     |  
+ f     |    |             | -11 |  
+ f     | 27 |             |     |  
+ f     |    | hi carl     |     |  
+ f     |    |             | -12 |  
+ f     |    |             |     |  
+ f     |    |             |     |  
+(23 rows)
+
+ALTER TABLE a_star* ADD COLUMN a text;
+NOTICE:  merging definition of column "a" for child "d_star"
+-- That ALTER TABLE should have added TOAST tables.
+SELECT relname, reltoastrelid <> N AS has_toast_table
+   FROM pg_class
+   WHERE oid::regclass IN ('a_star', 'c_star')
+   ORDER BY 1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT relname, reltoastrelid <> N AS has_toast_table
+   FROM pg_class
+   WHERE oid::regclass IN ('a_star', 'c_star')
+   ORDER BY 1;
+Sort  (cost=14.67..14.68 rows=2 width=65)
+  Sort Key: relname
+  ->  Index Scan using pg_class_oid_index on pg_class  (cost=0.28..14.66 rows=2 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
+ relname | has_toast_table 
+---------+-----------------
+ a_star  | t
+ c_star  | t
+(2 rows)
+
+--UPDATE b_star*
+--   SET a = text 'gazpacho'
+--   WHERE aa > N;
+SELECT class, aa, a FROM a_star*;
+INFO:  duration: N ms  plan:
+Query Text: SELECT class, aa, a FROM a_star*;
+Append  (cost=0.00..6.75 rows=50 width=38)
+  ->  Seq Scan on a_star a_star_1  (cost=0.00..1.03 rows=3 width=38)
+  ->  Seq Scan on b_star a_star_2  (cost=0.00..1.04 rows=4 width=38)
+  ->  Seq Scan on c_star a_star_3  (cost=0.00..1.04 rows=4 width=38)
+  ->  Seq Scan on d_star a_star_4  (cost=0.00..1.16 rows=16 width=38)
+  ->  Seq Scan on e_star a_star_5  (cost=0.00..1.07 rows=7 width=38)
+  ->  Seq Scan on f_star a_star_6  (cost=0.00..1.16 rows=16 width=38)
+ class | aa | a 
+-------+----+---
+ a     |  1 | 
+ a     |  2 | 
+ a     |    | 
+ b     |  3 | 
+ b     |  4 | 
+ b     |    | 
+ b     |    | 
+ c     |  5 | 
+ c     |  6 | 
+ c     |    | 
+ c     |    | 
+ d     |  7 | 
+ d     |  8 | 
+ d     |  9 | 
+ d     | 10 | 
+ d     |    | 
+ d     | 11 | 
+ d     | 12 | 
+ d     | 13 | 
+ d     |    | 
+ d     |    | 
+ d     |    | 
+ d     | 14 | 
+ d     |    | 
+ d     |    | 
+ d     |    | 
+ d     |    | 
+ e     | 15 | 
+ e     | 16 | 
+ e     | 17 | 
+ e     |    | 
+ e     | 18 | 
+ e     |    | 
+ e     |    | 
+ f     | 19 | 
+ f     | 20 | 
+ f     | 21 | 
+ f     | 22 | 
+ f     |    | 
+ f     | 24 | 
+ f     | 25 | 
+ f     | 26 | 
+ f     |    | 
+ f     |    | 
+ f     |    | 
+ f     | 27 | 
+ f     |    | 
+ f     |    | 
+ f     |    | 
+ f     |    | 
+(50 rows)
+

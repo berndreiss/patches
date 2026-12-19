@@ -8,9 +8,9 @@ CREATE TYPE rainbow AS ENUM ('red', 'orange', 'yellow', 'green', 'blue', 'purple
 SELECT COUNT(*) FROM pg_enum WHERE enumtypid = 'rainbow'::regtype;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*) FROM pg_enum WHERE enumtypid = 'rainbow'::regtype;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=0)
-        Filter: (enumtypid = '16697'::oid)
+Aggregate  (cost=1.98..1.99 rows=1 width=8)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=0)
+        Filter: (enumtypid = 'NN'::oid)
  count 
 -------
      6
@@ -22,7 +22,7 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT 'red'::rainbow;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'red'::rainbow;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  rainbow 
 ---------
  red
@@ -36,7 +36,7 @@ LINE 1: SELECT 'mauve'::rainbow;
 SELECT pg_input_is_valid('red', 'rainbow');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('red', 'rainbow');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -45,7 +45,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('mauve', 'rainbow');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('mauve', 'rainbow');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -54,7 +54,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('mauve', 'rainbow');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('mauve', 'rainbow');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                     message                    | detail | hint | sql_error_code 
 -----------------------------------------------+--------+------+----------------
  invalid input value for enum rainbow: "mauve" |        |      | 22P02
@@ -64,7 +64,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT * FROM pg_input_error_info(repeat('too_long', 32), 'rainbow');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info(repeat('too_long', 32), 'rainbow');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 -[ RECORD 1 ]--+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 message        | invalid input value for enum rainbow: "too_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_long"
 detail         | 
@@ -88,10 +88,10 @@ Query Text: SELECT enumlabel, enumsortorder
 FROM pg_enum
 WHERE enumtypid = 'planets'::regtype
 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=1.99..1.99 rows=1 width=68)
   Sort Key: enumsortorder
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=68)
-        Filter: (enumtypid = '16718'::oid)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
  enumlabel | enumsortorder 
 -----------+---------------
  venus     |             1
@@ -109,10 +109,10 @@ Query Text: SELECT enumlabel, enumsortorder
 FROM pg_enum
 WHERE enumtypid = 'planets'::regtype
 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=1.99..1.99 rows=1 width=68)
   Sort Key: enumsortorder
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=68)
-        Filter: (enumtypid = '16718'::oid)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
  enumlabel | enumsortorder 
 -----------+---------------
  venus     |             1
@@ -134,10 +134,10 @@ Query Text: SELECT enumlabel, enumsortorder
 FROM pg_enum
 WHERE enumtypid = 'planets'::regtype
 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=1.99..1.99 rows=1 width=68)
   Sort Key: enumsortorder
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=68)
-        Filter: (enumtypid = '16718'::oid)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
  enumlabel | enumsortorder 
 -----------+---------------
  mercury   |             0
@@ -159,10 +159,10 @@ Query Text: SELECT enumlabel, enumsortorder
 FROM pg_enum
 WHERE enumtypid = 'planets'::regtype
 ORDER BY enumlabel::planets;
-Sort  (cost=N..N rows=NN width=72)
+Sort  (cost=1.99..1.99 rows=1 width=72)
   Sort Key: ((enumlabel)::planets)
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=72)
-        Filter: (enumtypid = '16718'::oid)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=72)
+        Filter: (enumtypid = 'NN'::oid)
  enumlabel | enumsortorder 
 -----------+---------------
  mercury   |             0
@@ -193,7 +193,7 @@ NOTICE:  enum label "mercury" already exists, skipping
 SELECT enum_last(NULL::planets);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_last(NULL::planets);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  enum_last 
 -----------
  neptune
@@ -204,7 +204,7 @@ ALTER TYPE planets ADD VALUE IF NOT EXISTS 'pluto';
 SELECT enum_last(NULL::planets);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_last(NULL::planets);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  enum_last 
 -----------
  pluto
@@ -246,22 +246,22 @@ alter type insenum add value 'i29' before 'L2';
 alter type insenum add value 'i30' before 'L2';
 -- The exact values of enumsortorder will now depend on the local properties
 -- of float4, but in any reasonable implementation we should get at least
--- 20 splits before having to renumber; so only hide values > 20.
+-- 20 splits before having to renumber; so only hide values > NN.
 SELECT enumlabel,
-       case when enumsortorder > 20 then null else enumsortorder end as so
+       case when enumsortorder > NN then null else enumsortorder end as so
 FROM pg_enum
 WHERE enumtypid = 'insenum'::regtype
 ORDER BY enumsortorder;
 INFO:  duration: N ms  plan:
 Query Text: SELECT enumlabel,
-       case when enumsortorder > 20 then null else enumsortorder end as so
+       case when enumsortorder > NN then null else enumsortorder end as so
 FROM pg_enum
 WHERE enumtypid = 'insenum'::regtype
 ORDER BY enumsortorder;
-Sort  (cost=N..N rows=NN width=72)
+Sort  (cost=1.99..1.99 rows=1 width=72)
   Sort Key: enumsortorder
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=72)
-        Filter: (enumtypid = '16736'::oid)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=72)
+        Filter: (enumtypid = 'NN'::oid)
  enumlabel | so 
 -----------+----
  L1        |  1
@@ -305,13 +305,13 @@ CREATE TABLE enumtest (col rainbow);
 INSERT INTO enumtest values ('red'), ('orange'), ('yellow'), ('green');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO enumtest values ('red'), ('orange'), ('yellow'), ('green');
-Insert on enumtest  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on enumtest  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=4)
 COPY enumtest FROM stdin;
 SELECT * FROM enumtest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest;
-Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+Seq Scan on enumtest  (cost=0.00..35.50 rows=2550 width=4)
   col   
 --------
  red
@@ -328,7 +328,7 @@ Seq Scan on enumtest  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col = 'orange';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col = 'orange';
-Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+Seq Scan on enumtest  (cost=0.00..41.88 rows=13 width=4)
   Filter: (col = 'orange'::rainbow)
   col   
 --------
@@ -338,9 +338,9 @@ Seq Scan on enumtest  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=185.33..191.67 rows=2537 width=4)
   Sort Key: col
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=2537 width=4)
         Filter: (col <> 'orange'::rainbow)
   col   
 --------
@@ -354,9 +354,9 @@ Sort  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=83.23..85.36 rows=850 width=4)
   Sort Key: col
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
         Filter: (col > 'yellow'::rainbow)
   col   
 --------
@@ -368,9 +368,9 @@ Sort  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=83.23..85.36 rows=850 width=4)
   Sort Key: col
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
         Filter: (col >= 'yellow'::rainbow)
   col   
 --------
@@ -383,9 +383,9 @@ Sort  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=83.23..85.36 rows=850 width=4)
   Sort Key: col
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
         Filter: (col < 'green'::rainbow)
   col   
 --------
@@ -397,9 +397,9 @@ Sort  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=83.23..85.36 rows=850 width=4)
   Sort Key: col
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
         Filter: (col <= 'green'::rainbow)
   col   
 --------
@@ -415,7 +415,7 @@ Sort  (cost=N..N rows=NN width=4)
 SELECT 'red'::rainbow::text || 'hithere';
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'red'::rainbow::text || 'hithere';
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.02 rows=1 width=32)
   ?column?  
 ------------
  redhithere
@@ -424,7 +424,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT 'red'::text::rainbow = 'red'::rainbow;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'red'::text::rainbow = 'red'::rainbow;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.02 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -436,8 +436,8 @@ Result  (cost=N..N rows=NN width=1)
 SELECT min(col) FROM enumtest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(col) FROM enumtest;
-Aggregate  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+Aggregate  (cost=41.88..41.88 rows=1 width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..35.50 rows=2550 width=4)
  min 
 -----
  red
@@ -446,8 +446,8 @@ Aggregate  (cost=N..N rows=NN width=4)
 SELECT max(col) FROM enumtest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT max(col) FROM enumtest;
-Aggregate  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+Aggregate  (cost=41.88..41.88 rows=1 width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..35.50 rows=2550 width=4)
   max   
 --------
  purple
@@ -456,8 +456,8 @@ Aggregate  (cost=N..N rows=NN width=4)
 SELECT max(col) FROM enumtest WHERE col < 'green';
 INFO:  duration: N ms  plan:
 Query Text: SELECT max(col) FROM enumtest WHERE col < 'green';
-Aggregate  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on enumtest  (cost=N..N rows=NN width=4)
+Aggregate  (cost=44.00..44.01 rows=1 width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
         Filter: (col < 'green'::rainbow)
   max   
 --------
@@ -476,7 +476,7 @@ CREATE UNIQUE INDEX enumtest_btree ON enumtest USING btree (col);
 SELECT * FROM enumtest WHERE col = 'orange';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col = 'orange';
-Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..8.17 rows=1 width=4)
   Index Cond: (col = 'orange'::rainbow)
   col   
 --------
@@ -486,7 +486,7 @@ Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
-Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..88.78 rows=2549 width=4)
   Filter: (col <> 'orange'::rainbow)
   col   
 --------
@@ -500,7 +500,7 @@ Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
-Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
   Index Cond: (col > 'yellow'::rainbow)
   col   
 --------
@@ -512,7 +512,7 @@ Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
-Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
   Index Cond: (col >= 'yellow'::rainbow)
   col   
 --------
@@ -525,7 +525,7 @@ Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
-Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
   Index Cond: (col < 'green'::rainbow)
   col   
 --------
@@ -537,7 +537,7 @@ Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
 SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
-Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
   Index Cond: (col <= 'green'::rainbow)
   col   
 --------
@@ -550,11 +550,11 @@ Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
 SELECT min(col) FROM enumtest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(col) FROM enumtest;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.19..0.20 rows=1 width=4)
   Replaces: MinMaxAggregate
   InitPlan minmax_1
-    ->  Limit  (cost=N..N rows=NN width=4)
-          ->  Index Only Scan using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+    ->  Limit  (cost=0.15..0.19 rows=1 width=4)
+          ->  Index Only Scan using enumtest_btree on enumtest  (cost=0.15..88.55 rows=2537 width=4)
                 Index Cond: (col IS NOT NULL)
  min 
 -----
@@ -564,11 +564,11 @@ Result  (cost=N..N rows=NN width=4)
 SELECT max(col) FROM enumtest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT max(col) FROM enumtest;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.19..0.20 rows=1 width=4)
   Replaces: MinMaxAggregate
   InitPlan minmax_1
-    ->  Limit  (cost=N..N rows=NN width=4)
-          ->  Index Only Scan Backward using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+    ->  Limit  (cost=0.15..0.19 rows=1 width=4)
+          ->  Index Only Scan Backward using enumtest_btree on enumtest  (cost=0.15..88.55 rows=2537 width=4)
                 Index Cond: (col IS NOT NULL)
   max   
 --------
@@ -578,11 +578,11 @@ Result  (cost=N..N rows=NN width=4)
 SELECT max(col) FROM enumtest WHERE col < 'green';
 INFO:  duration: N ms  plan:
 Query Text: SELECT max(col) FROM enumtest WHERE col < 'green';
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.23..0.24 rows=1 width=4)
   Replaces: MinMaxAggregate
   InitPlan minmax_1
-    ->  Limit  (cost=N..N rows=NN width=4)
-          ->  Index Only Scan Backward using enumtest_btree on enumtest  (cost=N..N rows=NN width=4)
+    ->  Limit  (cost=0.15..0.23 rows=1 width=4)
+          ->  Index Only Scan Backward using enumtest_btree on enumtest  (cost=0.15..61.08 rows=846 width=4)
                 Index Cond: ((col IS NOT NULL) AND (col < 'green'::rainbow))
   max   
 --------
@@ -597,7 +597,7 @@ CREATE INDEX enumtest_hash ON enumtest USING hash (col);
 SELECT * FROM enumtest WHERE col = 'orange';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM enumtest WHERE col = 'orange';
-Index Scan using enumtest_hash on enumtest  (cost=N..N rows=NN width=4)
+Index Scan using enumtest_hash on enumtest  (cost=0.00..36.23 rows=13 width=4)
   Index Cond: (col = 'orange'::rainbow)
   col   
 --------
@@ -617,7 +617,7 @@ CREATE DOMAIN rgb AS rainbow CHECK (VALUE IN ('red', 'green', 'blue'));
 SELECT 'red'::rgb;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'red'::rgb;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  rgb 
 -----
  red
@@ -634,7 +634,7 @@ DROP DOMAIN rgb;
 SELECT '{red,green,blue}'::rainbow[];
 INFO:  duration: N ms  plan:
 Query Text: SELECT '{red,green,blue}'::rainbow[];
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
      rainbow      
 ------------------
  {red,green,blue}
@@ -643,7 +643,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT ('{red,green,blue}'::rainbow[])[2];
 INFO:  duration: N ms  plan:
 Query Text: SELECT ('{red,green,blue}'::rainbow[])[2];
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  rainbow 
 ---------
  green
@@ -652,7 +652,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT 'red' = ANY ('{red,green,blue}'::rainbow[]);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'red' = ANY ('{red,green,blue}'::rainbow[]);
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -661,7 +661,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'yellow' = ANY ('{red,green,blue}'::rainbow[]);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'yellow' = ANY ('{red,green,blue}'::rainbow[]);
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  f
@@ -670,7 +670,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'red' = ALL ('{red,green,blue}'::rainbow[]);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'red' = ALL ('{red,green,blue}'::rainbow[]);
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  f
@@ -679,7 +679,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'red' = ALL ('{red,red}'::rainbow[]);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'red' = ALL ('{red,red}'::rainbow[]);
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -691,7 +691,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT enum_first(NULL::rainbow);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_first(NULL::rainbow);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  enum_first 
 ------------
  red
@@ -700,7 +700,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT enum_last('green'::rainbow);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_last('green'::rainbow);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  enum_last 
 -----------
  purple
@@ -709,7 +709,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT enum_range(NULL::rainbow);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_range(NULL::rainbow);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
               enum_range               
 ---------------------------------------
  {red,orange,yellow,green,blue,purple}
@@ -718,7 +718,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT enum_range('orange'::rainbow, 'green'::rainbow);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_range('orange'::rainbow, 'green'::rainbow);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
       enum_range       
 -----------------------
  {orange,yellow,green}
@@ -727,7 +727,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT enum_range(NULL, 'green'::rainbow);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_range(NULL, 'green'::rainbow);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
         enum_range         
 ---------------------------
  {red,orange,yellow,green}
@@ -736,7 +736,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT enum_range('orange'::rainbow, NULL);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_range('orange'::rainbow, NULL);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
             enum_range             
 -----------------------------------
  {orange,yellow,green,blue,purple}
@@ -745,7 +745,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT enum_range(NULL::rainbow, NULL);
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_range(NULL::rainbow, NULL);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
               enum_range               
 ---------------------------------------
  {red,orange,yellow,green,blue,purple}
@@ -762,7 +762,7 @@ $$ LANGUAGE plpgsql;
 SELECT echo_me('red'::rainbow);
 INFO:  duration: N ms  plan:
 Query Text: SELECT echo_me('red'::rainbow);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.26 rows=1 width=32)
  echo_me 
 ---------
  redomg
@@ -779,7 +779,7 @@ $$ LANGUAGE plpgsql;
 SELECT echo_me('red'::rainbow);
 INFO:  duration: N ms  plan:
 Query Text: SELECT echo_me('red'::rainbow);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.26 rows=1 width=32)
  echo_me 
 ---------
  redwtf
@@ -793,7 +793,7 @@ DROP FUNCTION echo_me(anyenum);
 SELECT echo_me('red');
 INFO:  duration: N ms  plan:
 Query Text: SELECT echo_me('red');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.26 rows=1 width=32)
  echo_me 
 ---------
  redwtf
@@ -808,13 +808,13 @@ CREATE TABLE enumtest_child (parent rainbow REFERENCES enumtest_parent);
 INSERT INTO enumtest_parent VALUES ('red');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO enumtest_parent VALUES ('red');
-Insert on enumtest_parent  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on enumtest_parent  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO enumtest_child VALUES ('red');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO enumtest_child VALUES ('red');
-Insert on enumtest_child  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on enumtest_child  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO enumtest_child VALUES ('blue');  -- fail
 ERROR:  insert or update on table "enumtest_child" violates foreign key constraint "enumtest_child_parent_fkey"
 DETAIL:  Key (parent)=(blue) is not present in table "enumtest_parent".
@@ -822,14 +822,14 @@ DELETE FROM enumtest_parent;  -- fail
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM ONLY "public"."enumtest_parent" x WHERE "id"::pg_catalog.anyenum OPERATOR(pg_catalog.=) $1::pg_catalog.anyenum FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=10)
-  ->  Index Scan using enumtest_parent_pkey on enumtest_parent x  (cost=N..N rows=NN width=10)
+LockRows  (cost=0.15..8.18 rows=1 width=10)
+  ->  Index Scan using enumtest_parent_pkey on enumtest_parent x  (cost=0.15..8.17 rows=1 width=10)
         Index Cond: (id = 'red'::rainbow)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM ONLY "public"."enumtest_child" x WHERE $1::pg_catalog.anyenum OPERATOR(pg_catalog.=) "parent"::pg_catalog.anyenum FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=10)
-  ->  Seq Scan on enumtest_child x  (cost=N..N rows=NN width=10)
+LockRows  (cost=0.00..42.01 rows=13 width=10)
+  ->  Seq Scan on enumtest_child x  (cost=0.00..41.88 rows=13 width=10)
         Filter: ('red'::rainbow = parent)
 ERROR:  update or delete on table "enumtest_parent" violates foreign key constraint "enumtest_child_parent_fkey" on table "enumtest_child"
 DETAIL:  Key (id)=(red) is still referenced from table "enumtest_child".
@@ -852,10 +852,10 @@ Query Text: SELECT enumlabel, enumsortorder
 FROM pg_enum
 WHERE enumtypid = 'rainbow'::regtype
 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=1.99..1.99 rows=1 width=68)
   Sort Key: enumsortorder
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=68)
-        Filter: (enumtypid = '16697'::oid)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
  enumlabel | enumsortorder 
 -----------+---------------
  crimson   |             1
@@ -890,7 +890,7 @@ ROLLBACK TO x;
 SELECT enum_first(null::bogus);  -- safe
 INFO:  duration: N ms  plan:
 Query Text: SELECT enum_first(null::bogus);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  enum_first 
 ------------
  good
@@ -908,7 +908,7 @@ COMMIT;
 SELECT 'new'::bogus;  -- now safe
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'new'::bogus;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  bogus 
 -------
  new
@@ -923,10 +923,10 @@ Query Text: SELECT enumlabel, enumsortorder
 FROM pg_enum
 WHERE enumtypid = 'bogus'::regtype
 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=1.99..1.99 rows=1 width=68)
   Sort Key: enumsortorder
-  ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=68)
-        Filter: (enumtypid = '16835'::oid)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
  enumlabel | enumsortorder 
 -----------+---------------
  good      |             1
@@ -950,7 +950,7 @@ ALTER TYPE bogus RENAME VALUE 'good' to 'bad';
 SELECT 'bad'::bogus;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'bad'::bogus;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  bogus 
 -------
  bad
@@ -965,7 +965,7 @@ ALTER TYPE bogus RENAME TO bogon;
 select enum_range(null::bogon);
 INFO:  duration: N ms  plan:
 Query Text: select enum_range(null::bogon);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
    enum_range    
 -----------------
  {good,bad,ugly}
@@ -981,7 +981,7 @@ ALTER TYPE bogon ADD VALUE 'ugly';
 select enum_range(null::bogon);
 INFO:  duration: N ms  plan:
 Query Text: select enum_range(null::bogon);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
    enum_range    
 -----------------
  {good,bad,ugly}
@@ -1001,8 +1001,8 @@ DROP TYPE rainbow;
 SELECT COUNT(*) FROM pg_type WHERE typname = 'rainbow';
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*) FROM pg_type WHERE typname = 'rainbow';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using pg_type_typname_nsp_index on pg_type  (cost=N..N rows=NN width=0)
+Aggregate  (cost=8.29..8.30 rows=1 width=8)
+  ->  Index Only Scan using pg_type_typname_nsp_index on pg_type  (cost=0.28..8.29 rows=1 width=0)
         Index Cond: (typname = 'rainbow'::name)
  count 
 -------
@@ -1014,11 +1014,11 @@ SELECT * FROM pg_enum WHERE NOT EXISTS
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_enum WHERE NOT EXISTS
   (SELECT 1 FROM pg_type WHERE pg_type.oid = enumtypid);
-Hash Right Anti Join  (cost=N..N rows=NN width=76)
+Hash Right Anti Join  (cost=2.75..31.34 rows=1 width=76)
   Hash Cond: (pg_type.oid = pg_enum.enumtypid)
-  ->  Seq Scan on pg_type  (cost=N..N rows=NN width=4)
-  ->  Hash  (cost=N..N rows=NN width=76)
-        ->  Seq Scan on pg_enum  (cost=N..N rows=NN width=76)
+  ->  Seq Scan on pg_type  (cost=0.00..25.69 rows=769 width=4)
+  ->  Hash  (cost=1.78..1.78 rows=78 width=76)
+        ->  Seq Scan on pg_enum  (cost=0.00..1.78 rows=78 width=76)
  oid | enumtypid | enumsortorder | enumlabel 
 -----+-----------+---------------+-----------
 (0 rows)

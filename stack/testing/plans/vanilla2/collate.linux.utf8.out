@@ -4,7 +4,7 @@
  * because other encodings don't support all the characters used.
  */
 SELECT getdatabaseencoding() <> 'UTF8' OR
-       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE', 'tr_TR') AND collencoding = pg_char_to_encoding('UTF8')) <> 4 OR
+       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE', 'tr_TR') AND collencoding = pg_char_to_encoding('UTF8')) <> N OR
        version() !~ '-linux[-,]'
        AS skip_test \gset
 INFO:  duration: N ms  plan:
@@ -14,13 +14,13 @@ Query Text: /*
  * because other encodings don't support all the characters used.
  */
 SELECT getdatabaseencoding() <> 'UTF8' OR
-       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE', 'tr_TR') AND collencoding = pg_char_to_encoding('UTF8')) <> 4 OR
+       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE', 'tr_TR') AND collencoding = pg_char_to_encoding('UTF8')) <> N OR
        version() !~ '-linux[-,]'
        AS skip_test 
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=16.89..16.91 rows=1 width=1)
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
-          ->  Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=N..N rows=NN width=0)
+    ->  Aggregate  (cost=16.88..16.89 rows=1 width=8)
+          ->  Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=0.28..16.88 rows=1 width=0)
                 Index Cond: ((collname = ANY ('{de_DE,en_US,sv_SE,tr_TR}'::name[])) AND (collencoding = pg_char_to_encoding('UTF8'::name)))
 \if :skip_test
 \quit
@@ -43,27 +43,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(collate_test1)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.87 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.33..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'collate_test1'::text)
                     Filter: ((relname ~ '^(collate_test1)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '36079';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '36079'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -77,21 +77,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = '36079' AND a.attnum > 0 AND NOT a.attisdropped
+WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=197)
-  Index Cond: ((attrelid = '36079'::oid) AND (attnum > 0))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..86.56 rows=3 width=197)
+  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=32)
+    ->  Result  (cost=0.14..8.16 rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=N..N rows=NN width=36)
+          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=0.14..8.16 rows=1 width=36)
                 Index Cond: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=N..N rows=NN width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N..N rows=NN width=64)
+    ->  Nested Loop  (cost=0.56..16.60 rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -100,33 +100,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = '36079' AND r.contype = 'f'
-     AND conparentid = 0
+WHERE r.conrelid = 'NN AND r.contype = 'f'
+     AND conparentid = N
 ORDER BY conname
-Sort  (cost=N..N rows=NN width=101)
+Sort  (cost=8.31..8.31 rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N..N rows=NN width=101)
-        Index Cond: (conrelid = '36079'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
+        Index Cond: (conrelid = 'NN'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('36079')
-                     UNION ALL VALUES ('36079'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = 0
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
+                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = N
 ORDER BY conname;
-Sort  (cost=N..N rows=NN width=100)
+Sort  (cost=23.80..23.80 rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=N..N rows=NN width=100)
+  ->  Nested Loop Semi Join  (cost=0.00..23.79 rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('collate_test1'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=N..N rows=NN width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
-        ->  Append  (cost=N..N rows=NN width=4)
-              ->  ProjectSet  (cost=N..N rows=NN width=4)
-                    ->  Result  (cost=N..N rows=NN width=0)
-              ->  Result  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on pg_constraint c  (cost=0.00..23.52 rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+        ->  Append  (cost=0.00..0.13 rows=11 width=4)
+              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
+                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
+              ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -140,17 +140,17 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = '36079' ORDER BY 1;
-Sort  (cost=N..N rows=NN width=193)
+WHERE pol.polrelid = 'NN ORDER BY 1;
+Sort  (cost=12.28..12.29 rows=2 width=193)
   Sort Key: pol.polname
-  ->  Bitmap Heap Scan on pg_policy pol  (cost=N..N rows=NN width=193)
-        Recheck Cond: (polrelid = '36079'::oid)
-        ->  Bitmap Index Scan on pg_policy_polrelid_polname_index  (cost=N..N rows=NN width=0)
-              Index Cond: (polrelid = '36079'::oid)
+  ->  Bitmap Heap Scan on pg_policy pol  (cost=4.16..12.27 rows=2 width=193)
+        Recheck Cond: (polrelid = 'NN'::oid)
+        ->  Bitmap Index Scan on pg_policy_polrelid_polname_index  (cost=0.00..4.16 rows=2 width=0)
+              Index Cond: (polrelid = 'NN'::oid)
         SubPlan array_1
-          ->  Sort  (cost=N..N rows=NN width=64)
+          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=N..N rows=NN width=64)
+                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -161,12 +161,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = '36079'
+WHERE stxrelid = 'NN
 ORDER BY nsp, stxname;
-Sort  (cost=N..N rows=NN width=141)
+Sort  (cost=7.49..7.50 rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=N..N rows=NN width=141)
-        Filter: (stxrelid = '36079'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=0.00..7.48 rows=1 width=141)
+        Filter: (stxrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -175,7 +175,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid ='36079' and pg_catalog.pg_relation_is_publishable('36079')
+WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -187,7 +187,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = '36079'
+WHERE pr.prrelid = 'NN
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -199,103 +199,103 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('36079')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = '36079' OR pr.prrelid = pg_catalog.pg_partition_root('36079')))
+     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
 ORDER BY 1;
-Unique  (cost=N..N rows=NN width=128)
-  ->  Sort  (cost=N..N rows=NN width=128)
+Unique  (cost=67.20..67.60 rows=40 width=128)
+  ->  Sort  (cost=67.20..67.30 rows=40 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=N..N rows=NN width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+        ->  Append  (cost=8.45..66.13 rows=40 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=8.45..12.14 rows=1 width=128)
+                    ->  Result  (cost=8.45..12.13 rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('collate_test1'::regclass)
-                          ->  Nested Loop  (cost=N..N rows=NN width=64)
-                                ->  Hash Join  (cost=N..N rows=NN width=4)
+                          ->  Nested Loop  (cost=8.45..12.13 rows=1 width=64)
+                                ->  Hash Join  (cost=8.31..11.89 rows=1 width=4)
                                       Hash Cond: (pn.pnnspid = pc.relnamespace)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N..N rows=NN width=8)
-                                      ->  Hash  (cost=N..N rows=NN width=4)
-                                            ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N..N rows=NN width=4)
-                                                  Index Cond: (oid = '36079'::oid)
-                                ->  Index Scan using pg_publication_oid_index on pg_publication p  (cost=N..N rows=NN width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..3.04 rows=204 width=8)
+                                      ->  Hash  (cost=8.29..8.29 rows=1 width=4)
+                                            ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
+                                                  Index Cond: (oid = 'NN'::oid)
+                                ->  Index Scan using pg_publication_oid_index on pg_publication p  (cost=0.14..0.22 rows=1 width=68)
                                       Index Cond: (oid = pn.pnpubid)
-              ->  Nested Loop Anti Join  (cost=N..N rows=NN width=128)
+              ->  Nested Loop Anti Join  (cost=2.40..49.21 rows=1 width=128)
                     Join Filter: (pn_1.pnnspid = c.relnamespace)
-                    ->  Nested Loop  (cost=N..N rows=NN width=144)
-                          ->  Hash Join  (cost=N..N rows=NN width=136)
+                    ->  Nested Loop  (cost=2.25..12.24 rows=1 width=144)
+                          ->  Hash Join  (cost=1.97..3.93 rows=1 width=136)
                                 Hash Cond: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=N..N rows=NN width=68)
-                                ->  Hash  (cost=N..N rows=NN width=72)
-                                      ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=72)
-                                            Filter: ((NOT prexcept) AND (prrelid = '36079'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=8)
-                                Index Cond: (oid = '36079'::oid)
-                    ->  Index Only Scan using pg_publication_namespace_pnnspid_pnpubid_index on pg_publication_namespace pn_1  (cost=N..N rows=NN width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=0.00..1.75 rows=75 width=68)
+                                ->  Hash  (cost=1.96..1.96 rows=1 width=72)
+                                      ->  Seq Scan on pg_publication_rel pr  (cost=0.00..1.96 rows=1 width=72)
+                                            Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
+                                Index Cond: (oid = 'NN'::oid)
+                    ->  Index Only Scan using pg_publication_namespace_pnnspid_pnpubid_index on pg_publication_namespace pn_1  (cost=0.14..1.84 rows=1 width=8)
                           Index Cond: (pnpubid = p_1.oid)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=N..N rows=NN width=32)
-                            ->  Hash Join  (cost=N..N rows=NN width=64)
+                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
+                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=N..N rows=NN width=4)
-                                  ->  Hash  (cost=N..N rows=NN width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N rows=NN width=66)
+                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
+                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=1.98..4.59 rows=38 width=128)
+                    ->  Result  (cost=1.98..4.21 rows=38 width=128)
                           One-Time Filter: pg_relation_is_publishable('collate_test1'::regclass)
-                          ->  Hash Anti Join  (cost=N..N rows=NN width=64)
+                          ->  Hash Anti Join  (cost=1.98..4.21 rows=38 width=64)
                                 Hash Cond: (p_2.oid = pr_1.prpubid)
-                                ->  Seq Scan on pg_publication p_2  (cost=N..N rows=NN width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=0.00..1.75 rows=38 width=68)
                                       Filter: puballtables
-                                ->  Hash  (cost=N..N rows=NN width=4)
-                                      ->  Seq Scan on pg_publication_rel pr_1  (cost=N..N rows=NN width=4)
-                                            Filter: (prrelid = '36079'::oid)
+                                ->  Hash  (cost=1.96..1.96 rows=1 width=4)
+                                      ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..1.96 rows=1 width=4)
+                                            Filter: (prrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = '36079' OR pr.prrelid = pg_catalog.pg_partition_root('36079'))
+WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=3.94..3.95 rows=1 width=64)
   Sort Key: p.pubname
-  ->  Hash Join  (cost=N..N rows=NN width=64)
+  ->  Hash Join  (cost=1.97..3.93 rows=1 width=64)
         Hash Cond: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=4)
-              ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=4)
-                    Filter: (prexcept AND (prrelid = '36079'::oid))
+        ->  Seq Scan on pg_publication p  (cost=0.00..1.75 rows=75 width=68)
+        ->  Hash  (cost=1.96..1.96 rows=1 width=4)
+              ->  Seq Scan on pg_publication_rel pr  (cost=0.00..1.96 rows=1 width=4)
+                    Filter: (prexcept AND (prrelid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = '36079'
+WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=12.06..12.06 rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=N..N rows=NN width=8)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=8)
-              Filter: (inhrelid = '36079'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=4)
+  ->  Nested Loop  (cost=0.28..12.05 rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=8)
+              Filter: (inhrelid = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = '36079'
+WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=N..N rows=NN width=71)
+Sort  (cost=12.06..12.07 rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=N..N rows=NN width=71)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=5)
-              Filter: (inhparent = '36079'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=37)
+  ->  Nested Loop  (cost=0.28..12.05 rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=5)
+              Filter: (inhparent = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
         Table "collate_tests.collate_test1"
  Column |  Type   | Collation | Nullable | Default 
@@ -338,27 +338,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(collate_test_like)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.87 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.33..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'collate_test_like'::text)
                     Filter: ((relname ~ '^(collate_test_like)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '36085';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '36085'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -372,21 +372,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = '36085' AND a.attnum > 0 AND NOT a.attisdropped
+WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=197)
-  Index Cond: ((attrelid = '36085'::oid) AND (attnum > 0))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..86.56 rows=3 width=197)
+  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=32)
+    ->  Result  (cost=0.14..8.16 rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=N..N rows=NN width=36)
+          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=0.14..8.16 rows=1 width=36)
                 Index Cond: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=N..N rows=NN width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N..N rows=NN width=64)
+    ->  Nested Loop  (cost=0.56..16.60 rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -395,33 +395,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = '36085' AND r.contype = 'f'
-     AND conparentid = 0
+WHERE r.conrelid = 'NN AND r.contype = 'f'
+     AND conparentid = N
 ORDER BY conname
-Sort  (cost=N..N rows=NN width=101)
+Sort  (cost=8.31..8.31 rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N..N rows=NN width=101)
-        Index Cond: (conrelid = '36085'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
+        Index Cond: (conrelid = 'NN'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('36085')
-                     UNION ALL VALUES ('36085'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = 0
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
+                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = N
 ORDER BY conname;
-Sort  (cost=N..N rows=NN width=100)
+Sort  (cost=23.80..23.80 rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=N..N rows=NN width=100)
+  ->  Nested Loop Semi Join  (cost=0.00..23.79 rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('collate_test_like'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=N..N rows=NN width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
-        ->  Append  (cost=N..N rows=NN width=4)
-              ->  ProjectSet  (cost=N..N rows=NN width=4)
-                    ->  Result  (cost=N..N rows=NN width=0)
-              ->  Result  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on pg_constraint c  (cost=0.00..23.52 rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+        ->  Append  (cost=0.00..0.13 rows=11 width=4)
+              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
+                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
+              ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -435,17 +435,17 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = '36085' ORDER BY 1;
-Sort  (cost=N..N rows=NN width=193)
+WHERE pol.polrelid = 'NN ORDER BY 1;
+Sort  (cost=12.28..12.29 rows=2 width=193)
   Sort Key: pol.polname
-  ->  Bitmap Heap Scan on pg_policy pol  (cost=N..N rows=NN width=193)
-        Recheck Cond: (polrelid = '36085'::oid)
-        ->  Bitmap Index Scan on pg_policy_polrelid_polname_index  (cost=N..N rows=NN width=0)
-              Index Cond: (polrelid = '36085'::oid)
+  ->  Bitmap Heap Scan on pg_policy pol  (cost=4.16..12.27 rows=2 width=193)
+        Recheck Cond: (polrelid = 'NN'::oid)
+        ->  Bitmap Index Scan on pg_policy_polrelid_polname_index  (cost=0.00..4.16 rows=2 width=0)
+              Index Cond: (polrelid = 'NN'::oid)
         SubPlan array_1
-          ->  Sort  (cost=N..N rows=NN width=64)
+          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=N..N rows=NN width=64)
+                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -456,12 +456,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = '36085'
+WHERE stxrelid = 'NN
 ORDER BY nsp, stxname;
-Sort  (cost=N..N rows=NN width=141)
+Sort  (cost=7.49..7.50 rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=N..N rows=NN width=141)
-        Filter: (stxrelid = '36085'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=0.00..7.48 rows=1 width=141)
+        Filter: (stxrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -470,7 +470,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid ='36085' and pg_catalog.pg_relation_is_publishable('36085')
+WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -482,7 +482,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = '36085'
+WHERE pr.prrelid = 'NN
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -494,103 +494,103 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('36085')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = '36085' OR pr.prrelid = pg_catalog.pg_partition_root('36085')))
+     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
 ORDER BY 1;
-Unique  (cost=N..N rows=NN width=128)
-  ->  Sort  (cost=N..N rows=NN width=128)
+Unique  (cost=67.20..67.60 rows=40 width=128)
+  ->  Sort  (cost=67.20..67.30 rows=40 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=N..N rows=NN width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+        ->  Append  (cost=8.45..66.13 rows=40 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=8.45..12.14 rows=1 width=128)
+                    ->  Result  (cost=8.45..12.13 rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('collate_test_like'::regclass)
-                          ->  Nested Loop  (cost=N..N rows=NN width=64)
-                                ->  Hash Join  (cost=N..N rows=NN width=4)
+                          ->  Nested Loop  (cost=8.45..12.13 rows=1 width=64)
+                                ->  Hash Join  (cost=8.31..11.89 rows=1 width=4)
                                       Hash Cond: (pn.pnnspid = pc.relnamespace)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N..N rows=NN width=8)
-                                      ->  Hash  (cost=N..N rows=NN width=4)
-                                            ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N..N rows=NN width=4)
-                                                  Index Cond: (oid = '36085'::oid)
-                                ->  Index Scan using pg_publication_oid_index on pg_publication p  (cost=N..N rows=NN width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..3.04 rows=204 width=8)
+                                      ->  Hash  (cost=8.29..8.29 rows=1 width=4)
+                                            ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
+                                                  Index Cond: (oid = 'NN'::oid)
+                                ->  Index Scan using pg_publication_oid_index on pg_publication p  (cost=0.14..0.22 rows=1 width=68)
                                       Index Cond: (oid = pn.pnpubid)
-              ->  Nested Loop Anti Join  (cost=N..N rows=NN width=128)
+              ->  Nested Loop Anti Join  (cost=2.40..49.21 rows=1 width=128)
                     Join Filter: (pn_1.pnnspid = c.relnamespace)
-                    ->  Nested Loop  (cost=N..N rows=NN width=144)
-                          ->  Hash Join  (cost=N..N rows=NN width=136)
+                    ->  Nested Loop  (cost=2.25..12.24 rows=1 width=144)
+                          ->  Hash Join  (cost=1.97..3.93 rows=1 width=136)
                                 Hash Cond: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=N..N rows=NN width=68)
-                                ->  Hash  (cost=N..N rows=NN width=72)
-                                      ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=72)
-                                            Filter: ((NOT prexcept) AND (prrelid = '36085'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=8)
-                                Index Cond: (oid = '36085'::oid)
-                    ->  Index Only Scan using pg_publication_namespace_pnnspid_pnpubid_index on pg_publication_namespace pn_1  (cost=N..N rows=NN width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=0.00..1.75 rows=75 width=68)
+                                ->  Hash  (cost=1.96..1.96 rows=1 width=72)
+                                      ->  Seq Scan on pg_publication_rel pr  (cost=0.00..1.96 rows=1 width=72)
+                                            Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
+                                Index Cond: (oid = 'NN'::oid)
+                    ->  Index Only Scan using pg_publication_namespace_pnnspid_pnpubid_index on pg_publication_namespace pn_1  (cost=0.14..1.84 rows=1 width=8)
                           Index Cond: (pnpubid = p_1.oid)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=N..N rows=NN width=32)
-                            ->  Hash Join  (cost=N..N rows=NN width=64)
+                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
+                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=N..N rows=NN width=4)
-                                  ->  Hash  (cost=N..N rows=NN width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N rows=NN width=66)
+                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
+                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=1.98..4.59 rows=38 width=128)
+                    ->  Result  (cost=1.98..4.21 rows=38 width=128)
                           One-Time Filter: pg_relation_is_publishable('collate_test_like'::regclass)
-                          ->  Hash Anti Join  (cost=N..N rows=NN width=64)
+                          ->  Hash Anti Join  (cost=1.98..4.21 rows=38 width=64)
                                 Hash Cond: (p_2.oid = pr_1.prpubid)
-                                ->  Seq Scan on pg_publication p_2  (cost=N..N rows=NN width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=0.00..1.75 rows=38 width=68)
                                       Filter: puballtables
-                                ->  Hash  (cost=N..N rows=NN width=4)
-                                      ->  Seq Scan on pg_publication_rel pr_1  (cost=N..N rows=NN width=4)
-                                            Filter: (prrelid = '36085'::oid)
+                                ->  Hash  (cost=1.96..1.96 rows=1 width=4)
+                                      ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..1.96 rows=1 width=4)
+                                            Filter: (prrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = '36085' OR pr.prrelid = pg_catalog.pg_partition_root('36085'))
+WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=3.94..3.95 rows=1 width=64)
   Sort Key: p.pubname
-  ->  Hash Join  (cost=N..N rows=NN width=64)
+  ->  Hash Join  (cost=1.97..3.93 rows=1 width=64)
         Hash Cond: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=4)
-              ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=4)
-                    Filter: (prexcept AND (prrelid = '36085'::oid))
+        ->  Seq Scan on pg_publication p  (cost=0.00..1.75 rows=75 width=68)
+        ->  Hash  (cost=1.96..1.96 rows=1 width=4)
+              ->  Seq Scan on pg_publication_rel pr  (cost=0.00..1.96 rows=1 width=4)
+                    Filter: (prexcept AND (prrelid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = '36085'
+WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=12.06..12.06 rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=N..N rows=NN width=8)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=8)
-              Filter: (inhrelid = '36085'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=4)
+  ->  Nested Loop  (cost=0.28..12.05 rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=8)
+              Filter: (inhrelid = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = '36085'
+WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=N..N rows=NN width=71)
+Sort  (cost=12.06..12.07 rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=N..N rows=NN width=71)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=5)
-              Filter: (inhparent = '36085'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=37)
+  ->  Nested Loop  (cost=0.28..12.05 rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=5)
+              Filter: (inhparent = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
       Table "collate_tests.collate_test_like"
  Column |  Type   | Collation | Nullable | Default 
@@ -609,22 +609,22 @@ CREATE TABLE collate_test3 (
 INSERT INTO collate_test1 VALUES (1, 'abc'), (2, 'äbc'), (3, 'bbc'), (4, 'ABC');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO collate_test1 VALUES (1, 'abc'), (2, 'äbc'), (3, 'bbc'), (4, 'ABC');
-Insert on collate_test1  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=36)
+Insert on collate_test1  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=36)
 INSERT INTO collate_test2 SELECT * FROM collate_test1;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO collate_test2 SELECT * FROM collate_test1;
-Insert on collate_test2  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Insert on collate_test2  (cost=0.00..22.70 rows=0 width=0)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
 INSERT INTO collate_test3 SELECT * FROM collate_test1;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO collate_test3 SELECT * FROM collate_test1;
-Insert on collate_test3  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Insert on collate_test3  (cost=0.00..22.70 rows=0 width=0)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
 SELECT * FROM collate_test1 WHERE b >= 'bbc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b >= 'bbc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=423 width=36)
   Filter: (b >= 'bbc'::text)
  a |  b  
 ---+-----
@@ -634,7 +634,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test2 WHERE b >= 'bbc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test2 WHERE b >= 'bbc';
-Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test2  (cost=0.00..25.88 rows=423 width=36)
   Filter: (b >= 'bbc'::text)
  a |  b  
 ---+-----
@@ -645,7 +645,7 @@ Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test3 WHERE b >= 'bbc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test3 WHERE b >= 'bbc';
-Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test3  (cost=0.00..25.88 rows=423 width=36)
   Filter: (b >= 'bbc'::text)
  a |  b  
 ---+-----
@@ -656,7 +656,7 @@ Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test3 WHERE b >= 'BBC';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test3 WHERE b >= 'BBC';
-Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test3  (cost=0.00..25.88 rows=423 width=36)
   Filter: (b >= 'BBC'::text)
  a |  b  
 ---+-----
@@ -668,7 +668,7 @@ Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b COLLATE "C" >= 'bbc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b COLLATE "C" >= 'bbc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=423 width=36)
   Filter: ((b)::text >= 'bbc'::text)
  a |  b  
 ---+-----
@@ -679,7 +679,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b >= 'bbc' COLLATE "C";
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b >= 'bbc' COLLATE "C";
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=423 width=36)
   Filter: (b >= 'bbc'::text COLLATE "C")
  a |  b  
 ---+-----
@@ -690,7 +690,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b COLLATE "C" >= 'bbc' COLLATE "C";
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b COLLATE "C" >= 'bbc' COLLATE "C";
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=423 width=36)
   Filter: ((b)::text >= 'bbc'::text COLLATE "C")
  a |  b  
 ---+-----
@@ -714,14 +714,14 @@ CREATE TABLE collate_test4 (
 INSERT INTO collate_test4 SELECT * FROM collate_test1;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO collate_test4 SELECT * FROM collate_test1;
-Insert on collate_test4  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Insert on collate_test4  (cost=0.00..22.70 rows=0 width=0)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
 SELECT a, b FROM collate_test4 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test4 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b
-  ->  Seq Scan on collate_test4  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test4  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -737,14 +737,14 @@ CREATE TABLE collate_test5 (
 INSERT INTO collate_test5 SELECT * FROM collate_test1;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO collate_test5 SELECT * FROM collate_test1;
-Insert on collate_test5  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Insert on collate_test5  (cost=0.00..22.70 rows=0 width=0)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
 SELECT a, b FROM collate_test5 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test5 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "en_US"
-  ->  Seq Scan on collate_test5  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test5  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -756,9 +756,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b FROM collate_test1 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test1 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -770,9 +770,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b FROM collate_test2 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test2 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -784,9 +784,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b FROM collate_test3 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test3 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  4 | ABC
@@ -798,9 +798,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b FROM collate_test1 ORDER BY b COLLATE "C";
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test1 ORDER BY b COLLATE "C";
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=88.17..91.35 rows=1270 width=68)
   Sort Key: b COLLATE "C"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=68)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=68)
  a |  b  
 ---+-----
  4 | ABC
@@ -813,9 +813,9 @@ Sort  (cost=N..N rows=NN width=68)
 SELECT * FROM collate_test1 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -827,9 +827,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test2 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test2 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -841,9 +841,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test3 ORDER BY b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test3 ORDER BY b;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  4 | ABC
@@ -856,7 +856,7 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT 'bbc' COLLATE "en_US" > 'äbc' COLLATE "en_US" AS "true";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'bbc' COLLATE "en_US" > 'äbc' COLLATE "en_US" AS "true";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  true 
 ------
  t
@@ -865,7 +865,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'bbc' COLLATE "sv_SE" > 'äbc' COLLATE "sv_SE" AS "false";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'bbc' COLLATE "sv_SE" > 'äbc' COLLATE "sv_SE" AS "false";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  false 
 -------
  f
@@ -880,12 +880,12 @@ CREATE TABLE collate_test10 (
 INSERT INTO collate_test10 VALUES (1, 'hij', 'hij'), (2, 'HIJ', 'HIJ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO collate_test10 VALUES (1, 'hij', 'hij'), (2, 'HIJ', 'HIJ');
-Insert on collate_test10  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=68)
+Insert on collate_test10  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=68)
 SELECT a, lower(x), lower(y), upper(x), upper(y), initcap(x), initcap(y) FROM collate_test10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, lower(x), lower(y), upper(x), upper(y), initcap(x), initcap(y) FROM collate_test10;
-Seq Scan on collate_test10  (cost=N..N rows=NN width=196)
+Seq Scan on collate_test10  (cost=0.00..31.25 rows=850 width=196)
  a | lower | lower | upper | upper | initcap | initcap 
 ---+-------+-------+-------+-------+---------+---------
  1 | hij   | hij   | HIJ   | HİJ   | Hij     | Hij
@@ -895,7 +895,7 @@ Seq Scan on collate_test10  (cost=N..N rows=NN width=196)
 SELECT a, lower(x COLLATE "C"), lower(y COLLATE "C") FROM collate_test10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, lower(x COLLATE "C"), lower(y COLLATE "C") FROM collate_test10;
-Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
+Seq Scan on collate_test10  (cost=0.00..22.75 rows=850 width=68)
  a | lower | lower 
 ---+-------+-------
  1 | hij   | hij
@@ -905,9 +905,9 @@ Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
 SELECT a, x, y FROM collate_test10 ORDER BY lower(y), a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, x, y FROM collate_test10 ORDER BY lower(y), a;
-Sort  (cost=N..N rows=NN width=100)
+Sort  (cost=61.98..64.11 rows=850 width=100)
   Sort Key: (lower(y)) COLLATE "tr_TR", a
-  ->  Seq Scan on collate_test10  (cost=N..N rows=NN width=100)
+  ->  Seq Scan on collate_test10  (cost=0.00..20.62 rows=850 width=100)
  a |  x  |  y  
 ---+-----+-----
  2 | HIJ | HIJ
@@ -918,7 +918,7 @@ Sort  (cost=N..N rows=NN width=100)
 SELECT * FROM collate_test1 WHERE b LIKE 'abc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b LIKE 'abc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~~ 'abc'::text)
  a |  b  
 ---+-----
@@ -928,7 +928,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b LIKE 'abc%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b LIKE 'abc%';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=1 width=36)
   Filter: (b ~~ 'abc%'::text)
  a |  b  
 ---+-----
@@ -938,7 +938,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b LIKE '%bc%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b LIKE '%bc%';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~~ '%bc%'::text)
  a |  b  
 ---+-----
@@ -950,7 +950,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ILIKE 'abc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ILIKE 'abc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~~* 'abc'::text)
  a |  b  
 ---+-----
@@ -961,7 +961,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ILIKE 'abc%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ILIKE 'abc%';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~~* 'abc%'::text)
  a |  b  
 ---+-----
@@ -972,7 +972,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ILIKE '%bc%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ILIKE '%bc%';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~~* '%bc%'::text)
  a |  b  
 ---+-----
@@ -985,7 +985,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT 'Türkiye' COLLATE "en_US" ILIKE '%KI%' AS "true";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Türkiye' COLLATE "en_US" ILIKE '%KI%' AS "true";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  true 
 ------
  t
@@ -994,7 +994,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'Türkiye' COLLATE "tr_TR" ILIKE '%KI%' AS "false";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Türkiye' COLLATE "tr_TR" ILIKE '%KI%' AS "false";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  false 
 -------
  f
@@ -1003,7 +1003,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'bıt' ILIKE 'BIT' COLLATE "en_US" AS "false";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'bıt' ILIKE 'BIT' COLLATE "en_US" AS "false";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  false 
 -------
  f
@@ -1012,7 +1012,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'bıt' ILIKE 'BIT' COLLATE "tr_TR" AS "true";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'bıt' ILIKE 'BIT' COLLATE "tr_TR" AS "true";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  true 
 ------
  t
@@ -1022,7 +1022,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT relname FROM pg_class WHERE relname ILIKE 'abc%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT relname FROM pg_class WHERE relname ILIKE 'abc%';
-Seq Scan on pg_class  (cost=N..N rows=NN width=64)
+Seq Scan on pg_class  (cost=0.00..74.28 rows=1 width=64)
   Filter: (relname ~~* 'abc%'::text)
  relname 
 ---------
@@ -1032,7 +1032,7 @@ Seq Scan on pg_class  (cost=N..N rows=NN width=64)
 SELECT * FROM collate_test1 WHERE b ~ '^abc$';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ~ '^abc$';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~ '^abc$'::text)
  a |  b  
 ---+-----
@@ -1042,7 +1042,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ~ '^abc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ~ '^abc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=1 width=36)
   Filter: (b ~ '^abc'::text)
  a |  b  
 ---+-----
@@ -1052,7 +1052,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ~ 'bc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ~ 'bc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~ 'bc'::text)
  a |  b  
 ---+-----
@@ -1064,7 +1064,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ~* '^abc$';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ~* '^abc$';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~* '^abc$'::text)
  a |  b  
 ---+-----
@@ -1075,7 +1075,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ~* '^abc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ~* '^abc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~* '^abc'::text)
  a |  b  
 ---+-----
@@ -1086,7 +1086,7 @@ Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
 SELECT * FROM collate_test1 WHERE b ~* 'bc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test1 WHERE b ~* 'bc';
-Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+Seq Scan on collate_test1  (cost=0.00..25.88 rows=6 width=36)
   Filter: (b ~* 'bc'::text)
  a |  b  
 ---+-----
@@ -1107,8 +1107,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO collate_test6 VALUES (1, 'abc'), (2, 'ABC'), (3, '123'), (4, 'ab1'),
                                  (5, 'a1!'), (6, 'a c'), (7, '!.;'), (8, '   '),
                                  (9, 'äbç'), (10, 'ÄBÇ');
-Insert on collate_test6  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=36)
+Insert on collate_test6  (cost=0.00..0.12 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.12 rows=10 width=36)
 SELECT b,
        b ~ '^[[:alpha:]]+$' AS is_alpha,
        b ~ '^[[:upper:]]+$' AS is_upper,
@@ -1132,7 +1132,7 @@ Query Text: SELECT b,
        b ~ '^[[:punct:]]+$' AS is_punct,
        b ~ '^[[:space:]]+$' AS is_space
 FROM collate_test6;
-Seq Scan on collate_test6  (cost=N..N rows=NN width=41)
+Seq Scan on collate_test6  (cost=0.00..51.28 rows=1270 width=41)
   b  | is_alpha | is_upper | is_lower | is_digit | is_alnum | is_graph | is_print | is_punct | is_space 
 -----+----------+----------+----------+----------+----------+----------+----------+----------+----------
  abc | t        | f        | t        | f        | t        | t        | t        | f        | f
@@ -1150,7 +1150,7 @@ Seq Scan on collate_test6  (cost=N..N rows=NN width=41)
 SELECT 'Türkiye' COLLATE "en_US" ~* 'KI' AS "true";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Türkiye' COLLATE "en_US" ~* 'KI' AS "true";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  true 
 ------
  t
@@ -1159,7 +1159,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'Türkiye' COLLATE "tr_TR" ~* 'KI' AS "false";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Türkiye' COLLATE "tr_TR" ~* 'KI' AS "false";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  false 
 -------
  f
@@ -1168,7 +1168,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'bıt' ~* 'BIT' COLLATE "en_US" AS "false";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'bıt' ~* 'BIT' COLLATE "en_US" AS "false";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  false 
 -------
  f
@@ -1177,7 +1177,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT 'bıt' ~* 'BIT' COLLATE "tr_TR" AS "true";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'bıt' ~* 'BIT' COLLATE "tr_TR" AS "true";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  true 
 ------
  t
@@ -1187,7 +1187,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT relname FROM pg_class WHERE relname ~* '^abc';
 INFO:  duration: N ms  plan:
 Query Text: SELECT relname FROM pg_class WHERE relname ~* '^abc';
-Seq Scan on pg_class  (cost=N..N rows=NN width=64)
+Seq Scan on pg_class  (cost=0.00..74.28 rows=1 width=64)
   Filter: (relname ~* '^abc'::text)
  relname 
 ---------
@@ -1199,7 +1199,7 @@ ERROR:  invalid value for parameter "lc_time": "tr_TR"
 SELECT to_char(date '2010-02-01', 'DD TMMON YYYY');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(date '2010-02-01', 'DD TMMON YYYY');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
    to_char   
 -------------
  01 FEB 2010
@@ -1208,7 +1208,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT to_char(date '2010-02-01', 'DD TMMON YYYY' COLLATE "tr_TR");
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(date '2010-02-01', 'DD TMMON YYYY' COLLATE "tr_TR");
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
    to_char   
 -------------
  01 FEB 2010
@@ -1217,7 +1217,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT to_char(date '2010-04-01', 'DD TMMON YYYY');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(date '2010-04-01', 'DD TMMON YYYY');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
    to_char   
 -------------
  01 APR 2010
@@ -1226,7 +1226,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT to_char(date '2010-04-01', 'DD TMMON YYYY' COLLATE "tr_TR");
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(date '2010-04-01', 'DD TMMON YYYY' COLLATE "tr_TR");
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
    to_char   
 -------------
  01 APR 2010
@@ -1260,29 +1260,29 @@ SELECT table_name, view_definition FROM information_schema.views
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N..N rows=NN width=734)
-  Index Cond: ((ev_class = '36131'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N..N rows=NN width=734)
-  Index Cond: ((ev_class = '36127'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N..N rows=NN width=734)
-  Index Cond: ((ev_class = '36123'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: SELECT table_name, view_definition FROM information_schema.views
   WHERE table_name LIKE 'collview%' ORDER BY 1;
-Sort  (cost=N..N rows=NN width=96)
+Sort  (cost=12.02..12.02 rows=1 width=96)
   Sort Key: ((c.relname)::information_schema.sql_identifier)
-  ->  Hash Join  (cost=N..N rows=NN width=96)
+  ->  Hash Join  (cost=8.34..12.01 rows=1 width=96)
         Hash Cond: (nc.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace nc  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on pg_namespace nc  (cost=0.00..3.38 rows=73 width=4)
               Filter: (NOT pg_is_other_temp_schema(oid))
-        ->  Hash  (cost=N..N rows=NN width=76)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=76)
+        ->  Hash  (cost=8.33..8.33 rows=1 width=76)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.33 rows=1 width=76)
                     Index Cond: ((relname >= 'collview'::text) AND (relname < 'collviex'::text))
                     Filter: ((relname ~~ 'collview%'::text) AND (relkind = 'v'::"char") AND (pg_has_role(relowner, 'USAGE'::text) OR has_table_privilege(oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'::text) OR has_any_column_privilege(oid, 'SELECT, INSERT, UPDATE, REFERENCES'::text)))
  table_name |              view_definition               
@@ -1304,9 +1304,9 @@ Sort  (cost=N..N rows=NN width=96)
 SELECT a, coalesce(b, 'foo') FROM collate_test1 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, coalesce(b, 'foo') FROM collate_test1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
  a | coalesce 
 ---+----------
  1 | abc
@@ -1318,9 +1318,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, coalesce(b, 'foo') FROM collate_test2 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, coalesce(b, 'foo') FROM collate_test2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: (COALESCE(b, 'foo'::text)) COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=36)
  a | coalesce 
 ---+----------
  1 | abc
@@ -1332,9 +1332,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, coalesce(b, 'foo') FROM collate_test3 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, coalesce(b, 'foo') FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: (COALESCE(b, 'foo'::text)) COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a | coalesce 
 ---+----------
  4 | ABC
@@ -1346,7 +1346,7 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, lower(coalesce(x, 'foo')), lower(coalesce(y, 'foo')) FROM collate_test10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, lower(coalesce(x, 'foo')), lower(coalesce(y, 'foo')) FROM collate_test10;
-Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
+Seq Scan on collate_test10  (cost=0.00..22.75 rows=850 width=68)
  a | lower | lower 
 ---+-------+-------
  1 | hij   | hij
@@ -1356,9 +1356,9 @@ Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
 SELECT a, b, greatest(b, 'CCC') FROM collate_test1 ORDER BY 3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b, greatest(b, 'CCC') FROM collate_test1 ORDER BY 3;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=91.35..94.52 rows=1270 width=68)
   Sort Key: (GREATEST(b, 'CCC'::text)) COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=68)
+  ->  Seq Scan on collate_test1  (cost=0.00..25.88 rows=1270 width=68)
  a |  b  | greatest 
 ---+-----+----------
  1 | abc | CCC
@@ -1370,9 +1370,9 @@ Sort  (cost=N..N rows=NN width=68)
 SELECT a, b, greatest(b, 'CCC') FROM collate_test2 ORDER BY 3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b, greatest(b, 'CCC') FROM collate_test2 ORDER BY 3;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=91.35..94.52 rows=1270 width=68)
   Sort Key: (GREATEST(b, 'CCC'::text)) COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=68)
+  ->  Seq Scan on collate_test2  (cost=0.00..25.88 rows=1270 width=68)
  a |  b  | greatest 
 ---+-----+----------
  1 | abc | CCC
@@ -1384,9 +1384,9 @@ Sort  (cost=N..N rows=NN width=68)
 SELECT a, b, greatest(b, 'CCC') FROM collate_test3 ORDER BY 3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b, greatest(b, 'CCC') FROM collate_test3 ORDER BY 3;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=91.35..94.52 rows=1270 width=68)
   Sort Key: (GREATEST(b, 'CCC'::text)) COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=68)
+  ->  Seq Scan on collate_test3  (cost=0.00..25.88 rows=1270 width=68)
  a |  b  | greatest 
 ---+-----+----------
  4 | ABC | CCC
@@ -1398,7 +1398,7 @@ Sort  (cost=N..N rows=NN width=68)
 SELECT a, x, y, lower(greatest(x, 'foo')), lower(greatest(y, 'foo')) FROM collate_test10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, x, y, lower(greatest(x, 'foo')), lower(greatest(y, 'foo')) FROM collate_test10;
-Seq Scan on collate_test10  (cost=N..N rows=NN width=132)
+Seq Scan on collate_test10  (cost=0.00..27.00 rows=850 width=132)
  a |  x  |  y  | lower | lower 
 ---+-----+-----+-------+-------
  1 | hij | hij | hij   | hij
@@ -1408,9 +1408,9 @@ Seq Scan on collate_test10  (cost=N..N rows=NN width=132)
 SELECT a, nullif(b, 'abc') FROM collate_test1 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, nullif(b, 'abc') FROM collate_test1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=91.35..94.52 rows=1270 width=36)
   Sort Key: (NULLIF(b, 'abc'::text)) COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..25.88 rows=1270 width=36)
  a | nullif 
 ---+--------
  4 | ABC
@@ -1422,9 +1422,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, nullif(b, 'abc') FROM collate_test2 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, nullif(b, 'abc') FROM collate_test2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=91.35..94.52 rows=1270 width=36)
   Sort Key: (NULLIF(b, 'abc'::text)) COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..25.88 rows=1270 width=36)
  a | nullif 
 ---+--------
  4 | ABC
@@ -1436,9 +1436,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, nullif(b, 'abc') FROM collate_test3 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, nullif(b, 'abc') FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=91.35..94.52 rows=1270 width=36)
   Sort Key: (NULLIF(b, 'abc'::text)) COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..25.88 rows=1270 width=36)
  a | nullif 
 ---+--------
  4 | ABC
@@ -1450,7 +1450,7 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, lower(nullif(x, 'foo')), lower(nullif(y, 'foo')) FROM collate_test10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, lower(nullif(x, 'foo')), lower(nullif(y, 'foo')) FROM collate_test10;
-Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
+Seq Scan on collate_test10  (cost=0.00..27.00 rows=850 width=68)
  a | lower | lower 
 ---+-------+-------
  1 | hij   | hij
@@ -1460,9 +1460,9 @@ Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
 SELECT a, CASE b WHEN 'abc' THEN 'abcd' ELSE b END FROM collate_test1 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, CASE b WHEN 'abc' THEN 'abcd' ELSE b END FROM collate_test1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=91.35..94.52 rows=1270 width=36)
   Sort Key: (CASE b WHEN 'abc'::text THEN 'abcd'::text ELSE b END) COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..25.88 rows=1270 width=36)
  a |  b   
 ---+------
  4 | ABC
@@ -1474,9 +1474,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, CASE b WHEN 'abc' THEN 'abcd' ELSE b END FROM collate_test2 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, CASE b WHEN 'abc' THEN 'abcd' ELSE b END FROM collate_test2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=91.35..94.52 rows=1270 width=36)
   Sort Key: (CASE b WHEN 'abc'::text THEN 'abcd'::text ELSE b END) COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..25.88 rows=1270 width=36)
  a |  b   
 ---+------
  4 | ABC
@@ -1488,9 +1488,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, CASE b WHEN 'abc' THEN 'abcd' ELSE b END FROM collate_test3 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, CASE b WHEN 'abc' THEN 'abcd' ELSE b END FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=91.35..94.52 rows=1270 width=36)
   Sort Key: (CASE b WHEN 'abc'::text THEN 'abcd'::text ELSE b END) COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..25.88 rows=1270 width=36)
  a |  b   
 ---+------
  4 | ABC
@@ -1503,9 +1503,9 @@ CREATE DOMAIN testdomain AS text;
 SELECT a, b::testdomain FROM collate_test1 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b::testdomain FROM collate_test1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: ((b)::testdomain) COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1517,9 +1517,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b::testdomain FROM collate_test2 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b::testdomain FROM collate_test2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: ((b)::testdomain) COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1531,9 +1531,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b::testdomain FROM collate_test3 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b::testdomain FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: ((b)::testdomain) COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  4 | ABC
@@ -1545,9 +1545,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b::testdomain_sv FROM collate_test3 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b::testdomain_sv FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: ((b)::testdomain_sv)
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1559,7 +1559,7 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, lower(x::testdomain), lower(y::testdomain) FROM collate_test10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, lower(x::testdomain), lower(y::testdomain) FROM collate_test10;
-Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
+Seq Scan on collate_test10  (cost=0.00..22.75 rows=850 width=68)
  a | lower | lower 
 ---+-------+-------
  1 | hij   | hij
@@ -1569,8 +1569,8 @@ Seq Scan on collate_test10  (cost=N..N rows=NN width=68)
 SELECT min(b), max(b) FROM collate_test1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(b), max(b) FROM collate_test1;
-Aggregate  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=32)
+Aggregate  (cost=29.05..29.06 rows=1 width=64)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=32)
  min | max 
 -----+-----
  abc | bbc
@@ -1579,8 +1579,8 @@ Aggregate  (cost=N..N rows=NN width=64)
 SELECT min(b), max(b) FROM collate_test2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(b), max(b) FROM collate_test2;
-Aggregate  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=32)
+Aggregate  (cost=29.05..29.06 rows=1 width=64)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=32)
  min | max 
 -----+-----
  abc | äbc
@@ -1589,8 +1589,8 @@ Aggregate  (cost=N..N rows=NN width=64)
 SELECT min(b), max(b) FROM collate_test3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(b), max(b) FROM collate_test3;
-Aggregate  (cost=N..N rows=NN width=64)
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=32)
+Aggregate  (cost=29.05..29.06 rows=1 width=64)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=32)
  min | max 
 -----+-----
  ABC | äbc
@@ -1599,10 +1599,10 @@ Aggregate  (cost=N..N rows=NN width=64)
 SELECT array_agg(b ORDER BY b) FROM collate_test1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(b ORDER BY b) FROM collate_test1;
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Sort  (cost=N..N rows=NN width=32)
+Aggregate  (cost=94.52..94.53 rows=1 width=32)
+  ->  Sort  (cost=88.17..91.35 rows=1270 width=32)
         Sort Key: b COLLATE "en_US"
-        ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=32)
      array_agg     
 -------------------
  {abc,ABC,äbc,bbc}
@@ -1611,10 +1611,10 @@ Aggregate  (cost=N..N rows=NN width=32)
 SELECT array_agg(b ORDER BY b) FROM collate_test2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(b ORDER BY b) FROM collate_test2;
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Sort  (cost=N..N rows=NN width=32)
+Aggregate  (cost=94.52..94.53 rows=1 width=32)
+  ->  Sort  (cost=88.17..91.35 rows=1270 width=32)
         Sort Key: b COLLATE "sv_SE"
-        ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=32)
      array_agg     
 -------------------
  {abc,ABC,bbc,äbc}
@@ -1623,10 +1623,10 @@ Aggregate  (cost=N..N rows=NN width=32)
 SELECT array_agg(b ORDER BY b) FROM collate_test3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(b ORDER BY b) FROM collate_test3;
-Aggregate  (cost=N..N rows=NN width=32)
-  ->  Sort  (cost=N..N rows=NN width=32)
+Aggregate  (cost=94.52..94.53 rows=1 width=32)
+  ->  Sort  (cost=88.17..91.35 rows=1270 width=32)
         Sort Key: b COLLATE "C"
-        ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=32)
      array_agg     
 -------------------
  {ABC,abc,bbc,äbc}
@@ -1635,11 +1635,11 @@ Aggregate  (cost=N..N rows=NN width=32)
 SELECT a, b FROM collate_test1 UNION ALL SELECT a, b FROM collate_test1 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test1 UNION ALL SELECT a, b FROM collate_test1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=201.74..208.09 rows=2540 width=36)
   Sort Key: collate_test1.b COLLATE "en_US"
-  ->  Append  (cost=N..N rows=NN width=36)
-        ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
-        ->  Seq Scan on collate_test1 collate_test1_1  (cost=N..N rows=NN width=36)
+  ->  Append  (cost=0.00..58.10 rows=2540 width=36)
+        ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
+        ->  Seq Scan on collate_test1 collate_test1_1  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1655,13 +1655,13 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, b FROM collate_test2 UNION SELECT a, b FROM collate_test2 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test2 UNION SELECT a, b FROM collate_test2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=92.09..93.09 rows=400 width=36)
   Sort Key: collate_test2.b COLLATE "sv_SE"
-  ->  HashAggregate  (cost=N..N rows=NN width=36)
+  ->  HashAggregate  (cost=70.80..74.80 rows=400 width=36)
         Group Key: collate_test2.a, collate_test2.b
-        ->  Append  (cost=N..N rows=NN width=36)
-              ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
-              ->  Seq Scan on collate_test2 collate_test2_1  (cost=N..N rows=NN width=36)
+        ->  Append  (cost=0.00..58.10 rows=2540 width=36)
+              ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=36)
+              ->  Seq Scan on collate_test2 collate_test2_1  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1670,31 +1670,31 @@ Sort  (cost=N..N rows=NN width=36)
  2 | äbc
 (4 rows)
 
-SELECT a, b FROM collate_test3 WHERE a < 4 INTERSECT SELECT a, b FROM collate_test3 WHERE a > 1 ORDER BY 2;
+SELECT a, b FROM collate_test3 WHERE a < N INTERSECT SELECT a, b FROM collate_test3 WHERE a > N ORDER BY 2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT a, b FROM collate_test3 WHERE a < 4 INTERSECT SELECT a, b FROM collate_test3 WHERE a > 1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Query Text: SELECT a, b FROM collate_test3 WHERE a < N INTERSECT SELECT a, b FROM collate_test3 WHERE a > N ORDER BY 2;
+Sort  (cost=63.41..63.87 rows=185 width=36)
   Sort Key: collate_test3.b COLLATE "C"
-  ->  HashSetOp Intersect  (cost=N..N rows=NN width=36)
-        ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
-              Filter: (a < 4)
-        ->  Seq Scan on collate_test3 collate_test3_1  (cost=N..N rows=NN width=36)
-              Filter: (a > 1)
+  ->  HashSetOp Intersect  (cost=55.98..56.44 rows=185 width=36)
+        ->  Seq Scan on collate_test3  (cost=0.00..25.88 rows=423 width=36)
+              Filter: (a < N)
+        ->  Seq Scan on collate_test3 collate_test3_1  (cost=0.00..25.88 rows=423 width=36)
+              Filter: (a > N)
  a |  b  
 ---+-----
  3 | bbc
  2 | äbc
 (2 rows)
 
-SELECT a, b FROM collate_test3 EXCEPT SELECT a, b FROM collate_test3 WHERE a < 2 ORDER BY 2;
+SELECT a, b FROM collate_test3 EXCEPT SELECT a, b FROM collate_test3 WHERE a < N ORDER BY 2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT a, b FROM collate_test3 EXCEPT SELECT a, b FROM collate_test3 WHERE a < 2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Query Text: SELECT a, b FROM collate_test3 EXCEPT SELECT a, b FROM collate_test3 WHERE a < N ORDER BY 2;
+Sort  (cost=65.18..65.68 rows=200 width=36)
   Sort Key: collate_test3.b COLLATE "C"
-  ->  HashSetOp Except  (cost=N..N rows=NN width=36)
-        ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
-        ->  Seq Scan on collate_test3 collate_test3_1  (cost=N..N rows=NN width=36)
-              Filter: (a < 2)
+  ->  HashSetOp Except  (cost=57.04..57.54 rows=200 width=36)
+        ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
+        ->  Seq Scan on collate_test3 collate_test3_1  (cost=0.00..25.88 rows=423 width=36)
+              Filter: (a < N)
  a |  b  
 ---+-----
  4 | ABC
@@ -1708,9 +1708,9 @@ HINT:  Use the COLLATE clause to set the collation explicitly.
 SELECT a, b FROM collate_test1 UNION ALL SELECT a, b FROM collate_test3; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b FROM collate_test1 UNION ALL SELECT a, b FROM collate_test3;
-Append  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+Append  (cost=0.00..58.10 rows=2540 width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1731,13 +1731,13 @@ HINT:  You can choose the collation by applying the COLLATE clause to one or bot
 SELECT a, b COLLATE "C" FROM collate_test1 UNION SELECT a, b FROM collate_test3 ORDER BY 2; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b COLLATE "C" FROM collate_test1 UNION SELECT a, b FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=92.09..93.09 rows=400 width=36)
   Sort Key: ((collate_test1.b)::text) COLLATE "C"
-  ->  HashAggregate  (cost=N..N rows=NN width=36)
+  ->  HashAggregate  (cost=70.80..74.80 rows=400 width=36)
         Group Key: collate_test1.a, ((collate_test1.b)::text)
-        ->  Append  (cost=N..N rows=NN width=36)
-              ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
-              ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+        ->  Append  (cost=0.00..58.10 rows=2540 width=36)
+              ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
+              ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  4 | ABC
@@ -1766,7 +1766,7 @@ HINT:  Use the COLLATE clause to set the collation explicitly.
 select x || y from collate_test10; -- ok, because || is not collation aware
 INFO:  duration: N ms  plan:
 Query Text: select x || y from collate_test10;
-Seq Scan on collate_test10  (cost=N..N rows=NN width=32)
+Seq Scan on collate_test10  (cost=0.00..20.62 rows=850 width=32)
  ?column? 
 ----------
  hijhij
@@ -1782,7 +1782,7 @@ HINT:  You can choose the collation by applying the COLLATE clause to one or bot
 WITH RECURSIVE foo(x) AS
    (SELECT x FROM (VALUES('a' COLLATE "en_US"),('b')) t(x)
    UNION ALL
-   SELECT (x || 'c') COLLATE "de_DE" FROM foo WHERE length(x) < 10)
+   SELECT (x || 'c') COLLATE "de_DE" FROM foo WHERE length(x) < NN)
 SELECT * FROM foo;
 ERROR:  recursive query "foo" column 1 has collation "en_US" in non-recursive term but collation "de_DE" overall
 LINE 2:    (SELECT x FROM (VALUES('a' COLLATE "en_US"),('b')) t(x)
@@ -1796,9 +1796,9 @@ LINE 1: SELECT CAST('42' AS text COLLATE "C");
 SELECT a, CAST(b AS varchar) FROM collate_test1 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, CAST(b AS varchar) FROM collate_test1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: ((b)::character varying) COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1810,9 +1810,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, CAST(b AS varchar) FROM collate_test2 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, CAST(b AS varchar) FROM collate_test2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: ((b)::character varying) COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  1 | abc
@@ -1824,9 +1824,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, CAST(b AS varchar) FROM collate_test3 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, CAST(b AS varchar) FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: ((b)::character varying) COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a |  b  
 ---+-----
  4 | ABC
@@ -1838,107 +1838,107 @@ Sort  (cost=N..N rows=NN width=36)
 -- propagation of collation in SQL functions (inlined and non-inlined cases)
 -- and plpgsql functions too
 CREATE FUNCTION mylt (text, text) RETURNS boolean LANGUAGE sql
-    AS $$ select $1 < $2 $$;
+    AS $$ select $N < $2 $$;
 CREATE FUNCTION mylt_noninline (text, text) RETURNS boolean LANGUAGE sql
-    AS $$ select $1 < $2 limit 1 $$;
+    AS $$ select $N < $2 limit 1 $$;
 CREATE FUNCTION mylt_plpgsql (text, text) RETURNS boolean LANGUAGE plpgsql
-    AS $$ begin return $1 < $2; end $$;
+    AS $$ begin return $N < $2; end $$;
 SELECT a.b AS a, b.b AS b, a.b < b.b AS lt,
        mylt(a.b, b.b), mylt_noninline(a.b, b.b), mylt_plpgsql(a.b, b.b)
 FROM collate_test1 a, collate_test1 b
 ORDER BY a.b, b.b;
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.b AS a, b.b AS b, a.b < b.b AS lt,
        mylt(a.b, b.b), mylt_noninline(a.b, b.b), mylt_plpgsql(a.b, b.b)
 FROM collate_test1 a, collate_test1 b
 ORDER BY a.b, b.b;
-Result  (cost=N..N rows=NN width=68)
-  ->  Sort  (cost=N..N rows=NN width=66)
+Result  (cost=326888.20..1161563.95 rows=1612900 width=68)
+  ->  Sort  (cost=326888.20..330920.45 rows=1612900 width=66)
         Sort Key: a.b COLLATE "en_US", b.b COLLATE "en_US"
-        ->  Nested Loop  (cost=N..N rows=NN width=66)
-              ->  Seq Scan on collate_test1 a  (cost=N..N rows=NN width=32)
-              ->  Materialize  (cost=N..N rows=NN width=32)
-                    ->  Seq Scan on collate_test1 b  (cost=N..N rows=NN width=32)
+        ->  Nested Loop  (cost=0.00..28274.33 rows=1612900 width=66)
+              ->  Seq Scan on collate_test1 a  (cost=0.00..22.70 rows=1270 width=32)
+              ->  Materialize  (cost=0.00..29.05 rows=1270 width=32)
+                    ->  Seq Scan on collate_test1 b  (cost=0.00..22.70 rows=1270 width=32)
   a  |  b  | lt | mylt | mylt_noninline | mylt_plpgsql 
 -----+-----+----+------+----------------+--------------
  abc | abc | f  | f    | f              | f
@@ -1965,98 +1965,98 @@ SELECT a.b AS a, b.b AS b, a.b < b.b COLLATE "C" AS lt,
 FROM collate_test1 a, collate_test1 b
 ORDER BY a.b, b.b;
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
-Query Text:  select $1 < $2 limit 1 
+Query Text:  select $N < $2 limit 1 
 Query Parameters: $1 = ...
-Limit  (cost=N..N rows=NN width=1)
-  ->  Result  (cost=N..N rows=NN width=1)
+Limit  (cost=0.00..0.01 rows=1 width=1)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.b AS a, b.b AS b, a.b < b.b COLLATE "C" AS lt,
        mylt(a.b, b.b COLLATE "C"), mylt_noninline(a.b, b.b COLLATE "C"),
        mylt_plpgsql(a.b, b.b COLLATE "C")
 FROM collate_test1 a, collate_test1 b
 ORDER BY a.b, b.b;
-Result  (cost=N..N rows=NN width=68)
-  ->  Sort  (cost=N..N rows=NN width=66)
+Result  (cost=326888.20..1161563.95 rows=1612900 width=68)
+  ->  Sort  (cost=326888.20..330920.45 rows=1612900 width=66)
         Sort Key: a.b COLLATE "en_US", b.b COLLATE "en_US"
-        ->  Nested Loop  (cost=N..N rows=NN width=66)
-              ->  Seq Scan on collate_test1 a  (cost=N..N rows=NN width=32)
-              ->  Materialize  (cost=N..N rows=NN width=32)
-                    ->  Seq Scan on collate_test1 b  (cost=N..N rows=NN width=32)
+        ->  Nested Loop  (cost=0.00..28274.33 rows=1612900 width=66)
+              ->  Seq Scan on collate_test1 a  (cost=0.00..22.70 rows=1270 width=32)
+              ->  Materialize  (cost=0.00..29.05 rows=1270 width=32)
+                    ->  Seq Scan on collate_test1 b  (cost=0.00..22.70 rows=1270 width=32)
   a  |  b  | lt | mylt | mylt_noninline | mylt_plpgsql 
 -----+-----+----+------+----------------+--------------
  abc | abc | f  | f    | f              | f
@@ -2089,7 +2089,7 @@ $$;
 SELECT mylt2('a', 'B' collate "en_US") as t, mylt2('a', 'B' collate "C") as f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT mylt2('a', 'B' collate "en_US") as t, mylt2('a', 'B' collate "C") as f;
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.51 rows=1 width=2)
  t | f 
 ---+---
  t | f
@@ -2107,7 +2107,7 @@ $$;
 SELECT mylt2('a', 'B') as f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT mylt2('a', 'B') as f;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.26 rows=1 width=1)
  f 
 ---
  f
@@ -2120,7 +2120,7 @@ CONTEXT:  PL/pgSQL function mylt2(text,text) line 6 at RETURN
 SELECT mylt2('a', 'B' collate "POSIX") as f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT mylt2('a', 'B' collate "POSIX") as f;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.26 rows=1 width=1)
  f 
 ---
  f
@@ -2130,14 +2130,14 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM unnest((SELECT array_agg(b ORDER BY b) FROM collate_test1)) ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM unnest((SELECT array_agg(b ORDER BY b) FROM collate_test1)) ORDER BY 1;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=94.80..94.83 rows=10 width=32)
   Sort Key: unnest.unnest COLLATE "en_US"
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=32)
-          ->  Sort  (cost=N..N rows=NN width=32)
+    ->  Aggregate  (cost=94.52..94.53 rows=1 width=32)
+          ->  Sort  (cost=88.17..91.35 rows=1270 width=32)
                 Sort Key: collate_test1.b COLLATE "en_US"
-                ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=32)
-  ->  Function Scan on unnest  (cost=N..N rows=NN width=32)
+                ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=32)
+  ->  Function Scan on unnest  (cost=0.00..0.10 rows=10 width=32)
  unnest 
 --------
  abc
@@ -2149,14 +2149,14 @@ Sort  (cost=N..N rows=NN width=32)
 SELECT * FROM unnest((SELECT array_agg(b ORDER BY b) FROM collate_test2)) ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM unnest((SELECT array_agg(b ORDER BY b) FROM collate_test2)) ORDER BY 1;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=94.80..94.83 rows=10 width=32)
   Sort Key: unnest.unnest COLLATE "sv_SE"
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=32)
-          ->  Sort  (cost=N..N rows=NN width=32)
+    ->  Aggregate  (cost=94.52..94.53 rows=1 width=32)
+          ->  Sort  (cost=88.17..91.35 rows=1270 width=32)
                 Sort Key: collate_test2.b COLLATE "sv_SE"
-                ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=32)
-  ->  Function Scan on unnest  (cost=N..N rows=NN width=32)
+                ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=32)
+  ->  Function Scan on unnest  (cost=0.00..0.10 rows=10 width=32)
  unnest 
 --------
  abc
@@ -2168,14 +2168,14 @@ Sort  (cost=N..N rows=NN width=32)
 SELECT * FROM unnest((SELECT array_agg(b ORDER BY b) FROM collate_test3)) ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM unnest((SELECT array_agg(b ORDER BY b) FROM collate_test3)) ORDER BY 1;
-Sort  (cost=N..N rows=NN width=32)
+Sort  (cost=94.80..94.83 rows=10 width=32)
   Sort Key: unnest.unnest COLLATE "C"
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=32)
-          ->  Sort  (cost=N..N rows=NN width=32)
+    ->  Aggregate  (cost=94.52..94.53 rows=1 width=32)
+          ->  Sort  (cost=88.17..91.35 rows=1270 width=32)
                 Sort Key: collate_test3.b COLLATE "C"
-                ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=32)
-  ->  Function Scan on unnest  (cost=N..N rows=NN width=32)
+                ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=32)
+  ->  Function Scan on unnest  (cost=0.00..0.10 rows=10 width=32)
  unnest 
 --------
  ABC
@@ -2189,9 +2189,9 @@ CREATE FUNCTION dup (anyelement) RETURNS anyelement
 SELECT a, dup(b) FROM collate_test1 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, dup(b) FROM collate_test1 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "en_US"
-  ->  Seq Scan on collate_test1  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test1  (cost=0.00..22.70 rows=1270 width=36)
  a | dup 
 ---+-----
  1 | abc
@@ -2203,9 +2203,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, dup(b) FROM collate_test2 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, dup(b) FROM collate_test2 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "sv_SE"
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=36)
  a | dup 
 ---+-----
  1 | abc
@@ -2217,9 +2217,9 @@ Sort  (cost=N..N rows=NN width=36)
 SELECT a, dup(b) FROM collate_test3 ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, dup(b) FROM collate_test3 ORDER BY 2;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: b COLLATE "C"
-  ->  Seq Scan on collate_test3  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on collate_test3  (cost=0.00..22.70 rows=1270 width=36)
  a | dup 
 ---+-----
  4 | ABC
@@ -2244,7 +2244,7 @@ LINE 1: ...ATE INDEX collate_test1_idx6 ON collate_test1 ((a COLLATE "C...
 SELECT relname, pg_get_indexdef(oid) FROM pg_class WHERE relname LIKE 'collate_test%_idx%' ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT relname, pg_get_indexdef(oid) FROM pg_class WHERE relname LIKE 'collate_test%_idx%' ORDER BY 1;
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=96)
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=96)
   Index Cond: ((relname >= 'collate'::text) AND (relname < 'collatf'::text))
   Filter: (relname ~~ 'collate_test%_idx%'::text)
       relname       |                                                  pg_get_indexdef                                                  
@@ -2268,9 +2268,9 @@ $$;
 INFO:  duration: N ms  plan:
 Query Text: 'CREATE COLLATION test0 (locale = ' ||
           quote_literal((SELECT datcollate FROM pg_database WHERE datname = current_database())) || ');'
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=1.06..1.08 rows=1 width=32)
   InitPlan expr_1
-    ->  Seq Scan on pg_database  (cost=N..N rows=NN width=2)
+    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=2)
           Filter: (datname = current_database())
 CREATE COLLATION test0 FROM "C"; -- fail, duplicate name
 ERROR:  collation "test0" already exists
@@ -2291,12 +2291,12 @@ Query Text: 'CREATE COLLATION test1 (lc_collate = ' ||
           quote_literal((SELECT datcollate FROM pg_database WHERE datname = current_database())) ||
           ', lc_ctype = ' ||
           quote_literal((SELECT datctype FROM pg_database WHERE datname = current_database())) || ');'
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=2.12..2.15 rows=1 width=32)
   InitPlan expr_1
-    ->  Seq Scan on pg_database  (cost=N..N rows=NN width=2)
+    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=2)
           Filter: (datname = current_database())
   InitPlan expr_2
-    ->  Seq Scan on pg_database pg_database_1  (cost=N..N rows=NN width=2)
+    ->  Seq Scan on pg_database pg_database_1  (cost=0.00..1.06 rows=1 width=2)
           Filter: (datname = current_database())
 CREATE COLLATION test3 (lc_collate = 'en_US.utf8'); -- fail, need lc_ctype
 ERROR:  parameter "lc_ctype" must be specified
@@ -2309,7 +2309,7 @@ CREATE COLLATION test5 FROM test0;
 SELECT collname FROM pg_collation WHERE collname LIKE 'test%' ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT collname FROM pg_collation WHERE collname LIKE 'test%' ORDER BY 1;
-Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=N..N rows=NN width=64)
+Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=0.28..8.30 rows=1 width=64)
   Index Cond: ((collname >= 'test'::text) AND (collname < 'tesu'::text))
   Filter: (collname ~~ 'test%'::text)
  collname 
@@ -2336,40 +2336,40 @@ SELECT collname, nspname, obj_description(pg_collation.oid, 'pg_collation')
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=N..N rows=NN width=25)
-  Index Cond: ((objoid = '36148'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=4)
-          Index Cond: ((relname = 'pg_collation'::name) AND (relnamespace = '11'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
+          Index Cond: ((relname = 'pg_collation'::name) AND (relnamespace = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=N..N rows=NN width=25)
-  Index Cond: ((objoid = '36151'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=4)
-          Index Cond: ((relname = 'pg_collation'::name) AND (relnamespace = '11'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
+          Index Cond: ((relname = 'pg_collation'::name) AND (relnamespace = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=N..N rows=NN width=25)
-  Index Cond: ((objoid = '36149'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=4)
-          Index Cond: ((relname = 'pg_collation'::name) AND (relnamespace = '11'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
+          Index Cond: ((relname = 'pg_collation'::name) AND (relnamespace = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: SELECT collname, nspname, obj_description(pg_collation.oid, 'pg_collation')
     FROM pg_collation JOIN pg_namespace ON (collnamespace = pg_namespace.oid)
     WHERE collname LIKE 'test%'
     ORDER BY 1;
-Sort  (cost=N..N rows=NN width=160)
+Sort  (cost=8.83..8.84 rows=1 width=160)
   Sort Key: pg_collation.collname
-  ->  Merge Join  (cost=N..N rows=NN width=160)
+  ->  Merge Join  (cost=8.45..8.82 rows=1 width=160)
         Merge Cond: (pg_namespace.oid = pg_collation.collnamespace)
-        ->  Index Scan using pg_namespace_oid_index on pg_namespace  (cost=N..N rows=NN width=68)
-        ->  Sort  (cost=N..N rows=NN width=72)
+        ->  Index Scan using pg_namespace_oid_index on pg_namespace  (cost=0.14..11.36 rows=110 width=68)
+        ->  Sort  (cost=8.31..8.31 rows=1 width=72)
               Sort Key: pg_collation.collnamespace
-              ->  Index Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=N..N rows=NN width=72)
+              ->  Index Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=0.28..8.30 rows=1 width=72)
                     Index Cond: ((collname >= 'test'::text) AND (collname < 'tesu'::text))
                     Filter: (collname ~~ 'test%'::text)
  collname |    nspname    | obj_description 
@@ -2387,7 +2387,7 @@ NOTICE:  collation "test0" does not exist, skipping
 SELECT collname FROM pg_collation WHERE collname LIKE 'test%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT collname FROM pg_collation WHERE collname LIKE 'test%';
-Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=N..N rows=NN width=64)
+Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=0.28..8.30 rows=1 width=64)
   Index Cond: ((collname >= 'test'::text) AND (collname < 'tesu'::text))
   Filter: (collname ~~ 'test%'::text)
  collname 
@@ -2403,7 +2403,7 @@ NOTICE:  version has not changed
 SELECT current_database() AS datname \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT current_database() AS datname 
-Result  (cost=N..N rows=NN width=64)
+Result  (cost=0.00..0.01 rows=1 width=64)
 ALTER DATABASE :"datname" REFRESH COLLATION VERSION;
 NOTICE:  version has not changed
 -- dependencies
@@ -2440,27 +2440,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(collate_dep_test1)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.87 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.33..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'collate_dep_test1'::text)
                     Filter: ((relname ~ '^(collate_dep_test1)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '36153';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '36153'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -2474,21 +2474,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = '36153' AND a.attnum > 0 AND NOT a.attisdropped
+WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=197)
-  Index Cond: ((attrelid = '36153'::oid) AND (attnum > 0))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..86.56 rows=3 width=197)
+  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=32)
+    ->  Result  (cost=0.14..8.16 rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=N..N rows=NN width=36)
+          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=0.14..8.16 rows=1 width=36)
                 Index Cond: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=N..N rows=NN width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N..N rows=NN width=64)
+    ->  Nested Loop  (cost=0.56..16.60 rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -2497,33 +2497,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = '36153' AND r.contype = 'f'
-     AND conparentid = 0
+WHERE r.conrelid = 'NN AND r.contype = 'f'
+     AND conparentid = N
 ORDER BY conname
-Sort  (cost=N..N rows=NN width=101)
+Sort  (cost=8.31..8.31 rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N..N rows=NN width=101)
-        Index Cond: (conrelid = '36153'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
+        Index Cond: (conrelid = 'NN'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('36153')
-                     UNION ALL VALUES ('36153'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = 0
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
+                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = N
 ORDER BY conname;
-Sort  (cost=N..N rows=NN width=100)
+Sort  (cost=23.80..23.80 rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=N..N rows=NN width=100)
+  ->  Nested Loop Semi Join  (cost=0.00..23.79 rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('collate_dep_test1'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=N..N rows=NN width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
-        ->  Append  (cost=N..N rows=NN width=4)
-              ->  ProjectSet  (cost=N..N rows=NN width=4)
-                    ->  Result  (cost=N..N rows=NN width=0)
-              ->  Result  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on pg_constraint c  (cost=0.00..23.52 rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+        ->  Append  (cost=0.00..0.13 rows=11 width=4)
+              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
+                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
+              ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -2537,17 +2537,17 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = '36153' ORDER BY 1;
-Sort  (cost=N..N rows=NN width=193)
+WHERE pol.polrelid = 'NN ORDER BY 1;
+Sort  (cost=12.28..12.29 rows=2 width=193)
   Sort Key: pol.polname
-  ->  Bitmap Heap Scan on pg_policy pol  (cost=N..N rows=NN width=193)
-        Recheck Cond: (polrelid = '36153'::oid)
-        ->  Bitmap Index Scan on pg_policy_polrelid_polname_index  (cost=N..N rows=NN width=0)
-              Index Cond: (polrelid = '36153'::oid)
+  ->  Bitmap Heap Scan on pg_policy pol  (cost=4.16..12.27 rows=2 width=193)
+        Recheck Cond: (polrelid = 'NN'::oid)
+        ->  Bitmap Index Scan on pg_policy_polrelid_polname_index  (cost=0.00..4.16 rows=2 width=0)
+              Index Cond: (polrelid = 'NN'::oid)
         SubPlan array_1
-          ->  Sort  (cost=N..N rows=NN width=64)
+          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=N..N rows=NN width=64)
+                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -2558,12 +2558,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = '36153'
+WHERE stxrelid = 'NN
 ORDER BY nsp, stxname;
-Sort  (cost=N..N rows=NN width=141)
+Sort  (cost=7.49..7.50 rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=N..N rows=NN width=141)
-        Filter: (stxrelid = '36153'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=0.00..7.48 rows=1 width=141)
+        Filter: (stxrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -2572,7 +2572,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid ='36153' and pg_catalog.pg_relation_is_publishable('36153')
+WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -2584,7 +2584,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = '36153'
+WHERE pr.prrelid = 'NN
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -2596,103 +2596,103 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('36153')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = '36153' OR pr.prrelid = pg_catalog.pg_partition_root('36153')))
+     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
 ORDER BY 1;
-Unique  (cost=N..N rows=NN width=128)
-  ->  Sort  (cost=N..N rows=NN width=128)
+Unique  (cost=67.20..67.60 rows=40 width=128)
+  ->  Sort  (cost=67.20..67.30 rows=40 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=N..N rows=NN width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+        ->  Append  (cost=8.45..66.13 rows=40 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=8.45..12.14 rows=1 width=128)
+                    ->  Result  (cost=8.45..12.13 rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('collate_dep_test1'::regclass)
-                          ->  Nested Loop  (cost=N..N rows=NN width=64)
-                                ->  Hash Join  (cost=N..N rows=NN width=4)
+                          ->  Nested Loop  (cost=8.45..12.13 rows=1 width=64)
+                                ->  Hash Join  (cost=8.31..11.89 rows=1 width=4)
                                       Hash Cond: (pn.pnnspid = pc.relnamespace)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N..N rows=NN width=8)
-                                      ->  Hash  (cost=N..N rows=NN width=4)
-                                            ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N..N rows=NN width=4)
-                                                  Index Cond: (oid = '36153'::oid)
-                                ->  Index Scan using pg_publication_oid_index on pg_publication p  (cost=N..N rows=NN width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..3.04 rows=204 width=8)
+                                      ->  Hash  (cost=8.29..8.29 rows=1 width=4)
+                                            ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
+                                                  Index Cond: (oid = 'NN'::oid)
+                                ->  Index Scan using pg_publication_oid_index on pg_publication p  (cost=0.14..0.22 rows=1 width=68)
                                       Index Cond: (oid = pn.pnpubid)
-              ->  Nested Loop Anti Join  (cost=N..N rows=NN width=128)
+              ->  Nested Loop Anti Join  (cost=2.40..49.21 rows=1 width=128)
                     Join Filter: (pn_1.pnnspid = c.relnamespace)
-                    ->  Nested Loop  (cost=N..N rows=NN width=144)
-                          ->  Hash Join  (cost=N..N rows=NN width=136)
+                    ->  Nested Loop  (cost=2.25..12.24 rows=1 width=144)
+                          ->  Hash Join  (cost=1.97..3.93 rows=1 width=136)
                                 Hash Cond: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=N..N rows=NN width=68)
-                                ->  Hash  (cost=N..N rows=NN width=72)
-                                      ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=72)
-                                            Filter: ((NOT prexcept) AND (prrelid = '36153'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=8)
-                                Index Cond: (oid = '36153'::oid)
-                    ->  Index Only Scan using pg_publication_namespace_pnnspid_pnpubid_index on pg_publication_namespace pn_1  (cost=N..N rows=NN width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=0.00..1.75 rows=75 width=68)
+                                ->  Hash  (cost=1.96..1.96 rows=1 width=72)
+                                      ->  Seq Scan on pg_publication_rel pr  (cost=0.00..1.96 rows=1 width=72)
+                                            Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
+                                Index Cond: (oid = 'NN'::oid)
+                    ->  Index Only Scan using pg_publication_namespace_pnnspid_pnpubid_index on pg_publication_namespace pn_1  (cost=0.14..1.84 rows=1 width=8)
                           Index Cond: (pnpubid = p_1.oid)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=N..N rows=NN width=32)
-                            ->  Hash Join  (cost=N..N rows=NN width=64)
+                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
+                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=N..N rows=NN width=4)
-                                  ->  Hash  (cost=N..N rows=NN width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N rows=NN width=66)
+                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
+                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=N..N rows=NN width=128)
-                    ->  Result  (cost=N..N rows=NN width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=1.98..4.59 rows=38 width=128)
+                    ->  Result  (cost=1.98..4.21 rows=38 width=128)
                           One-Time Filter: pg_relation_is_publishable('collate_dep_test1'::regclass)
-                          ->  Hash Anti Join  (cost=N..N rows=NN width=64)
+                          ->  Hash Anti Join  (cost=1.98..4.21 rows=38 width=64)
                                 Hash Cond: (p_2.oid = pr_1.prpubid)
-                                ->  Seq Scan on pg_publication p_2  (cost=N..N rows=NN width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=0.00..1.75 rows=38 width=68)
                                       Filter: puballtables
-                                ->  Hash  (cost=N..N rows=NN width=4)
-                                      ->  Seq Scan on pg_publication_rel pr_1  (cost=N..N rows=NN width=4)
-                                            Filter: (prrelid = '36153'::oid)
+                                ->  Hash  (cost=1.96..1.96 rows=1 width=4)
+                                      ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..1.96 rows=1 width=4)
+                                            Filter: (prrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = '36153' OR pr.prrelid = pg_catalog.pg_partition_root('36153'))
+WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=N..N rows=NN width=64)
+Sort  (cost=3.94..3.95 rows=1 width=64)
   Sort Key: p.pubname
-  ->  Hash Join  (cost=N..N rows=NN width=64)
+  ->  Hash Join  (cost=1.97..3.93 rows=1 width=64)
         Hash Cond: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=4)
-              ->  Seq Scan on pg_publication_rel pr  (cost=N..N rows=NN width=4)
-                    Filter: (prexcept AND (prrelid = '36153'::oid))
+        ->  Seq Scan on pg_publication p  (cost=0.00..1.75 rows=75 width=68)
+        ->  Hash  (cost=1.96..1.96 rows=1 width=4)
+              ->  Seq Scan on pg_publication_rel pr  (cost=0.00..1.96 rows=1 width=4)
+                    Filter: (prexcept AND (prrelid = 'NN'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = '36153'
+WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=N..N rows=NN width=8)
+Sort  (cost=12.06..12.06 rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=N..N rows=NN width=8)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=8)
-              Filter: (inhrelid = '36153'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=4)
+  ->  Nested Loop  (cost=0.28..12.05 rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=8)
+              Filter: (inhrelid = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = '36153'
+WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=N..N rows=NN width=71)
+Sort  (cost=12.06..12.07 rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=N..N rows=NN width=71)
-        ->  Seq Scan on pg_inherits i  (cost=N..N rows=NN width=5)
-              Filter: (inhparent = '36153'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=37)
+  ->  Nested Loop  (cost=0.28..12.05 rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=5)
+              Filter: (inhparent = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
       Table "collate_tests.collate_dep_test1"
  Column |  Type   | Collation | Nullable | Default 
@@ -2710,27 +2710,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(collate_dep_test2)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=N..N rows=NN width=132)
+Sort  (cost=11.87..11.87 rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Hash Right Join  (cost=N..N rows=NN width=132)
+  ->  Hash Right Join  (cost=8.33..11.86 rows=1 width=132)
         Hash Cond: (n.oid = c.relnamespace)
-        ->  Seq Scan on pg_namespace n  (cost=N..N rows=NN width=68)
-        ->  Hash  (cost=N..N rows=NN width=72)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=72)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
                     Index Cond: (relname = 'collate_dep_test2'::text)
                     Filter: ((relname ~ '^(collate_dep_test2)$'::text) AND pg_table_is_visible(oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = '36160';
-Nested Loop Left Join  (cost=N..N rows=NN width=144)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.28..9.48 rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N..N rows=NN width=23)
-        Index Cond: (oid = '36160'::oid)
-  ->  Seq Scan on pg_am am  (cost=N..N rows=NN width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -2744,21 +2744,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = '36160' AND a.attnum > 0 AND NOT a.attisdropped
+WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=197)
-  Index Cond: ((attrelid = '36160'::oid) AND (attnum > 0))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..86.56 rows=3 width=197)
+  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=N..N rows=NN width=32)
+    ->  Result  (cost=0.14..8.16 rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=N..N rows=NN width=36)
+          ->  Index Scan using pg_attrdef_adrelid_adnum_index on pg_attrdef d  (cost=0.14..8.16 rows=1 width=36)
                 Index Cond: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=N..N rows=NN width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N..N rows=NN width=64)
+    ->  Nested Loop  (cost=0.56..16.60 rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
  Composite type "collate_tests.collate_dep_test2"
@@ -2774,7 +2774,7 @@ create type textrange_en_us as range(subtype=text, collation="en_US");
 select textrange_c('A','Z') @> 'b'::text;
 INFO:  duration: N ms  plan:
 Query Text: select textrange_c('A','Z') @> 'b'::text;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  f
@@ -2783,7 +2783,7 @@ Result  (cost=N..N rows=NN width=1)
 select textrange_en_us('A','Z') @> 'b'::text;
 INFO:  duration: N ms  plan:
 Query Text: select textrange_en_us('A','Z') @> 'b'::text;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -2795,9 +2795,9 @@ drop type textrange_en_us;
 SELECT * FROM collate_test2 ORDER BY b COLLATE UCS_BASIC;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM collate_test2 ORDER BY b COLLATE UCS_BASIC;
-Sort  (cost=N..N rows=NN width=68)
+Sort  (cost=88.17..91.35 rows=1270 width=68)
   Sort Key: b COLLATE ucs_basic
-  ->  Seq Scan on collate_test2  (cost=N..N rows=NN width=68)
+  ->  Seq Scan on collate_test2  (cost=0.00..22.70 rows=1270 width=68)
  a |  b  
 ---+-----
  4 | ABC

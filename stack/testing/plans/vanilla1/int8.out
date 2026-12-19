@@ -35,7 +35,7 @@ LINE 1: INSERT INTO INT8_TBL(q1) VALUES ('');
 SELECT * FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -49,7 +49,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 SELECT pg_input_is_valid('34', 'int8');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('34', 'int8');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -58,7 +58,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('asdf', 'int8');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('asdf', 'int8');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -67,7 +67,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('10000000000000000000', 'int8');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('10000000000000000000', 'int8');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -76,29 +76,29 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('10000000000000000000', 'int8');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('10000000000000000000', 'int8');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                            message                            | detail | hint | sql_error_code 
 --------------------------------------------------------------+--------+------+----------------
  value "10000000000000000000" is out of range for type bigint |        |      | 22003
 (1 row)
 
 -- int8/int8 cmp
-SELECT * FROM INT8_TBL WHERE qNN = NN;
+SELECT * FROM INT8_TBL WHERE qN = NNNNNNNNNNNNNNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN = NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 = '4567890123456789'::bigint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN = NNNNNNNNNNNNNNNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=1 width=16)
+  Filter: (qN = 'NN'::bigint)
         q1        |        q2        
 ------------------+------------------
               123 | 4567890123456789
  4567890123456789 | 4567890123456789
 (2 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN <> NN;
+SELECT * FROM INT8_TBL WHERE qN <> NNNNNNNNNNNNNNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN <> NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 <> '4567890123456789'::bigint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN <> NNNNNNNNNNNNNNNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=4 width=16)
+  Filter: (qN <> '4567890123456789'::bigint)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -106,11 +106,11 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN < NN;
+SELECT * FROM INT8_TBL WHERE qN < NNNNNNNNNNNNNNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN < NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 < '4567890123456789'::bigint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN < NNNNNNNNNNNNNNNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN < '4567890123456789'::bigint)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -118,20 +118,20 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN > NN;
+SELECT * FROM INT8_TBL WHERE qN > NNNNNNNNNNNNNNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN > NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 > '4567890123456789'::bigint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN > NNNNNNNNNNNNNNNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN > '4567890123456789'::bigint)
  q1 | q2 
 ----+----
 (0 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN <= NN;
+SELECT * FROM INT8_TBL WHERE qN <= NNNNNNNNNNNNNNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN <= NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 <= '4567890123456789'::bigint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN <= NNNNNNNNNNNNNNNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN <= 'NN'::bigint)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -141,11 +141,11 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (5 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN >= NN;
+SELECT * FROM INT8_TBL WHERE qN >= NNNNNNNNNNNNNNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN >= NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 >= '4567890123456789'::bigint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN >= NNNNNNNNNNNNNNNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN >= 'NN'::bigint)
         q1        |        q2        
 ------------------+------------------
               123 | 4567890123456789
@@ -153,21 +153,21 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 (2 rows)
 
 -- int8/int4 cmp
-SELECT * FROM INT8_TBL WHERE qNN = NN;
+SELECT * FROM INT8_TBL WHERE qN = NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN = NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (qNN = NN)
+Query Text: SELECT * FROM INT8_TBL WHERE qN = NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=1 width=16)
+  Filter: (qN = NNN)
  q1  | q2  
 -----+-----
  123 | 456
 (1 row)
 
-SELECT * FROM INT8_TBL WHERE qNN <> NN;
+SELECT * FROM INT8_TBL WHERE qN <> NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN <> NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (qNN <> NN)
+Query Text: SELECT * FROM INT8_TBL WHERE qN <> NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=4 width=16)
+  Filter: (qN <> NNN)
         q1        |        q2         
 ------------------+-------------------
               123 |  4567890123456789
@@ -176,33 +176,33 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (4 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN < NN;
+SELECT * FROM INT8_TBL WHERE qN < NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN < NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (qNN < NN)
+Query Text: SELECT * FROM INT8_TBL WHERE qN < NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN < NNN)
         q1        |        q2         
 ------------------+-------------------
  4567890123456789 |               123
  4567890123456789 | -4567890123456789
 (2 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN > NN;
+SELECT * FROM INT8_TBL WHERE qN > NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN > NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (qNN > NN)
+Query Text: SELECT * FROM INT8_TBL WHERE qN > NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN > NNN)
         q1        |        q2        
 ------------------+------------------
               123 | 4567890123456789
  4567890123456789 | 4567890123456789
 (2 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN <= NN;
+SELECT * FROM INT8_TBL WHERE qN <= NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN <= NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (qNN <= NN)
+Query Text: SELECT * FROM INT8_TBL WHERE qN <= NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN <= NNN)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -210,11 +210,11 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE qNN >= NN;
+SELECT * FROM INT8_TBL WHERE qN >= NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE qNN >= NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (qNN >= NN)
+Query Text: SELECT * FROM INT8_TBL WHERE qN >= NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN >= NNN)
         q1        |        q2        
 ------------------+------------------
               123 |              456
@@ -223,22 +223,22 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 (3 rows)
 
 -- int4/int8 cmp
-SELECT * FROM INT8_TBL WHERE 123 = q1;
+SELECT * FROM INT8_TBL WHERE NNN = q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE 123 = q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (123 = q1)
+Query Text: SELECT * FROM INT8_TBL WHERE NNN = q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=1 width=16)
+  Filter: (NNN = q1)
  q1  |        q2        
 -----+------------------
  123 |              456
  123 | 4567890123456789
 (2 rows)
 
-SELECT * FROM INT8_TBL WHERE 123 <> q1;
+SELECT * FROM INT8_TBL WHERE NNN <> q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE 123 <> q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (123 <> q1)
+Query Text: SELECT * FROM INT8_TBL WHERE NNN <> q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=4 width=16)
+  Filter: (NNN <> q1)
         q1        |        q2         
 ------------------+-------------------
  4567890123456789 |               123
@@ -246,11 +246,11 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE 123 < q1;
+SELECT * FROM INT8_TBL WHERE NNN < q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE 123 < q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (123 < q1)
+Query Text: SELECT * FROM INT8_TBL WHERE NNN < q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (NNN < q1)
         q1        |        q2         
 ------------------+-------------------
  4567890123456789 |               123
@@ -258,20 +258,20 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE 123 > q1;
+SELECT * FROM INT8_TBL WHERE NNN > q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE 123 > q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (123 > q1)
+Query Text: SELECT * FROM INT8_TBL WHERE NNN > q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (NNN > q1)
  q1 | q2 
 ----+----
 (0 rows)
 
-SELECT * FROM INT8_TBL WHERE 123 <= q1;
+SELECT * FROM INT8_TBL WHERE NNN <= q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE 123 <= q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (123 <= q1)
+Query Text: SELECT * FROM INT8_TBL WHERE NNN <= q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (NNN <= q1)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -281,11 +281,11 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (5 rows)
 
-SELECT * FROM INT8_TBL WHERE 123 >= q1;
+SELECT * FROM INT8_TBL WHERE NNN >= q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE 123 >= q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (123 >= q1)
+Query Text: SELECT * FROM INT8_TBL WHERE NNN >= q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (NNN >= q1)
  q1  |        q2        
 -----+------------------
  123 |              456
@@ -293,21 +293,21 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 (2 rows)
 
 -- int8/int2 cmp
-SELECT * FROM INT8_TBL WHERE q2 = '456'::int2;
+SELECT * FROM INT8_TBL WHERE qN = 'NN'::int2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE q2 = '456'::int2;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 = '456'::smallint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN = 'NN'::int2;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=1 width=16)
+  Filter: (qN = 'NN'::smallint)
  q1  | q2  
 -----+-----
  123 | 456
 (1 row)
 
-SELECT * FROM INT8_TBL WHERE q2 <> '456'::int2;
+SELECT * FROM INT8_TBL WHERE qN <> '456'::int2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE q2 <> '456'::int2;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 <> '456'::smallint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN <> '456'::int2;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=4 width=16)
+  Filter: (qN <> '456'::smallint)
         q1        |        q2         
 ------------------+-------------------
               123 |  4567890123456789
@@ -316,33 +316,33 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (4 rows)
 
-SELECT * FROM INT8_TBL WHERE q2 < '456'::int2;
+SELECT * FROM INT8_TBL WHERE qN < '456'::int2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE q2 < '456'::int2;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 < '456'::smallint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN < '456'::int2;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN < '456'::smallint)
         q1        |        q2         
 ------------------+-------------------
  4567890123456789 |               123
  4567890123456789 | -4567890123456789
 (2 rows)
 
-SELECT * FROM INT8_TBL WHERE q2 > '456'::int2;
+SELECT * FROM INT8_TBL WHERE qN > '456'::int2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE q2 > '456'::int2;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 > '456'::smallint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN > '456'::int2;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN > '456'::smallint)
         q1        |        q2        
 ------------------+------------------
               123 | 4567890123456789
  4567890123456789 | 4567890123456789
 (2 rows)
 
-SELECT * FROM INT8_TBL WHERE q2 <= '456'::int2;
+SELECT * FROM INT8_TBL WHERE qN <= 'NN'::int2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE q2 <= '456'::int2;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 <= '456'::smallint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN <= 'NN'::int2;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN <= 'NN'::smallint)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -350,11 +350,11 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE q2 >= '456'::int2;
+SELECT * FROM INT8_TBL WHERE qN >= 'NN'::int2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE q2 >= '456'::int2;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
-  Filter: (q2 >= '456'::smallint)
+Query Text: SELECT * FROM INT8_TBL WHERE qN >= 'NN'::int2;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
+  Filter: (qN >= 'NN'::smallint)
         q1        |        q2        
 ------------------+------------------
               123 |              456
@@ -363,10 +363,10 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 (3 rows)
 
 -- int2/int8 cmp
-SELECT * FROM INT8_TBL WHERE '123'::int2 = q1;
+SELECT * FROM INT8_TBL WHERE '123'::intN = q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE '123'::int2 = q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Query Text: SELECT * FROM INT8_TBL WHERE '123'::intN = q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=1 width=16)
   Filter: ('123'::smallint = q1)
  q1  |        q2        
 -----+------------------
@@ -374,10 +374,10 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  123 | 4567890123456789
 (2 rows)
 
-SELECT * FROM INT8_TBL WHERE '123'::int2 <> q1;
+SELECT * FROM INT8_TBL WHERE '123'::intN <> q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE '123'::int2 <> q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Query Text: SELECT * FROM INT8_TBL WHERE '123'::intN <> q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=4 width=16)
   Filter: ('123'::smallint <> q1)
         q1        |        q2         
 ------------------+-------------------
@@ -386,10 +386,10 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE '123'::int2 < q1;
+SELECT * FROM INT8_TBL WHERE '123'::intN < q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE '123'::int2 < q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Query Text: SELECT * FROM INT8_TBL WHERE '123'::intN < q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
   Filter: ('123'::smallint < q1)
         q1        |        q2         
 ------------------+-------------------
@@ -398,19 +398,19 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (3 rows)
 
-SELECT * FROM INT8_TBL WHERE '123'::int2 > q1;
+SELECT * FROM INT8_TBL WHERE '123'::intN > q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE '123'::int2 > q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Query Text: SELECT * FROM INT8_TBL WHERE '123'::intN > q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
   Filter: ('123'::smallint > q1)
  q1 | q2 
 ----+----
 (0 rows)
 
-SELECT * FROM INT8_TBL WHERE '123'::int2 <= q1;
+SELECT * FROM INT8_TBL WHERE '123'::intN <= q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE '123'::int2 <= q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Query Text: SELECT * FROM INT8_TBL WHERE '123'::intN <= q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
   Filter: ('123'::smallint <= q1)
         q1        |        q2         
 ------------------+-------------------
@@ -421,10 +421,10 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
  4567890123456789 | -4567890123456789
 (5 rows)
 
-SELECT * FROM INT8_TBL WHERE '123'::int2 >= q1;
+SELECT * FROM INT8_TBL WHERE '123'::intN >= q1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM INT8_TBL WHERE '123'::int2 >= q1;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Query Text: SELECT * FROM INT8_TBL WHERE '123'::intN >= q1;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=2 width=16)
   Filter: ('123'::smallint >= q1)
  q1  |        q2        
 -----+------------------
@@ -435,7 +435,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 SELECT q1 AS plus, -q1 AS minus FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1 AS plus, -q1 AS minus FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=16)
        plus       |       minus       
 ------------------+-------------------
               123 |              -123
@@ -448,7 +448,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 SELECT q1, q2, q1 + q2 AS plus FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1, q2, q1 + q2 AS plus FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=24)
         q1        |        q2         |       plus       
 ------------------+-------------------+------------------
               123 |               456 |              579
@@ -461,7 +461,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
 SELECT q1, q2, q1 - q2 AS minus FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1, q2, q1 - q2 AS minus FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=24)
         q1        |        q2         |       minus       
 ------------------+-------------------+-------------------
               123 |               456 |              -333
@@ -474,12 +474,12 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
 SELECT q1, q2, q1 * q2 AS multiply FROM INT8_TBL;
 ERROR:  bigint out of range
 SELECT q1, q2, q1 * q2 AS multiply FROM INT8_TBL
- WHERE qNN < NN or (qNN > NN and qNN < NN);
+ WHERE qN < NNNN or (qN > N and qN < NNNN);
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1, q2, q1 * q2 AS multiply FROM INT8_TBL
- WHERE qNN < NN or (qNN > NN and qNN < NN);
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
-  Filter: ((qNN < NN) OR ((qNN > NN) AND (qNN < NN)))
+ WHERE qN < NNNN or (qN > N and qN < NNNN);
+Seq Scan on int8_tbl  (cost=0.00..1.09 rows=2 width=24)
+  Filter: ((qN < NNNN) OR ((qN > N) AND (qN < NNNN)))
         q1        |        q2        |      multiply      
 ------------------+------------------+--------------------
               123 |              456 |              56088
@@ -490,7 +490,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
 SELECT q1, q2, q1 / q2 AS divide, q1 % q2 AS mod FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1, q2, q1 / q2 AS divide, q1 % q2 AS mod FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.07 rows=5 width=32)
         q1        |        q2         |     divide     | mod 
 ------------------+-------------------+----------------+-----
               123 |               456 |              0 | 123
@@ -503,7 +503,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT q1, float8(q1) FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1, float8(q1) FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=16)
         q1        |        float8         
 ------------------+-----------------------
               123 |                   123
@@ -516,7 +516,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 SELECT q2, float8(q2) FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q2, float8(q2) FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=16)
         q2         |         float8         
 -------------------+------------------------
                456 |                    456
@@ -529,7 +529,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 SELECT 37 + q1 AS plus4 FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 37 + q1 AS plus4 FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=8)
       plus4       
 ------------------
               160
@@ -542,7 +542,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
 SELECT 37 - q1 AS minus4 FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 37 - q1 AS minus4 FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=8)
       minus4       
 -------------------
                -86
@@ -555,7 +555,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
 SELECT 2 * q1 AS "twice int4" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 2 * q1 AS "twice int4" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=8)
     twice int4    
 ------------------
               246
@@ -568,7 +568,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
 SELECT q1 * 2 AS "twice int4" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1 * 2 AS "twice int4" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=8)
     twice int4    
 ------------------
               246
@@ -582,7 +582,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=8)
 SELECT q1 + 42::int4 AS "8plus4", q1 - 42::int4 AS "8minus4", q1 * 42::int4 AS "8mul4", q1 / 42::int4 AS "8div4" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1 + 42::int4 AS "8plus4", q1 - 42::int4 AS "8minus4", q1 * 42::int4 AS "8mul4", q1 / 42::int4 AS "8div4" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.10 rows=5 width=32)
       8plus4      |     8minus4      |       8mul4        |      8div4      
 ------------------+------------------+--------------------+-----------------
               165 |               81 |               5166 |               2
@@ -596,7 +596,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT 246::int4 + q1 AS "4plus8", 246::int4 - q1 AS "4minus8", 246::int4 * q1 AS "4mul8", 246::int4 / q1 AS "4div8" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 246::int4 + q1 AS "4plus8", 246::int4 - q1 AS "4minus8", 246::int4 * q1 AS "4mul8", 246::int4 / q1 AS "4div8" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.10 rows=5 width=32)
       4plus8      |      4minus8      |        4mul8        | 4div8 
 ------------------+-------------------+---------------------+-------
               369 |               123 |               30258 |     2
@@ -610,7 +610,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT q1 + 42::int2 AS "8plus2", q1 - 42::int2 AS "8minus2", q1 * 42::int2 AS "8mul2", q1 / 42::int2 AS "8div2" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1 + 42::int2 AS "8plus2", q1 - 42::int2 AS "8minus2", q1 * 42::int2 AS "8mul2", q1 / 42::int2 AS "8div2" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.10 rows=5 width=32)
       8plus2      |     8minus2      |       8mul2        |      8div2      
 ------------------+------------------+--------------------+-----------------
               165 |               81 |               5166 |               2
@@ -624,7 +624,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT 246::int2 + q1 AS "2plus8", 246::int2 - q1 AS "2minus8", 246::int2 * q1 AS "2mul8", 246::int2 / q1 AS "2div8" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 246::int2 + q1 AS "2plus8", 246::int2 - q1 AS "2minus8", 246::int2 * q1 AS "2mul8", 246::int2 / q1 AS "2div8" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.10 rows=5 width=32)
       2plus8      |      2minus8      |        2mul8        | 2div8 
 ------------------+-------------------+---------------------+-------
               369 |               123 |               30258 |     2
@@ -637,7 +637,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT q2, abs(q2) FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q2, abs(q2) FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=16)
         q2         |       abs        
 -------------------+------------------
                456 |              456
@@ -650,8 +650,8 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
 SELECT min(q1), min(q2) FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(q1), min(q2) FROM INT8_TBL;
-Aggregate  (cost=N..N rows=NN width=16)
-  ->  Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Aggregate  (cost=1.07..1.08 rows=1 width=16)
+  ->  Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
  min |        min        
 -----+-------------------
  123 | -4567890123456789
@@ -660,8 +660,8 @@ Aggregate  (cost=N..N rows=NN width=16)
 SELECT max(q1), max(q2) FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT max(q1), max(q2) FROM INT8_TBL;
-Aggregate  (cost=N..N rows=NN width=16)
-  ->  Seq Scan on int8_tbl  (cost=N..N rows=NN width=16)
+Aggregate  (cost=1.07..1.08 rows=1 width=16)
+  ->  Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
        max        |       max        
 ------------------+------------------
  4567890123456789 | 4567890123456789
@@ -674,7 +674,7 @@ SELECT to_char(q1, '9G999G999G999G999G999'), to_char(q2, '9,999,999,999,999,999'
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q1, '9G999G999G999G999G999'), to_char(q2, '9,999,999,999,999,999')
 	FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on int8_tbl  (cost=0.00..1.07 rows=5 width=64)
         to_char         |        to_char         
 ------------------------+------------------------
                     123 |                    456
@@ -689,7 +689,7 @@ SELECT to_char(q1, '9G999G999G999G999G999D999G999'), to_char(q2, '9,999,999,999,
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q1, '9G999G999G999G999G999D999G999'), to_char(q2, '9,999,999,999,999,999.999,999')
 	FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on int8_tbl  (cost=0.00..1.07 rows=5 width=64)
             to_char             |            to_char             
 --------------------------------+--------------------------------
                     123.000,000 |                    456.000,000
@@ -704,7 +704,7 @@ SELECT to_char( (q1 * -1), '9999999999999999PR'), to_char( (q2 * -1), '999999999
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char( (q1 * -1), '9999999999999999PR'), to_char( (q2 * -1), '9999999999999999.999PR')
 	FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on int8_tbl  (cost=0.00..1.10 rows=5 width=64)
       to_char       |        to_char         
 --------------------+------------------------
               <123> |              <456.000>
@@ -719,7 +719,7 @@ SELECT to_char( (q1 * -1), '9999999999999999S'), to_char( (q2 * -1), 'S999999999
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char( (q1 * -1), '9999999999999999S'), to_char( (q2 * -1), 'S9999999999999999')
 	FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on int8_tbl  (cost=0.00..1.10 rows=5 width=64)
       to_char      |      to_char      
 -------------------+-------------------
               123- |              -456
@@ -732,7 +732,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=64)
 SELECT to_char(q2, 'MI9999999999999999')     FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'MI9999999999999999')     FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char      
 -------------------
                456
@@ -745,7 +745,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, '9999999999999999PL')     FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, '9999999999999999PL')     FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char       
 --------------------
                456+
@@ -758,7 +758,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'FMS9999999999999999')    FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'FMS9999999999999999')    FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char      
 -------------------
  +456
@@ -771,7 +771,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'FM9999999999999999THPR') FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'FM9999999999999999THPR') FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char       
 --------------------
  456TH
@@ -784,7 +784,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'SG9999999999999999th')   FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'SG9999999999999999th')   FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
        to_char       
 ---------------------
  +             456th
@@ -797,7 +797,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, '0999999999999999')       FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, '0999999999999999')       FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char      
 -------------------
   0000000000000456
@@ -810,7 +810,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'S0999999999999999')      FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'S0999999999999999')      FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char      
 -------------------
  +0000000000000456
@@ -823,7 +823,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'FM0999999999999999')     FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'FM0999999999999999')     FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char      
 -------------------
  0000000000000456
@@ -836,7 +836,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'FM9999999999999999.000') FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'FM9999999999999999.000') FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
         to_char        
 -----------------------
  456.000
@@ -849,7 +849,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'L9999999999999999.000')  FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'L9999999999999999.000')  FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
         to_char         
 ------------------------
                 456.000
@@ -862,7 +862,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'FM9999999999999999.999') FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'FM9999999999999999.999') FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char       
 --------------------
  456.
@@ -875,7 +875,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'S 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 . 9 9 9') FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'S 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 . 9 9 9') FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
                   to_char                  
 -------------------------------------------
                             +4 5 6 . 0 0 0
@@ -888,7 +888,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, E'99999 "text" 9999 "9999" 999 "\\"text between quote marks\\"" 9999') FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, E'99999 "text" 9999 "9999" 999 "\\"text between quote marks\\"" 9999') FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
                           to_char                          
 -----------------------------------------------------------
        text      9999     "text between quote marks"   456
@@ -901,7 +901,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, '999999SG9999999999')     FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, '999999SG9999999999')     FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
       to_char      
 -------------------
        +       456
@@ -914,7 +914,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(q2, 'FMRN')                   FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(q2, 'FMRN')                   FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=5 width=32)
      to_char     
 -----------------
  CDLVI
@@ -927,7 +927,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=32)
 SELECT to_char(1234, '9.99EEEE');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(1234, '9.99EEEE');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   to_char  
 -----------
   1.23e+03
@@ -936,7 +936,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT to_char(1234::int8, '9.99eeee');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(1234::int8, '9.99eeee');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   to_char  
 -----------
   1.23e+03
@@ -945,7 +945,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT to_char(-1234::int8, '9.99eeee');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(-1234::int8, '9.99eeee');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   to_char  
 -----------
  -1.23e+03
@@ -954,7 +954,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT to_char(1234, '99999V99');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(1234, '99999V99');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  to_char  
 ----------
    123400
@@ -963,7 +963,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT to_char(1234::int8, '99999V99');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(1234::int8, '99999V99');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  to_char  
 ----------
    123400
@@ -973,7 +973,7 @@ Result  (cost=N..N rows=NN width=32)
 select '-9223372036854775808'::int8;
 INFO:  duration: N ms  plan:
 Query Text: select '-9223372036854775808'::int8;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
          int8         
 ----------------------
  -9223372036854775808
@@ -986,7 +986,7 @@ LINE 1: select '-9223372036854775809'::int8;
 select '9223372036854775807'::int8;
 INFO:  duration: N ms  plan:
 Query Text: select '9223372036854775807'::int8;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         int8         
 ---------------------
  9223372036854775807
@@ -999,7 +999,7 @@ LINE 1: select '9223372036854775808'::int8;
 select -('-9223372036854775807'::int8);
 INFO:  duration: N ms  plan:
 Query Text: select -('-9223372036854775807'::int8);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
       ?column?       
 ---------------------
  9223372036854775807
@@ -1053,34 +1053,34 @@ select '100'::int2 * '9223372036854775800'::int8;
 ERROR:  bigint out of range
 select '100'::int2 / '0'::int8;
 ERROR:  division by zero
-SELECT CAST(q1 AS int4) FROM int8_tbl WHERE qNN = NN;
+SELECT CAST(q1 AS int4) FROM int8_tbl WHERE qN = NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT CAST(q1 AS int4) FROM int8_tbl WHERE qNN = NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=4)
-  Filter: (qNN = NN)
+Query Text: SELECT CAST(q1 AS int4) FROM int8_tbl WHERE qN = NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=1 width=4)
+  Filter: (qN = NNN)
  q1  
 -----
  123
 (1 row)
 
-SELECT CAST(q1 AS int4) FROM int8_tbl WHERE qNN <> NN;
+SELECT CAST(q1 AS int4) FROM int8_tbl WHERE qN <> NNN;
 ERROR:  integer out of range
-SELECT CAST(q1 AS int2) FROM int8_tbl WHERE qNN = NN;
+SELECT CAST(q1 AS int2) FROM int8_tbl WHERE qN = NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT CAST(q1 AS int2) FROM int8_tbl WHERE qNN = NN;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=2)
-  Filter: (qNN = NN)
+Query Text: SELECT CAST(q1 AS int2) FROM int8_tbl WHERE qN = NNN;
+Seq Scan on int8_tbl  (cost=0.00..1.06 rows=1 width=2)
+  Filter: (qN = NNN)
  q1  
 -----
  123
 (1 row)
 
-SELECT CAST(q1 AS int2) FROM int8_tbl WHERE qNN <> NN;
+SELECT CAST(q1 AS int2) FROM int8_tbl WHERE qN <> NNN;
 ERROR:  smallint out of range
 SELECT CAST('42'::int2 AS int8), CAST('-37'::int2 AS int8);
 INFO:  duration: N ms  plan:
 Query Text: SELECT CAST('42'::int2 AS int8), CAST('-37'::int2 AS int8);
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  int8 | int8 
 ------+------
    42 |  -37
@@ -1089,7 +1089,7 @@ Result  (cost=N..N rows=NN width=16)
 SELECT CAST(q1 AS float4), CAST(q2 AS float8) FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT CAST(q1 AS float4), CAST(q2 AS float8) FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=12)
+Seq Scan on int8_tbl  (cost=0.00..1.07 rows=5 width=12)
      q1      |           q2           
 -------------+------------------------
          123 |                    456
@@ -1102,7 +1102,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=12)
 SELECT CAST('36854775807.0'::float4 AS int8);
 INFO:  duration: N ms  plan:
 Query Text: SELECT CAST('36854775807.0'::float4 AS int8);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
     int8     
 -------------
  36854775808
@@ -1115,7 +1115,7 @@ ERROR:  OID out of range
 SELECT oid::int8 FROM pg_class WHERE relname = 'pg_class';
 INFO:  duration: N ms  plan:
 Query Text: SELECT oid::int8 FROM pg_class WHERE relname = 'pg_class';
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=8)
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.27..8.29 rows=1 width=8)
   Index Cond: (relname = 'pg_class'::name)
  oid  
 ------
@@ -1126,7 +1126,7 @@ Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN widt
 SELECT q1, q2, q1 & q2 AS "and", q1 | q2 AS "or", q1 # q2 AS "xor", ~q1 AS "not" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT q1, q2, q1 & q2 AS "and", q1 | q2 AS "or", q1 # q2 AS "xor", ~q1 AS "not" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=48)
+Seq Scan on int8_tbl  (cost=0.00..1.10 rows=5 width=48)
         q1        |        q2         |       and        |        or        |       xor        |        not        
 ------------------+-------------------+------------------+------------------+------------------+-------------------
               123 |               456 |               72 |              507 |              435 |              -124
@@ -1136,10 +1136,10 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=48)
  4567890123456789 | -4567890123456789 |                1 |               -1 |               -2 | -4567890123456790
 (5 rows)
 
-SELECT q1, qNN << NN AS "shl", qNN >> NN AS "shr" FROM INT8_TBL;
+SELECT q1, qN << N AS "shl", qN >> N AS "shr" FROM INT8_TBL;
 INFO:  duration: N ms  plan:
-Query Text: SELECT q1, qNN << NN AS "shl", qNN >> NN AS "shr" FROM INT8_TBL;
-Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
+Query Text: SELECT q1, qN << N AS "shl", qN >> N AS "shr" FROM INT8_TBL;
+Seq Scan on int8_tbl  (cost=0.00..1.07 rows=5 width=24)
         q1        |        shl        |       shr       
 ------------------+-------------------+-----------------
               123 |               492 |              15
@@ -1153,7 +1153,7 @@ Seq Scan on int8_tbl  (cost=N..N rows=NN width=24)
 SELECT * FROM generate_series('+4567890123456789'::int8, '+4567890123456799'::int8);
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM generate_series('+4567890123456789'::int8, '+4567890123456799'::int8);
-Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Function Scan on generate_series  (cost=0.00..0.11 rows=11 width=8)
  generate_series  
 ------------------
  4567890123456789
@@ -1174,7 +1174,7 @@ ERROR:  step size cannot equal zero
 SELECT * FROM generate_series('+4567890123456789'::int8, '+4567890123456799'::int8, 2);
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM generate_series('+4567890123456789'::int8, '+4567890123456799'::int8, 2);
-Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Function Scan on generate_series  (cost=0.00..0.06 rows=6 width=8)
  generate_series  
 ------------------
  4567890123456789
@@ -1189,7 +1189,7 @@ Function Scan on generate_series  (cost=N..N rows=NN width=8)
 SELECT (-1::int8<<63)::text;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (-1::int8<<63)::text;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
          text         
 ----------------------
  -9223372036854775808
@@ -1198,7 +1198,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT ((-1::int8<<63)+1)::text;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ((-1::int8<<63)+1)::text;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
          text         
 ----------------------
  -9223372036854775807
@@ -1212,7 +1212,7 @@ ERROR:  bigint out of range
 SELECT (-9223372036854775808)::int8 % (-1)::int8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (-9223372036854775808)::int8 % (-1)::int8;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  ?column? 
 ----------
         0
@@ -1225,7 +1225,7 @@ ERROR:  bigint out of range
 SELECT (-9223372036854775808)::int8 % (-1)::int4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (-9223372036854775808)::int8 % (-1)::int4;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  ?column? 
 ----------
         0
@@ -1238,7 +1238,7 @@ ERROR:  bigint out of range
 SELECT (-9223372036854775808)::int8 % (-1)::int2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (-9223372036854775808)::int8 % (-1)::int2;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  ?column? 
 ----------
         0
@@ -1262,7 +1262,7 @@ FROM (VALUES (-2.5::float8),
              (0.5::float8),
              (1.5::float8),
              (2.5::float8)) t(x);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
+Values Scan on "*VALUES*"  (cost=0.00..0.11 rows=7 width=16)
   x   | int8_value 
 ------+------------
  -2.5 |         -2
@@ -1292,7 +1292,7 @@ FROM (VALUES (-2.5::numeric),
              (0.5::numeric),
              (1.5::numeric),
              (2.5::numeric)) t(x);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=40)
+Values Scan on "*VALUES*"  (cost=0.00..0.11 rows=7 width=40)
   x   | int8_value 
 ------+------------
  -2.5 |         -3
@@ -1322,7 +1322,7 @@ FROM (VALUES (0::int8, 0::int8),
              ((-9223372036854775808)::int8, 1::int8),
              ((-9223372036854775808)::int8, 9223372036854775807::int8),
              ((-9223372036854775808)::int8, 4611686018427387904::int8)) AS v(a, b);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=48)
+Values Scan on "*VALUES*"  (cost=0.00..0.19 rows=7 width=48)
           a           |          b          |         gcd         |         gcd         |         gcd         |         gcd         
 ----------------------+---------------------+---------------------+---------------------+---------------------+---------------------
                     0 |                   0 |                   0 |                   0 |                   0 |                   0
@@ -1354,7 +1354,7 @@ FROM (VALUES (0::int8, 0::int8),
              (288484263558::int8, 29893644334::int8),
              (-288484263558::int8, 29893644334::int8),
              ((-9223372036854775808)::int8, 0::int8)) AS v(a, b);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=48)
+Values Scan on "*VALUES*"  (cost=0.00..0.17 rows=6 width=48)
           a           |      b      |       lcm        |       lcm        |       lcm        |       lcm        
 ----------------------+-------------+------------------+------------------+------------------+------------------
                     0 |           0 |                0 |                0 |                0 |                0
@@ -1373,7 +1373,7 @@ ERROR:  bigint out of range
 SELECT int8 '0b100101';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0b100101';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  int8 
 ------
    37
@@ -1382,7 +1382,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT int8 '0o273';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0o273';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  int8 
 ------
   187
@@ -1391,7 +1391,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT int8 '0x42F';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0x42F';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  int8 
 ------
  1071
@@ -1413,7 +1413,7 @@ LINE 1: SELECT int8 '0x';
 SELECT int8 '0b111111111111111111111111111111111111111111111111111111111111111';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0b111111111111111111111111111111111111111111111111111111111111111';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         int8         
 ---------------------
  9223372036854775807
@@ -1426,7 +1426,7 @@ LINE 1: SELECT int8 '0b100000000000000000000000000000000000000000000...
 SELECT int8 '0o777777777777777777777';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0o777777777777777777777';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         int8         
 ---------------------
  9223372036854775807
@@ -1439,7 +1439,7 @@ LINE 1: SELECT int8 '0o1000000000000000000000';
 SELECT int8 '0x7FFFFFFFFFFFFFFF';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0x7FFFFFFFFFFFFFFF';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         int8         
 ---------------------
  9223372036854775807
@@ -1452,7 +1452,7 @@ LINE 1: SELECT int8 '0x8000000000000000';
 SELECT int8 '-0b1000000000000000000000000000000000000000000000000000000000000000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '-0b1000000000000000000000000000000000000000000000000000000000000000';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
          int8         
 ----------------------
  -9223372036854775808
@@ -1465,7 +1465,7 @@ LINE 1: SELECT int8 '-0b10000000000000000000000000000000000000000000...
 SELECT int8 '-0o1000000000000000000000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '-0o1000000000000000000000';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
          int8         
 ----------------------
  -9223372036854775808
@@ -1478,7 +1478,7 @@ LINE 1: SELECT int8 '-0o1000000000000000000001';
 SELECT int8 '-0x8000000000000000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '-0x8000000000000000';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
          int8         
 ----------------------
  -9223372036854775808
@@ -1492,7 +1492,7 @@ LINE 1: SELECT int8 '-0x8000000000000001';
 SELECT int8 '1_000_000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '1_000_000';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
   int8   
 ---------
  1000000
@@ -1501,7 +1501,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT int8 '1_2_3';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '1_2_3';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  int8 
 ------
   123
@@ -1510,7 +1510,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT int8 '0x1EEE_FFFF';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0x1EEE_FFFF';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
    int8    
 -----------
  518979583
@@ -1519,7 +1519,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT int8 '0o2_73';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0o2_73';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  int8 
 ------
   187
@@ -1528,7 +1528,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT int8 '0b_10_0101';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int8 '0b_10_0101';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  int8 
 ------
    37

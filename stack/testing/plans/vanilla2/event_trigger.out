@@ -133,7 +133,7 @@ NOTICE:  test_event_trigger: ddl_command_start CREATE TABLE
 NOTICE:  test_event_trigger: ddl_command_end CREATE TABLE
 INFO:  duration: N ms  plan:
 Query Text: select f1();
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  f1 
 ----
   0
@@ -234,8 +234,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO undroppable_objs VALUES
 ('table', 'schema_one.table_three'),
 ('table', 'audit_tbls.schema_two_table_three');
-Insert on undroppable_objs  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=64)
+Insert on undroppable_objs  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=64)
 CREATE TABLE dropped_objects (
 	object_type text,
 	schema_name text,
@@ -305,24 +305,24 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM pg_tables WHERE tablename = 'undroppable_objs'
-Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
   Index Cond: (relname = 'undroppable_objs'::name)
   Filter: (relkind = ANY ('{r,p}'::"char"[]))
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects() JOIN
 			undroppable_objs USING (object_type, object_identity)
-Hash Join  (cost=N..N rows=NN width=207)
+Hash Join  (cost=2.52..27.95 rows=2 width=207)
   Hash Cond: ((undroppable_objs.object_type = pg_event_trigger_dropped_objects.object_type) AND (undroppable_objs.object_identity = pg_event_trigger_dropped_objects.object_identity))
-  ->  Seq Scan on undroppable_objs  (cost=N..N rows=NN width=64)
-  ->  Hash  (cost=N..N rows=NN width=207)
-        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+  ->  Seq Scan on undroppable_objs  (cost=0.00..18.80 rows=880 width=64)
+  ->  Hash  (cost=1.02..1.02 rows=100 width=207)
+        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 DROP SCHEMA schema_one, schema_two CASCADE;
 NOTICE:  drop cascades to 7 other objects
 DETAIL:  drop cascades to table schema_two.table_two
@@ -340,8 +340,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_two_table_two" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -351,8 +351,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -361,8 +361,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -371,8 +371,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "audit_tbls_schema_two_table_three" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -382,8 +382,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -392,8 +392,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -402,8 +402,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -412,8 +412,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -422,14 +422,14 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM pg_tables WHERE tablename = 'undroppable_objs'
-Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
   Index Cond: (relname = 'undroppable_objs'::name)
   Filter: (relkind = ANY ('{r,p}'::"char"[]))
 ERROR:  object audit_tbls.schema_two_table_three of type table cannot be dropped
@@ -439,8 +439,8 @@ PL/pgSQL function test_evtrig_dropped_objects() line 8 at EXECUTE
 DELETE FROM undroppable_objs WHERE object_identity = 'audit_tbls.schema_two_table_three';
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM undroppable_objs WHERE object_identity = 'audit_tbls.schema_two_table_three';
-Delete on undroppable_objs  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on undroppable_objs  (cost=N..N rows=NN width=6)
+Delete on undroppable_objs  (cost=0.00..21.00 rows=0 width=0)
+  ->  Seq Scan on undroppable_objs  (cost=0.00..21.00 rows=4 width=6)
         Filter: (object_identity = 'audit_tbls.schema_two_table_three'::text)
 DROP SCHEMA schema_one, schema_two CASCADE;
 NOTICE:  drop cascades to 7 other objects
@@ -459,8 +459,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_two_table_two" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -470,8 +470,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -480,8 +480,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -490,8 +490,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "audit_tbls_schema_two_table_three" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -501,8 +501,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -511,8 +511,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -521,8 +521,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -531,8 +531,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -541,24 +541,24 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM pg_tables WHERE tablename = 'undroppable_objs'
-Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
   Index Cond: (relname = 'undroppable_objs'::name)
   Filter: (relkind = ANY ('{r,p}'::"char"[]))
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects() JOIN
 			undroppable_objs USING (object_type, object_identity)
-Hash Join  (cost=N..N rows=NN width=207)
+Hash Join  (cost=2.52..27.95 rows=2 width=207)
   Hash Cond: ((undroppable_objs.object_type = pg_event_trigger_dropped_objects.object_type) AND (undroppable_objs.object_identity = pg_event_trigger_dropped_objects.object_identity))
-  ->  Seq Scan on undroppable_objs  (cost=N..N rows=NN width=64)
-  ->  Hash  (cost=N..N rows=NN width=207)
-        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+  ->  Seq Scan on undroppable_objs  (cost=0.00..18.80 rows=880 width=64)
+  ->  Hash  (cost=1.02..1.02 rows=100 width=207)
+        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -567,8 +567,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -577,8 +577,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -587,8 +587,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -597,8 +597,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -607,8 +607,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -617,8 +617,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -627,8 +627,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -637,8 +637,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_one_table_one" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -648,8 +648,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -658,8 +658,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -668,8 +668,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_one_table two" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -679,8 +679,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -689,8 +689,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -699,8 +699,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_one_table_three" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -710,8 +710,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -720,8 +720,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -730,14 +730,14 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM pg_tables WHERE tablename = 'undroppable_objs'
-Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
   Index Cond: (relname = 'undroppable_objs'::name)
   Filter: (relkind = ANY ('{r,p}'::"char"[]))
 ERROR:  object schema_one.table_three of type table cannot be dropped
@@ -745,8 +745,8 @@ CONTEXT:  PL/pgSQL function undroppable() line 14 at RAISE
 DELETE FROM undroppable_objs WHERE object_identity = 'schema_one.table_three';
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM undroppable_objs WHERE object_identity = 'schema_one.table_three';
-Delete on undroppable_objs  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on undroppable_objs  (cost=N..N rows=NN width=6)
+Delete on undroppable_objs  (cost=0.00..21.00 rows=0 width=0)
+  ->  Seq Scan on undroppable_objs  (cost=0.00..21.00 rows=4 width=6)
         Filter: (object_identity = 'schema_one.table_three'::text)
 DROP SCHEMA schema_one, schema_two CASCADE;
 NOTICE:  drop cascades to 7 other objects
@@ -765,8 +765,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_two_table_two" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -776,8 +776,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -786,8 +786,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -796,8 +796,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "audit_tbls_schema_two_table_three" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -807,8 +807,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -817,8 +817,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -827,8 +827,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -837,8 +837,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -847,24 +847,24 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM pg_tables WHERE tablename = 'undroppable_objs'
-Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
   Index Cond: (relname = 'undroppable_objs'::name)
   Filter: (relkind = ANY ('{r,p}'::"char"[]))
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects() JOIN
 			undroppable_objs USING (object_type, object_identity)
-Hash Join  (cost=N..N rows=NN width=207)
+Hash Join  (cost=2.52..27.95 rows=2 width=207)
   Hash Cond: ((undroppable_objs.object_type = pg_event_trigger_dropped_objects.object_type) AND (undroppable_objs.object_identity = pg_event_trigger_dropped_objects.object_identity))
-  ->  Seq Scan on undroppable_objs  (cost=N..N rows=NN width=64)
-  ->  Hash  (cost=N..N rows=NN width=207)
-        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+  ->  Seq Scan on undroppable_objs  (cost=0.00..18.80 rows=880 width=64)
+  ->  Hash  (cost=1.02..1.02 rows=100 width=207)
+        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -873,8 +873,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -883,8 +883,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -893,8 +893,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -903,8 +903,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -913,8 +913,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -923,8 +923,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -933,8 +933,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -943,8 +943,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_one_table_one" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -954,8 +954,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -964,8 +964,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -974,8 +974,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_one_table two" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -985,8 +985,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -995,8 +995,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1005,8 +1005,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  table "schema_one_table_three" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -1016,8 +1016,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1026,8 +1026,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1036,31 +1036,31 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM pg_tables WHERE tablename = 'undroppable_objs'
-Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
   Index Cond: (relname = 'undroppable_objs'::name)
   Filter: (relkind = ANY ('{r,p}'::"char"[]))
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects() JOIN
 			undroppable_objs USING (object_type, object_identity)
-Hash Join  (cost=N..N rows=NN width=207)
+Hash Join  (cost=2.52..27.95 rows=2 width=207)
   Hash Cond: ((undroppable_objs.object_type = pg_event_trigger_dropped_objects.object_type) AND (undroppable_objs.object_identity = pg_event_trigger_dropped_objects.object_identity))
-  ->  Seq Scan on undroppable_objs  (cost=N..N rows=NN width=64)
-  ->  Hash  (cost=N..N rows=NN width=207)
-        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+  ->  Seq Scan on undroppable_objs  (cost=0.00..18.80 rows=880 width=64)
+  ->  Hash  (cost=1.02..1.02 rows=100 width=207)
+        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 -- exclude TOAST objects because they have unstable names
 SELECT * FROM dropped_objects
   WHERE schema_name IS NULL OR schema_name <> 'pg_toast';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM dropped_objects
   WHERE schema_name IS NULL OR schema_name <> 'pg_toast';
-Seq Scan on dropped_objects  (cost=N..N rows=NN width=195)
+Seq Scan on dropped_objects  (cost=0.00..14.50 rows=358 width=195)
   Filter: ((schema_name IS NULL) OR (schema_name <> 'pg_toast'::text))
  object_type  | schema_name |       object_name       |           object_identity           |             address_names             |   address_args    | is_temporary | original | normal 
 --------------+-------------+-------------------------+-------------------------------------+---------------------------------------+-------------------+--------------+----------+--------
@@ -1098,8 +1098,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1108,8 +1108,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1118,8 +1118,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 NOTICE:  schema "audit_tbls" does not exist, skipping
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
@@ -1129,8 +1129,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1139,8 +1139,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1149,8 +1149,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1159,8 +1159,8 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dropped_objects
 		(object_type, schema_name, object_name,
@@ -1169,28 +1169,28 @@ Query Text: INSERT INTO dropped_objects
 		(obj.object_type, obj.schema_name, obj.object_name,
 		 obj.object_identity, obj.address_names, obj.address_args,
 		 obj.is_temporary, obj.original, obj.normal)
-Insert on dropped_objects  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=195)
+Insert on dropped_objects  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=195)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM pg_tables WHERE tablename = 'undroppable_objs'
-Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
   Index Cond: (relname = 'undroppable_objs'::name)
   Filter: (relkind = ANY ('{r,p}'::"char"[]))
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects() JOIN
 			undroppable_objs USING (object_type, object_identity)
-Hash Join  (cost=N..N rows=NN width=207)
+Hash Join  (cost=2.52..27.95 rows=2 width=207)
   Hash Cond: ((undroppable_objs.object_type = pg_event_trigger_dropped_objects.object_type) AND (undroppable_objs.object_identity = pg_event_trigger_dropped_objects.object_identity))
-  ->  Seq Scan on undroppable_objs  (cost=N..N rows=NN width=64)
-  ->  Hash  (cost=N..N rows=NN width=207)
-        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+  ->  Seq Scan on undroppable_objs  (cost=0.00..18.80 rows=880 width=64)
+  ->  Hash  (cost=1.02..1.02 rows=100 width=207)
+        ->  Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 SELECT * FROM dropped_objects WHERE object_type = 'schema';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM dropped_objects WHERE object_type = 'schema';
-Seq Scan on dropped_objects  (cost=N..N rows=NN width=195)
+Seq Scan on dropped_objects  (cost=0.00..14.50 rows=2 width=195)
   Filter: (object_type = 'schema'::text)
  object_type | schema_name | object_name | object_identity | address_names | address_args | is_temporary | original | normal 
 -------------+-------------+-------------+-----------------+---------------+--------------+--------------+----------+--------
@@ -1239,7 +1239,7 @@ CREATE EVENT TRIGGER regress_event_trigger_report_end ON ddl_command_end
 CREATE SCHEMA evttrig
 	CREATE TABLE one (col_a SERIAL PRIMARY KEY, col_b text DEFAULT 'forty two', col_c SERIAL)
 	CREATE INDEX one_idx ON one (col_b)
-	CREATE TABLE two (col_c INTEGER CHECK (col_c > 0) REFERENCES one DEFAULT 42)
+	CREATE TABLE two (col_c INTEGER CHECK (col_c > N) REFERENCES one DEFAULT 42)
 	CREATE TABLE id (col_d int NOT NULL GENERATED ALWAYS AS IDENTITY)
 	CREATE VIEW one_view AS SELECT * FROM two;
 NOTICE:  END: command_tag=CREATE SCHEMA type=schema identity=evttrig
@@ -1258,22 +1258,22 @@ NOTICE:  END: command_tag=CREATE INDEX type=index identity=evttrig.one_idx
 NOTICE:  END: command_tag=ALTER TABLE type=table identity=evttrig.two
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 -- View with column additions
 CREATE OR REPLACE VIEW evttrig.one_view AS SELECT * FROM evttrig.two, evttrig.id;
 NOTICE:  END: command_tag=CREATE VIEW type=view identity=evttrig.one_view
 NOTICE:  END: command_tag=CREATE VIEW type=view identity=evttrig.one_view
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP VIEW evttrig.one_view;
 NOTICE:  NORMAL: orig=t normal=f istemp=f type=view identity=evttrig.one_view schema=evttrig name=one_view addr={evttrig,one_view} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 -- Partitioned tables with a partitioned index
 CREATE TABLE evttrig.parted (
     id int PRIMARY KEY)
@@ -1282,89 +1282,89 @@ NOTICE:  END: command_tag=CREATE TABLE type=table identity=evttrig.parted
 NOTICE:  END: command_tag=CREATE INDEX type=index identity=evttrig.parted_pkey
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TABLE evttrig.part_1_10 PARTITION OF evttrig.parted (id)
   FOR VALUES FROM (1) TO (10);
 NOTICE:  END: command_tag=CREATE TABLE type=table identity=evttrig.part_1_10
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TABLE evttrig.part_10_20 PARTITION OF evttrig.parted (id)
   FOR VALUES FROM (10) TO (20) PARTITION BY RANGE (id);
 NOTICE:  END: command_tag=CREATE TABLE type=table identity=evttrig.part_10_20
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TABLE evttrig.part_10_15 PARTITION OF evttrig.part_10_20 (id)
   FOR VALUES FROM (10) TO (15);
 NOTICE:  END: command_tag=CREATE TABLE type=table identity=evttrig.part_10_15
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TABLE evttrig.part_15_20 PARTITION OF evttrig.part_10_20 (id)
   FOR VALUES FROM (15) TO (20);
 NOTICE:  END: command_tag=CREATE TABLE type=table identity=evttrig.part_15_20
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 ALTER TABLE evttrig.two DROP COLUMN col_c;
 NOTICE:  NORMAL: orig=t normal=f istemp=f type=table column identity=evttrig.two.col_c schema=evttrig name=<NULL> addr={evttrig,two,col_c} args={}
 NOTICE:  NORMAL: orig=f normal=t istemp=f type=table constraint identity=two_col_c_check on evttrig.two schema=evttrig name=<NULL> addr={evttrig,two,two_col_c_check} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 NOTICE:  END: command_tag=ALTER TABLE type=table identity=evttrig.two
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 ALTER TABLE evttrig.one ALTER COLUMN col_b DROP DEFAULT;
 NOTICE:  NORMAL: orig=t normal=f istemp=f type=default value identity=for evttrig.one.col_b schema=evttrig name=<NULL> addr={evttrig,one,col_b} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 NOTICE:  END: command_tag=ALTER TABLE type=table identity=evttrig.one
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 ALTER TABLE evttrig.one DROP CONSTRAINT one_pkey;
 NOTICE:  NORMAL: orig=t normal=f istemp=f type=table constraint identity=one_pkey on evttrig.one schema=evttrig name=<NULL> addr={evttrig,one,one_pkey} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 NOTICE:  END: command_tag=ALTER TABLE type=table identity=evttrig.one
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 ALTER TABLE evttrig.one DROP COLUMN col_c;
 NOTICE:  NORMAL: orig=t normal=f istemp=f type=table column identity=evttrig.one.col_c schema=evttrig name=<NULL> addr={evttrig,one,col_c} args={}
 NOTICE:  NORMAL: orig=f normal=t istemp=f type=default value identity=for evttrig.one.col_c schema=evttrig name=<NULL> addr={evttrig,one,col_c} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 NOTICE:  END: command_tag=ALTER TABLE type=table identity=evttrig.one
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 ALTER TABLE evttrig.id ALTER COLUMN col_d SET DATA TYPE bigint;
 NOTICE:  END: command_tag=ALTER SEQUENCE type=sequence identity=evttrig.id_col_d_seq
 NOTICE:  END: command_tag=ALTER TABLE type=table identity=evttrig.id
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 ALTER TABLE evttrig.id ALTER COLUMN col_d DROP IDENTITY,
   ALTER COLUMN col_d SET DATA TYPE int;
 NOTICE:  END: command_tag=ALTER TABLE type=table identity=evttrig.id
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP INDEX evttrig.one_idx;
 NOTICE:  NORMAL: orig=t normal=f istemp=f type=index identity=evttrig.one_idx schema=evttrig name=one_idx addr={evttrig,one_idx} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP SCHEMA evttrig CASCADE;
 NOTICE:  drop cascades to 4 other objects
 DETAIL:  drop cascades to table evttrig.one
@@ -1384,18 +1384,18 @@ NOTICE:  NORMAL: orig=f normal=t istemp=f type=table identity=evttrig.part_10_15
 NOTICE:  NORMAL: orig=f normal=t istemp=f type=table identity=evttrig.part_15_20 schema=evttrig name=part_15_20 addr={evttrig,part_15_20} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP TABLE a_temp_tbl;
 NOTICE:  NORMAL: orig=t normal=f istemp=t type=table identity=pg_temp.a_temp_tbl schema=pg_temp name=a_temp_tbl addr={pg_temp,a_temp_tbl} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 -- check unfiltered results, too
 CREATE OR REPLACE FUNCTION event_trigger_report_dropped()
  RETURNS event_trigger
@@ -1414,7 +1414,7 @@ END; $$;
 NOTICE:  END: command_tag=CREATE FUNCTION type=function identity=public.event_trigger_report_dropped()
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE FUNCTION event_trigger_dummy_trigger()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1425,25 +1425,25 @@ END; $$;
 NOTICE:  END: command_tag=CREATE FUNCTION type=function identity=public.event_trigger_dummy_trigger()
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TABLE evtrg_nontemp_table (f1 int primary key, f2 int default 42);
 NOTICE:  END: command_tag=CREATE TABLE type=table identity=public.evtrg_nontemp_table
 NOTICE:  END: command_tag=CREATE INDEX type=index identity=public.evtrg_nontemp_table_pkey
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TRIGGER evtrg_nontemp_trig
   BEFORE INSERT ON evtrg_nontemp_table
   EXECUTE FUNCTION event_trigger_dummy_trigger();
 NOTICE:  END: command_tag=CREATE TRIGGER type=trigger identity=evtrg_nontemp_trig on public.evtrg_nontemp_table
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
-CREATE POLICY evtrg_nontemp_pol ON evtrg_nontemp_table USING (fNN > NN);
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
+CREATE POLICY evtrg_nontemp_pol ON evtrg_nontemp_table USING (fN > N);
 NOTICE:  END: command_tag=CREATE POLICY type=policy identity=evtrg_nontemp_pol on public.evtrg_nontemp_table
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP TABLE evtrg_nontemp_table;
 NOTICE:  DROP: orig=t normal=f istemp=f type=table identity=public.evtrg_nontemp_table schema=public name=evtrg_nontemp_table addr={public,evtrg_nontemp_table} args={}
 NOTICE:  DROP: orig=f normal=f istemp=f type=type identity=public.evtrg_nontemp_table schema=public name=evtrg_nontemp_table addr={public.evtrg_nontemp_table} args={}
@@ -1456,28 +1456,28 @@ NOTICE:  DROP: orig=f normal=f istemp=f type=trigger identity=evtrg_nontemp_trig
 NOTICE:  DROP: orig=f normal=t istemp=f type=policy identity=evtrg_nontemp_pol on public.evtrg_nontemp_table schema=public name=<NULL> addr={public,evtrg_nontemp_table,evtrg_nontemp_pol} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TEMP TABLE a_temp_tbl (f1 int primary key, f2 int default 42);
 NOTICE:  END: command_tag=CREATE TABLE type=table identity=pg_temp.a_temp_tbl
 NOTICE:  END: command_tag=CREATE INDEX type=index identity=pg_temp.a_temp_tbl_pkey
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 CREATE TRIGGER a_temp_trig
   BEFORE INSERT ON a_temp_tbl
   EXECUTE FUNCTION event_trigger_dummy_trigger();
 NOTICE:  END: command_tag=CREATE TRIGGER type=trigger identity=a_temp_trig on pg_temp.a_temp_tbl
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
-CREATE POLICY a_temp_pol ON a_temp_tbl USING (fNN > NN);
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
+CREATE POLICY a_temp_pol ON a_temp_tbl USING (fN > N);
 NOTICE:  END: command_tag=CREATE POLICY type=policy identity=a_temp_pol on pg_temp.a_temp_tbl
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP TABLE a_temp_tbl;
 NOTICE:  DROP: orig=t normal=f istemp=t type=table identity=pg_temp.a_temp_tbl schema=pg_temp name=a_temp_tbl addr={pg_temp,a_temp_tbl} args={}
 NOTICE:  DROP: orig=f normal=f istemp=t type=type identity=pg_temp.a_temp_tbl schema=pg_temp name=a_temp_tbl addr={pg_temp.a_temp_tbl} args={}
@@ -1490,18 +1490,18 @@ NOTICE:  DROP: orig=f normal=f istemp=t type=trigger identity=a_temp_trig on pg_
 NOTICE:  DROP: orig=f normal=t istemp=t type=policy identity=a_temp_pol on pg_temp.a_temp_tbl schema=pg_temp name=<NULL> addr={pg_temp,a_temp_tbl,a_temp_pol} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP FUNCTION event_trigger_dummy_trigger();
 NOTICE:  DROP: orig=t normal=f istemp=f type=function identity=public.event_trigger_dummy_trigger() schema=public name=<NULL> addr={public,event_trigger_dummy_trigger} args={}
 INFO:  duration: N ms  plan:
 Query Text: SELECT * from pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 -- CREATE OPERATOR CLASS without FAMILY clause should report
 -- both CREATE OPERATOR FAMILY and CREATE OPERATOR CLASS
 CREATE OPERATOR CLASS evttrigopclass FOR TYPE int USING btree AS STORAGE int;
@@ -1509,7 +1509,7 @@ NOTICE:  END: command_tag=CREATE OPERATOR FAMILY type=operator family identity=p
 NOTICE:  END: command_tag=CREATE OPERATOR CLASS type=operator class identity=public.evttrigopclass USING btree
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 DROP EVENT TRIGGER regress_event_trigger_report_dropped;
 DROP EVENT TRIGGER regress_event_trigger_report_end;
 -- only allowed from within an event trigger function, should fail
@@ -1530,8 +1530,8 @@ insert into rewriteme
 INFO:  duration: N ms  plan:
 Query Text: insert into rewriteme
      select x * 1.001 from generate_series(1, 500) as t(x);
-Insert on rewriteme  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series t  (cost=N..N rows=NN width=20)
+Insert on rewriteme  (cost=0.00..8.75 rows=0 width=0)
+  ->  Function Scan on generate_series t  (cost=0.00..8.75 rows=500 width=20)
 alter table rewriteme alter column foo type numeric;
 ERROR:  rewrites not allowed
 CONTEXT:  PL/pgSQL function test_evtrig_no_rewrite() line 3 at RAISE
@@ -1549,14 +1549,14 @@ alter table rewriteme
  add column onemore int default 0,
  add column another int default -1,
  alter column foo type numeric(10,4);
-NOTICE:  Table 'rewriteme' is being rewritten (reason = 4)
+NOTICE:  Table 'rewriteme' is being rewritten (reason = N)
 -- matview rewrite when changing access method
 CREATE MATERIALIZED VIEW heapmv USING heap AS SELECT 1 AS a;
 INFO:  duration: N ms  plan:
 Query Text: CREATE MATERIALIZED VIEW heapmv USING heap AS SELECT 1 AS a;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 ALTER MATERIALIZED VIEW heapmv SET ACCESS METHOD heap2;
-NOTICE:  Table 'heapmv' is being rewritten (reason = 8)
+NOTICE:  Table 'heapmv' is being rewritten (reason = N)
 DROP MATERIALIZED VIEW heapmv;
 -- shouldn't trigger a table_rewrite event
 alter table rewriteme alter column foo type numeric(12,4);
@@ -1567,7 +1567,7 @@ set timezone to '0';
 alter table rewriteme alter column bar type timestamptz;
 set timezone to 'Europe/London';
 alter table rewriteme alter column bar type timestamp; -- does rewrite
-NOTICE:  Table 'rewriteme' is being rewritten (reason = 4)
+NOTICE:  Table 'rewriteme' is being rewritten (reason = N)
 rollback;
 -- typed tables are rewritten when their type changes.  Don't emit table
 -- name, because firing order is not stable.
@@ -1582,8 +1582,8 @@ create type rewritetype as (a int);
 create table rewritemetoo1 of rewritetype;
 create table rewritemetoo2 of rewritetype;
 alter type rewritetype alter attribute a type text cascade;
-NOTICE:  Table is being rewritten (reason = 4)
-NOTICE:  Table is being rewritten (reason = 4)
+NOTICE:  Table is being rewritten (reason = N)
+NOTICE:  Table is being rewritten (reason = N)
 -- but this doesn't work
 create table rewritemetoo3 (a rewritetype);
 alter type rewritetype alter attribute a type varchar cascade;
@@ -1625,236 +1625,236 @@ CREATE EVENT TRIGGER regress_reindex_end_snap ON ddl_command_end
 CREATE TABLE concur_reindex_tab (c1 int);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 CREATE INDEX concur_reindex_ind ON concur_reindex_tab (c1);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- Both start and end triggers enabled.
 REINDEX INDEX concur_reindex_ind;
 NOTICE:  REINDEX START: ddl_command_start REINDEX
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE concur_reindex_tab;
 NOTICE:  REINDEX START: ddl_command_start REINDEX
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX INDEX CONCURRENTLY concur_reindex_ind;
 NOTICE:  REINDEX START: ddl_command_start REINDEX
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE CONCURRENTLY concur_reindex_tab;
 NOTICE:  REINDEX START: ddl_command_start REINDEX
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- with start trigger disabled.
 ALTER EVENT TRIGGER regress_reindex_start DISABLE;
 REINDEX INDEX concur_reindex_ind;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX INDEX CONCURRENTLY concur_reindex_ind;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- without an index
 DROP INDEX concur_reindex_ind;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE concur_reindex_tab;
 NOTICE:  table "concur_reindex_tab" has no indexes to reindex
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE CONCURRENTLY concur_reindex_tab;
 NOTICE:  table "concur_reindex_tab" has no indexes that can be reindexed concurrently
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- With a Schema
 CREATE SCHEMA concur_reindex_schema;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- No indexes
 REINDEX SCHEMA concur_reindex_schema;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX SCHEMA CONCURRENTLY concur_reindex_schema;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 CREATE TABLE concur_reindex_schema.tab (a int);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 CREATE INDEX ind ON concur_reindex_schema.tab (a);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- One index reported
 REINDEX SCHEMA concur_reindex_schema;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=concur_reindex_schema.ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX SCHEMA CONCURRENTLY concur_reindex_schema;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=concur_reindex_schema.ind
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- One table on schema but no indexes
 DROP INDEX concur_reindex_schema.ind;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX SCHEMA concur_reindex_schema;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX SCHEMA CONCURRENTLY concur_reindex_schema;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 DROP SCHEMA concur_reindex_schema CASCADE;
 NOTICE:  drop cascades to table concur_reindex_schema.tab
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- With a partitioned table, and nothing else.
 CREATE TABLE concur_reindex_part (id int) PARTITION BY RANGE (id);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE concur_reindex_part;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE CONCURRENTLY concur_reindex_part;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- Partition that would be reindexed, still nothing.
 CREATE TABLE concur_reindex_child PARTITION OF concur_reindex_part
   FOR VALUES FROM (0) TO (10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE concur_reindex_part;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE CONCURRENTLY concur_reindex_part;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- Now add some indexes.
 CREATE INDEX concur_reindex_partidx ON concur_reindex_part (id);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX INDEX concur_reindex_partidx;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_child_id_idx
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX INDEX CONCURRENTLY concur_reindex_partidx;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_child_id_idx
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE concur_reindex_part;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_child_id_idx
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 REINDEX TABLE CONCURRENTLY concur_reindex_part;
 NOTICE:  REINDEX END: command_tag=REINDEX type=index identity=public.concur_reindex_child_id_idx
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_ddl_commands()
-Function Scan on pg_event_trigger_ddl_commands  (cost=N..N rows=NN width=149)
+Function Scan on pg_event_trigger_ddl_commands  (cost=0.03..1.02 rows=100 width=149)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 DROP TABLE concur_reindex_part;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 -- Clean up
 DROP EVENT TRIGGER regress_reindex_start;
 DROP EVENT TRIGGER regress_reindex_end;
@@ -1923,13 +1923,13 @@ Query Text: SELECT
     LATERAL pg_identify_object_as_address('pg_event_trigger'::regclass, e.oid, 0) as b,
     LATERAL pg_get_object_address(b.type, b.object_names, b.object_args) as a
   ORDER BY e.evtname;
-Sort  (cost=N..N rows=NN width=224)
+Sort  (cost=4.27..4.37 rows=40 width=224)
   Sort Key: e.evtname
-  ->  Nested Loop  (cost=N..N rows=NN width=224)
-        ->  Nested Loop  (cost=N..N rows=NN width=164)
-              ->  Seq Scan on pg_event_trigger e  (cost=N..N rows=NN width=68)
-              ->  Function Scan on pg_identify_object_as_address b  (cost=N..N rows=NN width=96)
-        ->  Function Scan on pg_get_object_address a  (cost=N..N rows=NN width=12)
+  ->  Nested Loop  (cost=0.01..3.20 rows=40 width=224)
+        ->  Nested Loop  (cost=0.00..2.20 rows=40 width=164)
+              ->  Seq Scan on pg_event_trigger e  (cost=0.00..1.40 rows=40 width=68)
+              ->  Function Scan on pg_identify_object_as_address b  (cost=0.00..0.01 rows=1 width=96)
+        ->  Function Scan on pg_get_object_address a  (cost=0.00..0.01 rows=1 width=12)
       evtname      |              descr              |     type      |    object_names     | object_args |                         ident                          
 -------------------+---------------------------------+---------------+---------------------+-------------+--------------------------------------------------------
  end_rls_command   | event trigger end_rls_command   | event trigger | {end_rls_command}   | {}          | ("event trigger",,end_rls_command,end_rls_command)
@@ -1961,7 +1961,7 @@ DROP POLICY pguc ON event_trigger_test;
 NOTICE:  DROP POLICY dropped policy
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_event_trigger_dropped_objects()
-Function Scan on pg_event_trigger_dropped_objects  (cost=N..N rows=NN width=207)
+Function Scan on pg_event_trigger_dropped_objects  (cost=0.03..1.02 rows=100 width=207)
 CREATE POLICY pguc ON event_trigger_test USING (FALSE);
 SET event_triggers = 'off';
 DROP POLICY pguc ON event_trigger_test;

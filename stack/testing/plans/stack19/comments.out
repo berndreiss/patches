@@ -1,0 +1,105 @@
+--
+-- COMMENTS
+--
+SELECT 'trailing' AS first; -- trailing single line
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'trailing' AS first;
+Result  (cost=0.00..0.01 rows=1 width=32)
+  first   
+----------
+ trailing
+(1 row)
+
+SELECT /* embedded single line */ 'embedded' AS second;
+INFO:  duration: N ms  plan:
+Query Text: SELECT /* embedded single line */ 'embedded' AS second;
+Result  (cost=0.00..0.01 rows=1 width=32)
+  second  
+----------
+ embedded
+(1 row)
+
+SELECT /* both embedded and trailing single line */ 'both' AS third; -- trailing single line
+INFO:  duration: N ms  plan:
+Query Text: SELECT /* both embedded and trailing single line */ 'both' AS third;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ third 
+-------
+ both
+(1 row)
+
+SELECT 'before multi-line' AS fourth;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'before multi-line' AS fourth;
+Result  (cost=0.00..0.01 rows=1 width=32)
+      fourth       
+-------------------
+ before multi-line
+(1 row)
+
+/* This is an example of SQL which should not execute:
+ * select 'multi-line';
+ */
+SELECT 'after multi-line' AS fifth;
+INFO:  duration: N ms  plan:
+Query Text: /* This is an example of SQL which should not execute:
+ * select 'multi-line';
+ */
+SELECT 'after multi-line' AS fifth;
+Result  (cost=0.00..0.01 rows=1 width=32)
+      fifth       
+------------------
+ after multi-line
+(1 row)
+
+--
+-- Nested comments
+--
+/*
+SELECT 'trailing' as x1; -- inside block comment
+*/
+/* This block comment surrounds a query which itself has a block comment...
+SELECT /* embedded single line */ 'embedded' AS x2;
+*/
+SELECT -- continued after the following block comments...
+/* Deeply nested comment.
+   This includes a single apostrophe to make sure we aren't decoding this part as a string.
+SELECT 'deep nest' AS n1;
+/* Second level of nesting...
+SELECT 'deeper nest' as n2;
+/* Third level of nesting...
+SELECT 'deepest nest' as n3;
+*/
+Hoo boy. Still two deep...
+*/
+Now just one deep...
+*/
+'deeply nested example' AS sixth;
+INFO:  duration: N ms  plan:
+Query Text: /*
+SELECT 'trailing' as x1; -- inside block comment
+*/
+/* This block comment surrounds a query which itself has a block comment...
+SELECT /* embedded single line */ 'embedded' AS x2;
+*/
+SELECT -- continued after the following block comments...
+/* Deeply nested comment.
+   This includes a single apostrophe to make sure we aren't decoding this part as a string.
+SELECT 'deep nest' AS n1;
+/* Second level of nesting...
+SELECT 'deeper nest' as n2;
+/* Third level of nesting...
+SELECT 'deepest nest' as n3;
+*/
+Hoo boy. Still two deep...
+*/
+Now just one deep...
+*/
+'deeply nested example' AS sixth;
+Result  (cost=0.00..0.01 rows=1 width=32)
+         sixth         
+-----------------------
+ deeply nested example
+(1 row)
+
+/* and this is the end of the file */

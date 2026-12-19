@@ -38,7 +38,7 @@ LINE 1: INSERT INTO INT2_TBL(f1) VALUES ('');
 SELECT * FROM INT2_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM INT2_TBL;
-Seq Scan on int2_tbl  (cost=N..N rows=NN width=2)
+Seq Scan on int2_tbl  (cost=0.00..1.05 rows=5 width=2)
    f1   
 --------
       0
@@ -52,7 +52,7 @@ Seq Scan on int2_tbl  (cost=N..N rows=NN width=2)
 SELECT pg_input_is_valid('34', 'int2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('34', 'int2');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -61,7 +61,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('asdf', 'int2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('asdf', 'int2');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -70,7 +70,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('50000', 'int2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('50000', 'int2');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -79,7 +79,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('50000', 'int2');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('50000', 'int2');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                      message                     | detail | hint | sql_error_code 
 -------------------------------------------------+--------+------+----------------
  value "50000" is out of range for type smallint |        |      | 22003
@@ -89,7 +89,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid(' 1 3  5 ', 'int2vector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid(' 1 3  5 ', 'int2vector');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -98,7 +98,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('1 asdf', 'int2vector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('1 asdf', 'int2vector');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                     message                     | detail | hint | sql_error_code 
 ------------------------------------------------+--------+------+----------------
  invalid input syntax for type smallint: "asdf" |        |      | 22P02
@@ -107,7 +107,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT * FROM pg_input_error_info('50000', 'int2vector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('50000', 'int2vector');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                      message                     | detail | hint | sql_error_code 
 -------------------------------------------------+--------+------+----------------
  value "50000" is out of range for type smallint |        |      | 22003
@@ -117,11 +117,11 @@ SELECT * FROM INT2_TBL AS f(a, b);
 ERROR:  table "f" has 1 columns available but 2 columns specified
 SELECT * FROM (TABLE int2_tbl) AS s (a, b);
 ERROR:  table "s" has 1 columns available but 2 columns specified
-SELECT i.* FROM INT2_TBL i WHERE i.f1 <> int2 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN <> int2 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 <> int2 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (f1 <> '0'::smallint)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN <> int2 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=4 width=2)
+  Filter: (fN <> '0'::smallint)
    f1   
 --------
    1234
@@ -130,11 +130,11 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
  -32767
 (4 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 <> int4 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN <> int4 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 <> int4 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (fNN <> NN)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN <> int4 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=4 width=2)
+  Filter: (fN <> N)
    f1   
 --------
    1234
@@ -143,53 +143,53 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
  -32767
 (4 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 = int2 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN = int2 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 = int2 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (f1 = '0'::smallint)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN = int2 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=1 width=2)
+  Filter: (fN = 'NN'::smallint)
  f1 
 ----
   0
 (1 row)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 = int4 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN = int4 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 = int4 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (fNN = NN)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN = int4 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=1 width=2)
+  Filter: (fN = N)
  f1 
 ----
   0
 (1 row)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 < int2 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN < int2 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 < int2 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (f1 < '0'::smallint)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN < int2 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN < '0'::smallint)
    f1   
 --------
   -1234
  -32767
 (2 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 < int4 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN < int4 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 < int4 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (fNN < NN)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN < int4 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN < N)
    f1   
 --------
   -1234
  -32767
 (2 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 <= int2 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN <= int2 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 <= int2 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (f1 <= '0'::smallint)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN <= int2 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN <= 'NN'::smallint)
    f1   
 --------
       0
@@ -197,11 +197,11 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
  -32767
 (3 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 <= int4 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN <= int4 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 <= int4 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (fNN <= NN)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN <= int4 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN <= N)
    f1   
 --------
       0
@@ -209,33 +209,33 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
  -32767
 (3 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 > int2 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN > int2 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 > int2 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (f1 > '0'::smallint)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN > int2 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN > '0'::smallint)
   f1   
 -------
   1234
  32767
 (2 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 > int4 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN > int4 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 > int4 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (fNN > NN)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN > int4 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN > N)
   f1   
 -------
   1234
  32767
 (2 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 >= int2 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN >= int2 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 >= int2 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (f1 >= '0'::smallint)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN >= int2 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN >= 'NN'::smallint)
   f1   
 -------
      0
@@ -243,11 +243,11 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
  32767
 (3 rows)
 
-SELECT i.* FROM INT2_TBL i WHERE i.f1 >= int4 '0';
+SELECT i.* FROM INT2_TBL i WHERE i.fN >= int4 '0';
 INFO:  duration: N ms  plan:
-Query Text: SELECT i.* FROM INT2_TBL i WHERE i.f1 >= int4 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (fNN >= NN)
+Query Text: SELECT i.* FROM INT2_TBL i WHERE i.fN >= int4 '0';
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=2 width=2)
+  Filter: (fN >= N)
   f1   
 -------
      0
@@ -259,8 +259,8 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
 SELECT i.* FROM INT2_TBL i WHERE (i.f1 % int2 '2') = int2 '1';
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.* FROM INT2_TBL i WHERE (i.f1 % int2 '2') = int2 '1';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: ((f1 % '2'::smallint) = '1'::smallint)
+Seq Scan on int2_tbl i  (cost=0.00..1.07 rows=1 width=2)
+  Filter: ((f1 % '2'::smallint) = 'NN'::smallint)
   f1   
 -------
  32767
@@ -270,8 +270,8 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
 SELECT i.* FROM INT2_TBL i WHERE (i.f1 % int4 '2') = int2 '0';
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.* FROM INT2_TBL i WHERE (i.f1 % int4 '2') = int2 '0';
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
-  Filter: (((f1)::integer % 2) = '0'::smallint)
+Seq Scan on int2_tbl i  (cost=0.00..1.09 rows=1 width=2)
+  Filter: (((f1)::integer % 2) = 'NN'::smallint)
   f1   
 -------
      0
@@ -282,12 +282,12 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=2)
 SELECT i.f1, i.f1 * int2 '2' AS x FROM INT2_TBL i;
 ERROR:  smallint out of range
 SELECT i.f1, i.f1 * int2 '2' AS x FROM INT2_TBL i
-WHERE abs(f1) < 16384;
+WHERE abs(f1) < NNNNN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 * int2 '2' AS x FROM INT2_TBL i
-WHERE abs(f1) < 16384;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
-  Filter: (abs(f1) < 16384)
+WHERE abs(f1) < NNNNN;
+Seq Scan on int2_tbl i  (cost=0.00..1.08 rows=2 width=4)
+  Filter: (abs(f1) < NNNNN)
   f1   |   x   
 -------+-------
      0 |     0
@@ -298,7 +298,7 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
 SELECT i.f1, i.f1 * int4 '2' AS x FROM INT2_TBL i;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 * int4 '2' AS x FROM INT2_TBL i;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=5 width=6)
    f1   |   x    
 --------+--------
       0 |      0
@@ -311,12 +311,12 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
 SELECT i.f1, i.f1 + int2 '2' AS x FROM INT2_TBL i;
 ERROR:  smallint out of range
 SELECT i.f1, i.f1 + int2 '2' AS x FROM INT2_TBL i
-WHERE fNN < NN;
+WHERE fN < NNNNN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 + int2 '2' AS x FROM INT2_TBL i
-WHERE fNN < NN;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
-  Filter: (fNN < NN)
+WHERE fN < NNNNN;
+Seq Scan on int2_tbl i  (cost=0.00..1.07 rows=2 width=4)
+  Filter: (fN < NNNNN)
    f1   |   x    
 --------+--------
       0 |      2
@@ -328,7 +328,7 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
 SELECT i.f1, i.f1 + int4 '2' AS x FROM INT2_TBL i;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 + int4 '2' AS x FROM INT2_TBL i;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=5 width=6)
    f1   |   x    
 --------+--------
       0 |      2
@@ -341,12 +341,12 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
 SELECT i.f1, i.f1 - int2 '2' AS x FROM INT2_TBL i;
 ERROR:  smallint out of range
 SELECT i.f1, i.f1 - int2 '2' AS x FROM INT2_TBL i
-WHERE f1 > -32767;
+WHERE fN > -32767;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 - int2 '2' AS x FROM INT2_TBL i
-WHERE f1 > -32767;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
-  Filter: (f1 > '-32767'::integer)
+WHERE fN > -32767;
+Seq Scan on int2_tbl i  (cost=0.00..1.07 rows=2 width=4)
+  Filter: (fN > '-32767'::integer)
   f1   |   x   
 -------+-------
      0 |    -2
@@ -358,7 +358,7 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
 SELECT i.f1, i.f1 - int4 '2' AS x FROM INT2_TBL i;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 - int4 '2' AS x FROM INT2_TBL i;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=5 width=6)
    f1   |   x    
 --------+--------
       0 |     -2
@@ -371,7 +371,7 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
 SELECT i.f1, i.f1 / int2 '2' AS x FROM INT2_TBL i;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 / int2 '2' AS x FROM INT2_TBL i;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=5 width=4)
    f1   |   x    
 --------+--------
       0 |      0
@@ -384,7 +384,7 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=4)
 SELECT i.f1, i.f1 / int4 '2' AS x FROM INT2_TBL i;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i.f1, i.f1 / int4 '2' AS x FROM INT2_TBL i;
-Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
+Seq Scan on int2_tbl i  (cost=0.00..1.06 rows=5 width=6)
    f1   |   x    
 --------+--------
       0 |      0
@@ -398,7 +398,7 @@ Seq Scan on int2_tbl i  (cost=N..N rows=NN width=6)
 SELECT (-1::int2<<15)::text;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (-1::int2<<15)::text;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   text  
 --------
  -32768
@@ -407,7 +407,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT ((-1::int2<<15)+1::int2)::text;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ((-1::int2<<15)+1::int2)::text;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
   text  
 --------
  -32767
@@ -421,7 +421,7 @@ ERROR:  smallint out of range
 SELECT (-32768)::int2 % (-1)::int2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (-32768)::int2 % (-1)::int2;
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  ?column? 
 ----------
         0
@@ -445,7 +445,7 @@ FROM (VALUES (-2.5::float8),
              (0.5::float8),
              (1.5::float8),
              (2.5::float8)) t(x);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=10)
+Values Scan on "*VALUES*"  (cost=0.00..0.11 rows=7 width=10)
   x   | int2_value 
 ------+------------
  -2.5 |         -2
@@ -475,7 +475,7 @@ FROM (VALUES (-2.5::numeric),
              (0.5::numeric),
              (1.5::numeric),
              (2.5::numeric)) t(x);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=34)
+Values Scan on "*VALUES*"  (cost=0.00..0.11 rows=7 width=34)
   x   | int2_value 
 ------+------------
  -2.5 |         -3
@@ -491,7 +491,7 @@ Values Scan on "*VALUES*"  (cost=N..N rows=NN width=34)
 SELECT int2 '0b100101';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0b100101';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
    37
@@ -500,7 +500,7 @@ Result  (cost=N..N rows=NN width=2)
 SELECT int2 '0o273';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0o273';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
   187
@@ -509,7 +509,7 @@ Result  (cost=N..N rows=NN width=2)
 SELECT int2 '0x42F';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0x42F';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
  1071
@@ -531,7 +531,7 @@ LINE 1: SELECT int2 '0x';
 SELECT int2 '0b111111111111111';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0b111111111111111';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2  
 -------
  32767
@@ -544,7 +544,7 @@ LINE 1: SELECT int2 '0b1000000000000000';
 SELECT int2 '0o77777';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0o77777';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2  
 -------
  32767
@@ -557,7 +557,7 @@ LINE 1: SELECT int2 '0o100000';
 SELECT int2 '0x7FFF';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0x7FFF';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2  
 -------
  32767
@@ -570,7 +570,7 @@ LINE 1: SELECT int2 '0x8000';
 SELECT int2 '-0b1000000000000000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '-0b1000000000000000';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
   int2  
 --------
  -32768
@@ -583,7 +583,7 @@ LINE 1: SELECT int2 '-0b1000000000000001';
 SELECT int2 '-0o100000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '-0o100000';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
   int2  
 --------
  -32768
@@ -596,7 +596,7 @@ LINE 1: SELECT int2 '-0o100001';
 SELECT int2 '-0x8000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '-0x8000';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
   int2  
 --------
  -32768
@@ -610,7 +610,7 @@ LINE 1: SELECT int2 '-0x8001';
 SELECT int2 '1_000';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '1_000';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
  1000
@@ -619,7 +619,7 @@ Result  (cost=N..N rows=NN width=2)
 SELECT int2 '1_2_3';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '1_2_3';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
   123
@@ -628,7 +628,7 @@ Result  (cost=N..N rows=NN width=2)
 SELECT int2 '0xE_FF';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0xE_FF';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
  3839
@@ -637,7 +637,7 @@ Result  (cost=N..N rows=NN width=2)
 SELECT int2 '0o2_73';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0o2_73';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
   187
@@ -646,7 +646,7 @@ Result  (cost=N..N rows=NN width=2)
 SELECT int2 '0b_10_0101';
 INFO:  duration: N ms  plan:
 Query Text: SELECT int2 '0b_10_0101';
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2 
 ------
    37

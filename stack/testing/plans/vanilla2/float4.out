@@ -5,28 +5,28 @@ CREATE TABLE FLOAT4_TBL (f1  float4);
 INSERT INTO FLOAT4_TBL(f1) VALUES ('    0.0');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO FLOAT4_TBL(f1) VALUES ('    0.0');
-Insert on float4_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on float4_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO FLOAT4_TBL(f1) VALUES ('1004.30   ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO FLOAT4_TBL(f1) VALUES ('1004.30   ');
-Insert on float4_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on float4_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO FLOAT4_TBL(f1) VALUES ('     -34.84    ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO FLOAT4_TBL(f1) VALUES ('     -34.84    ');
-Insert on float4_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on float4_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO FLOAT4_TBL(f1) VALUES ('1.2345678901234e+20');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO FLOAT4_TBL(f1) VALUES ('1.2345678901234e+20');
-Insert on float4_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on float4_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO FLOAT4_TBL(f1) VALUES ('1.2345678901234e-20');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO FLOAT4_TBL(f1) VALUES ('1.2345678901234e-20');
-Insert on float4_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on float4_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 -- test for over and under flow
 INSERT INTO FLOAT4_TBL(f1) VALUES ('10e70');
 ERROR:  "10e70" is out of range for type real
@@ -105,7 +105,7 @@ LINE 1: INSERT INTO FLOAT4_TBL(f1) VALUES ('123            5');
 SELECT pg_input_is_valid('34.5', 'float4');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('34.5', 'float4');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -114,7 +114,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('xyz', 'float4');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('xyz', 'float4');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -123,7 +123,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('1e400', 'float4');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('1e400', 'float4');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -132,7 +132,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('1e400', 'float4');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('1e400', 'float4');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                 message                | detail | hint | sql_error_code 
 ---------------------------------------+--------+------+----------------
  "1e400" is out of range for type real |        |      | 22003
@@ -142,7 +142,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT 'NaN'::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'NaN'::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  float4 
 --------
     NaN
@@ -151,7 +151,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT 'nan'::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'nan'::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  float4 
 --------
     NaN
@@ -160,7 +160,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT '   NAN  '::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '   NAN  '::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  float4 
 --------
     NaN
@@ -169,7 +169,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT 'infinity'::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'infinity'::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
   float4  
 ----------
  Infinity
@@ -178,7 +178,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT '          -INFINiTY   '::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '          -INFINiTY   '::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
   float4   
 -----------
  -Infinity
@@ -200,7 +200,7 @@ LINE 1: SELECT ' INFINITY    x'::float4;
 SELECT 'Infinity'::float4 + 100.0;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Infinity'::float4 + 100.0;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  ?column? 
 ----------
  Infinity
@@ -209,7 +209,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT 'Infinity'::float4 / 'Infinity'::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Infinity'::float4 / 'Infinity'::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
       NaN
@@ -218,7 +218,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT '42'::float4 / 'Infinity'::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '42'::float4 / 'Infinity'::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         0
@@ -227,7 +227,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT 'nan'::float4 / 'nan'::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'nan'::float4 / 'nan'::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
       NaN
@@ -236,7 +236,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT 'nan'::float4 / '0'::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'nan'::float4 / '0'::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
       NaN
@@ -245,7 +245,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT 'nan'::numeric::float4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'nan'::numeric::float4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  float4 
 --------
     NaN
@@ -254,7 +254,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT * FROM FLOAT4_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM FLOAT4_TBL;
-Seq Scan on float4_tbl  (cost=N..N rows=NN width=4)
+Seq Scan on float4_tbl  (cost=0.00..35.50 rows=2550 width=4)
       f1       
 ---------------
              0
@@ -264,11 +264,11 @@ Seq Scan on float4_tbl  (cost=N..N rows=NN width=4)
  1.2345679e-20
 (5 rows)
 
-SELECT f.* FROM FLOAT4_TBL f WHERE f.f1 <> '1004.3';
+SELECT f.* FROM FLOAT4_TBL f WHERE f.fN <> '1004.3';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE f.f1 <> '1004.3';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
-  Filter: (f1 <> '1004.3'::real)
+Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE f.fN <> '1004.3';
+Seq Scan on float4_tbl f  (cost=0.00..41.88 rows=2537 width=4)
+  Filter: (fN <> '1004.3'::real)
       f1       
 ---------------
              0
@@ -277,11 +277,11 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
  1.2345679e-20
 (4 rows)
 
-SELECT f.* FROM FLOAT4_TBL f WHERE f.f1 = '1004.3';
+SELECT f.* FROM FLOAT4_TBL f WHERE f.fN = '1004.3';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE f.f1 = '1004.3';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
-  Filter: (f1 = '1004.3'::real)
+Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE f.fN = '1004.3';
+Seq Scan on float4_tbl f  (cost=0.00..41.88 rows=13 width=4)
+  Filter: (fN = '1004.3'::real)
    f1   
 --------
  1004.3
@@ -290,7 +290,7 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
 SELECT f.* FROM FLOAT4_TBL f WHERE '1004.3' > f.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE '1004.3' > f.f1;
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
+Seq Scan on float4_tbl f  (cost=0.00..41.88 rows=850 width=4)
   Filter: ('1004.3'::real > f1)
       f1       
 ---------------
@@ -299,11 +299,11 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
  1.2345679e-20
 (3 rows)
 
-SELECT f.* FROM FLOAT4_TBL f WHERE  f.f1 < '1004.3';
+SELECT f.* FROM FLOAT4_TBL f WHERE  f.fN < '1004.3';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE  f.f1 < '1004.3';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
-  Filter: (f1 < '1004.3'::real)
+Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE  f.fN < '1004.3';
+Seq Scan on float4_tbl f  (cost=0.00..41.88 rows=850 width=4)
+  Filter: (fN < '1004.3'::real)
       f1       
 ---------------
              0
@@ -314,7 +314,7 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
 SELECT f.* FROM FLOAT4_TBL f WHERE '1004.3' >= f.f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE '1004.3' >= f.f1;
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
+Seq Scan on float4_tbl f  (cost=0.00..41.88 rows=850 width=4)
   Filter: ('1004.3'::real >= f1)
       f1       
 ---------------
@@ -324,11 +324,11 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
  1.2345679e-20
 (4 rows)
 
-SELECT f.* FROM FLOAT4_TBL f WHERE  f.f1 <= '1004.3';
+SELECT f.* FROM FLOAT4_TBL f WHERE  f.fN <= '1004.3';
 INFO:  duration: N ms  plan:
-Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE  f.f1 <= '1004.3';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
-  Filter: (f1 <= '1004.3'::real)
+Query Text: SELECT f.* FROM FLOAT4_TBL f WHERE  f.fN <= '1004.3';
+Seq Scan on float4_tbl f  (cost=0.00..41.88 rows=850 width=4)
+  Filter: (fN <= '1004.3'::real)
       f1       
 ---------------
              0
@@ -338,12 +338,12 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=4)
 (4 rows)
 
 SELECT f.f1, f.f1 * '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
+   WHERE f.fN > '0.0';
 INFO:  duration: N ms  plan:
 Query Text: SELECT f.f1, f.f1 * '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
-  Filter: (f1 > '0'::real)
+   WHERE f.fN > '0.0';
+Seq Scan on float4_tbl f  (cost=0.00..44.00 rows=850 width=8)
+  Filter: (fN > '0'::real)
       f1       |       x        
 ---------------+----------------
         1004.3 |         -10043
@@ -352,12 +352,12 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
 (3 rows)
 
 SELECT f.f1, f.f1 + '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
+   WHERE f.fN > '0.0';
 INFO:  duration: N ms  plan:
 Query Text: SELECT f.f1, f.f1 + '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
-  Filter: (f1 > '0'::real)
+   WHERE f.fN > '0.0';
+Seq Scan on float4_tbl f  (cost=0.00..44.00 rows=850 width=8)
+  Filter: (fN > '0'::real)
       f1       |       x       
 ---------------+---------------
         1004.3 |         994.3
@@ -366,12 +366,12 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
 (3 rows)
 
 SELECT f.f1, f.f1 / '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
+   WHERE f.fN > '0.0';
 INFO:  duration: N ms  plan:
 Query Text: SELECT f.f1, f.f1 / '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
-  Filter: (f1 > '0'::real)
+   WHERE f.fN > '0.0';
+Seq Scan on float4_tbl f  (cost=0.00..44.00 rows=850 width=8)
+  Filter: (fN > '0'::real)
       f1       |       x        
 ---------------+----------------
         1004.3 |        -100.43
@@ -380,12 +380,12 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
 (3 rows)
 
 SELECT f.f1, f.f1 - '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
+   WHERE f.fN > '0.0';
 INFO:  duration: N ms  plan:
 Query Text: SELECT f.f1, f.f1 - '-10' AS x FROM FLOAT4_TBL f
-   WHERE f.f1 > '0.0';
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
-  Filter: (f1 > '0'::real)
+   WHERE f.fN > '0.0';
+Seq Scan on float4_tbl f  (cost=0.00..44.00 rows=850 width=8)
+  Filter: (fN > '0'::real)
       f1       |       x       
 ---------------+---------------
         1004.3 |        1014.3
@@ -399,7 +399,7 @@ ERROR:  division by zero
 SELECT * FROM FLOAT4_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM FLOAT4_TBL;
-Seq Scan on float4_tbl  (cost=N..N rows=NN width=4)
+Seq Scan on float4_tbl  (cost=0.00..35.50 rows=2550 width=4)
       f1       
 ---------------
              0
@@ -413,7 +413,7 @@ Seq Scan on float4_tbl  (cost=N..N rows=NN width=4)
 SELECT f.f1, @f.f1 AS abs_f1 FROM FLOAT4_TBL f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f.f1, @f.f1 AS abs_f1 FROM FLOAT4_TBL f;
-Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
+Seq Scan on float4_tbl f  (cost=0.00..41.88 rows=2550 width=8)
       f1       |    abs_f1     
 ---------------+---------------
              0 |             0
@@ -424,21 +424,21 @@ Seq Scan on float4_tbl f  (cost=N..N rows=NN width=8)
 (5 rows)
 
 UPDATE FLOAT4_TBL
-   SET f1 = FLOAT4_TBL.f1 * '-1'
-   WHERE FLOAT4_TBL.f1 > '0.0';
+   SET fN = FLOAT4_TBL.f1 * '-1'
+   WHERE FLOAT4_TBL.fN > '0.0';
 INFO:  duration: N ms  plan:
 Query Text: UPDATE FLOAT4_TBL
-   SET f1 = FLOAT4_TBL.f1 * '-1'
-   WHERE FLOAT4_TBL.f1 > '0.0';
-Update on float4_tbl  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on float4_tbl  (cost=N..N rows=NN width=10)
-        Filter: (f1 > '0'::real)
+   SET fN = FLOAT4_TBL.f1 * '-1'
+   WHERE FLOAT4_TBL.fN > '0.0';
+Update on float4_tbl  (cost=0.00..44.00 rows=0 width=0)
+  ->  Seq Scan on float4_tbl  (cost=0.00..44.00 rows=850 width=10)
+        Filter: (fN > '0'::real)
 SELECT * FROM FLOAT4_TBL ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM FLOAT4_TBL ORDER BY 1;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=179.78..186.16 rows=2550 width=4)
   Sort Key: f1
-  ->  Seq Scan on float4_tbl  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on float4_tbl  (cost=0.00..35.50 rows=2550 width=4)
        f1       
 ----------------
  -1.2345679e+20
@@ -452,7 +452,7 @@ Sort  (cost=N..N rows=NN width=4)
 SELECT '32767.4'::float4::int2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '32767.4'::float4::int2;
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
  int2  
 -------
  32767
@@ -463,7 +463,7 @@ ERROR:  smallint out of range
 SELECT '-32768.4'::float4::int2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '-32768.4'::float4::int2;
-Result  (cost=N..N rows=NN width=2)
+Result  (cost=0.00..0.01 rows=1 width=2)
   int2  
 --------
  -32768
@@ -474,7 +474,7 @@ ERROR:  smallint out of range
 SELECT '2147483520'::float4::int4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '2147483520'::float4::int4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
     int4    
 ------------
  2147483520
@@ -485,7 +485,7 @@ ERROR:  integer out of range
 SELECT '-2147483648.5'::float4::int4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '-2147483648.5'::float4::int4;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
     int4     
 -------------
  -2147483648
@@ -496,7 +496,7 @@ ERROR:  integer out of range
 SELECT '9223369837831520256'::float4::int8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '9223369837831520256'::float4::int8;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         int8         
 ---------------------
  9223369837831520256
@@ -507,7 +507,7 @@ ERROR:  bigint out of range
 SELECT '-9223372036854775808.5'::float4::int8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '-9223372036854775808.5'::float4::int8;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
          int8         
 ----------------------
  -9223372036854775808
@@ -521,7 +521,7 @@ ERROR:  bigint out of range
 SELECT float4send('5e-20'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('5e-20'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x1f6c1e4a
@@ -530,7 +530,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('67e14'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('67e14'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x59be6cea
@@ -539,7 +539,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('985e15'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('985e15'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x5d5ab6c4
@@ -548,7 +548,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('55895e-16'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('55895e-16'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x2cc4a9bd
@@ -557,7 +557,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('7038531e-32'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('7038531e-32'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x15ae43fd
@@ -566,7 +566,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('702990899e-20'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('702990899e-20'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x2cf757ca
@@ -575,7 +575,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('3e-23'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('3e-23'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x1a111234
@@ -584,7 +584,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('57e18'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('57e18'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x6045c22c
@@ -593,7 +593,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('789e-35'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('789e-35'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x0a23de70
@@ -602,7 +602,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('2539e-18'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('2539e-18'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x2736f449
@@ -611,7 +611,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('76173e28'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('76173e28'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x7616398a
@@ -620,7 +620,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('887745e-11'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('887745e-11'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x3714f05c
@@ -629,7 +629,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('5382571e-37'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('5382571e-37'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x0d2eaca7
@@ -638,7 +638,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('82381273e-35'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('82381273e-35'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x128289d1
@@ -647,7 +647,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('750486563e-38'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('750486563e-38'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x0f18377e
@@ -663,7 +663,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('1.17549435e-38'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('1.17549435e-38'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x00800000
@@ -672,7 +672,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT float4send('1.1754944e-38'::float4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT float4send('1.1754944e-38'::float4);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  float4send 
 ------------
  \x00800000
@@ -743,8 +743,8 @@ select float4send(flt) as ibits,
   from (select bits::integer::xfloat4::float4 as flt
           from testdata
 	offset 0) s;
-Subquery Scan on s  (cost=N..N rows=NN width=36)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Subquery Scan on s  (cost=0.00..0.37 rows=21 width=36)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.32 rows=21 width=4)
    ibits    |      flt      
 ------------+---------------
  \x00000001 |         1e-45
@@ -1101,8 +1101,8 @@ select float4send(flt) as ibits,
   from (select bits::integer::xfloat4::float4 as flt
           from testdata
 	offset 0) s;
-Subquery Scan on s  (cost=N..N rows=NN width=73)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Subquery Scan on s  (cost=0.00..15.01 rows=261 width=73)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..3.92 rows=261 width=4)
    ibits    |      flt       |     r_flt      |   obits    | correct 
 ------------+----------------+----------------+------------+---------
  \x00000000 |              0 |              0 | \x00000000 | t

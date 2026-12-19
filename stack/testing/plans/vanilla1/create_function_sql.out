@@ -15,7 +15,7 @@ SET search_path TO temp_func_test, public;
 -- ARGUMENT and RETURN TYPES
 --
 CREATE FUNCTION functest_A_1(text, date) RETURNS bool LANGUAGE 'sql'
-       AS 'SELECT $1 = ''abcd'' AND $2 > ''2001-01-01''';
+       AS 'SELECT $N = ''abcd'' AND $N > ''2001-01-01''';
 CREATE FUNCTION functest_A_2(text[]) RETURNS int LANGUAGE 'sql'
        AS 'SELECT $1[1]::int';
 CREATE FUNCTION functest_A_3() RETURNS bool LANGUAGE 'sql'
@@ -29,10 +29,10 @@ Query Text: SELECT proname, prorettype::regtype, proargtypes::regtype[] FROM pg_
        WHERE oid in ('functest_A_1'::regproc,
                      'functest_A_2'::regproc,
                      'functest_A_3'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=100)
+Sort  (cost=21.58..21.59 rows=3 width=100)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=100)
-        Index Cond: (oid = ANY ('{21008,21009,21010}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..21.56 rows=3 width=100)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | prorettype |    proargtypes    
 --------------+------------+-------------------
  functest_a_1 | boolean    | [0:1]={text,date}
@@ -43,7 +43,7 @@ Sort  (cost=N..N rows=NN width=100)
 SELECT functest_A_1('abcd', '2020-01-01');
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_A_1('abcd', '2020-01-01');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  functest_a_1 
 --------------
  t
@@ -52,7 +52,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT functest_A_2(ARRAY['1', '2', '3']);
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_A_2(ARRAY['1', '2', '3']);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  functest_a_2 
 --------------
             1
@@ -61,7 +61,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT functest_A_3();
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_A_3();
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  functest_a_3 
 --------------
  f
@@ -90,10 +90,10 @@ SELECT * FROM functest_A_8(42);
 INFO:  duration: N ms  plan:
 Query Text: SELECT $1, 2
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM functest_A_8(42);
-Function Scan on functest_a_8  (cost=N..N rows=NN width=8)
+Function Scan on functest_a_8  (cost=0.25..0.26 rows=1 width=8)
  a  | b 
 ----+---
  42 | 2
@@ -104,10 +104,10 @@ CREATE FUNCTION functest_A_9(OUT a record, OUT b int) LANGUAGE 'sql'
 SELECT * FROM functest_A_9();
 INFO:  duration: N ms  plan:
 Query Text: SELECT ROW(1, 2), 3
-Result  (cost=N..N rows=NN width=36)
+Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM functest_A_9();
-Function Scan on functest_a_9  (cost=N..N rows=NN width=36)
+Function Scan on functest_a_9  (cost=0.25..0.26 rows=1 width=36)
    a   | b 
 -------+---
  (1,2) | 3
@@ -118,10 +118,10 @@ CREATE FUNCTION functest_A_10(OUT a record[], OUT b int) LANGUAGE 'sql'
 SELECT * FROM functest_A_10();
 INFO:  duration: N ms  plan:
 Query Text: SELECT ARRAY[ROW(1, 2)], 3
-Result  (cost=N..N rows=NN width=36)
+Result  (cost=0.00..0.01 rows=1 width=36)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM functest_A_10();
-Function Scan on functest_a_10  (cost=N..N rows=NN width=36)
+Function Scan on functest_a_10  (cost=0.25..0.26 rows=1 width=36)
      a     | b 
 -----------+---
  {"(1,2)"} | 3
@@ -136,13 +136,13 @@ ERROR:  SQL functions cannot have arguments of type record
 -- IMMUTABLE | STABLE | VOLATILE
 --
 CREATE FUNCTION functest_B_1(int) RETURNS bool LANGUAGE 'sql'
-       AS 'SELECT $NN > NN';
+       AS 'SELECT $N > N';
 CREATE FUNCTION functest_B_2(int) RETURNS bool LANGUAGE 'sql'
-       IMMUTABLE AS 'SELECT $NN > NN';
+       IMMUTABLE AS 'SELECT $N > N';
 CREATE FUNCTION functest_B_3(int) RETURNS bool LANGUAGE 'sql'
-       STABLE AS 'SELECT $NN = NN';
+       STABLE AS 'SELECT $N = N';
 CREATE FUNCTION functest_B_4(int) RETURNS bool LANGUAGE 'sql'
-       VOLATILE AS 'SELECT $NN < NN';
+       VOLATILE AS 'SELECT $N < N';
 SELECT proname, provolatile FROM pg_proc
        WHERE oid in ('functest_B_1'::regproc,
                      'functest_B_2'::regproc,
@@ -154,10 +154,10 @@ Query Text: SELECT proname, provolatile FROM pg_proc
                      'functest_B_2'::regproc,
                      'functest_B_3'::regproc,
 		     'functest_B_4'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=28.23..28.24 rows=4 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21019,21020,21021,21022}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..28.19 rows=4 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | provolatile 
 --------------+-------------
  functest_b_1 | v
@@ -179,10 +179,10 @@ Query Text: SELECT proname, provolatile FROM pg_proc
                      'functest_B_2'::regproc,
                      'functest_B_3'::regproc,
 		     'functest_B_4'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=28.23..28.24 rows=4 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21019,21020,21021,21022}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..28.19 rows=4 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | provolatile 
 --------------+-------------
  functest_b_1 | v
@@ -195,11 +195,11 @@ Sort  (cost=N..N rows=NN width=65)
 -- SECURITY DEFINER | INVOKER
 --
 CREATE FUNCTION functest_C_1(int) RETURNS bool LANGUAGE 'sql'
-       AS 'SELECT $NN > NN';
+       AS 'SELECT $N > N';
 CREATE FUNCTION functest_C_2(int) RETURNS bool LANGUAGE 'sql'
-       SECURITY DEFINER AS 'SELECT $NN = NN';
+       SECURITY DEFINER AS 'SELECT $N = N';
 CREATE FUNCTION functest_C_3(int) RETURNS bool LANGUAGE 'sql'
-       SECURITY INVOKER AS 'SELECT $NN < NN';
+       SECURITY INVOKER AS 'SELECT $N < N';
 SELECT proname, prosecdef FROM pg_proc
        WHERE oid in ('functest_C_1'::regproc,
                      'functest_C_2'::regproc,
@@ -209,10 +209,10 @@ Query Text: SELECT proname, prosecdef FROM pg_proc
        WHERE oid in ('functest_C_1'::regproc,
                      'functest_C_2'::regproc,
                      'functest_C_3'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=21.58..21.59 rows=3 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21023,21024,21025}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..21.56 rows=3 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | prosecdef 
 --------------+-----------
  functest_c_1 | f
@@ -232,10 +232,10 @@ Query Text: SELECT proname, prosecdef FROM pg_proc
        WHERE oid in ('functest_C_1'::regproc,
                      'functest_C_2'::regproc,
                      'functest_C_3'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=21.58..21.59 rows=3 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21023,21024,21025}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..21.56 rows=3 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | prosecdef 
 --------------+-----------
  functest_c_1 | f
@@ -247,9 +247,9 @@ Sort  (cost=N..N rows=NN width=65)
 -- LEAKPROOF
 --
 CREATE FUNCTION functest_E_1(int) RETURNS bool LANGUAGE 'sql'
-       AS 'SELECT $NN > NN';
+       AS 'SELECT $N > NNN';
 CREATE FUNCTION functest_E_2(int) RETURNS bool LANGUAGE 'sql'
-       LEAKPROOF AS 'SELECT $NN > NN';
+       LEAKPROOF AS 'SELECT $N > NNN';
 SELECT proname, proleakproof FROM pg_proc
        WHERE oid in ('functest_E_1'::regproc,
                      'functest_E_2'::regproc) ORDER BY proname;
@@ -257,10 +257,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT proname, proleakproof FROM pg_proc
        WHERE oid in ('functest_E_1'::regproc,
                      'functest_E_2'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=14.94..14.94 rows=2 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21026,21027}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..14.93 rows=2 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | proleakproof 
 --------------+--------------
  functest_e_1 | f
@@ -276,10 +276,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT proname, proleakproof FROM pg_proc
        WHERE oid in ('functest_E_1'::regproc,
                      'functest_E_2'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=14.94..14.94 rows=2 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21026,21027}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..14.93 rows=2 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | proleakproof 
 --------------+--------------
  functest_e_1 | t
@@ -294,10 +294,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT proname, proleakproof FROM pg_proc
        WHERE oid in ('functest_E_1'::regproc,
                      'functest_E_2'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=14.94..14.94 rows=2 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21026,21027}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..14.93 rows=2 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | proleakproof 
 --------------+--------------
  functest_e_1 | t
@@ -313,20 +313,20 @@ ALTER FUNCTION functest_E_1(int) NOT LEAKPROOF;
 ALTER FUNCTION functest_E_2(int) LEAKPROOF;
 ERROR:  only superuser can define a leakproof function
 CREATE FUNCTION functest_E_3(int) RETURNS bool LANGUAGE 'sql'
-       LEAKPROOF AS 'SELECT $NN < NN';	-- fail
+       LEAKPROOF AS 'SELECT $N < NNN';	-- fail
 ERROR:  only superuser can define a leakproof function
 RESET SESSION AUTHORIZATION;
 --
 -- CALLED ON NULL INPUT | RETURNS NULL ON NULL INPUT | STRICT
 --
 CREATE FUNCTION functest_F_1(int) RETURNS bool LANGUAGE 'sql'
-       AS 'SELECT $NN > NN';
+       AS 'SELECT $N > NN';
 CREATE FUNCTION functest_F_2(int) RETURNS bool LANGUAGE 'sql'
-       CALLED ON NULL INPUT AS 'SELECT $NN = NN';
+       CALLED ON NULL INPUT AS 'SELECT $N = NN';
 CREATE FUNCTION functest_F_3(int) RETURNS bool LANGUAGE 'sql'
-       RETURNS NULL ON NULL INPUT AS 'SELECT $NN < NN';
+       RETURNS NULL ON NULL INPUT AS 'SELECT $N < NN';
 CREATE FUNCTION functest_F_4(int) RETURNS bool LANGUAGE 'sql'
-       STRICT AS 'SELECT $NN = NN';
+       STRICT AS 'SELECT $N = NN';
 SELECT proname, proisstrict FROM pg_proc
        WHERE oid in ('functest_F_1'::regproc,
                      'functest_F_2'::regproc,
@@ -338,10 +338,10 @@ Query Text: SELECT proname, proisstrict FROM pg_proc
                      'functest_F_2'::regproc,
                      'functest_F_3'::regproc,
                      'functest_F_4'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=28.23..28.24 rows=4 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21028,21029,21030,21031}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..28.19 rows=4 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | proisstrict 
 --------------+-------------
  functest_f_1 | f
@@ -364,10 +364,10 @@ Query Text: SELECT proname, proisstrict FROM pg_proc
                      'functest_F_2'::regproc,
                      'functest_F_3'::regproc,
                      'functest_F_4'::regproc) ORDER BY proname;
-Sort  (cost=N..N rows=NN width=65)
+Sort  (cost=28.23..28.24 rows=4 width=65)
   Sort Key: proname
-  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=N..N rows=NN width=65)
-        Index Cond: (oid = ANY ('{21028,21029,21030,21031}'::oid[]))
+  ->  Index Scan using pg_proc_oid_index on pg_proc  (cost=0.28..28.19 rows=4 width=65)
+        Index Cond: (oid = ANY ('NN'::oid[]))
    proname    | proisstrict 
 --------------+-------------
  functest_f_1 | f
@@ -380,55 +380,55 @@ Sort  (cost=N..N rows=NN width=65)
 SELECT pg_get_functiondef('functest_A_1'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_A_1'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                          pg_get_functiondef                         
 --------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_a_1(text, date)+
   RETURNS boolean                                                  +
   LANGUAGE sql                                                     +
- AS $function$SELECT $1 = 'abcd' AND $2 > '2001-01-01'$function$   +
+ AS $function$SELECT $N = 'abcd' AND $N > '2001-01-01'$function$   +
  
 (1 row)
 
 SELECT pg_get_functiondef('functest_B_3'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_B_3'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                        pg_get_functiondef                        
 -----------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_b_3(integer)+
   RETURNS boolean                                               +
   LANGUAGE sql                                                  +
   STABLE                                                        +
- AS $function$SELECT $NN = NN$function$                           +
+ AS $function$SELECT $N = N$function$                           +
  
 (1 row)
 
 SELECT pg_get_functiondef('functest_C_3'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_C_3'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                        pg_get_functiondef                        
 -----------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_c_3(integer)+
   RETURNS boolean                                               +
   LANGUAGE sql                                                  +
   SECURITY DEFINER                                              +
- AS $function$SELECT $NN < NN$function$                           +
+ AS $function$SELECT $N < N$function$                           +
  
 (1 row)
 
 SELECT pg_get_functiondef('functest_F_2'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_F_2'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                        pg_get_functiondef                        
 -----------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_f_2(integer)+
   RETURNS boolean                                               +
   LANGUAGE sql                                                  +
   STRICT                                                        +
- AS $function$SELECT $NN = NN$function$                          +
+ AS $function$SELECT $N = NN$function$                          +
  
 (1 row)
 
@@ -477,9 +477,9 @@ ERROR:  SQL function with unquoted function body cannot have polymorphic argumen
 -- check reporting of parse-analysis errors
 CREATE FUNCTION functest_S_xx(x date) RETURNS boolean
     LANGUAGE SQL
-    RETURN x > 1;
+    RETURN x > N;
 ERROR:  operator does not exist: date > integer
-LINE 3:     RETURN x > 1;
+LINE 3:     RETURN x > N;
                      ^
 DETAIL:  No operator of that name accepts the given argument types.
 HINT:  You might need to add explicit type casts.
@@ -487,12 +487,12 @@ HINT:  You might need to add explicit type casts.
 CREATE FUNCTION functest_S_15(x int) RETURNS boolean
 LANGUAGE SQL
 BEGIN ATOMIC
-    select case when x % NN = NN then true else false end;
+    select case when x % N = N then true else false end;
 END;
 SELECT functest_S_1('abcd', '2020-01-01');
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_S_1('abcd', '2020-01-01');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  functest_s_1 
 --------------
  t
@@ -501,7 +501,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT functest_S_2(ARRAY['1', '2', '3']);
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_S_2(ARRAY['1', '2', '3']);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  functest_s_2 
 --------------
             1
@@ -510,7 +510,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT functest_S_3();
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_S_3();
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  functest_s_3 
 --------------
  f
@@ -519,7 +519,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT functest_S_10('abcd', '2020-01-01');
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_S_10('abcd', '2020-01-01');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  functest_s_10 
 ---------------
  t
@@ -528,13 +528,13 @@ Result  (cost=N..N rows=NN width=1)
 SELECT functest_S_13();
 INFO:  duration: N ms  plan:
 Query Text: 
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: 
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_S_13();
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.26 rows=1 width=1)
  functest_s_13 
 ---------------
  f
@@ -543,7 +543,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_get_functiondef('functest_S_1'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_1'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                            pg_get_functiondef                           
 ------------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_1(a text, b date)+
@@ -556,7 +556,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_get_functiondef('functest_S_2'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_2'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                         pg_get_functiondef                        
 ------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_2(a text[])+
@@ -569,7 +569,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_get_functiondef('functest_S_3'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_3'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                     pg_get_functiondef                    
 ----------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_3()+
@@ -582,7 +582,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_get_functiondef('functest_S_3a'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_3a'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                     pg_get_functiondef                     
 -----------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_3a()+
@@ -597,7 +597,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_get_functiondef('functest_S_10'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_10'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                            pg_get_functiondef                            
 -------------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_10(a text, b date)+
@@ -612,7 +612,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_get_functiondef('functest_S_13'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_13'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                     pg_get_functiondef                     
 -----------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_13()+
@@ -628,7 +628,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_get_functiondef('functest_S_15'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_15'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                          pg_get_functiondef                         
 --------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_15(x integer)+
@@ -637,7 +637,7 @@ Result  (cost=N..N rows=NN width=32)
  BEGIN ATOMIC                                                      +
   SELECT                                                           +
           CASE                                                     +
-              WHEN ((x % 2) = 0) THEN true                         +
+              WHEN ((x % 2) = N) THEN true                         +
               ELSE false                                           +
           END AS "case";                                           +
  END                                                               +
@@ -647,7 +647,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_get_functiondef('functest_S_16'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_S_16'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                               pg_get_functiondef                               
 -------------------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_s_16(a integer, b integer)+
@@ -667,7 +667,7 @@ LANGUAGE sql AS $$ select point(x,y); $$;
 SELECT functest_out_point(11,22);
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_out_point(11,22);
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  functest_out_point 
 --------------------
  (11,22)
@@ -678,7 +678,7 @@ LANGUAGE sql AS $$ select point($1,y); $$;
 SELECT functest_out_point2(11,22);
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_out_point2(11,22);
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  functest_out_point2 
 ---------------------
  (11,22)
@@ -689,7 +689,7 @@ BEGIN ATOMIC SELECT point(x,y); END;
 SELECT functest_out_point_sql(11,22);
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_out_point_sql(11,22);
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  functest_out_point_sql 
 ------------------------
  (11,22)
@@ -698,7 +698,7 @@ Result  (cost=N..N rows=NN width=16)
 SELECT pg_get_functiondef('functest_out_point_sql'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_out_point_sql'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                                                   pg_get_functiondef                                                   
 -----------------------------------------------------------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_out_point_sql(OUT p point, x double precision, y double precision)+
@@ -715,7 +715,7 @@ BEGIN ATOMIC SELECT point($1,y); END;
 SELECT functest_out_point2_sql(11,22);
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_out_point2_sql(11,22);
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  functest_out_point2_sql 
 -------------------------
  (11,22)
@@ -724,7 +724,7 @@ Result  (cost=N..N rows=NN width=16)
 SELECT pg_get_functiondef('functest_out_point2_sql'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_out_point2_sql'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                                                   pg_get_functiondef                                                  
 ----------------------------------------------------------------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_out_point2_sql(OUT p point, double precision, y double precision)+
@@ -751,21 +751,21 @@ CREATE TABLE functest3 (a int);
 INSERT INTO functest3 VALUES (1), (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO functest3 VALUES (1), (2);
-Insert on functest3  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on functest3  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
 CREATE VIEW functestv3 AS SELECT * FROM functest3;
 CREATE FUNCTION functest_S_14() RETURNS bigint
     RETURN (SELECT count(*) FROM functestv3);
 SELECT functest_S_14();
 INFO:  duration: N ms  plan:
 Query Text: 
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=41.88..41.89 rows=1 width=8)
   InitPlan expr_1
-    ->  Aggregate  (cost=N..N rows=NN width=8)
-          ->  Seq Scan on functest3  (cost=N..N rows=NN width=0)
+    ->  Aggregate  (cost=41.88..41.88 rows=1 width=8)
+          ->  Seq Scan on functest3  (cost=0.00..35.50 rows=2550 width=0)
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_S_14();
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.26 rows=1 width=8)
  functest_s_14 
 ---------------
              2
@@ -810,7 +810,7 @@ ALTER TABLE functest_mtgt DROP COLUMN c;	-- not assigned, so OK
 SELECT pg_get_functiondef('functest_merge'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_functiondef('functest_merge'::regproc);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                      pg_get_functiondef                     
 ------------------------------------------------------------
  CREATE OR REPLACE FUNCTION temp_func_test.functest_merge()+
@@ -851,183 +851,183 @@ SELECT routine_name, ordinal_position, parameter_name, parameter_default
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.02 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.02 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.02 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.02 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.02 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.unnest($1) WITH ORDINALITY
 Query Parameters: $1 = ...
-Function Scan on unnest  (cost=N..N rows=NN width=8)
+Function Scan on unnest  (cost=0.00..0.13 rows=10 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT routine_name, ordinal_position, parameter_name, parameter_default
     FROM information_schema.parameters JOIN information_schema.routines USING (specific_schema, specific_name)
     WHERE routine_schema = 'temp_func_test' AND routine_name ~ '^functest_is_'
     ORDER BY 1, 2;
-Sort  (cost=N..N rows=NN width=164)
+Sort  (cost=370.06..370.07 rows=4 width=164)
   Sort Key: ((p.proname)::information_schema.sql_identifier), ((((information_schema._pg_expandarray(COALESCE(p_1.proallargtypes, (p_1.proargtypes)::oid[])))).n)::information_schema.cardinal_number)
-  ->  Nested Loop  (cost=N..N rows=NN width=164)
+  ->  Nested Loop  (cost=18.42..370.02 rows=4 width=164)
         Join Filter: (l.oid = p.prolang)
-        ->  Nested Loop  (cost=N..N rows=NN width=195)
-              ->  Nested Loop  (cost=N..N rows=NN width=199)
-                    ->  Merge Join  (cost=N..N rows=NN width=195)
+        ->  Nested Loop  (cost=18.42..368.71 rows=4 width=195)
+              ->  Nested Loop  (cost=18.27..368.24 rows=4 width=199)
+                    ->  Merge Join  (cost=18.00..366.91 rows=4 width=195)
                           Merge Cond: (n.oid = p.pronamespace)
                           Join Filter: (nameconcatoid(p_1.proname, p_1.oid) = nameconcatoid(p.proname, p.oid))
-                          ->  Nested Loop  (cost=N..N rows=NN width=195)
-                                ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N..N rows=NN width=68)
+                          ->  Nested Loop  (cost=1.21..384.01 rows=4030 width=195)
+                                ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.13..8.22 rows=1 width=68)
                                       Filter: (nspname = 'temp_func_test'::name)
-                                ->  ProjectSet  (cost=N..N rows=NN width=287)
-                                      ->  Hash Join  (cost=N..N rows=NN width=297)
+                                ->  ProjectSet  (cost=1.07..295.19 rows=4030 width=287)
+                                      ->  Hash Join  (cost=1.07..172.27 rows=403 width=297)
                                             Hash Cond: (p_1.pronamespace = n_1.oid)
-                                            ->  Seq Scan on pg_proc p_1  (cost=N..N rows=NN width=237)
+                                            ->  Seq Scan on pg_proc p_1  (cost=0.00..161.42 rows=2016 width=237)
                                                   Filter: (pg_has_role(proowner, 'USAGE'::text) OR has_function_privilege(oid, 'EXECUTE'::text))
-                                            ->  Hash  (cost=N..N rows=NN width=68)
-                                                  ->  Seq Scan on pg_namespace n_1  (cost=N..N rows=NN width=68)
+                                            ->  Hash  (cost=1.06..1.06 rows=1 width=68)
+                                                  ->  Seq Scan on pg_namespace n_1  (cost=0.00..1.06 rows=1 width=68)
                                                         Filter: (nspname = 'temp_func_test'::name)
-                          ->  Materialize  (cost=N..N rows=NN width=76)
-                                ->  Sort  (cost=N..N rows=NN width=76)
+                          ->  Materialize  (cost=16.79..16.80 rows=1 width=76)
+                                ->  Sort  (cost=16.79..16.79 rows=1 width=76)
                                       Sort Key: p.pronamespace
-                                      ->  Nested Loop Left Join  (cost=N..N rows=NN width=76)
+                                      ->  Nested Loop Left Join  (cost=0.69..16.78 rows=1 width=76)
                                             Join Filter: (p.prokind <> 'p'::"char")
-                                            ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N..N rows=NN width=81)
+                                            ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.31 rows=1 width=81)
                                                   Index Cond: ((proname >= 'functest_is_'::text) AND (proname < 'functest_is`'::text))
                                                   Filter: ((proname ~ '^functest_is_'::text) AND (pg_has_role(proowner, 'USAGE'::text) OR has_function_privilege(oid, 'EXECUTE'::text)))
-                                            ->  Nested Loop  (cost=N..N rows=NN width=4)
-                                                  ->  Index Scan using pg_type_oid_index on pg_type t_1  (cost=N..N rows=NN width=8)
+                                            ->  Nested Loop  (cost=0.41..8.46 rows=1 width=4)
+                                                  ->  Index Scan using pg_type_oid_index on pg_type t_1  (cost=0.28..8.29 rows=1 width=8)
                                                         Index Cond: (oid = p.prorettype)
-                                                  ->  Index Only Scan using pg_namespace_oid_index on pg_namespace nt_1  (cost=N..N rows=NN width=4)
+                                                  ->  Index Only Scan using pg_namespace_oid_index on pg_namespace nt_1  (cost=0.13..0.16 rows=1 width=4)
                                                         Index Cond: (oid = t_1.typnamespace)
-                    ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=8)
+                    ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..0.33 rows=1 width=8)
                           Index Cond: (oid = ((information_schema._pg_expandarray(COALESCE(p_1.proallargtypes, (p_1.proargtypes)::oid[])))).x)
-              ->  Memoize  (cost=N..N rows=NN width=4)
+              ->  Memoize  (cost=0.14..0.17 rows=1 width=4)
                     Cache Key: t.typnamespace
                     Cache Mode: logical
-                    Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-                    ->  Index Only Scan using pg_namespace_oid_index on pg_namespace nt  (cost=N..N rows=NN width=4)
+                    Estimates: capacity=2 distinct keys=2 lookups=4 hit percent=50.00%
+                    ->  Index Only Scan using pg_namespace_oid_index on pg_namespace nt  (cost=0.13..0.16 rows=1 width=4)
                           Index Cond: (oid = t.typnamespace)
-        ->  Materialize  (cost=N..N rows=NN width=4)
-              ->  Seq Scan on pg_language l  (cost=N..N rows=NN width=4)
+        ->  Materialize  (cost=0.00..1.06 rows=4 width=4)
+              ->  Seq Scan on pg_language l  (cost=0.00..1.04 rows=4 width=4)
  routine_name  | ordinal_position | parameter_name | parameter_default 
 ---------------+------------------+----------------+-------------------
  functest_is_1 |                1 | a              | 
@@ -1072,78 +1072,78 @@ Query Text: SELECT r0.routine_name, r1.routine_name
   WHERE r0.routine_schema = 'temp_func_test' AND
         r1.routine_schema = 'temp_func_test'
   ORDER BY 1, 2;
-Sort  (cost=N..N rows=NN width=128)
+Sort  (cost=461.69..461.70 rows=4 width=128)
   Sort Key: ((p.proname)::information_schema.sql_identifier), ((p_1.proname)::information_schema.sql_identifier)
-  ->  Hash Join  (cost=N..N rows=NN width=128)
+  ->  Hash Join  (cost=276.96..461.65 rows=4 width=128)
         Hash Cond: (nameconcatoid(p_1.proname, p_1.oid) = (rru.routine_name)::name)
-        ->  Hash Join  (cost=N..N rows=NN width=68)
+        ->  Hash Join  (cost=70.52..252.12 rows=407 width=68)
               Hash Cond: (p_1.prolang = l_1.oid)
-              ->  Hash Left Join  (cost=N..N rows=NN width=72)
+              ->  Hash Left Join  (cost=69.43..248.82 rows=407 width=72)
                     Hash Cond: (p_1.prorettype = t_1.oid)
                     Join Filter: (p_1.prokind <> 'p'::"char")
-                    ->  Hash Join  (cost=N..N rows=NN width=77)
+                    ->  Hash Join  (cost=1.07..173.86 rows=407 width=77)
                           Hash Cond: (p_1.pronamespace = n_1.oid)
-                          ->  Seq Scan on pg_proc p_1  (cost=N..N rows=NN width=81)
+                          ->  Seq Scan on pg_proc p_1  (cost=0.00..162.91 rows=2034 width=81)
                                 Filter: (pg_has_role(proowner, 'USAGE'::text) OR has_function_privilege(oid, 'EXECUTE'::text))
-                          ->  Hash  (cost=N..N rows=NN width=4)
-                                ->  Seq Scan on pg_namespace n_1  (cost=N..N rows=NN width=4)
+                          ->  Hash  (cost=1.06..1.06 rows=1 width=4)
+                                ->  Seq Scan on pg_namespace n_1  (cost=0.00..1.06 rows=1 width=4)
                                       Filter: (nspname = 'temp_func_test'::name)
-                    ->  Hash  (cost=N..N rows=NN width=4)
-                          ->  Hash Join  (cost=N..N rows=NN width=4)
+                    ->  Hash  (cost=51.79..51.79 rows=1325 width=4)
+                          ->  Hash Join  (cost=1.11..51.79 rows=1325 width=4)
                                 Hash Cond: (t_1.typnamespace = nt_1.oid)
-                                ->  Seq Scan on pg_type t_1  (cost=N..N rows=NN width=8)
-                                ->  Hash  (cost=N..N rows=NN width=4)
-                                      ->  Seq Scan on pg_namespace nt_1  (cost=N..N rows=NN width=4)
-              ->  Hash  (cost=N..N rows=NN width=4)
-                    ->  Seq Scan on pg_language l_1  (cost=N..N rows=NN width=4)
-        ->  Hash  (cost=N..N rows=NN width=128)
-              ->  Nested Loop  (cost=N..N rows=NN width=128)
-                    ->  Nested Loop Left Join  (cost=N..N rows=NN width=132)
+                                ->  Seq Scan on pg_type t_1  (cost=0.00..44.25 rows=1325 width=8)
+                                ->  Hash  (cost=1.05..1.05 rows=5 width=4)
+                                      ->  Seq Scan on pg_namespace nt_1  (cost=0.00..1.05 rows=5 width=4)
+              ->  Hash  (cost=1.04..1.04 rows=4 width=4)
+                    ->  Seq Scan on pg_language l_1  (cost=0.00..1.04 rows=4 width=4)
+        ->  Hash  (cost=206.42..206.42 rows=2 width=128)
+              ->  Nested Loop  (cost=31.82..206.42 rows=2 width=128)
+                    ->  Nested Loop Left Join  (cost=31.69..206.11 rows=2 width=132)
                           Join Filter: (p.prokind <> 'p'::"char")
-                          ->  Nested Loop  (cost=N..N rows=NN width=137)
-                                ->  Hash Join  (cost=N..N rows=NN width=141)
+                          ->  Nested Loop  (cost=31.28..205.01 rows=2 width=137)
+                                ->  Hash Join  (cost=31.14..204.32 rows=10 width=141)
                                       Hash Cond: (nameconcatoid(p.proname, p.oid) = (rru.specific_name)::name)
-                                      ->  Seq Scan on pg_proc p  (cost=N..N rows=NN width=81)
+                                      ->  Seq Scan on pg_proc p  (cost=0.00..162.91 rows=2034 width=81)
                                             Filter: (pg_has_role(proowner, 'USAGE'::text) OR has_function_privilege(oid, 'EXECUTE'::text))
-                                      ->  Hash  (cost=N..N rows=NN width=128)
-                                            ->  Subquery Scan on rru  (cost=N..N rows=NN width=128)
-                                                  ->  Unique  (cost=N..N rows=NN width=384)
-                                                        ->  Sort  (cost=N..N rows=NN width=384)
+                                      ->  Hash  (cost=31.12..31.12 rows=1 width=128)
+                                            ->  Subquery Scan on rru  (cost=31.10..31.12 rows=1 width=128)
+                                                  ->  Unique  (cost=31.10..31.11 rows=1 width=384)
+                                                        ->  Sort  (cost=31.10..31.10 rows=1 width=384)
                                                               Sort Key: ((np.nspname)::information_schema.sql_identifier), ((nameconcatoid(p_2.proname, p_2.oid))::information_schema.sql_identifier), ((np1.nspname)::information_schema.sql_identifier), ((nameconcatoid(p1.proname, p1.oid))::information_schema.sql_identifier)
-                                                              ->  Nested Loop  (cost=N..N rows=NN width=384)
-                                                                    ->  Nested Loop  (cost=N..N rows=NN width=204)
-                                                                          ->  Nested Loop  (cost=N..N rows=NN width=136)
-                                                                                ->  Nested Loop  (cost=N..N rows=NN width=76)
-                                                                                      ->  Bitmap Heap Scan on pg_depend d  (cost=N..N rows=NN width=8)
-                                                                                            Recheck Cond: ((classid = '1255'::oid) AND (refclassid = '1255'::oid))
-                                                                                            ->  BitmapAnd  (cost=N..N rows=NN width=0)
-                                                                                                  ->  Bitmap Index Scan on pg_depend_depender_index  (cost=N..N rows=NN width=0)
-                                                                                                        Index Cond: (classid = '1255'::oid)
-                                                                                                  ->  Bitmap Index Scan on pg_depend_reference_index  (cost=N..N rows=NN width=0)
-                                                                                                        Index Cond: (refclassid = '1255'::oid)
-                                                                                      ->  Index Scan using pg_proc_oid_index on pg_proc p_2  (cost=N..N rows=NN width=72)
+                                                              ->  Nested Loop  (cost=10.94..31.09 rows=1 width=384)
+                                                                    ->  Nested Loop  (cost=10.81..30.91 rows=1 width=204)
+                                                                          ->  Nested Loop  (cost=10.53..22.59 rows=1 width=136)
+                                                                                ->  Nested Loop  (cost=10.39..22.43 rows=1 width=76)
+                                                                                      ->  Bitmap Heap Scan on pg_depend d  (cost=10.11..14.13 rows=1 width=8)
+                                                                                            Recheck Cond: ((classid = 'NN'::oid) AND (refclassid = 'NN'::oid))
+                                                                                            ->  BitmapAnd  (cost=10.11..10.11 rows=1 width=0)
+                                                                                                  ->  Bitmap Index Scan on pg_depend_depender_index  (cost=0.00..4.67 rows=51 width=0)
+                                                                                                        Index Cond: (classid = 'NN'::oid)
+                                                                                                  ->  Bitmap Index Scan on pg_depend_reference_index  (cost=0.00..5.20 rows=122 width=0)
+                                                                                                        Index Cond: (refclassid = 'NN'::oid)
+                                                                                      ->  Index Scan using pg_proc_oid_index on pg_proc p_2  (cost=0.28..8.30 rows=1 width=72)
                                                                                             Index Cond: (oid = d.objid)
                                                                                             Filter: (prokind = ANY ('{f,p}'::"char"[]))
-                                                                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=N..N rows=NN width=68)
+                                                                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=0.13..0.15 rows=1 width=68)
                                                                                       Index Cond: (oid = p_2.pronamespace)
-                                                                          ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N..N rows=NN width=72)
+                                                                          ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..8.30 rows=1 width=72)
                                                                                 Index Cond: (oid = d.refobjid)
                                                                                 Filter: ((prokind = ANY ('{f,p}'::"char"[])) AND pg_has_role(proowner, 'USAGE'::text))
-                                                                    ->  Index Scan using pg_namespace_oid_index on pg_namespace np1  (cost=N..N rows=NN width=68)
+                                                                    ->  Index Scan using pg_namespace_oid_index on pg_namespace np1  (cost=0.13..0.16 rows=1 width=68)
                                                                           Index Cond: (oid = p1.pronamespace)
-                                ->  Memoize  (cost=N..N rows=NN width=4)
+                                ->  Memoize  (cost=0.14..0.17 rows=1 width=4)
                                       Cache Key: p.pronamespace
                                       Cache Mode: logical
-                                      Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N.N%
-                                      ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N..N rows=NN width=4)
+                                      Estimates: capacity=2 distinct keys=2 lookups=10 hit percent=80.00%
+                                      ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.13..0.16 rows=1 width=4)
                                             Index Cond: (oid = p.pronamespace)
                                             Filter: (nspname = 'temp_func_test'::name)
-                          ->  Nested Loop  (cost=N..N rows=NN width=4)
-                                ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N..N rows=NN width=8)
+                          ->  Nested Loop  (cost=0.41..0.54 rows=1 width=4)
+                                ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..0.37 rows=1 width=8)
                                       Index Cond: (oid = p.prorettype)
-                                ->  Index Only Scan using pg_namespace_oid_index on pg_namespace nt  (cost=N..N rows=NN width=4)
+                                ->  Index Only Scan using pg_namespace_oid_index on pg_namespace nt  (cost=0.13..0.16 rows=1 width=4)
                                       Index Cond: (oid = t.typnamespace)
-                    ->  Index Only Scan using pg_language_oid_index on pg_language l  (cost=N..N rows=NN width=4)
+                    ->  Index Only Scan using pg_language_oid_index on pg_language l  (cost=0.13..0.15 rows=1 width=4)
                           Index Cond: (oid = p.prolang)
   routine_name  |  routine_name  
 ----------------+----------------
@@ -1157,30 +1157,30 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT routine_name, sequence_name FROM information_schema.routine_sequence_usage
   WHERE routine_schema = 'temp_func_test'
   ORDER BY 1, 2;
-Sort  (cost=N..N rows=NN width=128)
+Sort  (cost=65.95..65.95 rows=1 width=128)
   Sort Key: routine_sequence_usage.routine_name, routine_sequence_usage.sequence_name
-  ->  Subquery Scan on routine_sequence_usage  (cost=N..N rows=NN width=128)
-        ->  Unique  (cost=N..N rows=NN width=576)
-              ->  Sort  (cost=N..N rows=NN width=576)
+  ->  Subquery Scan on routine_sequence_usage  (cost=65.91..65.94 rows=1 width=128)
+        ->  Unique  (cost=65.91..65.93 rows=1 width=576)
+              ->  Sort  (cost=65.91..65.92 rows=1 width=576)
                     Sort Key: ((nameconcatoid(p.proname, p.oid))::information_schema.sql_identifier), ((p.proname)::information_schema.sql_identifier), ((ns.nspname)::information_schema.sql_identifier), ((s.relname)::information_schema.sql_identifier)
-                    ->  Nested Loop  (cost=N..N rows=NN width=576)
+                    ->  Nested Loop  (cost=4.72..65.90 rows=1 width=576)
                           Join Filter: (s.relnamespace = ns.oid)
-                          ->  Nested Loop  (cost=N..N rows=NN width=200)
-                                ->  Nested Loop  (cost=N..N rows=NN width=140)
-                                      ->  Nested Loop  (cost=N..N rows=NN width=72)
-                                            ->  Seq Scan on pg_class s  (cost=N..N rows=NN width=72)
+                          ->  Nested Loop  (cost=4.72..64.78 rows=1 width=200)
+                                ->  Nested Loop  (cost=4.58..64.60 rows=1 width=140)
+                                      ->  Nested Loop  (cost=4.30..58.08 rows=1 width=72)
+                                            ->  Seq Scan on pg_class s  (cost=0.00..46.99 rows=1 width=72)
                                                   Filter: (pg_has_role(relowner, 'USAGE'::text) AND (relkind = 'S'::"char"))
-                                            ->  Bitmap Heap Scan on pg_depend d  (cost=N..N rows=NN width=8)
-                                                  Recheck Cond: ((refclassid = '1259'::oid) AND (refobjid = s.oid))
-                                                  Filter: (classid = '1255'::oid)
-                                                  ->  Bitmap Index Scan on pg_depend_reference_index  (cost=N..N rows=NN width=0)
-                                                        Index Cond: ((refclassid = '1259'::oid) AND (refobjid = s.oid))
-                                      ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N..N rows=NN width=72)
+                                            ->  Bitmap Heap Scan on pg_depend d  (cost=4.30..11.07 rows=1 width=8)
+                                                  Recheck Cond: ((refclassid = 'NN'::oid) AND (refobjid = s.oid))
+                                                  Filter: (classid = 'NN'::oid)
+                                                  ->  Bitmap Index Scan on pg_depend_reference_index  (cost=0.00..4.30 rows=2 width=0)
+                                                        Index Cond: ((refclassid = 'NN'::oid) AND (refobjid = s.oid))
+                                      ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..6.52 rows=1 width=72)
                                             Index Cond: (oid = d.objid)
-                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=N..N rows=NN width=68)
+                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=0.13..0.16 rows=1 width=68)
                                       Index Cond: (oid = p.pronamespace)
                                       Filter: (nspname = 'temp_func_test'::name)
-                          ->  Seq Scan on pg_namespace ns  (cost=N..N rows=NN width=68)
+                          ->  Seq Scan on pg_namespace ns  (cost=0.00..1.05 rows=5 width=68)
  routine_name  | sequence_name 
 ---------------+---------------
  functest_is_5 | functest1
@@ -1194,35 +1194,35 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT routine_name, table_name, column_name FROM information_schema.routine_column_usage
   WHERE routine_schema = 'temp_func_test'
   ORDER BY 1, 2;
-Sort  (cost=N..N rows=NN width=192)
+Sort  (cost=121.28..121.29 rows=1 width=192)
   Sort Key: routine_column_usage.routine_name, routine_column_usage.table_name
-  ->  Subquery Scan on routine_column_usage  (cost=N..N rows=NN width=192)
-        ->  Unique  (cost=N..N rows=NN width=640)
-              ->  Sort  (cost=N..N rows=NN width=640)
+  ->  Subquery Scan on routine_column_usage  (cost=121.25..121.27 rows=1 width=192)
+        ->  Unique  (cost=121.25..121.26 rows=1 width=640)
+              ->  Sort  (cost=121.25..121.25 rows=1 width=640)
                     Sort Key: ((nameconcatoid(p.proname, p.oid))::information_schema.sql_identifier), ((p.proname)::information_schema.sql_identifier), ((nt.nspname)::information_schema.sql_identifier), ((t.relname)::information_schema.sql_identifier), ((a.attname)::information_schema.sql_identifier)
-                    ->  Nested Loop  (cost=N..N rows=NN width=640)
-                          ->  Nested Loop  (cost=N..N rows=NN width=264)
-                                ->  Nested Loop  (cost=N..N rows=NN width=204)
-                                      ->  Nested Loop  (cost=N..N rows=NN width=136)
+                    ->  Nested Loop  (cost=53.71..121.24 rows=1 width=640)
+                          ->  Nested Loop  (cost=53.58..120.97 rows=1 width=264)
+                                ->  Nested Loop  (cost=53.45..120.79 rows=1 width=204)
+                                      ->  Nested Loop  (cost=53.17..114.27 rows=1 width=136)
                                             Join Filter: ((d.refobjid = a.attrelid) AND (d.refobjsubid = a.attnum))
-                                            ->  Hash Join  (cost=N..N rows=NN width=84)
+                                            ->  Hash Join  (cost=52.88..103.65 rows=2 width=84)
                                                   Hash Cond: (t.oid = d.refobjid)
-                                                  ->  Seq Scan on pg_class t  (cost=N..N rows=NN width=72)
+                                                  ->  Seq Scan on pg_class t  (cost=0.00..49.33 rows=162 width=72)
                                                         Filter: (pg_has_role(relowner, 'USAGE'::text) AND (relkind = ANY ('{r,v,f,p}'::"char"[])))
-                                                  ->  Hash  (cost=N..N rows=NN width=12)
-                                                        ->  Bitmap Heap Scan on pg_depend d  (cost=N..N rows=NN width=12)
-                                                              Recheck Cond: (classid = '1255'::oid)
-                                                              Filter: (refclassid = '1259'::oid)
-                                                              ->  Bitmap Index Scan on pg_depend_depender_index  (cost=N..N rows=NN width=0)
-                                                                    Index Cond: (classid = '1255'::oid)
-                                            ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N..N rows=NN width=70)
+                                                  ->  Hash  (cost=52.66..52.66 rows=18 width=12)
+                                                        ->  Bitmap Heap Scan on pg_depend d  (cost=4.67..52.66 rows=18 width=12)
+                                                              Recheck Cond: (classid = 'NN'::oid)
+                                                              Filter: (refclassid = 'NN'::oid)
+                                                              ->  Bitmap Index Scan on pg_depend_depender_index  (cost=0.00..4.67 rows=51 width=0)
+                                                                    Index Cond: (classid = 'NN'::oid)
+                                            ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..5.19 rows=8 width=70)
                                                   Index Cond: (attrelid = t.oid)
-                                      ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N..N rows=NN width=72)
+                                      ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..6.52 rows=1 width=72)
                                             Index Cond: (oid = d.objid)
-                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=N..N rows=NN width=68)
+                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=0.13..0.16 rows=1 width=68)
                                       Index Cond: (oid = p.pronamespace)
                                       Filter: (nspname = 'temp_func_test'::name)
-                          ->  Index Scan using pg_namespace_oid_index on pg_namespace nt  (cost=N..N rows=NN width=68)
+                          ->  Index Scan using pg_namespace_oid_index on pg_namespace nt  (cost=0.13..0.22 rows=1 width=68)
                                 Index Cond: (oid = t.relnamespace)
  routine_name  | table_name | column_name 
 ---------------+------------+-------------
@@ -1236,31 +1236,31 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT routine_name, table_name FROM information_schema.routine_table_usage
   WHERE routine_schema = 'temp_func_test'
   ORDER BY 1, 2;
-Sort  (cost=N..N rows=NN width=128)
+Sort  (cost=117.33..117.34 rows=1 width=128)
   Sort Key: routine_table_usage.routine_name, routine_table_usage.table_name
-  ->  Subquery Scan on routine_table_usage  (cost=N..N rows=NN width=128)
-        ->  Unique  (cost=N..N rows=NN width=576)
-              ->  Sort  (cost=N..N rows=NN width=576)
+  ->  Subquery Scan on routine_table_usage  (cost=117.30..117.32 rows=1 width=128)
+        ->  Unique  (cost=117.30..117.31 rows=1 width=576)
+              ->  Sort  (cost=117.30..117.30 rows=1 width=576)
                     Sort Key: ((nameconcatoid(p.proname, p.oid))::information_schema.sql_identifier), ((p.proname)::information_schema.sql_identifier), ((nt.nspname)::information_schema.sql_identifier), ((t.relname)::information_schema.sql_identifier)
-                    ->  Nested Loop  (cost=N..N rows=NN width=576)
-                          ->  Nested Loop  (cost=N..N rows=NN width=200)
-                                ->  Nested Loop  (cost=N..N rows=NN width=140)
-                                      ->  Hash Join  (cost=N..N rows=NN width=72)
+                    ->  Nested Loop  (cost=53.43..117.29 rows=1 width=576)
+                          ->  Nested Loop  (cost=53.29..117.02 rows=1 width=200)
+                                ->  Nested Loop  (cost=53.16..116.69 rows=2 width=140)
+                                      ->  Hash Join  (cost=52.88..103.65 rows=2 width=72)
                                             Hash Cond: (t.oid = d.refobjid)
-                                            ->  Seq Scan on pg_class t  (cost=N..N rows=NN width=72)
+                                            ->  Seq Scan on pg_class t  (cost=0.00..49.33 rows=162 width=72)
                                                   Filter: (pg_has_role(relowner, 'USAGE'::text) AND (relkind = ANY ('{r,v,f,p}'::"char"[])))
-                                            ->  Hash  (cost=N..N rows=NN width=8)
-                                                  ->  Bitmap Heap Scan on pg_depend d  (cost=N..N rows=NN width=8)
-                                                        Recheck Cond: (classid = '1255'::oid)
-                                                        Filter: (refclassid = '1259'::oid)
-                                                        ->  Bitmap Index Scan on pg_depend_depender_index  (cost=N..N rows=NN width=0)
-                                                              Index Cond: (classid = '1255'::oid)
-                                      ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N..N rows=NN width=72)
+                                            ->  Hash  (cost=52.66..52.66 rows=18 width=8)
+                                                  ->  Bitmap Heap Scan on pg_depend d  (cost=4.67..52.66 rows=18 width=8)
+                                                        Recheck Cond: (classid = 'NN'::oid)
+                                                        Filter: (refclassid = 'NN'::oid)
+                                                        ->  Bitmap Index Scan on pg_depend_depender_index  (cost=0.00..4.67 rows=51 width=0)
+                                                              Index Cond: (classid = 'NN'::oid)
+                                      ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..6.52 rows=1 width=72)
                                             Index Cond: (oid = d.objid)
-                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=N..N rows=NN width=68)
+                                ->  Index Scan using pg_namespace_oid_index on pg_namespace np  (cost=0.13..0.16 rows=1 width=68)
                                       Index Cond: (oid = p.pronamespace)
                                       Filter: (nspname = 'temp_func_test'::name)
-                          ->  Index Scan using pg_namespace_oid_index on pg_namespace nt  (cost=N..N rows=NN width=68)
+                          ->  Index Scan using pg_namespace_oid_index on pg_namespace nt  (cost=0.13..0.22 rows=1 width=68)
                                 Index Cond: (oid = t.relnamespace)
  routine_name  | table_name 
 ---------------+------------
@@ -1277,7 +1277,7 @@ DROP TABLE functest2 CASCADE;
 NOTICE:  drop cascades to function functest_is_7()
 -- overload
 CREATE FUNCTION functest_B_2(bigint) RETURNS bool LANGUAGE 'sql'
-       IMMUTABLE AS 'SELECT $NN > NN';
+       IMMUTABLE AS 'SELECT $N > N';
 DROP FUNCTION functest_b_1;
 DROP FUNCTION functest_b_1;  -- error, not found
 ERROR:  could not find a function named "functest_b_1"
@@ -1300,12 +1300,12 @@ AS $$ SELECT i FROM generate_series(1, 100) i $$;
 SELECT functest_srf0() LIMIT 5;
 INFO:  duration: N ms  plan:
 Query Text: SELECT functest_srf0() LIMIT 5;
-Limit  (cost=N..N rows=NN width=4)
-  ->  ProjectSet  (cost=N..N rows=NN width=4)
-        ->  Result  (cost=N..N rows=NN width=0)
+Limit  (cost=0.00..0.03 rows=5 width=4)
+  ->  ProjectSet  (cost=0.00..5.27 rows=1000 width=4)
+        ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text:  SELECT i FROM generate_series(1, 100) i 
-Function Scan on generate_series i  (cost=N..N rows=NN width=4)
+Function Scan on generate_series i  (cost=0.00..1.00 rows=100 width=4)
  functest_srf0 
 ---------------
              1
@@ -1320,8 +1320,8 @@ CREATE TABLE functest3 (a int);
 INSERT INTO functest3 VALUES (1), (2), (3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO functest3 VALUES (1), (2), (3);
-Insert on functest3  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on functest3  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 CREATE FUNCTION functest_sri1() RETURNS SETOF int
 LANGUAGE SQL
 STABLE
@@ -1331,7 +1331,7 @@ AS '
 SELECT * FROM functest_sri1();
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM functest_sri1();
-Seq Scan on functest3  (cost=N..N rows=NN width=4)
+Seq Scan on functest3  (cost=0.00..35.50 rows=2550 width=4)
  functest_sri1 
 ---------------
              1
@@ -1342,7 +1342,7 @@ Seq Scan on functest3  (cost=N..N rows=NN width=4)
 EXPLAIN (verbose, costs off) SELECT * FROM functest_sri1();
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off) SELECT * FROM functest_sri1();
-Seq Scan on functest3  (cost=N..N rows=NN width=4)
+Seq Scan on functest3  (cost=0.00..35.50 rows=2550 width=4)
               QUERY PLAN              
 --------------------------------------
  Seq Scan on temp_func_test.functest3
@@ -1358,7 +1358,7 @@ END;
 SELECT * FROM functest_sri2();
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM functest_sri2();
-Seq Scan on functest3  (cost=N..N rows=NN width=4)
+Seq Scan on functest3  (cost=0.00..35.50 rows=2550 width=4)
  functest_sri2 
 ---------------
              1
@@ -1369,7 +1369,7 @@ Seq Scan on functest3  (cost=N..N rows=NN width=4)
 EXPLAIN (verbose, costs off) SELECT * FROM functest_sri2();
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off) SELECT * FROM functest_sri2();
-Seq Scan on functest3  (cost=N..N rows=NN width=4)
+Seq Scan on functest3  (cost=0.00..35.50 rows=2550 width=4)
               QUERY PLAN              
 --------------------------------------
  Seq Scan on temp_func_test.functest3
@@ -1385,10 +1385,10 @@ SELECT voidtest1(42);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT a + 1 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT voidtest1(42);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  voidtest1 
 -----------
  
@@ -1400,10 +1400,10 @@ SELECT voidtest2(11,22);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT a + 1 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT voidtest2(11,22);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  voidtest2 
 -----------
  
@@ -1413,7 +1413,7 @@ Result  (cost=N..N rows=NN width=4)
 EXPLAIN (verbose, costs off) SELECT voidtest2(11,22);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off) SELECT voidtest2(11,22);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
        QUERY PLAN        
 -------------------------
  Result
@@ -1427,11 +1427,11 @@ SELECT voidtest3(17);
 INFO:  duration: N ms  plan:
 Query Text:  INSERT INTO sometable VALUES(a + 1) 
 Query Parameters: $1 = ...
-Insert on sometable  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on sometable  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT voidtest3(17);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  voidtest3 
 -----------
  
@@ -1443,11 +1443,11 @@ SELECT voidtest4(39);
 INFO:  duration: N ms  plan:
 Query Text:  INSERT INTO sometable VALUES(a - 1) RETURNING f1 
 Query Parameters: $1 = ...
-Insert on sometable  (cost=N..N rows=NN width=4)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on sometable  (cost=0.00..0.01 rows=1 width=4)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT voidtest4(39);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  voidtest4 
 -----------
  
@@ -1456,7 +1456,7 @@ Result  (cost=N..N rows=NN width=4)
 TABLE sometable;
 INFO:  duration: N ms  plan:
 Query Text: TABLE sometable;
-Seq Scan on sometable  (cost=N..N rows=NN width=4)
+Seq Scan on sometable  (cost=0.00..35.50 rows=2550 width=4)
  f1 
 ----
  18
@@ -1469,11 +1469,11 @@ SELECT * FROM voidtest5(3);
 INFO:  duration: N ms  plan:
 Query Text:  SELECT generate_series(1, a) 
 Query Parameters: $1 = ...
-ProjectSet  (cost=N..N rows=NN width=4)
-  ->  Result  (cost=N..N rows=NN width=0)
+ProjectSet  (cost=0.00..0.03 rows=3 width=4)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM voidtest5(3);
-Function Scan on voidtest5  (cost=N..N rows=NN width=4)
+Function Scan on voidtest5  (cost=0.25..10.25 rows=1000 width=4)
  voidtest5 
 -----------
 (0 rows)
@@ -1491,11 +1491,11 @@ Query Text:
   create table ddl_test (f1 int);
   insert into ddl_test values (1.2);
 
-Insert on ddl_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on ddl_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT create_and_insert();
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  create_and_insert 
 -------------------
  
@@ -1504,7 +1504,7 @@ Result  (cost=N..N rows=NN width=4)
 TABLE ddl_test;
 INFO:  duration: N ms  plan:
 Query Text: TABLE ddl_test;
-Seq Scan on ddl_test  (cost=N..N rows=NN width=4)
+Seq Scan on ddl_test  (cost=0.00..35.50 rows=2550 width=4)
  f1 
 ----
   1
@@ -1520,11 +1520,11 @@ Query Text:
   alter table ddl_test alter column f1 type numeric;
   insert into ddl_test values (1.2);
 
-Insert on ddl_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on ddl_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: SELECT alter_and_insert();
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  alter_and_insert 
 ------------------
  
@@ -1533,7 +1533,7 @@ Result  (cost=N..N rows=NN width=4)
 TABLE ddl_test;
 INFO:  duration: N ms  plan:
 Query Text: TABLE ddl_test;
-Seq Scan on ddl_test  (cost=N..N rows=NN width=32)
+Seq Scan on ddl_test  (cost=0.00..23.60 rows=1360 width=32)
  f1  
 -----
    1
@@ -1554,16 +1554,16 @@ SELECT double_append(array_append(ARRAY[q1], q2), q3)
 INFO:  duration: N ms  plan:
 Query Text:  SELECT array_append($1, $2) || array_append($1, $2) 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text:  SELECT array_append($1, $2) || array_append($1, $2) 
 Query Parameters: $1 = ...
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: SELECT double_append(array_append(ARRAY[q1], q2), q3)
   FROM (VALUES(1,2,3), (4,5,6)) v(q1,q2,q3);
-ProjectSet  (cost=N..N rows=NN width=32)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+ProjectSet  (cost=0.00..10.54 rows=2000 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=12)
  double_append 
 ---------------
  {1,2,3,1,2,3}

@@ -6,7 +6,7 @@
 SELECT name 'name string' = name 'name string' AS "True";
 INFO:  duration: N ms  plan:
 Query Text: SELECT name 'name string' = name 'name string' AS "True";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  True 
 ------
  t
@@ -15,7 +15,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT name 'name string' = name 'name string ' AS "False";
 INFO:  duration: N ms  plan:
 Query Text: SELECT name 'name string' = name 'name string ' AS "False";
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  False 
 -------
  f
@@ -28,42 +28,42 @@ CREATE TABLE NAME_TBL(f1 name);
 INSERT INTO NAME_TBL(f1) VALUES ('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO NAME_TBL(f1) VALUES ('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR');
-Insert on name_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on name_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 INSERT INTO NAME_TBL(f1) VALUES ('1234567890abcdefghijklmnopqrstuvwxyz1234567890abcdefghijklmnopqr');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO NAME_TBL(f1) VALUES ('1234567890abcdefghijklmnopqrstuvwxyz1234567890abcdefghijklmnopqr');
-Insert on name_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on name_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 INSERT INTO NAME_TBL(f1) VALUES ('asdfghjkl;');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO NAME_TBL(f1) VALUES ('asdfghjkl;');
-Insert on name_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on name_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 INSERT INTO NAME_TBL(f1) VALUES ('343f%2a');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO NAME_TBL(f1) VALUES ('343f%2a');
-Insert on name_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on name_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 INSERT INTO NAME_TBL(f1) VALUES ('d34aaasdf');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO NAME_TBL(f1) VALUES ('d34aaasdf');
-Insert on name_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on name_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 INSERT INTO NAME_TBL(f1) VALUES ('');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO NAME_TBL(f1) VALUES ('');
-Insert on name_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on name_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 INSERT INTO NAME_TBL(f1) VALUES ('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO NAME_TBL(f1) VALUES ('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ');
-Insert on name_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on name_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 SELECT * FROM NAME_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM NAME_TBL;
-Seq Scan on name_tbl  (cost=N..N rows=NN width=64)
+Seq Scan on name_tbl  (cost=0.00..18.80 rows=880 width=64)
                                f1                                
 -----------------------------------------------------------------
  1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ
@@ -75,11 +75,11 @@ Seq Scan on name_tbl  (cost=N..N rows=NN width=64)
  1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ
 (7 rows)
 
-SELECT c.f1 FROM NAME_TBL c WHERE c.f1 <> '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+SELECT c.f1 FROM NAME_TBL c WHERE c.fN <> '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
 INFO:  duration: N ms  plan:
-Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 <> '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
-  Filter: (f1 <> '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
+Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.fN <> '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=876 width=64)
+  Filter: (fN <> '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
                                f1                                
 -----------------------------------------------------------------
  1234567890abcdefghijklmnopqrstuvwxyz1234567890abcdefghijklmnopq
@@ -89,32 +89,32 @@ Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
  
 (5 rows)
 
-SELECT c.f1 FROM NAME_TBL c WHERE c.f1 = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+SELECT c.f1 FROM NAME_TBL c WHERE c.fN = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
 INFO:  duration: N ms  plan:
-Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
-  Filter: (f1 = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
+Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.fN = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=4 width=64)
+  Filter: (fN = '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
                                f1                                
 -----------------------------------------------------------------
  1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ
  1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ
 (2 rows)
 
-SELECT c.f1 FROM NAME_TBL c WHERE c.f1 < '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+SELECT c.f1 FROM NAME_TBL c WHERE c.fN < '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
 INFO:  duration: N ms  plan:
-Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 < '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
-  Filter: (f1 < '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
+Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.fN < '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=293 width=64)
+  Filter: (fN < '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
  f1 
 ----
  
 (1 row)
 
-SELECT c.f1 FROM NAME_TBL c WHERE c.f1 <= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+SELECT c.f1 FROM NAME_TBL c WHERE c.fN <= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
 INFO:  duration: N ms  plan:
-Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 <= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
-  Filter: (f1 <= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
+Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.fN <= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=293 width=64)
+  Filter: (fN <= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
                                f1                                
 -----------------------------------------------------------------
  1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ
@@ -122,11 +122,11 @@ Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
  1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ
 (3 rows)
 
-SELECT c.f1 FROM NAME_TBL c WHERE c.f1 > '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+SELECT c.f1 FROM NAME_TBL c WHERE c.fN > '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
 INFO:  duration: N ms  plan:
-Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 > '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
-  Filter: (f1 > '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
+Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.fN > '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=293 width=64)
+  Filter: (fN > '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
                                f1                                
 -----------------------------------------------------------------
  1234567890abcdefghijklmnopqrstuvwxyz1234567890abcdefghijklmnopq
@@ -135,11 +135,11 @@ Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
  d34aaasdf
 (4 rows)
 
-SELECT c.f1 FROM NAME_TBL c WHERE c.f1 >= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+SELECT c.f1 FROM NAME_TBL c WHERE c.fN >= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
 INFO:  duration: N ms  plan:
-Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 >= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
-  Filter: (f1 >= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
+Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.fN >= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQR';
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=293 width=64)
+  Filter: (fN >= '1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ'::name)
                                f1                                
 -----------------------------------------------------------------
  1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890ABCDEFGHIJKLMNOPQ
@@ -153,7 +153,7 @@ Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
 SELECT c.f1 FROM NAME_TBL c WHERE c.f1 ~ '.*';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 ~ '.*';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=4 width=64)
   Filter: (f1 ~ '.*'::text)
                                f1                                
 -----------------------------------------------------------------
@@ -169,7 +169,7 @@ Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
 SELECT c.f1 FROM NAME_TBL c WHERE c.f1 !~ '.*';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 !~ '.*';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=876 width=64)
   Filter: (f1 !~ '.*'::text)
  f1 
 ----
@@ -178,7 +178,7 @@ Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
 SELECT c.f1 FROM NAME_TBL c WHERE c.f1 ~ '[0-9]';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 ~ '[0-9]';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=4 width=64)
   Filter: (f1 ~ '[0-9]'::text)
                                f1                                
 -----------------------------------------------------------------
@@ -192,7 +192,7 @@ Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
 SELECT c.f1 FROM NAME_TBL c WHERE c.f1 ~ '.*asdf.*';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.f1 FROM NAME_TBL c WHERE c.f1 ~ '.*asdf.*';
-Seq Scan on name_tbl c  (cost=N..N rows=NN width=64)
+Seq Scan on name_tbl c  (cost=0.00..21.00 rows=4 width=64)
   Filter: (f1 ~ '.*asdf.*'::text)
      f1     
 ------------
@@ -215,7 +215,7 @@ NOTICE:  "SchemaX"."TableY"
 SELECT parse_ident('foo.boo');
 INFO:  duration: N ms  plan:
 Query Text: SELECT parse_ident('foo.boo');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  parse_ident 
 -------------
  {foo,boo}
@@ -226,7 +226,7 @@ ERROR:  string is not a valid identifier: "foo.boo[]"
 SELECT parse_ident('foo.boo[]', strict => false); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT parse_ident('foo.boo[]', strict => false);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  parse_ident 
 -------------
  {foo,boo}
@@ -248,7 +248,7 @@ ERROR:  string is not a valid identifier: "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 SELECT length(a[1]), length(a[2]) from parse_ident('"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx".yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy') as a ;
 INFO:  duration: N ms  plan:
 Query Text: SELECT length(a[1]), length(a[2]) from parse_ident('"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx".yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy') as a ;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  length | length 
 --------+--------
     414 |    289
@@ -257,7 +257,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT parse_ident(' first . "  second  " ."   third   ". "  ' || repeat('x',66) || '"');
 INFO:  duration: N ms  plan:
 Query Text: SELECT parse_ident(' first . "  second  " ."   third   ". "  ' || repeat('x',66) || '"');
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                                                 parse_ident                                                
 -----------------------------------------------------------------------------------------------------------
  {first,"  second  ","   third   ","  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}
@@ -266,7 +266,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT parse_ident(' first . "  second  " ."   third   ". "  ' || repeat('x',66) || '"')::name[];
 INFO:  duration: N ms  plan:
 Query Text: SELECT parse_ident(' first . "  second  " ."   third   ". "  ' || repeat('x',66) || '"')::name[];
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                                              parse_ident                                              
 ------------------------------------------------------------------------------------------------------
  {first,"  second  ","   third   ","  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}

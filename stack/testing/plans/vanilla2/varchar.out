@@ -9,47 +9,47 @@ CREATE TEMP TABLE VARCHAR_TBL(f1 varchar(1));
 INSERT INTO VARCHAR_TBL (f1) VALUES ('a');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARCHAR_TBL (f1) VALUES ('a');
-Insert on varchar_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on varchar_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO VARCHAR_TBL (f1) VALUES ('A');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARCHAR_TBL (f1) VALUES ('A');
-Insert on varchar_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on varchar_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- any of the following three input formats are acceptable
 INSERT INTO VARCHAR_TBL (f1) VALUES ('1');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARCHAR_TBL (f1) VALUES ('1');
-Insert on varchar_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on varchar_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO VARCHAR_TBL (f1) VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARCHAR_TBL (f1) VALUES (2);
-Insert on varchar_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on varchar_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO VARCHAR_TBL (f1) VALUES ('3');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARCHAR_TBL (f1) VALUES ('3');
-Insert on varchar_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on varchar_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- zero-length char
 INSERT INTO VARCHAR_TBL (f1) VALUES ('');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARCHAR_TBL (f1) VALUES ('');
-Insert on varchar_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on varchar_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- try varchar's of greater than 1 length
 INSERT INTO VARCHAR_TBL (f1) VALUES ('cd');
 ERROR:  value too long for type character varying(1)
 INSERT INTO VARCHAR_TBL (f1) VALUES ('c     ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO VARCHAR_TBL (f1) VALUES ('c     ');
-Insert on varchar_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on varchar_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT * FROM VARCHAR_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM VARCHAR_TBL;
-Seq Scan on varchar_tbl  (cost=N..N rows=NN width=8)
+Seq Scan on varchar_tbl  (cost=0.00..32.60 rows=2260 width=8)
  f1 
 ----
  a
@@ -63,12 +63,12 @@ Seq Scan on varchar_tbl  (cost=N..N rows=NN width=8)
 
 SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 <> 'a';
+   WHERE c.fN <> 'a';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 <> 'a';
-Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
+   WHERE c.fN <> 'a';
+Seq Scan on varchar_tbl c  (cost=0.00..38.25 rows=2249 width=8)
   Filter: ((f1)::text <> 'a'::text)
  f1 
 ----
@@ -82,12 +82,12 @@ Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
 
 SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 = 'a';
+   WHERE c.fN = 'a';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 = 'a';
-Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
+   WHERE c.fN = 'a';
+Seq Scan on varchar_tbl c  (cost=0.00..38.25 rows=11 width=8)
   Filter: ((f1)::text = 'a'::text)
  f1 
 ----
@@ -96,12 +96,12 @@ Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
 
 SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 < 'a';
+   WHERE c.fN < 'a';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 < 'a';
-Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
+   WHERE c.fN < 'a';
+Seq Scan on varchar_tbl c  (cost=0.00..38.25 rows=753 width=8)
   Filter: ((f1)::text < 'a'::text)
  f1 
 ----
@@ -114,12 +114,12 @@ Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
 
 SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 <= 'a';
+   WHERE c.fN <= 'a';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 <= 'a';
-Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
+   WHERE c.fN <= 'a';
+Seq Scan on varchar_tbl c  (cost=0.00..38.25 rows=753 width=8)
   Filter: ((f1)::text <= 'a'::text)
  f1 
 ----
@@ -133,12 +133,12 @@ Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
 
 SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 > 'a';
+   WHERE c.fN > 'a';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 > 'a';
-Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
+   WHERE c.fN > 'a';
+Seq Scan on varchar_tbl c  (cost=0.00..38.25 rows=753 width=8)
   Filter: ((f1)::text > 'a'::text)
  f1 
 ----
@@ -147,12 +147,12 @@ Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
 
 SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 >= 'a';
+   WHERE c.fN >= 'a';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.*
    FROM VARCHAR_TBL c
-   WHERE c.f1 >= 'a';
-Seq Scan on varchar_tbl c  (cost=N..N rows=NN width=8)
+   WHERE c.fN >= 'a';
+Seq Scan on varchar_tbl c  (cost=0.00..38.25 rows=753 width=8)
   Filter: ((f1)::text >= 'a'::text)
  f1 
 ----
@@ -172,7 +172,7 @@ ERROR:  value too long for type character varying(4)
 SELECT * FROM VARCHAR_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM VARCHAR_TBL;
-Seq Scan on varchar_tbl  (cost=N..N rows=NN width=20)
+Seq Scan on varchar_tbl  (cost=0.00..1.04 rows=4 width=20)
   f1  
 ------
  a
@@ -185,7 +185,7 @@ Seq Scan on varchar_tbl  (cost=N..N rows=NN width=20)
 SELECT pg_input_is_valid('abcd  ', 'varchar(4)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('abcd  ', 'varchar(4)');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -194,7 +194,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('abcde', 'varchar(4)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('abcde', 'varchar(4)');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -203,7 +203,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('abcde', 'varchar(4)');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('abcde', 'varchar(4)');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                    message                    | detail | hint | sql_error_code 
 ----------------------------------------------+--------+------+----------------
  value too long for type character varying(4) |        |      | 22001

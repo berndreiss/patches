@@ -11,7 +11,7 @@
 -- directory paths and dlsuffix are passed to us in environment variables
 \getenv libdir PG_LIBDIR
 \getenv dlsuffix PG_DLSUFFIX
-\set regresslib :libdir '/regress' :dlsuffix
+\set regresslib :libdir 'PATH' :dlsuffix
 CREATE FUNCTION make_tuple_unversioned(anyelement)
   RETURNS anyelement
   AS :'regresslib' LANGUAGE C STRICT;
@@ -37,14 +37,14 @@ DECLARE
    p_rc regclass;
    p_r record;
    p_lastver pg_lsn = '0/0';
-   p_lastnum int = 0;
+   p_lastnum int = N;
    p_ver int;
 BEGIN
    SELECT typrelid INTO STRICT p_rc FROM pg_type WHERE typtype = 'c' AND oid = p_rt;
 
    FOR p_r IN SELECT * FROM pg_attribute pa WHERE attrelid = p_rc ORDER BY pa.attnum LOOP
      IF p_r.attversion = '0/0' THEN
-       p_ver = 0;
+       p_ver = N;
      ELSIF p_r.attversion = p_lastver THEN
        p_ver = p_lastnum;
      ELSE
@@ -81,8 +81,8 @@ Query Text: INSERT INTO rowold_tbl
     ('1-cols-unver', make_tuple_unversioned(ROW(1)::rowold_comp)),
     ('1-cols-wrongver', ROW(1)::rowold_comp)
 ;
-Insert on rowold_tbl  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=64)
+Insert on rowold_tbl  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=64)
 ALTER TYPE rowold_comp ADD ATTRIBUTE c2 bytea;
 -- insert tuples with 2 columns
 INSERT INTO rowold_tbl
@@ -96,22 +96,22 @@ Query Text: INSERT INTO rowold_tbl
     ('2-cols-unver', make_tuple_unversioned(ROW(2, '\x4649584d45')::rowold_comp)),
     ('2-cols-wrongver', ROW(2, '\x4649584d45')::rowold_comp)
 ;
-Insert on rowold_tbl  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=64)
+Insert on rowold_tbl  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=64)
 SELECT * FROM type_versions('rowold_comp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT typrelid                  FROM pg_type WHERE typtype = 'c' AND oid = p_rt
-Index Scan using pg_type_oid_index on pg_type  (cost=N..N rows=NN width=4)
-  Index Cond: (oid = '51526'::oid)
+Index Scan using pg_type_oid_index on pg_type  (cost=0.28..8.30 rows=1 width=4)
+  Index Cond: (oid = 'NN'::oid)
   Filter: (typtype = 'c'::"char")
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_attribute pa WHERE attrelid = p_rc ORDER BY pa.attnum
 Query Parameters: $1 = ...
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute pa  (cost=N..N rows=NN width=242)
-  Index Cond: (attrelid = '51524'::oid)
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute pa  (cost=0.29..14.22 rows=4 width=242)
+  Index Cond: (attrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM type_versions('rowold_comp');
-Function Scan on type_versions  (cost=N..N rows=NN width=78)
+Function Scan on type_versions  (cost=0.25..10.25 rows=1000 width=78)
      rc      |     rt      | attnum | attname | attversion 
 -------------+-------------+--------+---------+------------
  rowold_comp | rowold_comp |      1 | c1      |          1
@@ -121,17 +121,17 @@ Function Scan on type_versions  (cost=N..N rows=NN width=78)
 SELECT make_type_unversioned('rowold_comp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT typrelid                  FROM pg_type WHERE typtype = 'c' AND oid = p_rt
-Index Scan using pg_type_oid_index on pg_type  (cost=N..N rows=NN width=4)
-  Index Cond: (oid = '51526'::oid)
+Index Scan using pg_type_oid_index on pg_type  (cost=0.28..8.30 rows=1 width=4)
+  Index Cond: (oid = 'NN'::oid)
   Filter: (typtype = 'c'::"char")
 INFO:  duration: N ms  plan:
 Query Text: UPDATE pg_catalog.pg_attribute SET attversion = '0/0' WHERE attrelid = p_rc
-Update on pg_attribute  (cost=N..N rows=NN width=0)
-  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N rows=NN width=14)
-        Index Cond: (attrelid = '51524'::oid)
+Update on pg_attribute  (cost=0.29..14.22 rows=0 width=0)
+  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..14.22 rows=4 width=14)
+        Index Cond: (attrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: SELECT make_type_unversioned('rowold_comp');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  make_type_unversioned 
 -----------------------
  
@@ -140,17 +140,17 @@ Result  (cost=N..N rows=NN width=4)
 SELECT * FROM type_versions('rowold_comp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT typrelid                  FROM pg_type WHERE typtype = 'c' AND oid = p_rt
-Index Scan using pg_type_oid_index on pg_type  (cost=N..N rows=NN width=4)
-  Index Cond: (oid = '51526'::oid)
+Index Scan using pg_type_oid_index on pg_type  (cost=0.28..8.30 rows=1 width=4)
+  Index Cond: (oid = 'NN'::oid)
   Filter: (typtype = 'c'::"char")
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_attribute pa WHERE attrelid = p_rc ORDER BY pa.attnum
 Query Parameters: $1 = ...
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute pa  (cost=N..N rows=NN width=242)
-  Index Cond: (attrelid = '51524'::oid)
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute pa  (cost=0.29..14.22 rows=4 width=242)
+  Index Cond: (attrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM type_versions('rowold_comp');
-Function Scan on type_versions  (cost=N..N rows=NN width=78)
+Function Scan on type_versions  (cost=0.25..10.25 rows=1000 width=78)
      rc      |     rt      | attnum | attname | attversion 
 -------------+-------------+--------+---------+------------
  rowold_comp | rowold_comp |      1 | c1      |          0
@@ -164,23 +164,23 @@ INSERT INTO rowold_tbl
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rowold_tbl
   VALUES ('2-cols-ver0', ROW(2, '\x4649584d45')::rowold_comp);
-Insert on rowold_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=64)
+Insert on rowold_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=64)
 ALTER TYPE rowold_comp ADD ATTRIBUTE c3 int;
 SELECT * FROM type_versions('rowold_comp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT typrelid                  FROM pg_type WHERE typtype = 'c' AND oid = p_rt
-Index Scan using pg_type_oid_index on pg_type  (cost=N..N rows=NN width=4)
-  Index Cond: (oid = '51526'::oid)
+Index Scan using pg_type_oid_index on pg_type  (cost=0.28..8.30 rows=1 width=4)
+  Index Cond: (oid = 'NN'::oid)
   Filter: (typtype = 'c'::"char")
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_attribute pa WHERE attrelid = p_rc ORDER BY pa.attnum
 Query Parameters: $1 = ...
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute pa  (cost=N..N rows=NN width=242)
-  Index Cond: (attrelid = '51524'::oid)
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute pa  (cost=0.29..14.22 rows=4 width=242)
+  Index Cond: (attrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM type_versions('rowold_comp');
-Function Scan on type_versions  (cost=N..N rows=NN width=78)
+Function Scan on type_versions  (cost=0.25..10.25 rows=1000 width=78)
      rc      |     rt      | attnum | attname | attversion 
 -------------+-------------+--------+---------+------------
  rowold_comp | rowold_comp |      1 | c1      |          0
@@ -200,14 +200,14 @@ Query Text: INSERT INTO rowold_tbl
     ('3-cols-unver', make_tuple_unversioned(ROW(3, '\x4649584d45', 333)::rowold_comp)),
     ('3-cols-ver', ROW(3, '\x4649584d45', 333)::rowold_comp)
 ;
-Insert on rowold_tbl  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=64)
+Insert on rowold_tbl  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=64)
 -- Should be able to deform unversioned 1 & 2 column tuples, they were created before
 -- the "upgrade"
 SELECT c FROM rowold_tbl WHERE key = '1-cols-unver';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c FROM rowold_tbl WHERE key = '1-cols-unver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '1-cols-unver'::text)
    c   
 -------
@@ -217,7 +217,7 @@ Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
 SELECT c FROM rowold_tbl WHERE key = '2-cols-unver';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c FROM rowold_tbl WHERE key = '2-cols-unver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '2-cols-unver'::text)
           c           
 ----------------------
@@ -228,7 +228,7 @@ Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
 SELECT c FROM rowold_tbl WHERE key = '2-cols-ver0';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c FROM rowold_tbl WHERE key = '2-cols-ver0';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '2-cols-ver0'::text)
           c           
 ----------------------
@@ -253,7 +253,7 @@ HINT:  See server log for additional details.
 SELECT c FROM rowold_tbl WHERE key = '3-cols-ver';
 INFO:  duration: N ms  plan:
 Query Text: SELECT c FROM rowold_tbl WHERE key = '3-cols-ver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '3-cols-ver'::text)
             c            
 -------------------------
@@ -291,11 +291,11 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c         FROM rowold_tbl WHERE key = '1-cols-unver'
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '1-cols-unver'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT c         FROM rowold_tbl WHERE key = '2-cols-unver'
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '2-cols-unver'::text)
 NOTICE:  r1: ("(1,,)")
 NOTICE:  r2 failed: row type of datum tuple was altered after the datum's creation
@@ -317,32 +317,32 @@ COMMIT;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c1_wrongver CURSOR WITH HOLD FOR
   SELECT c FROM rowold_tbl WHERE key = '1-cols-wrongver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '1-cols-wrongver'::text)
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c1_unver CURSOR WITH HOLD FOR
   SELECT c FROM rowold_tbl WHERE key = '1-cols-unver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '1-cols-unver'::text)
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c2_ver0 CURSOR WITH HOLD FOR
   SELECT c FROM rowold_tbl WHERE key = '2-cols-ver0';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '2-cols-ver0'::text)
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c2_unver CURSOR WITH HOLD FOR
   SELECT c FROM rowold_tbl WHERE key = '2-cols-unver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '2-cols-unver'::text)
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c2_wrongver CURSOR WITH HOLD FOR
   SELECT c FROM rowold_tbl WHERE key = '2-cols-wrongver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '2-cols-wrongver'::text)
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c3_ver CURSOR WITH HOLD FOR
   SELECT c FROM rowold_tbl WHERE key = '3-cols-ver';
-Seq Scan on rowold_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on rowold_tbl  (cost=0.00..21.00 rows=4 width=32)
   Filter: (key = '3-cols-ver'::text)
 BEGIN;
 -- Should succeed, is versioned and the version is [for now] correct.
@@ -418,13 +418,13 @@ CREATE TABLE rowzero_tbl (c rowzero_comp);
 INSERT INTO rowzero_tbl VALUES (ROW()::rowzero_comp);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rowzero_tbl VALUES (ROW()::rowzero_comp);
-Insert on rowzero_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on rowzero_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 ALTER TYPE rowzero_comp ADD ATTRIBUTE a int;
 SELECT c, (c).a FROM rowzero_tbl;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c, (c).a FROM rowzero_tbl;
-Seq Scan on rowzero_tbl  (cost=N..N rows=NN width=36)
+Seq Scan on rowzero_tbl  (cost=0.00..23.60 rows=1360 width=36)
  c  | a 
 ----+---
  () |  
@@ -439,17 +439,17 @@ CREATE TYPE rowdirect_comp AS (a int, b int);
 SELECT make_type_unversioned('rowdirect_comp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT typrelid                  FROM pg_type WHERE typtype = 'c' AND oid = p_rt
-Index Scan using pg_type_oid_index on pg_type  (cost=N..N rows=NN width=4)
-  Index Cond: (oid = '51542'::oid)
+Index Scan using pg_type_oid_index on pg_type  (cost=0.28..8.30 rows=1 width=4)
+  Index Cond: (oid = 'NN'::oid)
   Filter: (typtype = 'c'::"char")
 INFO:  duration: N ms  plan:
 Query Text: UPDATE pg_catalog.pg_attribute SET attversion = '0/0' WHERE attrelid = p_rc
-Update on pg_attribute  (cost=N..N rows=NN width=0)
-  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N..N rows=NN width=14)
-        Index Cond: (attrelid = '51540'::oid)
+Update on pg_attribute  (cost=0.29..14.22 rows=0 width=0)
+  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..14.22 rows=4 width=14)
+        Index Cond: (attrelid = 'NN'::oid)
 INFO:  duration: N ms  plan:
 Query Text: SELECT make_type_unversioned('rowdirect_comp');
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  make_type_unversioned 
 -----------------------
  
@@ -458,7 +458,7 @@ Result  (cost=N..N rows=NN width=4)
 SELECT (make_tuple_unversioned(ROW(1, 2)::rowdirect_comp)).b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (make_tuple_unversioned(ROW(1, 2)::rowdirect_comp)).b;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  b 
 ---
  2
@@ -481,8 +481,8 @@ COMMIT;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c_ignore SCROLL CURSOR WITH HOLD FOR
   SELECT ROW('\x4649584d45', '\x464958544f4f')::rowignore_comp;
-Materialize  (cost=N..N rows=NN width=32)
-  ->  Result  (cost=N..N rows=NN width=32)
+Materialize  (cost=0.00..0.01 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 ALTER TYPE rowignore_comp ALTER ATTRIBUTE a TYPE bytea;
 SHOW composite_type_mismatch;
  composite_type_mismatch 
@@ -520,23 +520,23 @@ RESET ROLE;
 -- being created
 --
 CREATE TABLE rowself_tbl (a int, b int, k int)
-  PARTITION BY LIST ((CASE WHEN k > 0 THEN '(1,2,0)'::rowself_tbl
+  PARTITION BY LIST ((CASE WHEN k > N THEN '(1,2,0)'::rowself_tbl
                                        ELSE '(3,4,0)'::rowself_tbl END));
 CREATE TABLE rowself_tbl_1 PARTITION OF rowself_tbl FOR VALUES IN ('(1,2,0)');
 CREATE TABLE rowself_tbl_2 PARTITION OF rowself_tbl FOR VALUES IN ('(3,4,0)');
 INSERT INTO rowself_tbl VALUES (7, 8, 1), (9, 10, -1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rowself_tbl VALUES (7, 8, 1), (9, 10, -1);
-Insert on rowself_tbl  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+Insert on rowself_tbl  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=12)
 SELECT tableoid::regclass, * FROM rowself_tbl ORDER BY a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT tableoid::regclass, * FROM rowself_tbl ORDER BY a;
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=325.88..336.08 rows=4080 width=16)
   Sort Key: rowself_tbl.a
-  ->  Append  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on rowself_tbl_1  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on rowself_tbl_2  (cost=N..N rows=NN width=16)
+  ->  Append  (cost=0.00..81.20 rows=4080 width=16)
+        ->  Seq Scan on rowself_tbl_1  (cost=0.00..30.40 rows=2040 width=16)
+        ->  Seq Scan on rowself_tbl_2  (cost=0.00..30.40 rows=2040 width=16)
    tableoid    | a | b  | k  
 ---------------+---+----+----
  rowself_tbl_1 | 7 |  8 |  1
@@ -547,12 +547,12 @@ CREATE TABLE rowself_def (a int, b int DEFAULT ('(5,6)'::rowself_def).a);
 INSERT INTO rowself_def (a) VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rowself_def (a) VALUES (1);
-Insert on rowself_def  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on rowself_def  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT * FROM rowself_def;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM rowself_def;
-Seq Scan on rowself_def  (cost=N..N rows=NN width=8)
+Seq Scan on rowself_def  (cost=0.00..32.60 rows=2260 width=8)
  a | b 
 ---+---
  1 | 5
@@ -571,10 +571,10 @@ CREATE FUNCTION rowfunc() RETURNS rowfunc_tbl
 SELECT (rowfunc()).b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1, 2
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (rowfunc()).b;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  b 
 ---
  2
@@ -584,10 +584,10 @@ ALTER TABLE rowfunc_tbl ALTER COLUMN b TYPE int;
 SELECT (rowfunc()).b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1, 2
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (rowfunc()).b;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  b 
 ---
  2
@@ -596,10 +596,10 @@ Result  (cost=N..N rows=NN width=4)
 SELECT (rowfunc()).b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1, 2
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (rowfunc()).b;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  b 
 ---
  2
@@ -609,10 +609,10 @@ Result  (cost=N..N rows=NN width=4)
 SELECT (rowfunc()).b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1, 2
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (rowfunc()).b;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  b 
 ---
  2

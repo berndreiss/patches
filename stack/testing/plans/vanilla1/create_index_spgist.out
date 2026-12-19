@@ -6,54 +6,54 @@ CREATE TABLE quad_point_tbl AS
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE quad_point_tbl AS
     SELECT point(unique1,unique2) AS p FROM tenk1;
-Seq Scan on tenk1  (cost=N..N rows=NN width=16)
+Seq Scan on tenk1  (cost=0.00..520.00 rows=10000 width=16)
 INSERT INTO quad_point_tbl
     SELECT '(333.0,400.0)'::point FROM generate_series(1,1000);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO quad_point_tbl
     SELECT '(333.0,400.0)'::point FROM generate_series(1,1000);
-Insert on quad_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=16)
+Insert on quad_point_tbl  (cost=0.00..10.00 rows=0 width=0)
+  ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=16)
 INSERT INTO quad_point_tbl VALUES (NULL), (NULL), (NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO quad_point_tbl VALUES (NULL), (NULL), (NULL);
-Insert on quad_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
+Insert on quad_point_tbl  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=16)
 CREATE INDEX sp_quad_ind ON quad_point_tbl USING spgist (p);
 CREATE TABLE kd_point_tbl AS SELECT * FROM quad_point_tbl;
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE kd_point_tbl AS SELECT * FROM quad_point_tbl;
-Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=16)
+Seq Scan on quad_point_tbl  (cost=0.00..196.65 rows=12765 width=16)
 CREATE INDEX sp_kd_ind ON kd_point_tbl USING spgist (p kd_point_ops);
 CREATE TABLE radix_text_tbl AS
     SELECT name AS t FROM road WHERE name !~ '^[0-9]';
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE radix_text_tbl AS
     SELECT name AS t FROM road WHERE name !~ '^[0-9]';
-Append  (cost=N..N rows=NN width=35)
-  ->  Seq Scan on road road_1  (cost=N..N rows=NN width=35)
+Append  (cost=0.00..176.86 rows=5263 width=35)
+  ->  Seq Scan on road road_1  (cost=0.00..135.05 rows=4707 width=35)
         Filter: (name !~ '^[0-9]'::text)
-  ->  Index Only Scan using iix on ihighway road_2  (cost=N..N rows=NN width=35)
+  ->  Index Only Scan using iix on ihighway road_2  (cost=0.15..12.53 rows=479 width=35)
         Filter: (name !~ '^[0-9]'::text)
-  ->  Seq Scan on shighway road_3  (cost=N..N rows=NN width=35)
+  ->  Seq Scan on shighway road_3  (cost=0.00..2.96 rows=77 width=35)
         Filter: (name !~ '^[0-9]'::text)
 INSERT INTO radix_text_tbl
     SELECT 'P0123456789abcdef' FROM generate_series(1,1000);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO radix_text_tbl
     SELECT 'P0123456789abcdef' FROM generate_series(1,1000);
-Insert on radix_text_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series  (cost=N..N rows=NN width=32)
+Insert on radix_text_tbl  (cost=0.00..10.00 rows=0 width=0)
+  ->  Function Scan on generate_series  (cost=0.00..10.00 rows=1000 width=32)
 INSERT INTO radix_text_tbl VALUES ('P0123456789abcde');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO radix_text_tbl VALUES ('P0123456789abcde');
-Insert on radix_text_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on radix_text_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 INSERT INTO radix_text_tbl VALUES ('P0123456789abcdefF');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO radix_text_tbl VALUES ('P0123456789abcdefF');
-Insert on radix_text_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=32)
+Insert on radix_text_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
 CREATE INDEX sp_radix_ind ON radix_text_tbl USING spgist (t);
 -- get non-indexed results for comparison purposes
 SET enable_seqscan = ON;
@@ -62,8 +62,8 @@ SET enable_bitmapscan = OFF;
 SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.81..196.82 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..196.65 rows=64 width=0)
         Filter: (p IS NULL)
  count 
 -------
@@ -73,8 +73,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=228.40..228.41 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..196.65 rows=12701 width=0)
         Filter: (p IS NOT NULL)
  count 
 -------
@@ -84,8 +84,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=228.56..228.57 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..196.65 rows=12765 width=0)
  count 
 -------
  11003
@@ -94,8 +94,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=228.59..228.60 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=13 width=0)
         Filter: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -105,8 +105,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=228.59..228.60 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=13 width=0)
         Filter: ('(1000,1000),(200,200)'::box @> p)
  count 
 -------
@@ -116,8 +116,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=231.75..231.76 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=1276 width=0)
         Filter: (p << '(5000,4000)'::point)
  count 
 -------
@@ -127,8 +127,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=231.75..231.76 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=1276 width=0)
         Filter: (p >> '(5000,4000)'::point)
  count 
 -------
@@ -138,8 +138,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=231.75..231.76 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=1276 width=0)
         Filter: (p <<| '(5000,4000)'::point)
  count 
 -------
@@ -149,8 +149,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=231.75..231.76 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=1276 width=0)
         Filter: (p |>> '(5000,4000)'::point)
  count 
 -------
@@ -160,8 +160,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=228.72..228.73 rows=1 width=8)
+  ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=64 width=0)
         Filter: (p ~= '(4585,365)'::point)
  count 
 -------
@@ -175,11 +175,11 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_point_tbl_ord_seq1 AS
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM quad_point_tbl;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=1099.15..1354.43 rows=12765 width=32)
   Window: w1 AS (ORDER BY ((p <-> '(0,0)'::point)) ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=N..N rows=NN width=24)
+  ->  Sort  (cost=1099.13..1131.04 rows=12765 width=24)
         Sort Key: ((p <-> '(0,0)'::point))
-        ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=24)
+        ->  Seq Scan on quad_point_tbl  (cost=0.00..228.56 rows=12765 width=24)
 CREATE TEMP TABLE quad_point_tbl_ord_seq2 AS
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
@@ -187,11 +187,11 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_point_tbl_ord_seq2 AS
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=228.85..229.10 rows=13 width=32)
   Window: w1 AS (ORDER BY ((p <-> '(0,0)'::point)) ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=N..N rows=NN width=24)
+  ->  Sort  (cost=228.84..228.87 rows=13 width=24)
         Sort Key: ((p <-> '(0,0)'::point))
-        ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=24)
+        ->  Seq Scan on quad_point_tbl  (cost=0.00..228.59 rows=13 width=24)
               Filter: (p <@ '(1000,1000),(200,200)'::box)
 CREATE TEMP TABLE quad_point_tbl_ord_seq3 AS
 SELECT row_number() OVER (ORDER BY p <-> '333,400') n, p <-> '333,400' dist, p
@@ -200,17 +200,17 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_point_tbl_ord_seq3 AS
 SELECT row_number() OVER (ORDER BY p <-> '333,400') n, p <-> '333,400' dist, p
 FROM quad_point_tbl WHERE p IS NOT NULL;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=1094.16..1348.16 rows=12701 width=32)
   Window: w1 AS (ORDER BY ((p <-> '(333,400)'::point)) ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=N..N rows=NN width=24)
+  ->  Sort  (cost=1094.14..1125.90 rows=12701 width=24)
         Sort Key: ((p <-> '(333,400)'::point))
-        ->  Seq Scan on quad_point_tbl  (cost=N..N rows=NN width=24)
+        ->  Seq Scan on quad_point_tbl  (cost=0.00..228.40 rows=12701 width=24)
               Filter: (p IS NOT NULL)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=189.12..189.13 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=48 width=0)
         Filter: (t = 'P0123456789abcdef'::text)
  count 
 -------
@@ -220,8 +220,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=189.12..189.13 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=48 width=0)
         Filter: (t = 'P0123456789abcde'::text)
  count 
 -------
@@ -231,8 +231,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=189.12..189.13 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=48 width=0)
         Filter: (t = 'P0123456789abcdefF'::text)
  count 
 -------
@@ -242,8 +242,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t < 'Aztec                         Ct  '::text)
  count 
 -------
@@ -253,8 +253,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t ~<~ 'Aztec                         Ct  '::text)
  count 
 -------
@@ -264,8 +264,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t <= 'Aztec                         Ct  '::text)
  count 
 -------
@@ -275,8 +275,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t ~<=~ 'Aztec                         Ct  '::text)
  count 
 -------
@@ -286,8 +286,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=189.12..189.13 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=48 width=0)
         Filter: (t = 'Aztec                         Ct  '::text)
  count 
 -------
@@ -297,8 +297,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=189.12..189.13 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=48 width=0)
         Filter: (t = 'Worth                         St  '::text)
  count 
 -------
@@ -308,8 +308,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t >= 'Worth                         St  '::text)
  count 
 -------
@@ -319,8 +319,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t ~>=~ 'Worth                         St  '::text)
  count 
 -------
@@ -330,8 +330,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t > 'Worth                         St  '::text)
  count 
 -------
@@ -341,8 +341,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=196.93..196.94 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=3173 width=0)
         Filter: (t ~>~ 'Worth                         St  '::text)
  count 
 -------
@@ -352,8 +352,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ^@  'Worth';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ^@  'Worth';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=189.12..189.13 rows=1 width=8)
+  ->  Seq Scan on radix_text_tbl  (cost=0.00..189.00 rows=48 width=0)
         Filter: (t ^@ 'Worth'::text)
  count 
 -------
@@ -369,8 +369,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=181.43..181.44 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..181.27 rows=64 width=0)
         Index Cond: (p IS NULL)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -382,8 +382,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=181.43..181.44 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..181.27 rows=64 width=0)
         Index Cond: (p IS NULL)
  count 
 -------
@@ -395,8 +395,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=810.17..810.18 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..778.42 rows=12701 width=0)
         Index Cond: (p IS NOT NULL)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -408,8 +408,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=810.17..810.18 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..778.42 rows=12701 width=0)
         Index Cond: (p IS NOT NULL)
  count 
 -------
@@ -421,8 +421,8 @@ SELECT count(*) FROM quad_point_tbl;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=779.54..779.55 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..747.62 rows=12765 width=0)
                         QUERY PLAN                         
 -----------------------------------------------------------
  Aggregate
@@ -432,8 +432,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=779.54..779.55 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..747.62 rows=12765 width=0)
  count 
 -------
  11003
@@ -444,8 +444,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=52.41..52.42 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..52.38 rows=13 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -457,8 +457,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=52.41..52.42 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..52.38 rows=13 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -470,8 +470,8 @@ SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=52.41..52.42 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..52.38 rows=13 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -483,8 +483,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=52.41..52.42 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..52.38 rows=13 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -496,8 +496,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p << '(5000,4000)'::point)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -509,8 +509,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p << '(5000,4000)'::point)
  count 
 -------
@@ -522,8 +522,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p >> '(5000,4000)'::point)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -535,8 +535,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p >> '(5000,4000)'::point)
  count 
 -------
@@ -548,8 +548,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p <<| '(5000,4000)'::point)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -561,8 +561,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p <<| '(5000,4000)'::point)
  count 
 -------
@@ -574,8 +574,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p |>> '(5000,4000)'::point)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -587,8 +587,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=329.67..329.68 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..326.48 rows=1276 width=0)
         Index Cond: (p |>> '(5000,4000)'::point)
  count 
 -------
@@ -600,8 +600,8 @@ SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=181.43..181.44 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..181.27 rows=64 width=0)
         Index Cond: (p ~= '(4585,365)'::point)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -613,8 +613,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=181.43..181.44 rows=1 width=8)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..181.27 rows=64 width=0)
         Index Cond: (p ~= '(4585,365)'::point)
  count 
 -------
@@ -628,9 +628,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM quad_point_tbl;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.23..1034.84 rows=12765 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..811.45 rows=12765 width=24)
         Order By: (p <-> '(0,0)'::point)
                                  QUERY PLAN                                 
 ----------------------------------------------------------------------------
@@ -647,9 +647,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_point_tbl_ord_idx1 AS
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM quad_point_tbl;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.23..1034.84 rows=12765 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..811.45 rows=12765 width=24)
         Order By: (p <-> '(0,0)'::point)
 SELECT * FROM quad_point_tbl_ord_seq1 seq FULL JOIN quad_point_tbl_ord_idx1 idx
 ON seq.n = idx.n
@@ -658,16 +658,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM quad_point_tbl_ord_seq1 seq FULL JOIN quad_point_tbl_ord_idx1 idx
 ON seq.n = idx.n
 WHERE seq.dist IS DISTINCT FROM idx.dist;
-Merge Full Join  (cost=N..N rows=NN width=64)
+Merge Full Join  (cost=3056.51..29659.41 rows=1507616 width=64)
   Merge Cond: (seq.n = idx.n)
   Filter: (seq.dist IS DISTINCT FROM idx.dist)
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: seq.n
-        ->  Seq Scan on quad_point_tbl_ord_seq1 seq  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_seq1 seq  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: idx.n
-        ->  Seq Scan on quad_point_tbl_ord_idx1 idx  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_idx1 idx  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
  n | dist | p | n | dist | p 
 ---+------+---+---+------+---
@@ -680,9 +680,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=4.19..52.67 rows=13 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..52.44 rows=13 width=24)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
         Order By: (p <-> '(0,0)'::point)
                                  QUERY PLAN                                 
@@ -701,9 +701,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_point_tbl_ord_idx2 AS
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=4.19..52.67 rows=13 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..52.44 rows=13 width=24)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
         Order By: (p <-> '(0,0)'::point)
 SELECT * FROM quad_point_tbl_ord_seq2 seq FULL JOIN quad_point_tbl_ord_idx2 idx
@@ -713,16 +713,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM quad_point_tbl_ord_seq2 seq FULL JOIN quad_point_tbl_ord_idx2 idx
 ON seq.n = idx.n
 WHERE seq.dist IS DISTINCT FROM idx.dist;
-Merge Full Join  (cost=N..N rows=NN width=64)
+Merge Full Join  (cost=188.77..357.41 rows=9202 width=64)
   Merge Cond: (seq.n = idx.n)
   Filter: (seq.dist IS DISTINCT FROM idx.dist)
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=94.38..97.78 rows=1360 width=32)
         Sort Key: seq.n
-        ->  Seq Scan on quad_point_tbl_ord_seq2 seq  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_seq2 seq  (cost=0.00..23.60 rows=1360 width=32)
               Disabled: true
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=94.38..97.78 rows=1360 width=32)
         Sort Key: idx.n
-        ->  Seq Scan on quad_point_tbl_ord_idx2 idx  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_idx2 idx  (cost=0.00..23.60 rows=1360 width=32)
               Disabled: true
  n | dist | p | n | dist | p 
 ---+------+---+---+------+---
@@ -735,9 +735,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT row_number() OVER (ORDER BY p <-> '333,400') n, p <-> '333,400' dist, p
 FROM quad_point_tbl WHERE p IS NOT NULL;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.23..1064.19 rows=12701 width=32)
   Window: w1 AS (ORDER BY (p <-> '(333,400)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..841.92 rows=12701 width=24)
         Index Cond: (p IS NOT NULL)
         Order By: (p <-> '(333,400)'::point)
                                    QUERY PLAN                                   
@@ -756,9 +756,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_point_tbl_ord_idx3 AS
 SELECT row_number() OVER (ORDER BY p <-> '333,400') n, p <-> '333,400' dist, p
 FROM quad_point_tbl WHERE p IS NOT NULL;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.23..1064.19 rows=12701 width=32)
   Window: w1 AS (ORDER BY (p <-> '(333,400)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_quad_ind on quad_point_tbl  (cost=0.15..841.92 rows=12701 width=24)
         Index Cond: (p IS NOT NULL)
         Order By: (p <-> '(333,400)'::point)
 SELECT * FROM quad_point_tbl_ord_seq3 seq FULL JOIN quad_point_tbl_ord_idx3 idx
@@ -768,16 +768,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM quad_point_tbl_ord_seq3 seq FULL JOIN quad_point_tbl_ord_idx3 idx
 ON seq.n = idx.n
 WHERE seq.dist IS DISTINCT FROM idx.dist;
-Merge Full Join  (cost=N..N rows=NN width=64)
+Merge Full Join  (cost=3056.51..29659.41 rows=1507616 width=64)
   Merge Cond: (seq.n = idx.n)
   Filter: (seq.dist IS DISTINCT FROM idx.dist)
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: seq.n
-        ->  Seq Scan on quad_point_tbl_ord_seq3 seq  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_seq3 seq  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: idx.n
-        ->  Seq Scan on quad_point_tbl_ord_idx3 idx  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_idx3 idx  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
  n | dist | p | n | dist | p 
 ---+------+---+---+------+---
@@ -788,8 +788,8 @@ SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=48.39..48.40 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..48.36 rows=12 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                        QUERY PLAN                        
 ---------------------------------------------------------
@@ -801,8 +801,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=48.39..48.40 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..48.36 rows=12 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -814,8 +814,8 @@ SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=48.39..48.40 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..48.36 rows=12 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                        QUERY PLAN                        
 ---------------------------------------------------------
@@ -827,8 +827,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=48.39..48.40 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..48.36 rows=12 width=0)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -840,8 +840,8 @@ SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p << '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -853,8 +853,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p << '(5000,4000)'::point)
  count 
 -------
@@ -866,8 +866,8 @@ SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p >> '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -879,8 +879,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p >> '(5000,4000)'::point)
  count 
 -------
@@ -892,8 +892,8 @@ SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p <<| '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -905,8 +905,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p <<| '(5000,4000)'::point)
  count 
 -------
@@ -918,8 +918,8 @@ SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p |>> '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -931,8 +931,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=319.83..319.84 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..316.87 rows=1184 width=0)
         Index Cond: (p |>> '(5000,4000)'::point)
  count 
 -------
@@ -944,8 +944,8 @@ SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=169.33..169.34 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..169.18 rows=59 width=0)
         Index Cond: (p ~= '(4585,365)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -957,8 +957,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=169.33..169.34 rows=1 width=8)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..169.18 rows=59 width=0)
         Index Cond: (p ~= '(4585,365)'::point)
  count 
 -------
@@ -972,9 +972,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM kd_point_tbl;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.24..1084.15 rows=11840 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..876.95 rows=11840 width=24)
         Order By: (p <-> '(0,0)'::point)
                                  QUERY PLAN                                 
 ----------------------------------------------------------------------------
@@ -991,9 +991,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE kd_point_tbl_ord_idx1 AS
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM kd_point_tbl;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.24..1084.15 rows=11840 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..876.95 rows=11840 width=24)
         Order By: (p <-> '(0,0)'::point)
 SELECT * FROM quad_point_tbl_ord_seq1 seq FULL JOIN kd_point_tbl_ord_idx1 idx
 ON seq.n = idx.n
@@ -1002,16 +1002,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM quad_point_tbl_ord_seq1 seq FULL JOIN kd_point_tbl_ord_idx1 idx
 ON seq.n = idx.n
 WHERE seq.dist IS DISTINCT FROM idx.dist;
-Merge Full Join  (cost=N..N rows=NN width=64)
+Merge Full Join  (cost=3056.51..29659.41 rows=1507616 width=64)
   Merge Cond: (seq.n = idx.n)
   Filter: (seq.dist IS DISTINCT FROM idx.dist)
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: seq.n
-        ->  Seq Scan on quad_point_tbl_ord_seq1 seq  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_seq1 seq  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: idx.n
-        ->  Seq Scan on kd_point_tbl_ord_idx1 idx  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on kd_point_tbl_ord_idx1 idx  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
  n | dist | p | n | dist | p 
 ---+------+---+---+------+---
@@ -1024,9 +1024,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=4.19..48.63 rows=12 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..48.42 rows=12 width=24)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
         Order By: (p <-> '(0,0)'::point)
                                  QUERY PLAN                                 
@@ -1045,9 +1045,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE kd_point_tbl_ord_idx2 AS
 SELECT row_number() OVER (ORDER BY p <-> '0,0') n, p <-> '0,0' dist, p
 FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=4.19..48.63 rows=12 width=32)
   Window: w1 AS (ORDER BY (p <-> '(0,0)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..48.42 rows=12 width=24)
         Index Cond: (p <@ '(1000,1000),(200,200)'::box)
         Order By: (p <-> '(0,0)'::point)
 SELECT * FROM quad_point_tbl_ord_seq2 seq FULL JOIN kd_point_tbl_ord_idx2 idx
@@ -1057,16 +1057,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM quad_point_tbl_ord_seq2 seq FULL JOIN kd_point_tbl_ord_idx2 idx
 ON seq.n = idx.n
 WHERE seq.dist IS DISTINCT FROM idx.dist;
-Merge Full Join  (cost=N..N rows=NN width=64)
+Merge Full Join  (cost=188.77..357.41 rows=9202 width=64)
   Merge Cond: (seq.n = idx.n)
   Filter: (seq.dist IS DISTINCT FROM idx.dist)
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=94.38..97.78 rows=1360 width=32)
         Sort Key: seq.n
-        ->  Seq Scan on quad_point_tbl_ord_seq2 seq  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_seq2 seq  (cost=0.00..23.60 rows=1360 width=32)
               Disabled: true
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=94.38..97.78 rows=1360 width=32)
         Sort Key: idx.n
-        ->  Seq Scan on kd_point_tbl_ord_idx2 idx  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on kd_point_tbl_ord_idx2 idx  (cost=0.00..23.60 rows=1360 width=32)
               Disabled: true
  n | dist | p | n | dist | p 
 ---+------+---+---+------+---
@@ -1079,9 +1079,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT row_number() OVER (ORDER BY p <-> '333,400') n, p <-> '333,400' dist, p
 FROM kd_point_tbl WHERE p IS NOT NULL;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.24..1111.39 rows=11781 width=32)
   Window: w1 AS (ORDER BY (p <-> '(333,400)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..905.22 rows=11781 width=24)
         Index Cond: (p IS NOT NULL)
         Order By: (p <-> '(333,400)'::point)
                                    QUERY PLAN                                   
@@ -1100,9 +1100,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE kd_point_tbl_ord_idx3 AS
 SELECT row_number() OVER (ORDER BY p <-> '333,400') n, p <-> '333,400' dist, p
 FROM kd_point_tbl WHERE p IS NOT NULL;
-WindowAgg  (cost=N..N rows=NN width=32)
+WindowAgg  (cost=0.24..1111.39 rows=11781 width=32)
   Window: w1 AS (ORDER BY (p <-> '(333,400)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=24)
+  ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..905.22 rows=11781 width=24)
         Index Cond: (p IS NOT NULL)
         Order By: (p <-> '(333,400)'::point)
 SELECT * FROM quad_point_tbl_ord_seq3 seq FULL JOIN kd_point_tbl_ord_idx3 idx
@@ -1112,16 +1112,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM quad_point_tbl_ord_seq3 seq FULL JOIN kd_point_tbl_ord_idx3 idx
 ON seq.n = idx.n
 WHERE seq.dist IS DISTINCT FROM idx.dist;
-Merge Full Join  (cost=N..N rows=NN width=64)
+Merge Full Join  (cost=3056.51..29659.41 rows=1507616 width=64)
   Merge Cond: (seq.n = idx.n)
   Filter: (seq.dist IS DISTINCT FROM idx.dist)
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: seq.n
-        ->  Seq Scan on quad_point_tbl_ord_seq3 seq  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on quad_point_tbl_ord_seq3 seq  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
-  ->  Sort  (cost=N..N rows=NN width=32)
+  ->  Sort  (cost=1528.25..1571.77 rows=17408 width=32)
         Sort Key: idx.n
-        ->  Seq Scan on kd_point_tbl_ord_idx3 idx  (cost=N..N rows=NN width=32)
+        ->  Seq Scan on kd_point_tbl_ord_idx3 idx  (cost=0.00..302.08 rows=17408 width=32)
               Disabled: true
  n | dist | p | n | dist | p 
 ---+------+---+---+------+---
@@ -1129,15 +1129,15 @@ Merge Full Join  (cost=N..N rows=NN width=64)
 
 -- test KNN scan with included columns
 -- the distance numbers are not exactly the same across platforms
-SET extra_float_digits = 0;
+SET extra_float_digits = N;
 CREATE INDEX ON quad_point_tbl_ord_seq1 USING spgist(p) INCLUDE(dist);
 EXPLAIN (COSTS OFF)
 SELECT p, dist FROM quad_point_tbl_ord_seq1 ORDER BY p <-> '0,0' LIMIT 10;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT p, dist FROM quad_point_tbl_ord_seq1 ORDER BY p <-> '0,0' LIMIT 10;
-Limit  (cost=N..N rows=NN width=32)
-  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=N..N rows=NN width=32)
+Limit  (cost=0.15..0.83 rows=10 width=32)
+  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=0.15..1192.31 rows=17408 width=32)
         Order By: (p <-> '(0,0)'::point)
                                         QUERY PLAN                                         
 -------------------------------------------------------------------------------------------
@@ -1149,8 +1149,8 @@ Limit  (cost=N..N rows=NN width=32)
 SELECT p, dist FROM quad_point_tbl_ord_seq1 ORDER BY p <-> '0,0' LIMIT 10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT p, dist FROM quad_point_tbl_ord_seq1 ORDER BY p <-> '0,0' LIMIT 10;
-Limit  (cost=N..N rows=NN width=32)
-  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=N..N rows=NN width=32)
+Limit  (cost=0.15..0.83 rows=10 width=32)
+  ->  Index Only Scan using quad_point_tbl_ord_seq1_p_dist_idx on quad_point_tbl_ord_seq1  (cost=0.15..1192.31 rows=17408 width=32)
         Order By: (p <-> '(0,0)'::point)
      p     |       dist       
 -----------+------------------
@@ -1175,8 +1175,8 @@ INSERT INTO spgist_poly_include
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO spgist_poly_include
   VALUES (7, polygon(box(point(1,1), point(2,2))));
-Insert on spgist_poly_include  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on spgist_poly_include  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 CREATE INDEX spgist_poly_include_idx ON spgist_poly_include
   USING spgist (p) INCLUDE (id);
 EXPLAIN (COSTS OFF)
@@ -1184,7 +1184,7 @@ SELECT id FROM spgist_poly_include;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM spgist_poly_include;
-Index Only Scan using spgist_poly_include_idx on spgist_poly_include  (cost=N..N rows=NN width=4)
+Index Only Scan using spgist_poly_include_idx on spgist_poly_include  (cost=0.14..67.19 rows=1270 width=4)
                               QUERY PLAN                              
 ----------------------------------------------------------------------
  Index Only Scan using spgist_poly_include_idx on spgist_poly_include
@@ -1193,7 +1193,7 @@ Index Only Scan using spgist_poly_include_idx on spgist_poly_include  (cost=N..N
 SELECT id FROM spgist_poly_include;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM spgist_poly_include;
-Index Only Scan using spgist_poly_include_idx on spgist_poly_include  (cost=N..N rows=NN width=4)
+Index Only Scan using spgist_poly_include_idx on spgist_poly_include  (cost=0.14..67.19 rows=1270 width=4)
  id 
 ----
   7
@@ -1205,10 +1205,10 @@ FROM (VALUES (point '1,2'), (NULL), ('1234,5678')) pts(pt);
 INFO:  duration: N ms  plan:
 Query Text: SELECT (SELECT p FROM kd_point_tbl ORDER BY p <-> pt, p <-> '0,0' LIMIT 1)
 FROM (VALUES (point '1,2'), (NULL), ('1234,5678')) pts(pt);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
+Values Scan on "*VALUES*"  (cost=0.00..0.72 rows=3 width=16)
   SubPlan expr_1
-    ->  Limit  (cost=N..N rows=NN width=32)
-          ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=N..N rows=NN width=32)
+    ->  Limit  (cost=0.15..0.23 rows=1 width=32)
+          ->  Index Only Scan using sp_kd_ind on kd_point_tbl  (cost=0.15..936.15 rows=11840 width=32)
                 Order By: ((p <-> "*VALUES*".column1) AND (p <-> '(0,0)'::point))
       p      
 -------------
@@ -1222,8 +1222,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'P0123456789abcdef'::text)
                          QUERY PLAN                         
 ------------------------------------------------------------
@@ -1235,8 +1235,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'P0123456789abcdef'::text)
  count 
 -------
@@ -1248,8 +1248,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'P0123456789abcde'::text)
                          QUERY PLAN                         
 ------------------------------------------------------------
@@ -1261,8 +1261,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'P0123456789abcde'::text)
  count 
 -------
@@ -1274,8 +1274,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'P0123456789abcdefF'::text)
                          QUERY PLAN                         
 ------------------------------------------------------------
@@ -1287,8 +1287,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'P0123456789abcdefF'::text)
  count 
 -------
@@ -1300,8 +1300,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t < 'Aztec                         Ct  '::text)
                               QUERY PLAN                              
 ----------------------------------------------------------------------
@@ -1313,8 +1313,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t < 'Aztec                         Ct  '::text)
  count 
 -------
@@ -1326,8 +1326,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~<~ 'Aztec                         Ct  '::text)
                                QUERY PLAN                               
 ------------------------------------------------------------------------
@@ -1339,8 +1339,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~<~ 'Aztec                         Ct  '::text)
  count 
 -------
@@ -1352,8 +1352,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t <= 'Aztec                         Ct  '::text)
                               QUERY PLAN                               
 -----------------------------------------------------------------------
@@ -1365,8 +1365,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t <= 'Aztec                         Ct  '::text)
  count 
 -------
@@ -1378,8 +1378,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~<=~ 'Aztec                         Ct  '::text)
                                QUERY PLAN                                
 -------------------------------------------------------------------------
@@ -1391,8 +1391,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~<=~ 'Aztec                         Ct  '::text)
  count 
 -------
@@ -1404,8 +1404,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'Aztec                         Ct  '::text)
                               QUERY PLAN                              
 ----------------------------------------------------------------------
@@ -1417,8 +1417,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'Aztec                         Ct  '::text)
  count 
 -------
@@ -1430,8 +1430,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'Worth                         St  '::text)
                               QUERY PLAN                              
 ----------------------------------------------------------------------
@@ -1443,8 +1443,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t = 'Worth                         St  '::text)
  count 
 -------
@@ -1456,8 +1456,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t >= 'Worth                         St  '::text)
                               QUERY PLAN                               
 -----------------------------------------------------------------------
@@ -1469,8 +1469,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t >= 'Worth                         St  '::text)
  count 
 -------
@@ -1482,8 +1482,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~>=~ 'Worth                         St  '::text)
                                QUERY PLAN                                
 -------------------------------------------------------------------------
@@ -1495,8 +1495,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~>=~ 'Worth                         St  '::text)
  count 
 -------
@@ -1508,8 +1508,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t > 'Worth                         St  '::text)
                               QUERY PLAN                              
 ----------------------------------------------------------------------
@@ -1521,8 +1521,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t > 'Worth                         St  '::text)
  count 
 -------
@@ -1534,8 +1534,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~>~ 'Worth                         St  '::text)
                                QUERY PLAN                               
 ------------------------------------------------------------------------
@@ -1547,8 +1547,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=419.61..419.62 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..411.68 rows=3173 width=0)
         Index Cond: (t ~>~ 'Worth                         St  '::text)
  count 
 -------
@@ -1560,8 +1560,8 @@ SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t ^@ 'Worth'::text)
                          QUERY PLAN                         
 ------------------------------------------------------------
@@ -1573,8 +1573,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.11..149.12 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..148.99 rows=48 width=0)
         Index Cond: (t ^@ 'Worth'::text)
  count 
 -------
@@ -1586,8 +1586,8 @@ SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.23..149.24 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..149.11 rows=48 width=0)
         Index Cond: (t ^@ 'Worth'::text)
         Filter: starts_with(t, 'Worth'::text)
                          QUERY PLAN                         
@@ -1601,8 +1601,8 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=149.23..149.24 rows=1 width=8)
+  ->  Index Only Scan using sp_radix_ind on radix_text_tbl  (cost=0.15..149.11 rows=48 width=0)
         Index Cond: (t ^@ 'Worth'::text)
         Filter: starts_with(t, 'Worth'::text)
  count 
@@ -1619,10 +1619,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=76.04..76.05 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.65..75.88 rows=64 width=0)
         Recheck Cond: (p IS NULL)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.63 rows=64 width=0)
               Index Cond: (p IS NULL)
                   QUERY PLAN                  
 ----------------------------------------------
@@ -1636,10 +1636,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p IS NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=76.04..76.05 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.65..75.88 rows=64 width=0)
         Recheck Cond: (p IS NULL)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.63 rows=64 width=0)
               Index Cond: (p IS NULL)
  count 
 -------
@@ -1651,10 +1651,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=606.35..606.36 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=378.58..574.59 rows=12701 width=0)
         Recheck Cond: (p IS NOT NULL)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..375.41 rows=12701 width=0)
               Index Cond: (p IS NOT NULL)
                   QUERY PLAN                  
 ----------------------------------------------
@@ -1668,10 +1668,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p IS NOT NULL;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=606.35..606.36 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=378.58..574.59 rows=12701 width=0)
         Recheck Cond: (p IS NOT NULL)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..375.41 rows=12701 width=0)
               Index Cond: (p IS NOT NULL)
  count 
 -------
@@ -1683,9 +1683,9 @@ SELECT count(*) FROM quad_point_tbl;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+Aggregate  (cost=575.73..575.74 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=347.17..543.82 rows=12765 width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..343.97 rows=12765 width=0)
                   QUERY PLAN                  
 ----------------------------------------------
  Aggregate
@@ -1696,9 +1696,9 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+Aggregate  (cost=575.73..575.74 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=347.17..543.82 rows=12765 width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..343.97 rows=12765 width=0)
  count 
 -------
  11003
@@ -1709,10 +1709,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=37.43..37.44 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.25..37.40 rows=13 width=0)
         Recheck Cond: (p <@ '(1000,1000),(200,200)'::box)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.25 rows=13 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -1726,10 +1726,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=37.43..37.44 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.25..37.40 rows=13 width=0)
         Recheck Cond: (p <@ '(1000,1000),(200,200)'::box)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.25 rows=13 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -1741,10 +1741,10 @@ SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=37.43..37.44 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.25..37.40 rows=13 width=0)
         Recheck Cond: ('(1000,1000),(200,200)'::box @> p)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.25 rows=13 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -1758,10 +1758,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=37.43..37.44 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.25..37.40 rows=13 width=0)
         Recheck Cond: ('(1000,1000),(200,200)'::box @> p)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.25 rows=13 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -1773,10 +1773,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p << '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p << '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -1790,10 +1790,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p << '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p << '(5000,4000)'::point)
  count 
 -------
@@ -1805,10 +1805,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p >> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p >> '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -1822,10 +1822,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p >> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p >> '(5000,4000)'::point)
  count 
 -------
@@ -1837,10 +1837,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p <<| '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p <<| '(5000,4000)'::point)
                        QUERY PLAN                       
 --------------------------------------------------------
@@ -1854,10 +1854,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p <<| '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p <<| '(5000,4000)'::point)
  count 
 -------
@@ -1869,10 +1869,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p |>> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p |>> '(5000,4000)'::point)
                        QUERY PLAN                       
 --------------------------------------------------------
@@ -1886,10 +1886,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=126.18..126.19 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=38.04..122.99 rows=1276 width=0)
         Recheck Cond: (p |>> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..37.72 rows=1276 width=0)
               Index Cond: (p |>> '(5000,4000)'::point)
  count 
 -------
@@ -1901,10 +1901,10 @@ SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=76.20..76.21 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.65..76.04 rows=64 width=0)
         Recheck Cond: (p ~= '(4585,365)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.63 rows=64 width=0)
               Index Cond: (p ~= '(4585,365)'::point)
                       QUERY PLAN                      
 ------------------------------------------------------
@@ -1918,10 +1918,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on quad_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=76.20..76.21 rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_point_tbl  (cost=4.65..76.04 rows=64 width=0)
         Recheck Cond: (p ~= '(4585,365)'::point)
-        ->  Bitmap Index Scan on sp_quad_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_quad_ind  (cost=0.00..4.63 rows=64 width=0)
               Index Cond: (p ~= '(4585,365)'::point)
  count 
 -------
@@ -1933,10 +1933,10 @@ SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=34.74..34.75 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=4.24..34.71 rows=12 width=0)
         Recheck Cond: (p <@ '(1000,1000),(200,200)'::box)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..4.24 rows=12 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -1950,10 +1950,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p <@ box '(200,200,1000,1000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=34.74..34.75 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=4.24..34.71 rows=12 width=0)
         Recheck Cond: (p <@ '(1000,1000),(200,200)'::box)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..4.24 rows=12 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -1965,10 +1965,10 @@ SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=34.74..34.75 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=4.24..34.71 rows=12 width=0)
         Recheck Cond: ('(1000,1000),(200,200)'::box @> p)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..4.24 rows=12 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -1982,10 +1982,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE box '(200,200,1000,1000)' @> p;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=34.74..34.75 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=4.24..34.71 rows=12 width=0)
         Recheck Cond: ('(1000,1000),(200,200)'::box @> p)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..4.24 rows=12 width=0)
               Index Cond: (p <@ '(1000,1000),(200,200)'::box)
  count 
 -------
@@ -1997,10 +1997,10 @@ SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p << '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p << '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -2014,10 +2014,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p << '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p << '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p << '(5000,4000)'::point)
  count 
 -------
@@ -2029,10 +2029,10 @@ SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p >> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p >> '(5000,4000)'::point)
                       QUERY PLAN                       
 -------------------------------------------------------
@@ -2046,10 +2046,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p >> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p >> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p >> '(5000,4000)'::point)
  count 
 -------
@@ -2061,10 +2061,10 @@ SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p <<| '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p <<| '(5000,4000)'::point)
                        QUERY PLAN                       
 --------------------------------------------------------
@@ -2078,10 +2078,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p <<| '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p <<| '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p <<| '(5000,4000)'::point)
  count 
 -------
@@ -2093,10 +2093,10 @@ SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p |>> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p |>> '(5000,4000)'::point)
                        QUERY PLAN                       
 --------------------------------------------------------
@@ -2110,10 +2110,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p |>> '(5000, 4000)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=131.09..131.10 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=49.33..128.13 rows=1184 width=0)
         Recheck Cond: (p |>> '(5000,4000)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..49.03 rows=1184 width=0)
               Index Cond: (p |>> '(5000,4000)'::point)
  count 
 -------
@@ -2125,10 +2125,10 @@ SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.04..71.05 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=4.61..70.90 rows=59 width=0)
         Recheck Cond: (p ~= '(4585,365)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..4.59 rows=59 width=0)
               Index Cond: (p ~= '(4585,365)'::point)
                       QUERY PLAN                      
 ------------------------------------------------------
@@ -2142,10 +2142,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM kd_point_tbl WHERE p ~= '(4585, 365)';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on kd_point_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.04..71.05 rows=1 width=8)
+  ->  Bitmap Heap Scan on kd_point_tbl  (cost=4.61..70.90 rows=59 width=0)
         Recheck Cond: (p ~= '(4585,365)'::point)
-        ->  Bitmap Index Scan on sp_kd_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_kd_ind  (cost=0.00..4.59 rows=59 width=0)
               Index Cond: (p ~= '(4585,365)'::point)
  count 
 -------
@@ -2157,10 +2157,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'P0123456789abcdef'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'P0123456789abcdef'::text)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -2174,10 +2174,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdef';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'P0123456789abcdef'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'P0123456789abcdef'::text)
  count 
 -------
@@ -2189,10 +2189,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'P0123456789abcde'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'P0123456789abcde'::text)
                         QUERY PLAN                        
 ----------------------------------------------------------
@@ -2206,10 +2206,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcde';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'P0123456789abcde'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'P0123456789abcde'::text)
  count 
 -------
@@ -2221,10 +2221,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'P0123456789abcdefF'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'P0123456789abcdefF'::text)
                          QUERY PLAN                         
 ------------------------------------------------------------
@@ -2238,10 +2238,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t = 'P0123456789abcdefF';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'P0123456789abcdefF'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'P0123456789abcdefF'::text)
  count 
 -------
@@ -2253,10 +2253,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t < 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t < 'Aztec                         Ct  '::text)
                                  QUERY PLAN                                 
 ----------------------------------------------------------------------------
@@ -2270,10 +2270,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t <    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t < 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t < 'Aztec                         Ct  '::text)
  count 
 -------
@@ -2285,10 +2285,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~<~ 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~<~ 'Aztec                         Ct  '::text)
                                   QUERY PLAN                                  
 ------------------------------------------------------------------------------
@@ -2302,10 +2302,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~<~  'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~<~ 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~<~ 'Aztec                         Ct  '::text)
  count 
 -------
@@ -2317,10 +2317,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t <= 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t <= 'Aztec                         Ct  '::text)
                                  QUERY PLAN                                  
 -----------------------------------------------------------------------------
@@ -2334,10 +2334,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t <=   'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t <= 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t <= 'Aztec                         Ct  '::text)
  count 
 -------
@@ -2349,10 +2349,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~<=~ 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~<=~ 'Aztec                         Ct  '::text)
                                   QUERY PLAN                                   
 -------------------------------------------------------------------------------
@@ -2366,10 +2366,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~<=~ 'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~<=~ 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~<=~ 'Aztec                         Ct  '::text)
  count 
 -------
@@ -2381,10 +2381,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'Aztec                         Ct  '::text)
                                  QUERY PLAN                                 
 ----------------------------------------------------------------------------
@@ -2398,10 +2398,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t =    'Aztec                         Ct  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'Aztec                         Ct  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'Aztec                         Ct  '::text)
  count 
 -------
@@ -2413,10 +2413,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'Worth                         St  '::text)
                                  QUERY PLAN                                 
 ----------------------------------------------------------------------------
@@ -2430,10 +2430,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t =    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t = 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t = 'Worth                         St  '::text)
  count 
 -------
@@ -2445,10 +2445,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t >= 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t >= 'Worth                         St  '::text)
                                  QUERY PLAN                                  
 -----------------------------------------------------------------------------
@@ -2462,10 +2462,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t >=   'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t >= 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t >= 'Worth                         St  '::text)
  count 
 -------
@@ -2477,10 +2477,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~>=~ 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~>=~ 'Worth                         St  '::text)
                                   QUERY PLAN                                   
 -------------------------------------------------------------------------------
@@ -2494,10 +2494,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~>=~ 'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~>=~ 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~>=~ 'Worth                         St  '::text)
  count 
 -------
@@ -2509,10 +2509,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t > 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t > 'Worth                         St  '::text)
                                  QUERY PLAN                                 
 ----------------------------------------------------------------------------
@@ -2526,10 +2526,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t >    'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t > 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t > 'Worth                         St  '::text)
  count 
 -------
@@ -2541,10 +2541,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~>~ 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~>~ 'Worth                         St  '::text)
                                   QUERY PLAN                                  
 ------------------------------------------------------------------------------
@@ -2558,10 +2558,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ~>~  'Worth                         St  ';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=218.34..218.35 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=100.74..210.40 rows=3173 width=0)
         Recheck Cond: (t ~>~ 'Worth                         St  '::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..99.95 rows=3173 width=0)
               Index Cond: (t ~>~ 'Worth                         St  '::text)
  count 
 -------
@@ -2573,10 +2573,10 @@ SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t ^@ 'Worth'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t ^@ 'Worth'::text)
                    QUERY PLAN                   
 ------------------------------------------------
@@ -2590,10 +2590,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE t ^@	 'Worth';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Recheck Cond: (t ^@ 'Worth'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t ^@ 'Worth'::text)
  count 
 -------
@@ -2605,10 +2605,10 @@ SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Filter: starts_with(t, 'Worth'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t ^@ 'Worth'::text)
                    QUERY PLAN                   
 ------------------------------------------------
@@ -2622,10 +2622,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM radix_text_tbl WHERE starts_with(t, 'Worth');
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on radix_text_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=71.79..71.80 rows=1 width=8)
+  ->  Bitmap Heap Scan on radix_text_tbl  (cost=4.52..71.67 rows=48 width=0)
         Filter: starts_with(t, 'Worth'::text)
-        ->  Bitmap Index Scan on sp_radix_ind  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on sp_radix_ind  (cost=0.00..4.51 rows=48 width=0)
               Index Cond: (t ^@ 'Worth'::text)
  count 
 -------

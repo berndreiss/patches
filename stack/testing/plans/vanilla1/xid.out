@@ -17,7 +17,7 @@ Query Text: select '010'::xid,
 	   '42'::xid8,
 	   '0xffffffffffffffff'::xid8,
 	   '-1'::xid8;
-Result  (cost=N..N rows=NN width=48)
+Result  (cost=0.00..0.01 rows=1 width=48)
  xid | xid |    xid     |    xid     | xid8 | xid8 |         xid8         |         xid8         
 -----+-----+------------+------------+------+------+----------------------+----------------------
    8 |  42 | 4294967295 | 4294967295 |    8 |   42 | 18446744073709551615 | 18446744073709551615
@@ -44,7 +44,7 @@ LINE 1: select 'asdf'::xid8;
 SELECT pg_input_is_valid('42', 'xid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('42', 'xid');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -53,7 +53,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('asdf', 'xid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('asdf', 'xid');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -62,7 +62,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('0xffffffffff', 'xid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('0xffffffffff', 'xid');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                       message                      | detail | hint | sql_error_code 
 ---------------------------------------------------+--------+------+----------------
  value "0xffffffffff" is out of range for type xid |        |      | 22003
@@ -71,7 +71,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('42', 'xid8');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('42', 'xid8');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -80,7 +80,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('asdf', 'xid8');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('asdf', 'xid8');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -89,63 +89,63 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('0xffffffffffffffffffff', 'xid8');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('0xffffffffffffffffffff', 'xid8');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                            message                            | detail | hint | sql_error_code 
 --------------------------------------------------------------+--------+------+----------------
  value "0xffffffffffffffffffff" is out of range for type xid8 |        |      | 22003
 (1 row)
 
 -- equality
-select '1'::xid = '1'::xid;
+select '1'::xid = 'NN'::xid;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid = '1'::xid;
-Result  (cost=N..N rows=NN width=1)
+Query Text: select '1'::xid = 'NN'::xid;
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
 (1 row)
 
-select '1'::xid != '1'::xid;
+select '1'::xid != 'NN'::xid;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid != '1'::xid;
-Result  (cost=N..N rows=NN width=1)
+Query Text: select '1'::xid != 'NN'::xid;
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  f
 (1 row)
 
-select '1'::xid8 = '1'::xid8;
+select '1'::xidN = 'NN'::xid8;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid8 = '1'::xid8;
-Result  (cost=N..N rows=NN width=1)
+Query Text: select '1'::xidN = 'NN'::xid8;
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
 (1 row)
 
-select '1'::xid8 != '1'::xid8;
+select '1'::xid8 != 'NN'::xid8;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid8 != '1'::xid8;
-Result  (cost=N..N rows=NN width=1)
+Query Text: select '1'::xid8 != 'NN'::xid8;
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  f
 (1 row)
 
 -- conversion
-select '1'::xid = '1'::xid8::xid;
+select '1'::xid = 'NN'::xid8::xid;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid = '1'::xid8::xid;
-Result  (cost=N..N rows=NN width=1)
+Query Text: select '1'::xid = 'NN'::xid8::xid;
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
 (1 row)
 
-select '1'::xid != '1'::xid8::xid;
+select '1'::xid != 'NN'::xid8::xid;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid != '1'::xid8::xid;
-Result  (cost=N..N rows=NN width=1)
+Query Text: select '1'::xid != 'NN'::xid8::xid;
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  f
@@ -158,9 +158,9 @@ LINE 1: select '1'::xid < '2'::xid;
                         ^
 DETAIL:  No operator of that name accepts the given argument types.
 HINT:  You might need to add explicit type casts.
-select '1'::xid <= '2'::xid;
+select '1'::xid <= 'NN'::xid;
 ERROR:  operator does not exist: xid <= xid
-LINE 1: select '1'::xid <= '2'::xid;
+LINE 1: select '1'::xid <= 'NN'::xid;
                         ^
 DETAIL:  No operator of that name accepts the given argument types.
 HINT:  You might need to add explicit type casts.
@@ -170,44 +170,44 @@ LINE 1: select '1'::xid > '2'::xid;
                         ^
 DETAIL:  No operator of that name accepts the given argument types.
 HINT:  You might need to add explicit type casts.
-select '1'::xid >= '2'::xid;
+select '1'::xid >= 'NN'::xid;
 ERROR:  operator does not exist: xid >= xid
-LINE 1: select '1'::xid >= '2'::xid;
+LINE 1: select '1'::xid >= 'NN'::xid;
                         ^
 DETAIL:  No operator of that name accepts the given argument types.
 HINT:  You might need to add explicit type casts.
 -- we want them for xid8 though
-select '1'::xid8 < '2'::xid8, '2'::xid8 < '2'::xid8, '2'::xid8 < '1'::xid8;
+select '1'::xidN < '2'::xid8, '2'::xidN < '2'::xid8, '2'::xidN < '1'::xid8;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid8 < '2'::xid8, '2'::xid8 < '2'::xid8, '2'::xid8 < '1'::xid8;
-Result  (cost=N..N rows=NN width=3)
+Query Text: select '1'::xidN < '2'::xid8, '2'::xidN < '2'::xid8, '2'::xidN < '1'::xid8;
+Result  (cost=0.00..0.01 rows=1 width=3)
  ?column? | ?column? | ?column? 
 ----------+----------+----------
  t        | f        | f
 (1 row)
 
-select '1'::xid8 <= '2'::xid8, '2'::xid8 <= '2'::xid8, '2'::xid8 <= '1'::xid8;
+select '1'::xidN <= 'NN'::xid8, '2'::xidN <= 'NN'::xid8, '2'::xidN <= 'NN'::xid8;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid8 <= '2'::xid8, '2'::xid8 <= '2'::xid8, '2'::xid8 <= '1'::xid8;
-Result  (cost=N..N rows=NN width=3)
+Query Text: select '1'::xidN <= 'NN'::xid8, '2'::xidN <= 'NN'::xid8, '2'::xidN <= 'NN'::xid8;
+Result  (cost=0.00..0.01 rows=1 width=3)
  ?column? | ?column? | ?column? 
 ----------+----------+----------
  t        | t        | f
 (1 row)
 
-select '1'::xid8 > '2'::xid8, '2'::xid8 > '2'::xid8, '2'::xid8 > '1'::xid8;
+select '1'::xidN > '2'::xid8, '2'::xidN > '2'::xid8, '2'::xidN > '1'::xid8;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid8 > '2'::xid8, '2'::xid8 > '2'::xid8, '2'::xid8 > '1'::xid8;
-Result  (cost=N..N rows=NN width=3)
+Query Text: select '1'::xidN > '2'::xid8, '2'::xidN > '2'::xid8, '2'::xidN > '1'::xid8;
+Result  (cost=0.00..0.01 rows=1 width=3)
  ?column? | ?column? | ?column? 
 ----------+----------+----------
  f        | f        | t
 (1 row)
 
-select '1'::xid8 >= '2'::xid8, '2'::xid8 >= '2'::xid8, '2'::xid8 >= '1'::xid8;
+select '1'::xidN >= 'NN'::xid8, '2'::xidN >= 'NN'::xid8, '2'::xidN >= 'NN'::xid8;
 INFO:  duration: N ms  plan:
-Query Text: select '1'::xid8 >= '2'::xid8, '2'::xid8 >= '2'::xid8, '2'::xid8 >= '1'::xid8;
-Result  (cost=N..N rows=NN width=3)
+Query Text: select '1'::xidN >= 'NN'::xid8, '2'::xidN >= 'NN'::xid8, '2'::xidN >= 'NN'::xid8;
+Result  (cost=0.00..0.01 rows=1 width=3)
  ?column? | ?column? | ?column? 
 ----------+----------+----------
  f        | t        | t
@@ -217,7 +217,7 @@ Result  (cost=N..N rows=NN width=3)
 select xid8cmp('1', '2'), xid8cmp('2', '2'), xid8cmp('2', '1');
 INFO:  duration: N ms  plan:
 Query Text: select xid8cmp('1', '2'), xid8cmp('2', '2'), xid8cmp('2', '1');
-Result  (cost=N..N rows=NN width=12)
+Result  (cost=0.00..0.01 rows=1 width=12)
  xid8cmp | xid8cmp | xid8cmp 
 ---------+---------+---------
       -1 |       0 |       1
@@ -228,13 +228,13 @@ create table xid8_t1 (x xid8);
 insert into xid8_t1 values ('0'), ('010'), ('42'), ('0xffffffffffffffff'), ('-1');
 INFO:  duration: N ms  plan:
 Query Text: insert into xid8_t1 values ('0'), ('010'), ('42'), ('0xffffffffffffffff'), ('-1');
-Insert on xid8_t1  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+Insert on xid8_t1  (cost=0.00..0.06 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.06 rows=5 width=8)
 select min(x), max(x) from xid8_t1;
 INFO:  duration: N ms  plan:
 Query Text: select min(x), max(x) from xid8_t1;
-Aggregate  (cost=N..N rows=NN width=16)
-  ->  Seq Scan on xid8_t1  (cost=N..N rows=NN width=8)
+Aggregate  (cost=43.90..43.91 rows=1 width=16)
+  ->  Seq Scan on xid8_t1  (cost=0.00..32.60 rows=2260 width=8)
  min |         max          
 -----+----------------------
    0 | 18446744073709551615
@@ -251,7 +251,7 @@ drop table xid8_t1;
 select '12:13:'::pg_snapshot;
 INFO:  duration: N ms  plan:
 Query Text: select '12:13:'::pg_snapshot;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  pg_snapshot 
 -------------
  12:13:
@@ -260,7 +260,7 @@ Result  (cost=N..N rows=NN width=32)
 select '12:18:14,16'::pg_snapshot;
 INFO:  duration: N ms  plan:
 Query Text: select '12:18:14,16'::pg_snapshot;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  pg_snapshot 
 -------------
  12:18:14,16
@@ -269,7 +269,7 @@ Result  (cost=N..N rows=NN width=32)
 select '12:16:14,14'::pg_snapshot;
 INFO:  duration: N ms  plan:
 Query Text: select '12:16:14,14'::pg_snapshot;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  pg_snapshot 
 -------------
  12:16:14
@@ -296,7 +296,7 @@ LINE 1: select '12:16:14,13'::pg_snapshot;
 select pg_input_is_valid('12:13:', 'pg_snapshot');
 INFO:  duration: N ms  plan:
 Query Text: select pg_input_is_valid('12:13:', 'pg_snapshot');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -305,7 +305,7 @@ Result  (cost=N..N rows=NN width=1)
 select pg_input_is_valid('31:12:', 'pg_snapshot');
 INFO:  duration: N ms  plan:
 Query Text: select pg_input_is_valid('31:12:', 'pg_snapshot');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -314,7 +314,7 @@ Result  (cost=N..N rows=NN width=1)
 select * from pg_input_error_info('31:12:', 'pg_snapshot');
 INFO:  duration: N ms  plan:
 Query Text: select * from pg_input_error_info('31:12:', 'pg_snapshot');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                        message                       | detail | hint | sql_error_code 
 -----------------------------------------------------+--------+------+----------------
  invalid input syntax for type pg_snapshot: "31:12:" |        |      | 22P02
@@ -323,7 +323,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 select pg_input_is_valid('12:16:14,13', 'pg_snapshot');
 INFO:  duration: N ms  plan:
 Query Text: select pg_input_is_valid('12:16:14,13', 'pg_snapshot');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -332,7 +332,7 @@ Result  (cost=N..N rows=NN width=1)
 select * from pg_input_error_info('12:16:14,13', 'pg_snapshot');
 INFO:  duration: N ms  plan:
 Query Text: select * from pg_input_error_info('12:16:14,13', 'pg_snapshot');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                          message                          | detail | hint | sql_error_code 
 ----------------------------------------------------------+--------+------+----------------
  invalid input syntax for type pg_snapshot: "12:16:14,13" |        |      | 22P02
@@ -345,29 +345,29 @@ create temp table snapshot_test (
 insert into snapshot_test values (1, '12:13:');
 INFO:  duration: N ms  plan:
 Query Text: insert into snapshot_test values (1, '12:13:');
-Insert on snapshot_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on snapshot_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 insert into snapshot_test values (2, '12:20:13,15,18');
 INFO:  duration: N ms  plan:
 Query Text: insert into snapshot_test values (2, '12:20:13,15,18');
-Insert on snapshot_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on snapshot_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 insert into snapshot_test values (3, '100001:100009:100005,100007,100008');
 INFO:  duration: N ms  plan:
 Query Text: insert into snapshot_test values (3, '100001:100009:100005,100007,100008');
-Insert on snapshot_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on snapshot_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 insert into snapshot_test values (4, '100:150:101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131');
 INFO:  duration: N ms  plan:
 Query Text: insert into snapshot_test values (4, '100:150:101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131');
-Insert on snapshot_test  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on snapshot_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 select snap from snapshot_test order by nr;
 INFO:  duration: N ms  plan:
 Query Text: select snap from snapshot_test order by nr;
-Sort  (cost=N..N rows=NN width=36)
+Sort  (cost=88.17..91.35 rows=1270 width=36)
   Sort Key: nr
-  ->  Seq Scan on snapshot_test  (cost=N..N rows=NN width=36)
+  ->  Seq Scan on snapshot_test  (cost=0.00..22.70 rows=1270 width=36)
                                                                 snap                                                                 
 -------------------------------------------------------------------------------------------------------------------------------------
  12:13:
@@ -385,11 +385,11 @@ Query Text: select  pg_snapshot_xmin(snap),
 	pg_snapshot_xmax(snap),
 	pg_snapshot_xip(snap)
 from snapshot_test order by nr;
-ProjectSet  (cost=N..N rows=NN width=28)
-  ->  Result  (cost=N..N rows=NN width=52)
-        ->  Sort  (cost=N..N rows=NN width=52)
+ProjectSet  (cost=94.52..450.12 rows=63500 width=28)
+  ->  Result  (cost=94.52..116.75 rows=1270 width=52)
+        ->  Sort  (cost=94.52..97.70 rows=1270 width=52)
               Sort Key: nr
-              ->  Seq Scan on snapshot_test  (cost=N..N rows=NN width=52)
+              ->  Seq Scan on snapshot_test  (cost=0.00..29.05 rows=1270 width=52)
  pg_snapshot_xmin | pg_snapshot_xmax | pg_snapshot_xip 
 ------------------+------------------+-----------------
                12 |               20 |              13
@@ -433,16 +433,16 @@ ProjectSet  (cost=N..N rows=NN width=28)
 
 select id, pg_visible_in_snapshot(id::text::xid8, snap)
 from snapshot_test, generate_series(11, 21) id
-where nr = 2;
+where nr = N;
 INFO:  duration: N ms  plan:
 Query Text: select id, pg_visible_in_snapshot(id::text::xid8, snap)
 from snapshot_test, generate_series(11, 21) id
-where nr = 2;
-Nested Loop  (cost=N..N rows=NN width=5)
-  ->  Function Scan on generate_series id  (cost=N..N rows=NN width=4)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on snapshot_test  (cost=N..N rows=NN width=32)
-              Filter: (nr = 2)
+where nr = N;
+Nested Loop  (cost=0.00..27.65 rows=66 width=5)
+  ->  Function Scan on generate_series id  (cost=0.00..0.11 rows=11 width=4)
+  ->  Materialize  (cost=0.00..25.91 rows=6 width=32)
+        ->  Seq Scan on snapshot_test  (cost=0.00..25.88 rows=6 width=32)
+              Filter: (nr = N)
  id | pg_visible_in_snapshot 
 ----+------------------------
  11 | t
@@ -461,16 +461,16 @@ Nested Loop  (cost=N..N rows=NN width=5)
 -- test bsearch
 select id, pg_visible_in_snapshot(id::text::xid8, snap)
 from snapshot_test, generate_series(90, 160) id
-where nr = 4;
+where nr = N;
 INFO:  duration: N ms  plan:
 Query Text: select id, pg_visible_in_snapshot(id::text::xid8, snap)
 from snapshot_test, generate_series(90, 160) id
-where nr = 4;
-Nested Loop  (cost=N..N rows=NN width=5)
-  ->  Function Scan on generate_series id  (cost=N..N rows=NN width=4)
-  ->  Materialize  (cost=N..N rows=NN width=32)
-        ->  Seq Scan on snapshot_test  (cost=N..N rows=NN width=32)
-              Filter: (nr = 4)
+where nr = N;
+Nested Loop  (cost=0.00..37.25 rows=426 width=5)
+  ->  Function Scan on generate_series id  (cost=0.00..0.71 rows=71 width=4)
+  ->  Materialize  (cost=0.00..25.91 rows=6 width=32)
+        ->  Seq Scan on snapshot_test  (cost=0.00..25.88 rows=6 width=32)
+              Filter: (nr = N)
  id  | pg_visible_in_snapshot 
 -----+------------------------
   90 | t
@@ -550,7 +550,7 @@ Nested Loop  (cost=N..N rows=NN width=5)
 select pg_current_xact_id() >= pg_snapshot_xmin(pg_current_snapshot());
 INFO:  duration: N ms  plan:
 Query Text: select pg_current_xact_id() >= pg_snapshot_xmin(pg_current_snapshot());
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.02 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -560,7 +560,7 @@ Result  (cost=N..N rows=NN width=1)
 select pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot());
 INFO:  duration: N ms  plan:
 Query Text: select pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot());
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.02 rows=1 width=1)
  pg_visible_in_snapshot 
 ------------------------
  f
@@ -570,7 +570,7 @@ Result  (cost=N..N rows=NN width=1)
 select pg_snapshot '1000100010001000:1000100010001100:1000100010001012,1000100010001013';
 INFO:  duration: N ms  plan:
 Query Text: select pg_snapshot '1000100010001000:1000100010001100:1000100010001012,1000100010001013';
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
                              pg_snapshot                             
 ---------------------------------------------------------------------
  1000100010001000:1000100010001100:1000100010001012,1000100010001013
@@ -579,7 +579,7 @@ Result  (cost=N..N rows=NN width=32)
 select pg_visible_in_snapshot('1000100010001012', '1000100010001000:1000100010001100:1000100010001012,1000100010001013');
 INFO:  duration: N ms  plan:
 Query Text: select pg_visible_in_snapshot('1000100010001012', '1000100010001000:1000100010001100:1000100010001012,1000100010001013');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_visible_in_snapshot 
 ------------------------
  f
@@ -588,7 +588,7 @@ Result  (cost=N..N rows=NN width=1)
 select pg_visible_in_snapshot('1000100010001015', '1000100010001000:1000100010001100:1000100010001012,1000100010001013');
 INFO:  duration: N ms  plan:
 Query Text: select pg_visible_in_snapshot('1000100010001015', '1000100010001000:1000100010001100:1000100010001012,1000100010001013');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_visible_in_snapshot 
 ------------------------
  t
@@ -598,7 +598,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_snapshot '1:9223372036854775807:3';
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_snapshot '1:9223372036854775807:3';
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
        pg_snapshot       
 -------------------------
  1:9223372036854775807:3
@@ -613,7 +613,7 @@ BEGIN;
 SELECT pg_current_xact_id_if_assigned() IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_current_xact_id_if_assigned() IS NULL;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -622,11 +622,11 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_current_xact_id() \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_current_xact_id() 
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT pg_current_xact_id_if_assigned() IS NOT DISTINCT FROM xid8 :'pg_current_xact_id';
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_current_xact_id_if_assigned() IS NOT DISTINCT FROM xid8 '1818';
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  ?column? 
 ----------
  t
@@ -638,23 +638,23 @@ BEGIN;
 SELECT pg_current_xact_id() AS committed \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_current_xact_id() AS committed 
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 COMMIT;
 BEGIN;
 SELECT pg_current_xact_id() AS rolledback \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_current_xact_id() AS rolledback 
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 ROLLBACK;
 BEGIN;
 SELECT pg_current_xact_id() AS inprogress \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_current_xact_id() AS inprogress 
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT pg_xact_status(:committed::text::xid8) AS committed;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_xact_status(1819::text::xid8) AS committed;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  committed 
 -----------
  committed
@@ -663,7 +663,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_xact_status(:rolledback::text::xid8) AS rolledback;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_xact_status(1820::text::xid8) AS rolledback;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  rolledback 
 ------------
  aborted
@@ -672,7 +672,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_xact_status(:inprogress::text::xid8) AS inprogress;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_xact_status(1821::text::xid8) AS inprogress;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  inprogress  
 -------------
  in progress
@@ -681,7 +681,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_xact_status('1'::xid8); -- BootstrapTransactionId is always committed
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_xact_status('1'::xid8);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  pg_xact_status 
 ----------------
  committed
@@ -690,7 +690,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_xact_status('2'::xid8); -- FrozenTransactionId is always committed
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_xact_status('2'::xid8);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  pg_xact_status 
 ----------------
  committed
@@ -699,7 +699,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT pg_xact_status('3'::xid8); -- in regress testing FirstNormalTransactionId will always be behind oldestXmin
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_xact_status('3'::xid8);
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  pg_xact_status 
 ----------------
  
@@ -724,7 +724,7 @@ SELECT test_future_xid_status((:inprogress + 10000)::text::xid8);
 NOTICE:  Got expected error for xid in the future
 INFO:  duration: N ms  plan:
 Query Text: SELECT test_future_xid_status((1821 + 10000)::text::xid8);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  test_future_xid_status 
 ------------------------
  

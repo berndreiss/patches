@@ -41,7 +41,7 @@ HINT:  You might need to add explicit type casts.
 SELECT casttestfunc('foo'::text::casttesttype); -- should work
 INFO:  duration: N ms  plan:
 Query Text: SELECT casttestfunc('foo'::text::casttesttype);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  casttestfunc 
 --------------
             1
@@ -53,7 +53,7 @@ CREATE CAST (text AS casttesttype) WITHOUT FUNCTION AS IMPLICIT;
 SELECT casttestfunc('foo'::text); -- Should work now
 INFO:  duration: N ms  plan:
 Query Text: SELECT casttestfunc('foo'::text);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  casttestfunc 
 --------------
             1
@@ -68,7 +68,7 @@ CREATE CAST (int4 AS casttesttype) WITH INOUT;
 SELECT 1234::int4::casttesttype; -- Should work now
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1234::int4::casttesttype;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  casttesttype 
 --------------
  1234
@@ -82,7 +82,7 @@ CREATE CAST (int4 AS casttesttype) WITH FUNCTION int4_casttesttype(int4) AS IMPL
 SELECT 1234::int4::casttesttype; -- Should work now
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1234::int4::casttesttype;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  casttesttype 
 --------------
  foo1234
@@ -97,7 +97,7 @@ CREATE CAST (int4 AS casttesttype) WITH FUNCTION bar_int4_text(int4) AS IMPLICIT
 SELECT 1234::int4::casttesttype; -- Should work now
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1234::int4::casttesttype;
-Result  (cost=N..N rows=NN width=32)
+Result  (cost=0.00..0.01 rows=1 width=32)
  casttesttype 
 --------------
  bar1234
@@ -123,13 +123,13 @@ WHERE classid = 'pg_cast'::regclass AND
                WHERE castsource = 'int4'::regtype
                  AND casttarget = 'casttesttype'::regtype)
 ORDER BY refclassid;
-Sort  (cost=N..N rows=NN width=69)
+Sort  (cost=13.95..13.95 rows=1 width=69)
   Sort Key: pg_depend.refclassid
   InitPlan expr_1
-    ->  Seq Scan on pg_cast  (cost=N..N rows=NN width=4)
-          Filter: ((castsource = '23'::oid) AND (casttarget = '21124'::oid))
-  ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=N..N rows=NN width=69)
-        Index Cond: ((classid = '2605'::oid) AND (objid = (InitPlan expr_1).col1))
+    ->  Seq Scan on pg_cast  (cost=0.00..5.73 rows=1 width=4)
+          Filter: ((castsource = 'NN'::oid) AND (casttarget = 'NN'::oid))
+  ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=0.28..8.20 rows=1 width=69)
+        Index Cond: ((classid = 'NN'::oid) AND (objid = (InitPlan expr_1).col1))
                 obj                |             objref              | deptype 
 -----------------------------------+---------------------------------+---------
  cast from integer to casttesttype | type casttesttype               | n

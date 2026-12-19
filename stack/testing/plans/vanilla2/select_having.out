@@ -6,64 +6,64 @@ CREATE TABLE test_having (a int, b int, c char(8), d char);
 INSERT INTO test_having VALUES (0, 1, 'XXXX', 'A');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (0, 1, 'XXXX', 'A');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (1, 2, 'AAAA', 'b');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (1, 2, 'AAAA', 'b');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (2, 2, 'AAAA', 'c');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (2, 2, 'AAAA', 'c');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (3, 3, 'BBBB', 'D');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (3, 3, 'BBBB', 'D');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (4, 3, 'BBBB', 'e');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (4, 3, 'BBBB', 'e');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (5, 3, 'bbbb', 'F');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (5, 3, 'bbbb', 'F');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (6, 4, 'cccc', 'g');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (6, 4, 'cccc', 'g');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (7, 4, 'cccc', 'h');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (7, 4, 'cccc', 'h');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (8, 4, 'CCCC', 'I');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (8, 4, 'CCCC', 'I');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 INSERT INTO test_having VALUES (9, 4, 'CCCC', 'j');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_having VALUES (9, 4, 'CCCC', 'j');
-Insert on test_having  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=52)
+Insert on test_having  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=52)
 SELECT b, c FROM test_having
-	GROUP BY b, c HAVING count(*) = 1 ORDER BY b, c;
+	GROUP BY b, c HAVING count(*) = N ORDER BY b, c;
 INFO:  duration: N ms  plan:
 Query Text: SELECT b, c FROM test_having
-	GROUP BY b, c HAVING count(*) = 1 ORDER BY b, c;
-Sort  (cost=N..N rows=NN width=40)
+	GROUP BY b, c HAVING count(*) = N ORDER BY b, c;
+Sort  (cost=30.36..30.37 rows=1 width=40)
   Sort Key: b, c
-  ->  HashAggregate  (cost=N..N rows=NN width=40)
+  ->  HashAggregate  (cost=27.85..30.35 rows=1 width=40)
         Group Key: b, c
-        Filter: (count(*) = 1)
-        ->  Seq Scan on test_having  (cost=N..N rows=NN width=40)
+        Filter: (count(*) = N)
+        ->  Seq Scan on test_having  (cost=0.00..20.20 rows=1020 width=40)
  b |    c     
 ---+----------
  1 | XXXX    
@@ -72,16 +72,16 @@ Sort  (cost=N..N rows=NN width=40)
 
 -- HAVING is effectively equivalent to WHERE in this case
 SELECT b, c FROM test_having
-	GROUP BY b, c HAVING b = 3 ORDER BY b, c;
+	GROUP BY b, c HAVING b = N ORDER BY b, c;
 INFO:  duration: N ms  plan:
 Query Text: SELECT b, c FROM test_having
-	GROUP BY b, c HAVING b = 3 ORDER BY b, c;
-Group  (cost=N..N rows=NN width=40)
+	GROUP BY b, c HAVING b = N ORDER BY b, c;
+Group  (cost=22.81..22.83 rows=5 width=40)
   Group Key: c
-  ->  Sort  (cost=N..N rows=NN width=40)
+  ->  Sort  (cost=22.81..22.82 rows=5 width=40)
         Sort Key: c
-        ->  Seq Scan on test_having  (cost=N..N rows=NN width=40)
-              Filter: (b = 3)
+        ->  Seq Scan on test_having  (cost=0.00..22.75 rows=5 width=40)
+              Filter: (b = N)
  b |    c     
 ---+----------
  3 | BBBB    
@@ -89,18 +89,18 @@ Group  (cost=N..N rows=NN width=40)
 (2 rows)
 
 SELECT lower(c), count(c) FROM test_having
-	GROUP BY lower(c) HAVING count(*) > 2 OR min(a) = max(a)
+	GROUP BY lower(c) HAVING count(*) > N OR min(a) = max(a)
 	ORDER BY lower(c);
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower(c), count(c) FROM test_having
-	GROUP BY lower(c) HAVING count(*) > 2 OR min(a) = max(a)
+	GROUP BY lower(c) HAVING count(*) > N OR min(a) = max(a)
 	ORDER BY lower(c);
-Sort  (cost=N..N rows=NN width=40)
+Sort  (cost=43.42..43.58 rows=67 width=40)
   Sort Key: (lower((c)::text))
-  ->  HashAggregate  (cost=N..N rows=NN width=40)
+  ->  HashAggregate  (cost=38.05..41.39 rows=67 width=40)
         Group Key: lower((c)::text)
-        Filter: ((count(*) > 2) OR (min(a) = max(a)))
-        ->  Seq Scan on test_having  (cost=N..N rows=NN width=72)
+        Filter: ((count(*) > N) OR (min(a) = max(a)))
+        ->  Seq Scan on test_having  (cost=0.00..25.30 rows=1020 width=72)
  lower | count 
 -------+-------
  bbbb  |     3
@@ -109,18 +109,18 @@ Sort  (cost=N..N rows=NN width=40)
 (3 rows)
 
 SELECT c, max(a) FROM test_having
-	GROUP BY c HAVING count(*) > 2 OR min(a) = max(a)
+	GROUP BY c HAVING count(*) > N OR min(a) = max(a)
 	ORDER BY c;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c, max(a) FROM test_having
-	GROUP BY c HAVING count(*) > 2 OR min(a) = max(a)
+	GROUP BY c HAVING count(*) > N OR min(a) = max(a)
 	ORDER BY c;
-Sort  (cost=N..N rows=NN width=40)
+Sort  (cost=35.43..35.60 rows=67 width=40)
   Sort Key: c
-  ->  HashAggregate  (cost=N..N rows=NN width=40)
+  ->  HashAggregate  (cost=30.40..33.40 rows=67 width=40)
         Group Key: c
-        Filter: ((count(*) > 2) OR (min(a) = max(a)))
-        ->  Seq Scan on test_having  (cost=N..N rows=NN width=40)
+        Filter: ((count(*) > N) OR (min(a) = max(a)))
+        ->  Seq Scan on test_having  (cost=0.00..20.20 rows=1020 width=40)
     c     | max 
 ----------+-----
  XXXX     |   0
@@ -132,9 +132,9 @@ Sort  (cost=N..N rows=NN width=40)
 SELECT min(a), max(a) FROM test_having HAVING min(a) = max(a);
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(a), max(a) FROM test_having HAVING min(a) = max(a);
-Aggregate  (cost=N..N rows=NN width=8)
+Aggregate  (cost=25.30..25.31 rows=1 width=8)
   Filter: (min(a) = max(a))
-  ->  Seq Scan on test_having  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on test_having  (cost=0.00..20.20 rows=1020 width=4)
  min | max 
 -----+-----
 (0 rows)
@@ -142,9 +142,9 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT min(a), max(a) FROM test_having HAVING min(a) < max(a);
 INFO:  duration: N ms  plan:
 Query Text: SELECT min(a), max(a) FROM test_having HAVING min(a) < max(a);
-Aggregate  (cost=N..N rows=NN width=8)
+Aggregate  (cost=25.30..25.31 rows=1 width=8)
   Filter: (min(a) < max(a))
-  ->  Seq Scan on test_having  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on test_having  (cost=0.00..20.20 rows=1020 width=4)
  min | max 
 -----+-----
    0 |   9
@@ -155,25 +155,25 @@ SELECT a FROM test_having HAVING min(a) < max(a);
 ERROR:  column "test_having.a" must appear in the GROUP BY clause or be used in an aggregate function
 LINE 1: SELECT a FROM test_having HAVING min(a) < max(a);
                ^
-SELECT 1 AS one FROM test_having HAVING a > 1;
+SELECT 1 AS one FROM test_having HAVING a > N;
 ERROR:  column "test_having.a" must appear in the GROUP BY clause or be used in an aggregate function
-LINE 1: SELECT 1 AS one FROM test_having HAVING a > 1;
+LINE 1: SELECT 1 AS one FROM test_having HAVING a > N;
                                                 ^
 -- the really degenerate case: need not scan table at all
-SELECT 1 AS one FROM test_having HAVING NN > NN;
+SELECT 1 AS one FROM test_having HAVING N > N;
 INFO:  duration: N ms  plan:
-Query Text: SELECT 1 AS one FROM test_having HAVING NN > NN;
-Result  (cost=N..N rows=NN width=4)
+Query Text: SELECT 1 AS one FROM test_having HAVING N > N;
+Result  (cost=0.00..0.01 rows=1 width=4)
   Replaces: Aggregate
   One-Time Filter: false
  one 
 -----
 (0 rows)
 
-SELECT 1 AS one FROM test_having HAVING NN < NN;
+SELECT 1 AS one FROM test_having HAVING N < N;
 INFO:  duration: N ms  plan:
-Query Text: SELECT 1 AS one FROM test_having HAVING NN < NN;
-Result  (cost=N..N rows=NN width=4)
+Query Text: SELECT 1 AS one FROM test_having HAVING N < N;
+Result  (cost=0.00..0.01 rows=1 width=4)
   Replaces: Aggregate
  one 
 -----
@@ -181,10 +181,10 @@ Result  (cost=N..N rows=NN width=4)
 (1 row)
 
 -- and just to prove that we aren't scanning the table:
-SELECT 1 AS one FROM test_having WHERE 1/a = 1 HAVING NN < NN;
+SELECT 1 AS one FROM test_having WHERE 1/a = N HAVING N < N;
 INFO:  duration: N ms  plan:
-Query Text: SELECT 1 AS one FROM test_having WHERE 1/a = 1 HAVING NN < NN;
-Result  (cost=N..N rows=NN width=4)
+Query Text: SELECT 1 AS one FROM test_having WHERE 1/a = N HAVING N < N;
+Result  (cost=0.00..0.01 rows=1 width=4)
   Replaces: Aggregate
  one 
 -----

@@ -17,7 +17,7 @@ CREATE TEXT SEARCH TEMPLATE addr_ts_temp (lexize=dsimple_lexize);
 CREATE TEXT SEARCH PARSER addr_ts_prs
     (start = prsd_start, gettoken = prsd_nexttoken, end = prsd_end, lextypes = prsd_lextype);
 CREATE TABLE addr_nsp.gentable (
-    a serial primary key CONSTRAINT a_chk CHECK (a > 0),
+    a serial primary key CONSTRAINT a_chk CHECK (a > N),
     b text DEFAULT 'hello'
 );
 CREATE TABLE addr_nsp.parttable (
@@ -27,12 +27,12 @@ CREATE VIEW addr_nsp.genview AS SELECT * from addr_nsp.gentable;
 CREATE MATERIALIZED VIEW addr_nsp.genmatview AS SELECT * FROM addr_nsp.gentable;
 INFO:  duration: N ms  plan:
 Query Text: CREATE MATERIALIZED VIEW addr_nsp.genmatview AS SELECT * FROM addr_nsp.gentable;
-Seq Scan on gentable  (cost=N..N rows=NN width=36)
+Seq Scan on gentable  (cost=0.00..22.70 rows=1270 width=36)
 CREATE TYPE addr_nsp.gencomptype AS (a int);
 CREATE TYPE addr_nsp.genenum AS ENUM ('one', 'two');
 CREATE FOREIGN TABLE addr_nsp.genftable (a int) SERVER addr_fserv;
 CREATE AGGREGATE addr_nsp.genaggr(int4) (sfunc = int4pl, stype = int4);
-CREATE DOMAIN addr_nsp.gendomain AS int4 CONSTRAINT domconstr CHECK (value > 0);
+CREATE DOMAIN addr_nsp.gendomain AS int4 CONSTRAINT domconstr CHECK (value > N);
 CREATE FUNCTION addr_nsp.trig() RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN END; $$;
 CREATE TRIGGER t BEFORE INSERT ON addr_nsp.gentable FOR EACH ROW EXECUTE PROCEDURE addr_nsp.trig();
 CREATE POLICY genpol ON addr_nsp.gentable;
@@ -91,7 +91,7 @@ WARNING:  error for materialized view column: unsupported object type "materiali
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('toast table'), ('index column'), ('sequence column'),
         ('toast table column'), ('view column'), ('materialized view column')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=32)
 -- miscellaneous other errors
 select * from pg_get_object_address('operator of access method', '{btree,integer_ops,1}', '{int4,bool}');
 ERROR:  operator 1 (int4, bool) of operator family integer_ops for access method btree does not exist
@@ -139,632 +139,632 @@ WARNING:  error for table,{eins},{}: relation "eins" does not exist
 WARNING:  error for table,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for table,{addr_nsp,zwei},{}: relation "addr_nsp.zwei" does not exist
 WARNING:  error for table,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for table,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for table,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for index,{eins},{}: relation "eins" does not exist
 WARNING:  error for index,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for index,{addr_nsp,zwei},{}: relation "addr_nsp.zwei" does not exist
 WARNING:  error for index,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for index,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for index,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for sequence,{eins},{}: relation "eins" does not exist
 WARNING:  error for sequence,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for sequence,{addr_nsp,zwei},{}: relation "addr_nsp.zwei" does not exist
 WARNING:  error for sequence,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for sequence,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for sequence,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for view,{eins},{}: relation "eins" does not exist
 WARNING:  error for view,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for view,{addr_nsp,zwei},{}: relation "addr_nsp.zwei" does not exist
 WARNING:  error for view,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for view,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for view,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for materialized view,{eins},{}: relation "eins" does not exist
 WARNING:  error for materialized view,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for materialized view,{addr_nsp,zwei},{}: relation "addr_nsp.zwei" does not exist
 WARNING:  error for materialized view,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for materialized view,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for materialized view,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for foreign table,{eins},{}: relation "eins" does not exist
 WARNING:  error for foreign table,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for foreign table,{addr_nsp,zwei},{}: relation "addr_nsp.zwei" does not exist
 WARNING:  error for foreign table,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for foreign table,{eins,zwei,drei},{}: cross-database references are not implemented: "eins.zwei.drei"
 WARNING:  error for foreign table,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for table column,{eins},{}: column name must be qualified
 WARNING:  error for table column,{eins},{integer}: column name must be qualified
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for table column,{addr_nsp,zwei},{}: relation "addr_nsp" does not exist
 WARNING:  error for table column,{addr_nsp,zwei},{integer}: relation "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for table column,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for table column,{eins,zwei,drei},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for foreign table column,{eins},{}: column name must be qualified
 WARNING:  error for foreign table column,{eins},{integer}: column name must be qualified
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for foreign table column,{addr_nsp,zwei},{}: relation "addr_nsp" does not exist
 WARNING:  error for foreign table column,{addr_nsp,zwei},{integer}: relation "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for foreign table column,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for foreign table column,{eins,zwei,drei},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for aggregate,{eins},{}: aggregate eins(*) does not exist
 WARNING:  error for aggregate,{eins},{integer}: aggregate eins(integer) does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for aggregate,{addr_nsp,zwei},{}: aggregate addr_nsp.zwei(*) does not exist
 WARNING:  error for aggregate,{addr_nsp,zwei},{integer}: aggregate addr_nsp.zwei(integer) does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for aggregate,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for aggregate,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for function,{eins},{}: function eins() does not exist
 WARNING:  error for function,{eins},{integer}: function eins(integer) does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for function,{addr_nsp,zwei},{}: function addr_nsp.zwei() does not exist
 WARNING:  error for function,{addr_nsp,zwei},{integer}: function addr_nsp.zwei(integer) does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for function,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for function,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for procedure,{eins},{}: procedure eins() does not exist
 WARNING:  error for procedure,{eins},{integer}: procedure eins(integer) does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for procedure,{addr_nsp,zwei},{}: procedure addr_nsp.zwei() does not exist
 WARNING:  error for procedure,{addr_nsp,zwei},{integer}: procedure addr_nsp.zwei(integer) does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for procedure,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for procedure,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for type,{eins},{}: type "eins" does not exist
 WARNING:  error for type,{eins},{integer}: type "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for type,{addr_nsp,zwei},{}: name list length must be exactly 1
 WARNING:  error for type,{addr_nsp,zwei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for type,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for type,{eins,zwei,drei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for cast,{eins},{}: argument list length must be exactly 1
 WARNING:  error for cast,{eins},{integer}: type "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for cast,{addr_nsp,zwei},{}: name list length must be exactly 1
 WARNING:  error for cast,{addr_nsp,zwei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for cast,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for cast,{eins,zwei,drei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for table constraint,{eins},{}: must specify relation and object name
 WARNING:  error for table constraint,{eins},{integer}: must specify relation and object name
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for table constraint,{addr_nsp,zwei},{}: relation "addr_nsp" does not exist
 WARNING:  error for table constraint,{addr_nsp,zwei},{integer}: relation "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for table constraint,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for table constraint,{eins,zwei,drei},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for domain constraint,{eins},{}: argument list length must be exactly 1
 WARNING:  error for domain constraint,{eins},{integer}: type "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for domain constraint,{addr_nsp,zwei},{}: name list length must be exactly 1
 WARNING:  error for domain constraint,{addr_nsp,zwei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for domain constraint,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for domain constraint,{eins,zwei,drei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for conversion,{eins},{}: conversion "eins" does not exist
 WARNING:  error for conversion,{eins},{integer}: conversion "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for conversion,{addr_nsp,zwei},{}: conversion "addr_nsp.zwei" does not exist
 WARNING:  error for conversion,{addr_nsp,zwei},{integer}: conversion "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for conversion,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for conversion,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for default value,{eins},{}: column name must be qualified
 WARNING:  error for default value,{eins},{integer}: column name must be qualified
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for default value,{addr_nsp,zwei},{}: relation "addr_nsp" does not exist
 WARNING:  error for default value,{addr_nsp,zwei},{integer}: relation "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for default value,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for default value,{eins,zwei,drei},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for operator,{eins},{}: argument list length must be exactly 2
 WARNING:  error for operator,{eins},{integer}: argument list length must be exactly 2
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator,{addr_nsp,zwei},{}: argument list length must be exactly 2
 WARNING:  error for operator,{addr_nsp,zwei},{integer}: argument list length must be exactly 2
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator,{eins,zwei,drei},{}: argument list length must be exactly 2
 WARNING:  error for operator,{eins,zwei,drei},{integer}: argument list length must be exactly 2
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for operator class,{eins},{}: name list length must be at least 2
 WARNING:  error for operator class,{eins},{integer}: name list length must be at least 2
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator class,{addr_nsp,zwei},{}: access method "addr_nsp" does not exist
 WARNING:  error for operator class,{addr_nsp,zwei},{integer}: access method "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator class,{eins,zwei,drei},{}: access method "eins" does not exist
 WARNING:  error for operator class,{eins,zwei,drei},{integer}: access method "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for operator family,{eins},{}: name list length must be at least 2
 WARNING:  error for operator family,{eins},{integer}: name list length must be at least 2
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator family,{addr_nsp,zwei},{}: access method "addr_nsp" does not exist
 WARNING:  error for operator family,{addr_nsp,zwei},{integer}: access method "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator family,{eins,zwei,drei},{}: access method "eins" does not exist
 WARNING:  error for operator family,{eins,zwei,drei},{integer}: access method "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for rule,{eins},{}: must specify relation and object name
 WARNING:  error for rule,{eins},{integer}: must specify relation and object name
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for rule,{addr_nsp,zwei},{}: relation "addr_nsp" does not exist
 WARNING:  error for rule,{addr_nsp,zwei},{integer}: relation "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for rule,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for rule,{eins,zwei,drei},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for trigger,{eins},{}: must specify relation and object name
 WARNING:  error for trigger,{eins},{integer}: must specify relation and object name
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for trigger,{addr_nsp,zwei},{}: relation "addr_nsp" does not exist
 WARNING:  error for trigger,{addr_nsp,zwei},{integer}: relation "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for trigger,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for trigger,{eins,zwei,drei},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for text search parser,{eins},{}: text search parser "eins" does not exist
 WARNING:  error for text search parser,{eins},{integer}: text search parser "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search parser,{addr_nsp,zwei},{}: text search parser "addr_nsp.zwei" does not exist
 WARNING:  error for text search parser,{addr_nsp,zwei},{integer}: text search parser "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search parser,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for text search parser,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for text search dictionary,{eins},{}: text search dictionary "eins" does not exist
 WARNING:  error for text search dictionary,{eins},{integer}: text search dictionary "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search dictionary,{addr_nsp,zwei},{}: text search dictionary "addr_nsp.zwei" does not exist
 WARNING:  error for text search dictionary,{addr_nsp,zwei},{integer}: text search dictionary "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search dictionary,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for text search dictionary,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for text search template,{eins},{}: text search template "eins" does not exist
 WARNING:  error for text search template,{eins},{integer}: text search template "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search template,{addr_nsp,zwei},{}: text search template "addr_nsp.zwei" does not exist
 WARNING:  error for text search template,{addr_nsp,zwei},{integer}: text search template "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search template,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for text search template,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for text search configuration,{eins},{}: text search configuration "eins" does not exist
 WARNING:  error for text search configuration,{eins},{integer}: text search configuration "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search configuration,{addr_nsp,zwei},{}: text search configuration "addr_nsp.zwei" does not exist
 WARNING:  error for text search configuration,{addr_nsp,zwei},{integer}: text search configuration "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for text search configuration,{eins,zwei,drei},{}: cross-database references are not implemented: eins.zwei.drei
 WARNING:  error for text search configuration,{eins,zwei,drei},{integer}: cross-database references are not implemented: eins.zwei.drei
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for policy,{eins},{}: must specify relation and object name
 WARNING:  error for policy,{eins},{integer}: must specify relation and object name
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for policy,{addr_nsp,zwei},{}: relation "addr_nsp" does not exist
 WARNING:  error for policy,{addr_nsp,zwei},{integer}: relation "addr_nsp" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for policy,{eins,zwei,drei},{}: schema "eins" does not exist
 WARNING:  error for policy,{eins,zwei,drei},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for user mapping,{eins},{}: argument list length must be exactly 1
 WARNING:  error for user mapping,{eins},{integer}: user mapping for user "eins" on server "integer" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for user mapping,{addr_nsp,zwei},{}: name list length must be exactly 1
 WARNING:  error for user mapping,{addr_nsp,zwei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for user mapping,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for user mapping,{eins,zwei,drei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for default acl,{eins},{}: argument list length must be exactly 1
 WARNING:  error for default acl,{eins},{integer}: unrecognized default ACL object type "i"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for default acl,{addr_nsp,zwei},{}: argument list length must be exactly 1
 WARNING:  error for default acl,{addr_nsp,zwei},{integer}: unrecognized default ACL object type "i"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for default acl,{eins,zwei,drei},{}: argument list length must be exactly 1
 WARNING:  error for default acl,{eins,zwei,drei},{integer}: unrecognized default ACL object type "i"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for transform,{eins},{}: argument list length must be exactly 1
 WARNING:  error for transform,{eins},{integer}: type "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for transform,{addr_nsp,zwei},{}: name list length must be exactly 1
 WARNING:  error for transform,{addr_nsp,zwei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for transform,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for transform,{eins,zwei,drei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for operator of access method,{eins},{}: name list length must be at least 3
 WARNING:  error for operator of access method,{eins},{integer}: name list length must be at least 3
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator of access method,{addr_nsp,zwei},{}: name list length must be at least 3
 WARNING:  error for operator of access method,{addr_nsp,zwei},{integer}: name list length must be at least 3
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for operator of access method,{eins,zwei,drei},{}: argument list length must be exactly 2
 WARNING:  error for operator of access method,{eins,zwei,drei},{integer}: argument list length must be exactly 2
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for function of access method,{eins},{}: name list length must be at least 3
 WARNING:  error for function of access method,{eins},{integer}: name list length must be at least 3
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for function of access method,{addr_nsp,zwei},{}: name list length must be at least 3
 WARNING:  error for function of access method,{addr_nsp,zwei},{integer}: name list length must be at least 3
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for function of access method,{eins,zwei,drei},{}: argument list length must be exactly 2
 WARNING:  error for function of access method,{eins,zwei,drei},{integer}: argument list length must be exactly 2
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for publication namespace,{eins},{}: argument list length must be exactly 1
 WARNING:  error for publication namespace,{eins},{integer}: schema "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for publication namespace,{addr_nsp,zwei},{}: name list length must be exactly 1
 WARNING:  error for publication namespace,{addr_nsp,zwei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for publication namespace,{eins,zwei,drei},{}: name list length must be exactly 1
 WARNING:  error for publication namespace,{eins,zwei,drei},{integer}: name list length must be exactly 1
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for publication relation,{eins},{}: argument list length must be exactly 1
 WARNING:  error for publication relation,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for publication relation,{addr_nsp,zwei},{}: argument list length must be exactly 1
 WARNING:  error for publication relation,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for publication relation,{eins,zwei,drei},{}: argument list length must be exactly 1
 WARNING:  error for publication relation,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 WARNING:  error for publication excluded relation,{eins},{}: argument list length must be exactly 1
 WARNING:  error for publication excluded relation,{eins},{integer}: relation "eins" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for publication excluded relation,{addr_nsp,zwei},{}: argument list length must be exactly 1
 WARNING:  error for publication excluded relation,{addr_nsp,zwei},{integer}: relation "addr_nsp.zwei" does not exist
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 WARNING:  error for publication excluded relation,{eins,zwei,drei},{}: argument list length must be exactly 1
 WARNING:  error for publication excluded relation,{eins,zwei,drei},{integer}: cross-database references are not implemented: "eins.zwei.drei"
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{}'), ('{integer}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES ('{eins}'), ('{addr_nsp, zwei}'), ('{eins, zwei, drei}')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
 INFO:  duration: N ms  plan:
 Query Text: VALUES
         ('table'), ('index'), ('sequence'), ('view'),
@@ -779,7 +779,7 @@ Query Text: VALUES
         ('operator of access method'), ('function of access method'),
         ('publication namespace'), ('publication relation'),
         ('publication excluded relation')
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.44 rows=35 width=32)
 -- these object types cannot be qualified names
 SELECT pg_get_object_address('language', '{one}', '{}');
 ERROR:  language "one" does not exist
@@ -976,15 +976,15 @@ FROM objects,
      pg_identify_object_as_address(classid, objid, objsubid) AS ioa (typ, nms, args),
      pg_get_object_address(typ, nms, ioa.args) AS addr2
 ORDER BY addr1.classid, addr1.objid, addr1.objsubid;
-Sort  (cost=N..N rows=NN width=141)
+Sort  (cost=5.92..6.04 rows=50 width=141)
   Sort Key: addr1.classid, addr1.objid, addr1.objsubid
-  ->  Nested Loop  (cost=N..N rows=NN width=141)
-        ->  Nested Loop  (cost=N..N rows=NN width=108)
-              ->  Nested Loop  (cost=N..N rows=NN width=12)
-                    ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=96)
-                    ->  Function Scan on pg_get_object_address addr1  (cost=N..N rows=NN width=12)
-              ->  Function Scan on pg_identify_object_as_address ioa  (cost=N..N rows=NN width=96)
-        ->  Function Scan on pg_get_object_address addr2  (cost=N..N rows=NN width=12)
+  ->  Nested Loop  (cost=0.01..4.51 rows=50 width=141)
+        ->  Nested Loop  (cost=0.01..2.63 rows=50 width=108)
+              ->  Nested Loop  (cost=0.00..1.63 rows=50 width=12)
+                    ->  Values Scan on "*VALUES*"  (cost=0.00..0.62 rows=50 width=96)
+                    ->  Function Scan on pg_get_object_address addr1  (cost=0.00..0.01 rows=1 width=12)
+              ->  Function Scan on pg_identify_object_as_address ioa  (cost=0.00..0.01 rows=1 width=96)
+        ->  Function Scan on pg_get_object_address addr2  (cost=0.00..0.01 rows=1 width=12)
 default acl|NULL|NULL|for role regress_addr_user in schema public on tables|t
 default acl|NULL|NULL|for role regress_addr_user on tables|t
 type|pg_catalog|_int4|integer[]|t
@@ -1059,11 +1059,11 @@ FROM pg_get_object_address('publication excluded relation',
                            '{addr_pub_except}') AS addr1,
      pg_identify_object_as_address(classid, objid, objsubid) AS ioa (typ, nms, args),
      pg_get_object_address(typ, nms, ioa.args) AS addr2;
-Nested Loop  (cost=N..N rows=NN width=129)
-  ->  Nested Loop  (cost=N..N rows=NN width=108)
-        ->  Function Scan on pg_get_object_address addr1  (cost=N..N rows=NN width=12)
-        ->  Function Scan on pg_identify_object_as_address ioa  (cost=N..N rows=NN width=96)
-  ->  Function Scan on pg_get_object_address addr2  (cost=N..N rows=NN width=12)
+Nested Loop  (cost=0.01..0.07 rows=1 width=129)
+  ->  Nested Loop  (cost=0.01..0.03 rows=1 width=108)
+        ->  Function Scan on pg_get_object_address addr1  (cost=0.00..0.01 rows=1 width=12)
+        ->  Function Scan on pg_identify_object_as_address ioa  (cost=0.00..0.01 rows=1 width=96)
+  ->  Function Scan on pg_get_object_address addr2  (cost=0.00..0.01 rows=1 width=12)
 publication excluded relation|NULL|NULL|addr_nsp.gentable excluded from publication addr_pub_except|t
 ROLLBACK;
 ---
@@ -1206,9 +1206,9 @@ SELECT ROW(pg_identify_object(objects.classid, objects.objid, objects.objsubid))
          AS descr
 FROM objects
 ORDER BY objects.classid, objects.objid, objects.objsubid;
-Sort  (cost=N..N rows=NN width=108)
+Sort  (cost=1.97..2.08 rows=42 width=108)
   Sort Key: "*VALUES*".column1, "*VALUES*".column2, "*VALUES*".column3
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=108)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.84 rows=42 width=108)
 ("(""default acl"",,,)")|("(""default acl"",,)")|NULL
 ("(tablespace,,,)")|("(tablespace,,)")|NULL
 ("(type,,,)")|("(type,,)")|NULL

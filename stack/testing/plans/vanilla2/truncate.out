@@ -3,17 +3,17 @@ CREATE TABLE truncate_a (col1 integer primary key);
 INSERT INTO truncate_a VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a VALUES (1);
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_a  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO truncate_a VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a VALUES (2);
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_a  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=4)
+Seq Scan on truncate_a  (cost=0.00..35.50 rows=2550 width=4)
  col1 
 ------
     1
@@ -27,7 +27,7 @@ ROLLBACK;
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=4)
+Seq Scan on truncate_a  (cost=0.00..35.50 rows=2550 width=4)
  col1 
 ------
     1
@@ -41,7 +41,7 @@ COMMIT;
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=4)
+Seq Scan on truncate_a  (cost=0.00..35.50 rows=2550 width=4)
  col1 
 ------
 (0 rows)
@@ -91,28 +91,28 @@ ALTER TABLE truncate_a ADD FOREIGN KEY (col1) REFERENCES trunc_c;
 INSERT INTO trunc_c VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_c VALUES (1);
-Insert on trunc_c  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_c  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO truncate_a VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a VALUES (1);
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_a  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trunc_b VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_b VALUES (1);
-Insert on trunc_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trunc_d VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_d VALUES (1);
-Insert on trunc_d  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_d  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trunc_e VALUES (1,1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_e VALUES (1,1);
-Insert on trunc_e  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on trunc_e  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 TRUNCATE TABLE trunc_c;
 ERROR:  cannot truncate a table referenced in a foreign key constraint
 DETAIL:  Table "truncate_a" references "trunc_c".
@@ -146,11 +146,11 @@ Query Text: SELECT * FROM truncate_a
  SELECT * FROM trunc_b
    UNION ALL
  SELECT * FROM trunc_d;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on truncate_a  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_c  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_b  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_d  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..193.00 rows=10200 width=4)
+  ->  Seq Scan on truncate_a  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on trunc_c  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on trunc_b  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on trunc_d  (cost=0.00..35.50 rows=2550 width=4)
  col1 
 ------
 (0 rows)
@@ -158,7 +158,7 @@ Append  (cost=N..N rows=NN width=4)
 SELECT * FROM trunc_e;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_e;
-Seq Scan on trunc_e  (cost=N..N rows=NN width=8)
+Seq Scan on trunc_e  (cost=0.00..32.60 rows=2260 width=8)
  a | b 
 ---+---
 (0 rows)
@@ -167,28 +167,28 @@ Seq Scan on trunc_e  (cost=N..N rows=NN width=8)
 INSERT INTO trunc_c VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_c VALUES (1);
-Insert on trunc_c  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_c  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO truncate_a VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a VALUES (1);
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_a  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trunc_b VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_b VALUES (1);
-Insert on trunc_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trunc_d VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_d VALUES (1);
-Insert on trunc_d  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_d  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trunc_e VALUES (1,1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_e VALUES (1,1);
-Insert on trunc_e  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on trunc_e  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 TRUNCATE TABLE trunc_c CASCADE;  -- ok
 NOTICE:  truncate cascades to table "truncate_a"
 NOTICE:  truncate cascades to table "trunc_d"
@@ -209,11 +209,11 @@ Query Text: SELECT * FROM truncate_a
  SELECT * FROM trunc_b
    UNION ALL
  SELECT * FROM trunc_d;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on truncate_a  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_c  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_b  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_d  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..193.00 rows=10200 width=4)
+  ->  Seq Scan on truncate_a  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on trunc_c  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on trunc_b  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on trunc_d  (cost=0.00..35.50 rows=2550 width=4)
  col1 
 ------
 (0 rows)
@@ -221,7 +221,7 @@ Append  (cost=N..N rows=NN width=4)
 SELECT * FROM trunc_e;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_e;
-Seq Scan on trunc_e  (cost=N..N rows=NN width=8)
+Seq Scan on trunc_e  (cost=0.00..32.60 rows=2260 width=8)
  a | b 
 ---+---
 (0 rows)
@@ -232,40 +232,40 @@ CREATE TABLE trunc_f (col1 integer primary key);
 INSERT INTO trunc_f VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_f VALUES (1);
-Insert on trunc_f  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_f  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trunc_f VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_f VALUES (2);
-Insert on trunc_f  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trunc_f  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 CREATE TABLE trunc_fa (col2a text) INHERITS (trunc_f);
 INSERT INTO trunc_fa VALUES (3, 'three');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_fa VALUES (3, 'three');
-Insert on trunc_fa  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=36)
+Insert on trunc_fa  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
 CREATE TABLE trunc_fb (col2b int) INHERITS (trunc_f);
 INSERT INTO trunc_fb VALUES (4, 444);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_fb VALUES (4, 444);
-Insert on trunc_fb  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on trunc_fb  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 CREATE TABLE trunc_faa (col3 text) INHERITS (trunc_fa);
 INSERT INTO trunc_faa VALUES (5, 'five', 'FIVE');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_faa VALUES (5, 'five', 'FIVE');
-Insert on trunc_faa  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=68)
+Insert on trunc_faa  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=68)
 BEGIN;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..74.38 rows=3492 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..3.55 rows=255 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..2.27 rows=127 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
     1
@@ -279,11 +279,11 @@ TRUNCATE trunc_f;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..66.66 rows=3112 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..0.00 rows=1 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..0.00 rows=1 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
 (0 rows)
@@ -293,11 +293,11 @@ BEGIN;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..74.38 rows=3492 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..3.55 rows=255 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..2.27 rows=127 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
     1
@@ -311,11 +311,11 @@ TRUNCATE ONLY trunc_f;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..69.56 rows=3238 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..0.00 rows=1 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..2.27 rows=127 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
     3
@@ -328,11 +328,11 @@ BEGIN;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..74.38 rows=3492 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..3.55 rows=255 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..2.27 rows=127 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
     1
@@ -345,9 +345,9 @@ Append  (cost=N..N rows=NN width=4)
 SELECT * FROM trunc_fa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_fa;
-Append  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=N..N rows=NN width=36)
+Append  (cost=0.00..25.66 rows=977 width=36)
+  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=0.00..2.27 rows=127 width=36)
+  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=0.00..18.50 rows=850 width=36)
  col1 | col2a 
 ------+-------
     3 | three
@@ -357,7 +357,7 @@ Append  (cost=N..N rows=NN width=36)
 SELECT * FROM trunc_faa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_faa;
-Seq Scan on trunc_faa  (cost=N..N rows=NN width=68)
+Seq Scan on trunc_faa  (cost=0.00..18.50 rows=850 width=68)
  col1 | col2a | col3 
 ------+-------+------
     5 | five  | FIVE
@@ -367,11 +367,11 @@ TRUNCATE ONLY trunc_fb, ONLY trunc_fa;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..71.48 rows=3366 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..3.55 rows=255 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..0.00 rows=1 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
     1
@@ -382,9 +382,9 @@ Append  (cost=N..N rows=NN width=4)
 SELECT * FROM trunc_fa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_fa;
-Append  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=N..N rows=NN width=36)
+Append  (cost=0.00..22.75 rows=851 width=36)
+  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=0.00..0.00 rows=1 width=36)
+  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=0.00..18.50 rows=850 width=36)
  col1 | col2a 
 ------+-------
     5 | five
@@ -393,7 +393,7 @@ Append  (cost=N..N rows=NN width=36)
 SELECT * FROM trunc_faa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_faa;
-Seq Scan on trunc_faa  (cost=N..N rows=NN width=68)
+Seq Scan on trunc_faa  (cost=0.00..18.50 rows=850 width=68)
  col1 | col2a | col3 
 ------+-------+------
     5 | five  | FIVE
@@ -404,11 +404,11 @@ BEGIN;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..74.38 rows=3492 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..3.55 rows=255 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..2.27 rows=127 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
     1
@@ -421,9 +421,9 @@ Append  (cost=N..N rows=NN width=4)
 SELECT * FROM trunc_fa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_fa;
-Append  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=N..N rows=NN width=36)
+Append  (cost=0.00..25.66 rows=977 width=36)
+  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=0.00..2.27 rows=127 width=36)
+  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=0.00..18.50 rows=850 width=36)
  col1 | col2a 
 ------+-------
     3 | three
@@ -433,7 +433,7 @@ Append  (cost=N..N rows=NN width=36)
 SELECT * FROM trunc_faa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_faa;
-Seq Scan on trunc_faa  (cost=N..N rows=NN width=68)
+Seq Scan on trunc_faa  (cost=0.00..18.50 rows=850 width=68)
  col1 | col2a | col3 
 ------+-------+------
     5 | five  | FIVE
@@ -443,11 +443,11 @@ TRUNCATE ONLY trunc_fb, trunc_fa;
 SELECT * FROM trunc_f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_f;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_f trunc_f_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fa trunc_f_2  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_fb trunc_f_3  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on trunc_faa trunc_f_4  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..71.48 rows=3366 width=4)
+  ->  Seq Scan on trunc_f trunc_f_1  (cost=0.00..3.55 rows=255 width=4)
+  ->  Seq Scan on trunc_fa trunc_f_2  (cost=0.00..0.00 rows=1 width=4)
+  ->  Seq Scan on trunc_fb trunc_f_3  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on trunc_faa trunc_f_4  (cost=0.00..18.50 rows=850 width=4)
  col1 
 ------
     1
@@ -457,9 +457,9 @@ Append  (cost=N..N rows=NN width=4)
 SELECT * FROM trunc_fa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_fa;
-Append  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=N..N rows=NN width=36)
-  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=N..N rows=NN width=36)
+Append  (cost=0.00..22.75 rows=851 width=36)
+  ->  Seq Scan on trunc_fa trunc_fa_1  (cost=0.00..0.00 rows=1 width=36)
+  ->  Seq Scan on trunc_faa trunc_fa_2  (cost=0.00..18.50 rows=850 width=36)
  col1 | col2a 
 ------+-------
 (0 rows)
@@ -467,7 +467,7 @@ Append  (cost=N..N rows=NN width=36)
 SELECT * FROM trunc_faa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_faa;
-Seq Scan on trunc_faa  (cost=N..N rows=NN width=68)
+Seq Scan on trunc_faa  (cost=0.00..18.50 rows=850 width=68)
  col1 | col2a | col3 
 ------+-------+------
 (0 rows)
@@ -495,8 +495,8 @@ $$ LANGUAGE plpgsql;
 INSERT INTO trunc_trigger_test VALUES(1, 'foo', 'bar'), (2, 'baz', 'quux');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_trigger_test VALUES(1, 'foo', 'bar'), (2, 'baz', 'quux');
-Insert on trunc_trigger_test  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=68)
+Insert on trunc_trigger_test  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=68)
 CREATE TRIGGER t
 BEFORE TRUNCATE ON trunc_trigger_test
 FOR EACH STATEMENT
@@ -504,8 +504,8 @@ EXECUTE PROCEDURE trunctrigger('before trigger truncate');
 SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on trunc_trigger_test  (cost=N..N rows=NN width=0)
+Aggregate  (cost=20.62..20.64 rows=1 width=8)
+  ->  Seq Scan on trunc_trigger_test  (cost=0.00..18.50 rows=850 width=0)
  Row count in test table 
 -------------------------
                        2
@@ -514,7 +514,7 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT * FROM trunc_trigger_log;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_trigger_log;
-Seq Scan on trunc_trigger_log  (cost=N..N rows=NN width=200)
+Seq Scan on trunc_trigger_log  (cost=0.00..13.50 rows=350 width=200)
  tgop | tglevel | tgwhen | tgargv | tgtable | rowcount 
 ------+---------+--------+--------+---------+----------
 (0 rows)
@@ -522,18 +522,18 @@ Seq Scan on trunc_trigger_log  (cost=N..N rows=NN width=200)
 TRUNCATE trunc_trigger_test;
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from trunc_trigger_test
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on trunc_trigger_test  (cost=N..N rows=NN width=0)
+Aggregate  (cost=20.62..20.64 rows=1 width=8)
+  ->  Seq Scan on trunc_trigger_test  (cost=0.00..18.50 rows=850 width=0)
 INFO:  duration: N ms  plan:
 Query Text: insert into trunc_trigger_log values
       (TG_OP, TG_LEVEL, TG_WHEN, TG_ARGV[0], tg_table_name, c)
-Insert on trunc_trigger_log  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=200)
+Insert on trunc_trigger_log  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=200)
 SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on trunc_trigger_test  (cost=N..N rows=NN width=0)
+Aggregate  (cost=20.62..20.64 rows=1 width=8)
+  ->  Seq Scan on trunc_trigger_test  (cost=0.00..18.50 rows=850 width=0)
  Row count in test table 
 -------------------------
                        0
@@ -542,7 +542,7 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT * FROM trunc_trigger_log;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_trigger_log;
-Seq Scan on trunc_trigger_log  (cost=N..N rows=NN width=200)
+Seq Scan on trunc_trigger_log  (cost=0.00..13.50 rows=350 width=200)
    tgop   |  tglevel  | tgwhen |         tgargv          |      tgtable       | rowcount 
 ----------+-----------+--------+-------------------------+--------------------+----------
  TRUNCATE | STATEMENT | BEFORE | before trigger truncate | trunc_trigger_test |        2
@@ -554,8 +554,8 @@ truncate trunc_trigger_log;
 INSERT INTO trunc_trigger_test VALUES(1, 'foo', 'bar'), (2, 'baz', 'quux');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_trigger_test VALUES(1, 'foo', 'bar'), (2, 'baz', 'quux');
-Insert on trunc_trigger_test  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=68)
+Insert on trunc_trigger_test  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=68)
 CREATE TRIGGER tt
 AFTER TRUNCATE ON trunc_trigger_test
 FOR EACH STATEMENT
@@ -563,8 +563,8 @@ EXECUTE PROCEDURE trunctrigger('after trigger truncate');
 SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on trunc_trigger_test  (cost=N..N rows=NN width=0)
+Aggregate  (cost=20.62..20.64 rows=1 width=8)
+  ->  Seq Scan on trunc_trigger_test  (cost=0.00..18.50 rows=850 width=0)
  Row count in test table 
 -------------------------
                        2
@@ -573,7 +573,7 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT * FROM trunc_trigger_log;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_trigger_log;
-Seq Scan on trunc_trigger_log  (cost=N..N rows=NN width=200)
+Seq Scan on trunc_trigger_log  (cost=0.00..13.50 rows=350 width=200)
  tgop | tglevel | tgwhen | tgargv | tgtable | rowcount 
 ------+---------+--------+--------+---------+----------
 (0 rows)
@@ -581,18 +581,18 @@ Seq Scan on trunc_trigger_log  (cost=N..N rows=NN width=200)
 TRUNCATE trunc_trigger_test;
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from trunc_trigger_test
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on trunc_trigger_test  (cost=N..N rows=NN width=0)
+Aggregate  (cost=20.62..20.64 rows=1 width=8)
+  ->  Seq Scan on trunc_trigger_test  (cost=0.00..18.50 rows=850 width=0)
 INFO:  duration: N ms  plan:
 Query Text: insert into trunc_trigger_log values
       (TG_OP, TG_LEVEL, TG_WHEN, TG_ARGV[0], tg_table_name, c)
-Insert on trunc_trigger_log  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=200)
+Insert on trunc_trigger_log  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=200)
 SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) as "Row count in test table" FROM trunc_trigger_test;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on trunc_trigger_test  (cost=N..N rows=NN width=0)
+Aggregate  (cost=20.62..20.64 rows=1 width=8)
+  ->  Seq Scan on trunc_trigger_test  (cost=0.00..18.50 rows=850 width=0)
  Row count in test table 
 -------------------------
                        0
@@ -601,7 +601,7 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT * FROM trunc_trigger_log;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trunc_trigger_log;
-Seq Scan on trunc_trigger_log  (cost=N..N rows=NN width=200)
+Seq Scan on trunc_trigger_log  (cost=0.00..13.50 rows=350 width=200)
    tgop   |  tglevel  | tgwhen |         tgargv         |      tgtable       | rowcount 
 ----------+-----------+--------+------------------------+--------------------+----------
  TRUNCATE | STATEMENT | AFTER  | after trigger truncate | trunc_trigger_test |        0
@@ -618,17 +618,17 @@ ALTER SEQUENCE truncate_a_id1 OWNED BY truncate_a.id1;
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=8)
+Seq Scan on truncate_a  (cost=0.00..32.60 rows=2260 width=8)
  id | id1 
 ----+-----
   1 |  33
@@ -639,17 +639,17 @@ TRUNCATE truncate_a;
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=8)
+Seq Scan on truncate_a  (cost=0.00..32.60 rows=2260 width=8)
  id | id1 
 ----+-----
   3 |  35
@@ -660,17 +660,17 @@ TRUNCATE truncate_a RESTART IDENTITY;
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=8)
+Seq Scan on truncate_a  (cost=0.00..32.60 rows=2260 width=8)
  id | id1 
 ----+-----
   1 |  33
@@ -681,17 +681,17 @@ CREATE TABLE truncate_b (id int GENERATED ALWAYS AS IDENTITY (START WITH 44));
 INSERT INTO truncate_b DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_b DEFAULT VALUES;
-Insert on truncate_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO truncate_b DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_b DEFAULT VALUES;
-Insert on truncate_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT * FROM truncate_b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_b;
-Seq Scan on truncate_b  (cost=N..N rows=NN width=4)
+Seq Scan on truncate_b  (cost=0.00..35.50 rows=2550 width=4)
  id 
 ----
  44
@@ -702,17 +702,17 @@ TRUNCATE truncate_b;
 INSERT INTO truncate_b DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_b DEFAULT VALUES;
-Insert on truncate_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO truncate_b DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_b DEFAULT VALUES;
-Insert on truncate_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT * FROM truncate_b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_b;
-Seq Scan on truncate_b  (cost=N..N rows=NN width=4)
+Seq Scan on truncate_b  (cost=0.00..35.50 rows=2550 width=4)
  id 
 ----
  46
@@ -723,17 +723,17 @@ TRUNCATE truncate_b RESTART IDENTITY;
 INSERT INTO truncate_b DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_b DEFAULT VALUES;
-Insert on truncate_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO truncate_b DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_b DEFAULT VALUES;
-Insert on truncate_b  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on truncate_b  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT * FROM truncate_b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_b;
-Seq Scan on truncate_b  (cost=N..N rows=NN width=4)
+Seq Scan on truncate_b  (cost=0.00..35.50 rows=2550 width=4)
  id 
 ----
  44
@@ -746,12 +746,12 @@ TRUNCATE truncate_a RESTART IDENTITY;
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=8)
+Seq Scan on truncate_a  (cost=0.00..32.60 rows=2260 width=8)
  id | id1 
 ----+-----
   1 |  33
@@ -761,17 +761,17 @@ ROLLBACK;
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 INSERT INTO truncate_a DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncate_a DEFAULT VALUES;
-Insert on truncate_a  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on truncate_a  (cost=0.00..0.02 rows=0 width=0)
+  ->  Result  (cost=0.00..0.02 rows=1 width=8)
 SELECT * FROM truncate_a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM truncate_a;
-Seq Scan on truncate_a  (cost=N..N rows=NN width=8)
+Seq Scan on truncate_a  (cost=0.00..32.60 rows=2260 width=8)
  id | id1 
 ----+-----
   1 |  33
@@ -795,8 +795,8 @@ CREATE TABLE truncparted1 PARTITION OF truncparted FOR VALUES IN (1);
 INSERT INTO truncparted VALUES (1, 'a');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncparted VALUES (1, 'a');
-Insert on truncparted  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=12)
+Insert on truncparted  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=12)
 -- error, must truncate partitions
 TRUNCATE ONLY truncparted;
 ERROR:  cannot truncate only a partitioned table
@@ -835,15 +835,15 @@ HINT:  Truncate table "truncpart" at the same time, or use TRUNCATE ... CASCADE.
 select tp_ins_data();
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncprim VALUES (1), (100), (150)
-Insert on truncprim  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on truncprim  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncpart VALUES (1), (100), (150)
-Insert on truncpart  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on truncpart  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 INFO:  duration: N ms  plan:
 Query Text: select tp_ins_data();
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  tp_ins_data 
 -------------
  
@@ -857,19 +857,19 @@ Query Text: SELECT
       pk.tableoid::regclass, pk.a, fk.tableoid::regclass, fk.a
     FROM truncprim pk FULL JOIN truncpart fk USING (a)
     ORDER BY 2, 4
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=725.71..744.84 rows=7650 width=16)
   Sort Key: pk.a, fk.a
-  ->  Hash Full Join  (cost=N..N rows=NN width=16)
+  ->  Hash Full Join  (cost=67.38..232.24 rows=7650 width=16)
         Hash Cond: (fk.a = pk.a)
-        ->  Append  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_1 fk_1  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_2_1 fk_2  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_2_d fk_3  (cost=N..N rows=NN width=8)
-        ->  Hash  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncprim pk  (cost=N..N rows=NN width=8)
+        ->  Append  (cost=0.00..144.75 rows=7650 width=8)
+              ->  Seq Scan on truncpart_1 fk_1  (cost=0.00..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncpart_2_1 fk_2  (cost=0.00..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncpart_2_d fk_3  (cost=0.00..35.50 rows=2550 width=8)
+        ->  Hash  (cost=35.50..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncprim pk  (cost=0.00..35.50 rows=2550 width=8)
 INFO:  duration: N ms  plan:
 Query Text: select * from tp_chk_data();
-Function Scan on tp_chk_data  (cost=N..N rows=NN width=16)
+Function Scan on tp_chk_data  (cost=0.25..10.25 rows=1000 width=16)
  pktb | pkval | fktb | fkval 
 ------+-------+------+-------
 (0 rows)
@@ -877,15 +877,15 @@ Function Scan on tp_chk_data  (cost=N..N rows=NN width=16)
 select tp_ins_data();
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncprim VALUES (1), (100), (150)
-Insert on truncprim  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on truncprim  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncpart VALUES (1), (100), (150)
-Insert on truncpart  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on truncpart  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 INFO:  duration: N ms  plan:
 Query Text: select tp_ins_data();
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  tp_ins_data 
 -------------
  
@@ -904,19 +904,19 @@ Query Text: SELECT
       pk.tableoid::regclass, pk.a, fk.tableoid::regclass, fk.a
     FROM truncprim pk FULL JOIN truncpart fk USING (a)
     ORDER BY 2, 4
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=725.71..744.84 rows=7650 width=16)
   Sort Key: pk.a, fk.a
-  ->  Hash Full Join  (cost=N..N rows=NN width=16)
+  ->  Hash Full Join  (cost=67.38..232.24 rows=7650 width=16)
         Hash Cond: (fk.a = pk.a)
-        ->  Append  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_1 fk_1  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_2_1 fk_2  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_2_d fk_3  (cost=N..N rows=NN width=8)
-        ->  Hash  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncprim pk  (cost=N..N rows=NN width=8)
+        ->  Append  (cost=0.00..144.75 rows=7650 width=8)
+              ->  Seq Scan on truncpart_1 fk_1  (cost=0.00..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncpart_2_1 fk_2  (cost=0.00..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncpart_2_d fk_3  (cost=0.00..35.50 rows=2550 width=8)
+        ->  Hash  (cost=35.50..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncprim pk  (cost=0.00..35.50 rows=2550 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM tp_chk_data();
-Function Scan on tp_chk_data  (cost=N..N rows=NN width=16)
+Function Scan on tp_chk_data  (cost=0.25..10.25 rows=1000 width=16)
  pktb | pkval | fktb | fkval 
 ------+-------+------+-------
 (0 rows)
@@ -924,15 +924,15 @@ Function Scan on tp_chk_data  (cost=N..N rows=NN width=16)
 SELECT tp_ins_data();
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncprim VALUES (1), (100), (150)
-Insert on truncprim  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on truncprim  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO truncpart VALUES (1), (100), (150)
-Insert on truncpart  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on truncpart  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT tp_ins_data();
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.26 rows=1 width=4)
  tp_ins_data 
 -------------
  
@@ -946,19 +946,19 @@ Query Text: SELECT
       pk.tableoid::regclass, pk.a, fk.tableoid::regclass, fk.a
     FROM truncprim pk FULL JOIN truncpart fk USING (a)
     ORDER BY 2, 4
-Sort  (cost=N..N rows=NN width=16)
+Sort  (cost=725.71..744.84 rows=7650 width=16)
   Sort Key: pk.a, fk.a
-  ->  Hash Full Join  (cost=N..N rows=NN width=16)
+  ->  Hash Full Join  (cost=67.38..232.24 rows=7650 width=16)
         Hash Cond: (fk.a = pk.a)
-        ->  Append  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_1 fk_1  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_2_1 fk_2  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncpart_2_d fk_3  (cost=N..N rows=NN width=8)
-        ->  Hash  (cost=N..N rows=NN width=8)
-              ->  Seq Scan on truncprim pk  (cost=N..N rows=NN width=8)
+        ->  Append  (cost=0.00..144.75 rows=7650 width=8)
+              ->  Seq Scan on truncpart_1 fk_1  (cost=0.00..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncpart_2_1 fk_2  (cost=0.00..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncpart_2_d fk_3  (cost=0.00..35.50 rows=2550 width=8)
+        ->  Hash  (cost=35.50..35.50 rows=2550 width=8)
+              ->  Seq Scan on truncprim pk  (cost=0.00..35.50 rows=2550 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM tp_chk_data();
-Function Scan on tp_chk_data  (cost=N..N rows=NN width=16)
+Function Scan on tp_chk_data  (cost=0.25..10.25 rows=1000 width=16)
    pktb    | pkval | fktb | fkval 
 -----------+-------+------+-------
  truncprim |     1 |      |      
@@ -980,8 +980,8 @@ CREATE TABLE trunc_a3 PARTITION OF trunc_a FOR VALUES FROM (20) TO (30);
 INSERT INTO trunc_a VALUES (0), (5), (10), (15), (20), (25);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trunc_a VALUES (0), (5), (10), (15), (20), (25);
-Insert on trunc_a  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=4)
+Insert on trunc_a  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=4)
 -- truncate a partition cascading to a table
 CREATE TABLE ref_b (
     b INT PRIMARY KEY,
@@ -991,37 +991,37 @@ INSERT INTO ref_b VALUES (10, 0), (50, 5), (100, 10), (150, 15);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a1_pkey on trunc_a1 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 0)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a1_pkey on trunc_a1 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = N)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a1_pkey on trunc_a1 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 5)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a1_pkey on trunc_a1 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = N)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a21_pkey on trunc_a21 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 10)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a21_pkey on trunc_a21 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = NN)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a22_pkey on trunc_a22 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 15)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a22_pkey on trunc_a22 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = NN)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO ref_b VALUES (10, 0), (50, 5), (100, 10), (150, 15);
-Insert on ref_b  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+Insert on ref_b  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=8)
 TRUNCATE TABLE trunc_a1 CASCADE;
 NOTICE:  truncate cascades to table "ref_b"
 SELECT a FROM ref_b;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a FROM ref_b;
-Seq Scan on ref_b  (cost=N..N rows=NN width=4)
+Seq Scan on ref_b  (cost=0.00..32.60 rows=2260 width=4)
  a 
 ---
 (0 rows)
@@ -1038,31 +1038,31 @@ INSERT INTO ref_c VALUES (100, 10), (150, 15), (200, 20), (250, 25);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a21_pkey on trunc_a21 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 10)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a21_pkey on trunc_a21 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = NN)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a22_pkey on trunc_a22 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 15)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a22_pkey on trunc_a22 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = NN)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a3_pkey on trunc_a3 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 20)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a3_pkey on trunc_a3 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = NN)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1 FROM "public"."trunc_a" x WHERE "a" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
 Query Parameters: $1 = ...
-LockRows  (cost=N..N rows=NN width=14)
-  ->  Index Scan using trunc_a3_pkey on trunc_a3 x  (cost=N..N rows=NN width=14)
-        Index Cond: (a = 25)
+LockRows  (cost=0.15..8.18 rows=1 width=14)
+  ->  Index Scan using trunc_a3_pkey on trunc_a3 x  (cost=0.15..8.17 rows=1 width=14)
+        Index Cond: (a = NN)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO ref_c VALUES (100, 10), (150, 15), (200, 20), (250, 25);
-Insert on ref_c  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=8)
+Insert on ref_c  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=8)
 TRUNCATE TABLE trunc_a21 CASCADE;
 NOTICE:  truncate cascades to table "ref_c"
 NOTICE:  truncate cascades to table "ref_c1"
@@ -1070,9 +1070,9 @@ NOTICE:  truncate cascades to table "ref_c2"
 SELECT a as "from table ref_c" FROM ref_c;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a as "from table ref_c" FROM ref_c;
-Append  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on ref_c1 ref_c_1  (cost=N..N rows=NN width=4)
-  ->  Seq Scan on ref_c2 ref_c_2  (cost=N..N rows=NN width=4)
+Append  (cost=0.00..87.80 rows=4520 width=4)
+  ->  Seq Scan on ref_c1 ref_c_1  (cost=0.00..32.60 rows=2260 width=4)
+  ->  Seq Scan on ref_c2 ref_c_2  (cost=0.00..32.60 rows=2260 width=4)
  from table ref_c 
 ------------------
 (0 rows)
@@ -1080,14 +1080,14 @@ Append  (cost=N..N rows=NN width=4)
 SELECT a as "from table trunc_a" FROM trunc_a ORDER BY a;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a as "from table trunc_a" FROM trunc_a ORDER BY a;
-Append  (cost=N..N rows=NN width=4)
-  ->  Index Only Scan using trunc_a1_pkey on trunc_a1 trunc_a_1  (cost=N..N rows=NN width=4)
-  ->  Merge Append  (cost=N..N rows=NN width=4)
+Append  (cost=0.80..574.67 rows=12750 width=4)
+  ->  Index Only Scan using trunc_a1_pkey on trunc_a1 trunc_a_1  (cost=0.15..82.41 rows=2550 width=4)
+  ->  Merge Append  (cost=0.49..346.11 rows=7650 width=4)
         Sort Key: trunc_a_3.a
-        ->  Index Only Scan using trunc_a21_pkey on trunc_a21 trunc_a_3  (cost=N..N rows=NN width=4)
-        ->  Index Only Scan using trunc_a22_pkey on trunc_a22 trunc_a_4  (cost=N..N rows=NN width=4)
-        ->  Index Only Scan using trunc_a2d_pkey on trunc_a2d trunc_a_5  (cost=N..N rows=NN width=4)
-  ->  Index Only Scan using trunc_a3_pkey on trunc_a3 trunc_a_6  (cost=N..N rows=NN width=4)
+        ->  Index Only Scan using trunc_a21_pkey on trunc_a21 trunc_a_3  (cost=0.15..82.41 rows=2550 width=4)
+        ->  Index Only Scan using trunc_a22_pkey on trunc_a22 trunc_a_4  (cost=0.15..82.41 rows=2550 width=4)
+        ->  Index Only Scan using trunc_a2d_pkey on trunc_a2d trunc_a_5  (cost=0.15..82.41 rows=2550 width=4)
+  ->  Index Only Scan using trunc_a3_pkey on trunc_a3 trunc_a_6  (cost=0.15..82.41 rows=2550 width=4)
  from table trunc_a 
 --------------------
                  15

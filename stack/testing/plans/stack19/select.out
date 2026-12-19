@@ -1,0 +1,1415 @@
+--
+-- SELECT
+--
+-- btree index
+-- awk '{if($1<10){print;}else{next;}}' onek.data | sort +0n -1
+--
+SELECT * FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY onek.unique1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY onek.unique1;
+Sort  (cost=26.95..26.98 rows=10 width=244)
+  Sort Key: unique1
+  ->  Bitmap Heap Scan on onek  (cost=4.35..26.79 rows=10 width=244)
+        Recheck Cond: (uniqueN < NN)
+        ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.35 rows=10 width=0)
+              Index Cond: (uniqueN < NN)
+ unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 
+---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------
+       0 |     998 |   0 |    0 |   0 |      0 |       0 |        0 |           0 |         0 |        0 |   0 |    1 | AAAAAA   | KMBAAA   | OOOOxx
+       1 |     214 |   1 |    1 |   1 |      1 |       1 |        1 |           1 |         1 |        1 |   2 |    3 | BAAAAA   | GIAAAA   | OOOOxx
+       2 |     326 |   0 |    2 |   2 |      2 |       2 |        2 |           2 |         2 |        2 |   4 |    5 | CAAAAA   | OMAAAA   | OOOOxx
+       3 |     431 |   1 |    3 |   3 |      3 |       3 |        3 |           3 |         3 |        3 |   6 |    7 | DAAAAA   | PQAAAA   | VVVVxx
+       4 |     833 |   0 |    0 |   4 |      4 |       4 |        4 |           4 |         4 |        4 |   8 |    9 | EAAAAA   | BGBAAA   | HHHHxx
+       5 |     541 |   1 |    1 |   5 |      5 |       5 |        5 |           5 |         5 |        5 |  10 |   11 | FAAAAA   | VUAAAA   | HHHHxx
+       6 |     978 |   0 |    2 |   6 |      6 |       6 |        6 |           6 |         6 |        6 |  12 |   13 | GAAAAA   | QLBAAA   | OOOOxx
+       7 |     647 |   1 |    3 |   7 |      7 |       7 |        7 |           7 |         7 |        7 |  14 |   15 | HAAAAA   | XYAAAA   | VVVVxx
+       8 |     653 |   0 |    0 |   8 |      8 |       8 |        8 |           8 |         8 |        8 |  16 |   17 | IAAAAA   | DZAAAA   | HHHHxx
+       9 |      49 |   1 |    1 |   9 |      9 |       9 |        9 |           9 |         9 |        9 |  18 |   19 | JAAAAA   | XBAAAA   | HHHHxx
+(10 rows)
+
+--
+-- awk '{if($1<20){print $1,$14;}else{next;}}' onek.data | sort +0nr -1
+--
+SELECT onek.unique1, onek.stringu1 FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY unique1 using >;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek.unique1, onek.stringu1 FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY unique1 using >;
+Sort  (cost=36.66..36.71 rows=20 width=68)
+  Sort Key: unique1 DESC
+  ->  Bitmap Heap Scan on onek  (cost=4.43..36.23 rows=20 width=68)
+        Recheck Cond: (uniqueN < NN)
+        ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.43 rows=20 width=0)
+              Index Cond: (uniqueN < NN)
+ unique1 | stringu1 
+---------+----------
+      19 | TAAAAA
+      18 | SAAAAA
+      17 | RAAAAA
+      16 | QAAAAA
+      15 | PAAAAA
+      14 | OAAAAA
+      13 | NAAAAA
+      12 | MAAAAA
+      11 | LAAAAA
+      10 | KAAAAA
+       9 | JAAAAA
+       8 | IAAAAA
+       7 | HAAAAA
+       6 | GAAAAA
+       5 | FAAAAA
+       4 | EAAAAA
+       3 | DAAAAA
+       2 | CAAAAA
+       1 | BAAAAA
+       0 | AAAAAA
+(20 rows)
+
+--
+-- awk '{if($1>980){print $1,$14;}else{next;}}' onek.data | sort +1d -2
+--
+SELECT onek.unique1, onek.stringu1 FROM onek
+   WHERE onek.uniqueN > NNN
+   ORDER BY stringu1 using <;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek.unique1, onek.stringu1 FROM onek
+   WHERE onek.uniqueN > NNN
+   ORDER BY stringu1 using <;
+Sort  (cost=35.60..35.65 rows=19 width=68)
+  Sort Key: stringu1
+  ->  Bitmap Heap Scan on onek  (cost=4.42..35.20 rows=19 width=68)
+        Recheck Cond: (uniqueN > NNN)
+        ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.42 rows=19 width=0)
+              Index Cond: (uniqueN > NNN)
+ unique1 | stringu1 
+---------+----------
+     988 | AMAAAA
+     989 | BMAAAA
+     990 | CMAAAA
+     991 | DMAAAA
+     992 | EMAAAA
+     993 | FMAAAA
+     994 | GMAAAA
+     995 | HMAAAA
+     996 | IMAAAA
+     997 | JMAAAA
+     998 | KMAAAA
+     999 | LMAAAA
+     981 | TLAAAA
+     982 | ULAAAA
+     983 | VLAAAA
+     984 | WLAAAA
+     985 | XLAAAA
+     986 | YLAAAA
+     987 | ZLAAAA
+(19 rows)
+
+--
+-- awk '{if($1>980){print $1,$16;}else{next;}}' onek.data |
+-- sort +1d -2 +0nr -1
+--
+SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN > NNN
+   ORDER BY string4 using <, unique1 using >;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN > NNN
+   ORDER BY string4 using <, unique1 using >;
+Sort  (cost=35.60..35.65 rows=19 width=68)
+  Sort Key: string4, unique1 DESC
+  ->  Bitmap Heap Scan on onek  (cost=4.42..35.20 rows=19 width=68)
+        Recheck Cond: (uniqueN > NNN)
+        ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.42 rows=19 width=0)
+              Index Cond: (uniqueN > NNN)
+ unique1 | string4 
+---------+---------
+     999 | AAAAxx
+     995 | AAAAxx
+     983 | AAAAxx
+     982 | AAAAxx
+     981 | AAAAxx
+     998 | HHHHxx
+     997 | HHHHxx
+     993 | HHHHxx
+     990 | HHHHxx
+     986 | HHHHxx
+     996 | OOOOxx
+     991 | OOOOxx
+     988 | OOOOxx
+     987 | OOOOxx
+     985 | OOOOxx
+     994 | VVVVxx
+     992 | VVVVxx
+     989 | VVVVxx
+     984 | VVVVxx
+(19 rows)
+
+--
+-- awk '{if($1>980){print $1,$16;}else{next;}}' onek.data |
+-- sort +1dr -2 +0n -1
+--
+SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN > NNN
+   ORDER BY string4 using >, unique1 using <;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN > NNN
+   ORDER BY string4 using >, unique1 using <;
+Sort  (cost=35.60..35.65 rows=19 width=68)
+  Sort Key: string4 DESC, unique1
+  ->  Bitmap Heap Scan on onek  (cost=4.42..35.20 rows=19 width=68)
+        Recheck Cond: (uniqueN > NNN)
+        ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.42 rows=19 width=0)
+              Index Cond: (uniqueN > NNN)
+ unique1 | string4 
+---------+---------
+     984 | VVVVxx
+     989 | VVVVxx
+     992 | VVVVxx
+     994 | VVVVxx
+     985 | OOOOxx
+     987 | OOOOxx
+     988 | OOOOxx
+     991 | OOOOxx
+     996 | OOOOxx
+     986 | HHHHxx
+     990 | HHHHxx
+     993 | HHHHxx
+     997 | HHHHxx
+     998 | HHHHxx
+     981 | AAAAxx
+     982 | AAAAxx
+     983 | AAAAxx
+     995 | AAAAxx
+     999 | AAAAxx
+(19 rows)
+
+--
+-- awk '{if($1<20){print $1,$16;}else{next;}}' onek.data |
+-- sort +0nr -1 +1d -2
+--
+SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY unique1 using >, string4 using <;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY unique1 using >, string4 using <;
+Sort  (cost=36.66..36.71 rows=20 width=68)
+  Sort Key: unique1 DESC, string4
+  ->  Bitmap Heap Scan on onek  (cost=4.43..36.23 rows=20 width=68)
+        Recheck Cond: (uniqueN < NN)
+        ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.43 rows=20 width=0)
+              Index Cond: (uniqueN < NN)
+ unique1 | string4 
+---------+---------
+      19 | OOOOxx
+      18 | VVVVxx
+      17 | HHHHxx
+      16 | OOOOxx
+      15 | VVVVxx
+      14 | AAAAxx
+      13 | OOOOxx
+      12 | AAAAxx
+      11 | OOOOxx
+      10 | AAAAxx
+       9 | HHHHxx
+       8 | HHHHxx
+       7 | VVVVxx
+       6 | OOOOxx
+       5 | HHHHxx
+       4 | HHHHxx
+       3 | VVVVxx
+       2 | OOOOxx
+       1 | OOOOxx
+       0 | OOOOxx
+(20 rows)
+
+--
+-- awk '{if($1<20){print $1,$16;}else{next;}}' onek.data |
+-- sort +0n -1 +1dr -2
+--
+SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY unique1 using <, string4 using >;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek.unique1, onek.string4 FROM onek
+   WHERE onek.uniqueN < NN
+   ORDER BY unique1 using <, string4 using >;
+Sort  (cost=36.66..36.71 rows=20 width=68)
+  Sort Key: unique1, string4 DESC
+  ->  Bitmap Heap Scan on onek  (cost=4.43..36.23 rows=20 width=68)
+        Recheck Cond: (uniqueN < NN)
+        ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.43 rows=20 width=0)
+              Index Cond: (uniqueN < NN)
+ unique1 | string4 
+---------+---------
+       0 | OOOOxx
+       1 | OOOOxx
+       2 | OOOOxx
+       3 | VVVVxx
+       4 | HHHHxx
+       5 | HHHHxx
+       6 | OOOOxx
+       7 | VVVVxx
+       8 | HHHHxx
+       9 | HHHHxx
+      10 | AAAAxx
+      11 | OOOOxx
+      12 | AAAAxx
+      13 | OOOOxx
+      14 | AAAAxx
+      15 | VVVVxx
+      16 | OOOOxx
+      17 | HHHHxx
+      18 | VVVVxx
+      19 | OOOOxx
+(20 rows)
+
+--
+-- test partial btree indexes
+--
+-- As of 7.2, planner probably won't pick an indexscan without stats,
+-- so ANALYZE first.  Also, we want to prevent it from picking a bitmapscan
+-- followed by sort, because that could hide index ordering problems.
+--
+ANALYZE onek2;
+SET enable_seqscan TO off;
+SET enable_bitmapscan TO off;
+SET enable_sort TO off;
+--
+-- awk '{if($1<10){print $0;}else{next;}}' onek.data | sort +0n -1
+--
+SELECT onek2.* FROM onek2 WHERE onek2.uniqueN < NN;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek2.* FROM onek2 WHERE onek2.uniqueN < NN;
+Index Scan using onek2_u1_prtl on onek2  (cost=0.14..40.27 rows=10 width=244)
+  Index Cond: (uniqueN < NN)
+ unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 
+---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------
+       0 |     998 |   0 |    0 |   0 |      0 |       0 |        0 |           0 |         0 |        0 |   0 |    1 | AAAAAA   | KMBAAA   | OOOOxx
+       1 |     214 |   1 |    1 |   1 |      1 |       1 |        1 |           1 |         1 |        1 |   2 |    3 | BAAAAA   | GIAAAA   | OOOOxx
+       2 |     326 |   0 |    2 |   2 |      2 |       2 |        2 |           2 |         2 |        2 |   4 |    5 | CAAAAA   | OMAAAA   | OOOOxx
+       3 |     431 |   1 |    3 |   3 |      3 |       3 |        3 |           3 |         3 |        3 |   6 |    7 | DAAAAA   | PQAAAA   | VVVVxx
+       4 |     833 |   0 |    0 |   4 |      4 |       4 |        4 |           4 |         4 |        4 |   8 |    9 | EAAAAA   | BGBAAA   | HHHHxx
+       5 |     541 |   1 |    1 |   5 |      5 |       5 |        5 |           5 |         5 |        5 |  10 |   11 | FAAAAA   | VUAAAA   | HHHHxx
+       6 |     978 |   0 |    2 |   6 |      6 |       6 |        6 |           6 |         6 |        6 |  12 |   13 | GAAAAA   | QLBAAA   | OOOOxx
+       7 |     647 |   1 |    3 |   7 |      7 |       7 |        7 |           7 |         7 |        7 |  14 |   15 | HAAAAA   | XYAAAA   | VVVVxx
+       8 |     653 |   0 |    0 |   8 |      8 |       8 |        8 |           8 |         8 |        8 |  16 |   17 | IAAAAA   | DZAAAA   | HHHHxx
+       9 |      49 |   1 |    1 |   9 |      9 |       9 |        9 |           9 |         9 |        9 |  18 |   19 | JAAAAA   | XBAAAA   | HHHHxx
+(10 rows)
+
+--
+-- awk '{if($1<20){print $1,$14;}else{next;}}' onek.data | sort +0nr -1
+--
+SELECT onek2.unique1, onek2.stringu1 FROM onek2
+    WHERE onek2.uniqueN < NN
+    ORDER BY unique1 using >;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek2.unique1, onek2.stringu1 FROM onek2
+    WHERE onek2.uniqueN < NN
+    ORDER BY unique1 using >;
+Index Scan Backward using onek2_u1_prtl on onek2  (cost=0.14..68.41 rows=20 width=68)
+  Index Cond: (uniqueN < NN)
+ unique1 | stringu1 
+---------+----------
+      19 | TAAAAA
+      18 | SAAAAA
+      17 | RAAAAA
+      16 | QAAAAA
+      15 | PAAAAA
+      14 | OAAAAA
+      13 | NAAAAA
+      12 | MAAAAA
+      11 | LAAAAA
+      10 | KAAAAA
+       9 | JAAAAA
+       8 | IAAAAA
+       7 | HAAAAA
+       6 | GAAAAA
+       5 | FAAAAA
+       4 | EAAAAA
+       3 | DAAAAA
+       2 | CAAAAA
+       1 | BAAAAA
+       0 | AAAAAA
+(20 rows)
+
+--
+-- awk '{if($1>980){print $1,$14;}else{next;}}' onek.data | sort +1d -2
+--
+SELECT onek2.unique1, onek2.stringu1 FROM onek2
+   WHERE onek2.uniqueN > NNN;
+INFO:  duration: N ms  plan:
+Query Text: SELECT onek2.unique1, onek2.stringu1 FROM onek2
+   WHERE onek2.uniqueN > NNN;
+Index Scan using onek2_u1_prtl on onek2  (cost=0.14..64.39 rows=19 width=68)
+  Index Cond: (uniqueN > NNN)
+ unique1 | stringu1 
+---------+----------
+     981 | TLAAAA
+     982 | ULAAAA
+     983 | VLAAAA
+     984 | WLAAAA
+     985 | XLAAAA
+     986 | YLAAAA
+     987 | ZLAAAA
+     988 | AMAAAA
+     989 | BMAAAA
+     990 | CMAAAA
+     991 | DMAAAA
+     992 | EMAAAA
+     993 | FMAAAA
+     994 | GMAAAA
+     995 | HMAAAA
+     996 | IMAAAA
+     997 | JMAAAA
+     998 | KMAAAA
+     999 | LMAAAA
+(19 rows)
+
+RESET enable_seqscan;
+RESET enable_bitmapscan;
+RESET enable_sort;
+--
+-- awk '{print $1,$2;}' person.data |
+-- awk '{if(NF!=2){print $3,$2;}else{print;}}' - emp.data |
+-- awk '{if(NF!=2){print $3,$2;}else{print;}}' - student.data |
+-- awk 'BEGIN{FS="      ";}{if(NF!=2){print $4,$5;}else{print;}}' - stud_emp.data
+--
+-- SELECT name, age FROM person*; ??? check if different
+SELECT p.name, p.age FROM person* p;
+INFO:  duration: N ms  plan:
+Query Text: SELECT p.name, p.age FROM person* p;
+Append  (cost=0.00..4.87 rows=58 width=9)
+  ->  Seq Scan on person p_1  (cost=0.00..1.50 rows=50 width=9)
+  ->  Seq Scan on emp p_2  (cost=0.00..1.03 rows=3 width=9)
+  ->  Seq Scan on student p_3  (cost=0.00..1.02 rows=2 width=9)
+  ->  Seq Scan on stud_emp p_4  (cost=0.00..1.03 rows=3 width=9)
+  name   | age 
+---------+-----
+ mike    |  40
+ joe     |  20
+ sally   |  34
+ sandra  |  19
+ alex    |  30
+ sue     |  50
+ denise  |  24
+ sarah   |  88
+ teresa  |  38
+ nan     |  28
+ leah    |  68
+ wendy   |  78
+ melissa |  28
+ joan    |  18
+ mary    |   8
+ jane    |  58
+ liza    |  38
+ jean    |  28
+ jenifer |  38
+ juanita |  58
+ susan   |  78
+ zena    |  98
+ martie  |  88
+ chris   |  78
+ pat     |  18
+ zola    |  58
+ louise  |  98
+ edna    |  18
+ bertha  |  88
+ sumi    |  38
+ koko    |  88
+ gina    |  18
+ rean    |  48
+ sharon  |  78
+ paula   |  68
+ julie   |  68
+ belinda |  38
+ karen   |  48
+ carina  |  58
+ diane   |  18
+ esther  |  98
+ trudy   |  88
+ fanny   |   8
+ carmen  |  78
+ lita    |  25
+ pamela  |  48
+ sandy   |  38
+ trisha  |  88
+ uma     |  78
+ velma   |  68
+ sharon  |  25
+ sam     |  30
+ bill    |  20
+ fred    |  28
+ larry   |  60
+ jeff    |  23
+ cim     |  30
+ linda   |  19
+(58 rows)
+
+--
+-- awk '{print $1,$2;}' person.data |
+-- awk '{if(NF!=2){print $3,$2;}else{print;}}' - emp.data |
+-- awk '{if(NF!=2){print $3,$2;}else{print;}}' - student.data |
+-- awk 'BEGIN{FS="      ";}{if(NF!=1){print $4,$5;}else{print;}}' - stud_emp.data |
+-- sort +1nr -2
+--
+SELECT p.name, p.age FROM person* p ORDER BY age using >, name;
+INFO:  duration: N ms  plan:
+Query Text: SELECT p.name, p.age FROM person* p ORDER BY age using >, name;
+Sort  (cost=6.57..6.71 rows=58 width=9)
+  Sort Key: p.age DESC, p.name
+  ->  Append  (cost=0.00..4.87 rows=58 width=9)
+        ->  Seq Scan on person p_1  (cost=0.00..1.50 rows=50 width=9)
+        ->  Seq Scan on emp p_2  (cost=0.00..1.03 rows=3 width=9)
+        ->  Seq Scan on student p_3  (cost=0.00..1.02 rows=2 width=9)
+        ->  Seq Scan on stud_emp p_4  (cost=0.00..1.03 rows=3 width=9)
+  name   | age 
+---------+-----
+ esther  |  98
+ louise  |  98
+ zena    |  98
+ bertha  |  88
+ koko    |  88
+ martie  |  88
+ sarah   |  88
+ trisha  |  88
+ trudy   |  88
+ carmen  |  78
+ chris   |  78
+ sharon  |  78
+ susan   |  78
+ uma     |  78
+ wendy   |  78
+ julie   |  68
+ leah    |  68
+ paula   |  68
+ velma   |  68
+ larry   |  60
+ carina  |  58
+ jane    |  58
+ juanita |  58
+ zola    |  58
+ sue     |  50
+ karen   |  48
+ pamela  |  48
+ rean    |  48
+ mike    |  40
+ belinda |  38
+ jenifer |  38
+ liza    |  38
+ sandy   |  38
+ sumi    |  38
+ teresa  |  38
+ sally   |  34
+ alex    |  30
+ cim     |  30
+ sam     |  30
+ fred    |  28
+ jean    |  28
+ melissa |  28
+ nan     |  28
+ lita    |  25
+ sharon  |  25
+ denise  |  24
+ jeff    |  23
+ bill    |  20
+ joe     |  20
+ linda   |  19
+ sandra  |  19
+ diane   |  18
+ edna    |  18
+ gina    |  18
+ joan    |  18
+ pat     |  18
+ fanny   |   8
+ mary    |   8
+(58 rows)
+
+--
+-- Test some cases involving whole-row Var referencing a subquery
+--
+select foo from (select 1 offset 0) as foo;
+INFO:  duration: N ms  plan:
+Query Text: select foo from (select 1 offset 0) as foo;
+Subquery Scan on foo  (cost=0.00..0.02 rows=1 width=24)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+ foo 
+-----
+ (1)
+(1 row)
+
+select foo from (select null offset 0) as foo;
+INFO:  duration: N ms  plan:
+Query Text: select foo from (select null offset 0) as foo;
+Subquery Scan on foo  (cost=0.00..0.02 rows=1 width=24)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+ foo 
+-----
+ ()
+(1 row)
+
+select foo from (select 'xyzzy',1,null offset 0) as foo;
+INFO:  duration: N ms  plan:
+Query Text: select foo from (select 'xyzzy',1,null offset 0) as foo;
+Subquery Scan on foo  (cost=0.00..0.02 rows=1 width=24)
+  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+    foo     
+------------
+ (xyzzy,1,)
+(1 row)
+
+--
+-- Test VALUES lists
+--
+select * from onek, (values(147, 'RFAAAA'), (931, 'VJAAAA')) as v (i, j)
+    WHERE onek.uniqueN = v.i and onek.stringuN = v.j;
+INFO:  duration: N ms  plan:
+Query Text: select * from onek, (values(147, 'RFAAAA'), (931, 'VJAAAA')) as v (i, j)
+    WHERE onek.uniqueN = v.i and onek.stringuN = v.j;
+Nested Loop  (cost=0.28..16.63 rows=1 width=280)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=36)
+  ->  Index Scan using onek_stringu1 on onek  (cost=0.28..8.29 rows=1 width=244)
+        Index Cond: (stringuN = ("*VALUES*".column2)::text)
+        Filter: ("*VALUES*".columnN = unique1)
+ unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 |  i  |   j    
+---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------+-----+--------
+     147 |       0 |   1 |    3 |   7 |      7 |       7 |       47 |         147 |       147 |      147 |  14 |   15 | RFAAAA   | AAAAAA   | AAAAxx  | 147 | RFAAAA
+     931 |       1 |   1 |    3 |   1 |     11 |       1 |       31 |         131 |       431 |      931 |   2 |    3 | VJAAAA   | BAAAAA   | HHHHxx  | 931 | VJAAAA
+(2 rows)
+
+-- a more complex case
+-- looks like we're coding lisp :-)
+select * from onek,
+  (values ((select i from
+    (values(10000), (2), (389), (1000), (2000), ((select 10029))) as foo(i)
+    order by i asc limit 1))) bar (i)
+  where onek.uniqueN = bar.i;
+INFO:  duration: N ms  plan:
+Query Text: select * from onek,
+  (values ((select i from
+    (values(10000), (2), (389), (1000), (2000), ((select 10029))) as foo(i)
+    order by i asc limit 1))) bar (i)
+  where onek.uniqueN = bar.i;
+Index Scan using onek_unique1 on onek  (cost=0.51..8.53 rows=1 width=248)
+  Index Cond: (uniqueN = (InitPlan expr_3).col1)
+  InitPlan expr_1
+    ->  Limit  (cost=0.12..0.12 rows=1 width=4)
+          InitPlan expr_2
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Sort  (cost=0.11..0.12 rows=6 width=4)
+                Sort Key: "*VALUES*".column1
+                ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=4)
+  InitPlan expr_3
+    ->  Limit  (cost=0.12..0.12 rows=1 width=4)
+          InitPlan expr_4
+            ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Sort  (cost=0.11..0.12 rows=6 width=4)
+                Sort Key: "*VALUES*_1".column1
+                ->  Values Scan on "*VALUES*_1"  (cost=0.00..0.08 rows=6 width=4)
+ unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 | i 
+---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------+---
+       2 |     326 |   0 |    2 |   2 |      2 |       2 |        2 |           2 |         2 |        2 |   4 |    5 | CAAAAA   | OMAAAA   | OOOOxx  | 2
+(1 row)
+
+-- try VALUES in a subquery
+select * from onek
+    where (unique1,ten) in (values (1,1), (20,0), (99,9), (17,99))
+    order by unique1;
+INFO:  duration: N ms  plan:
+Query Text: select * from onek
+    where (unique1,ten) in (values (1,1), (20,0), (99,9), (17,99))
+    order by unique1;
+Nested Loop  (cost=0.37..29.34 rows=2 width=244)
+  ->  Unique  (cost=0.09..0.12 rows=4 width=8)
+        ->  Sort  (cost=0.09..0.10 rows=4 width=8)
+              Sort Key: "*VALUES*".column1, "*VALUES*".column2
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=8)
+  ->  Index Scan using onek_unique1 on onek  (cost=0.28..7.30 rows=1 width=244)
+        Index Cond: (uniqueN = "*VALUES*".column1)
+        Filter: ("*VALUES*".columnN = ten)
+ unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 
+---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------
+       1 |     214 |   1 |    1 |   1 |      1 |       1 |        1 |           1 |         1 |        1 |   2 |    3 | BAAAAA   | GIAAAA   | OOOOxx
+      20 |     306 |   0 |    0 |   0 |      0 |       0 |       20 |          20 |        20 |       20 |   0 |    1 | UAAAAA   | ULAAAA   | OOOOxx
+      99 |     101 |   1 |    3 |   9 |     19 |       9 |       99 |          99 |        99 |       99 |  18 |   19 | VDAAAA   | XDAAAA   | HHHHxx
+(3 rows)
+
+-- VALUES is also legal as a standalone query or a set-operation member
+VALUES (1,2), (3,4+4), (7,77.7);
+INFO:  duration: N ms  plan:
+Query Text: VALUES (1,2), (3,4+4), (7,77.7);
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=36)
+ column1 | column2 
+---------+---------
+       1 |       2
+       3 |       8
+       7 |    77.7
+(3 rows)
+
+VALUES (1,2), (3,4+4), (7,77.7)
+UNION ALL
+SELECT 2+2, 57
+UNION ALL
+TABLE int8_tbl;
+INFO:  duration: N ms  plan:
+Query Text: VALUES (1,2), (3,4+4), (7,77.7)
+UNION ALL
+SELECT 2+2, 57
+UNION ALL
+TABLE int8_tbl;
+Append  (cost=0.00..1.29 rows=9 width=38)
+  ->  Result  (cost=0.00..0.13 rows=4 width=40)
+        ->  Append  (cost=0.00..0.08 rows=4 width=36)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=36)
+              ->  Subquery Scan on unnamed_subquery_1  (cost=0.00..0.02 rows=1 width=36)
+                    ->  Result  (cost=0.00..0.01 rows=1 width=8)
+  ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..1.11 rows=5 width=40)
+        ->  Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
+     column1      |      column2      
+------------------+-------------------
+                1 |                 2
+                3 |                 8
+                7 |              77.7
+                4 |                57
+              123 |               456
+              123 |  4567890123456789
+ 4567890123456789 |               123
+ 4567890123456789 |  4567890123456789
+ 4567890123456789 | -4567890123456789
+(9 rows)
+
+-- corner case: VALUES with no columns
+CREATE TEMP TABLE nocols();
+INSERT INTO nocols DEFAULT VALUES;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nocols DEFAULT VALUES;
+Insert on nocols  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+SELECT * FROM nocols n, LATERAL (VALUES(n.*)) v;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nocols n, LATERAL (VALUES(n.*)) v;
+Seq Scan on nocols n  (cost=0.00..39.10 rows=2910 width=0)
+--
+(1 row)
+
+--
+-- Test ORDER BY options
+--
+CREATE TEMP TABLE foo (f1 int);
+INSERT INTO foo VALUES (42),(3),(10),(7),(null),(null),(1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO foo VALUES (42),(3),(10),(7),(null),(null),(1);
+Insert on foo  (cost=0.00..0.09 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.09 rows=7 width=4)
+SELECT * FROM foo ORDER BY f1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Sort Key: f1
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+  1
+  3
+  7
+ 10
+ 42
+   
+   
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 ASC;	-- same thing
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 ASC;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Sort Key: f1
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+  1
+  3
+  7
+ 10
+ 42
+   
+   
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Sort Key: f1 NULLS FIRST
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+   
+   
+  1
+  3
+  7
+ 10
+ 42
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Sort Key: f1 DESC
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+   
+   
+ 42
+ 10
+  7
+  3
+  1
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Sort Key: f1 DESC NULLS LAST
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+ 42
+ 10
+  7
+  3
+  1
+   
+   
+(7 rows)
+
+-- check if indexscans do the right things
+CREATE INDEX fooi ON foo (f1);
+SET enable_sort = false;
+SELECT * FROM foo ORDER BY f1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1;
+Index Only Scan using fooi on foo  (cost=0.15..82.41 rows=2550 width=4)
+ f1 
+----
+  1
+  3
+  7
+ 10
+ 42
+   
+   
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Disabled: true
+  Sort Key: f1 NULLS FIRST
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+   
+   
+  1
+  3
+  7
+ 10
+ 42
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC;
+Index Only Scan Backward using fooi on foo  (cost=0.15..82.41 rows=2550 width=4)
+ f1 
+----
+   
+   
+ 42
+ 10
+  7
+  3
+  1
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Disabled: true
+  Sort Key: f1 DESC NULLS LAST
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+ 42
+ 10
+  7
+  3
+  1
+   
+   
+(7 rows)
+
+DROP INDEX fooi;
+CREATE INDEX fooi ON foo (f1 DESC);
+SELECT * FROM foo ORDER BY f1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1;
+Index Only Scan Backward using fooi on foo  (cost=0.15..82.41 rows=2550 width=4)
+ f1 
+----
+  1
+  3
+  7
+ 10
+ 42
+   
+   
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Disabled: true
+  Sort Key: f1 NULLS FIRST
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+   
+   
+  1
+  3
+  7
+ 10
+ 42
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC;
+Index Only Scan using fooi on foo  (cost=0.15..82.41 rows=2550 width=4)
+ f1 
+----
+   
+   
+ 42
+ 10
+  7
+  3
+  1
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Disabled: true
+  Sort Key: f1 DESC NULLS LAST
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+ 42
+ 10
+  7
+  3
+  1
+   
+   
+(7 rows)
+
+DROP INDEX fooi;
+CREATE INDEX fooi ON foo (f1 DESC NULLS LAST);
+SELECT * FROM foo ORDER BY f1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Disabled: true
+  Sort Key: f1
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+  1
+  3
+  7
+ 10
+ 42
+   
+   
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 NULLS FIRST;
+Index Only Scan Backward using fooi on foo  (cost=0.15..82.41 rows=2550 width=4)
+ f1 
+----
+   
+   
+  1
+  3
+  7
+ 10
+ 42
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC;
+Sort  (cost=179.78..186.16 rows=2550 width=4)
+  Disabled: true
+  Sort Key: f1 DESC
+  ->  Seq Scan on foo  (cost=0.00..35.50 rows=2550 width=4)
+ f1 
+----
+   
+   
+ 42
+ 10
+  7
+  3
+  1
+(7 rows)
+
+SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM foo ORDER BY f1 DESC NULLS LAST;
+Index Only Scan using fooi on foo  (cost=0.15..82.41 rows=2550 width=4)
+ f1 
+----
+ 42
+ 10
+  7
+  3
+  1
+   
+   
+(7 rows)
+
+--
+-- Test planning of some cases with partial indexes
+--
+-- partial index is usable
+explain (costs off)
+select * from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select * from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=244)
+  Index Cond: (uniqueN = NN)
+  Filter: (stringuN = 'ATAAAA'::name)
+               QUERY PLAN                
+-----------------------------------------
+ Index Scan using onek2_u2_prtl on onek2
+   Index Cond: (uniqueN = NN)
+   Filter: (stringuN = 'ATAAAA'::name)
+(3 rows)
+
+select * from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+INFO:  duration: N ms  plan:
+Query Text: select * from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=244)
+  Index Cond: (uniqueN = NN)
+  Filter: (stringuN = 'ATAAAA'::name)
+ unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 
+---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------
+     494 |      11 |   0 |    2 |   4 |     14 |       4 |       94 |          94 |       494 |      494 |   8 |    9 | ATAAAA   | LAAAAA   | VVVVxx
+(1 row)
+
+-- actually run the query with an analyze to use the partial index
+explain (costs off, analyze on, timing off, summary off, buffers off)
+select * from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off, analyze on, timing off, summary off, buffers off)
+select * from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=244)
+  Index Cond: (uniqueN = NN)
+  Filter: (stringuN = 'ATAAAA'::name)
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Index Scan using onek2_u2_prtl on onek2 (actual rows=1.00 loops=1)
+   Index Cond: (uniqueN = NN)
+   Filter: (stringuN = 'ATAAAA'::name)
+   Index Searches: 1
+(4 rows)
+
+explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=4)
+  Index Cond: (uniqueN = NN)
+  Filter: (stringuN = 'ATAAAA'::name)
+               QUERY PLAN                
+-----------------------------------------
+ Index Scan using onek2_u2_prtl on onek2
+   Index Cond: (uniqueN = NN)
+   Filter: (stringuN = 'ATAAAA'::name)
+(3 rows)
+
+select unique2 from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+INFO:  duration: N ms  plan:
+Query Text: select unique2 from onek2 where uniqueN = NN and stringuN = 'ATAAAA';
+Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=4)
+  Index Cond: (uniqueN = NN)
+  Filter: (stringuN = 'ATAAAA'::name)
+ unique2 
+---------
+      11
+(1 row)
+
+-- partial index predicate implies clause, so no need for retest
+explain (costs off)
+select * from onek2 where uniqueN = NN and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select * from onek2 where uniqueN = NN and stringuN < 'B';
+Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=244)
+  Index Cond: (uniqueN = NN)
+               QUERY PLAN                
+-----------------------------------------
+ Index Scan using onek2_u2_prtl on onek2
+   Index Cond: (uniqueN = NN)
+(2 rows)
+
+select * from onek2 where uniqueN = NN and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: select * from onek2 where uniqueN = NN and stringuN < 'B';
+Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=244)
+  Index Cond: (uniqueN = NN)
+ unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 
+---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------
+     494 |      11 |   0 |    2 |   4 |     14 |       4 |       94 |          94 |       494 |      494 |   8 |    9 | ATAAAA   | LAAAAA   | VVVVxx
+(1 row)
+
+explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+Index Only Scan using onek2_u2_prtl on onek2  (cost=0.14..4.16 rows=1 width=4)
+  Index Cond: (uniqueN = NN)
+                  QUERY PLAN                  
+----------------------------------------------
+ Index Only Scan using onek2_u2_prtl on onek2
+   Index Cond: (uniqueN = NN)
+(2 rows)
+
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+Index Only Scan using onek2_u2_prtl on onek2  (cost=0.14..4.16 rows=1 width=4)
+  Index Cond: (uniqueN = NN)
+ unique2 
+---------
+      11
+(1 row)
+
+-- but if it's an update target, must retest anyway
+explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B' for update;
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B' for update;
+LockRows  (cost=0.14..8.17 rows=1 width=10)
+  ->  Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=10)
+        Index Cond: (uniqueN = NN)
+        Filter: (stringuN < 'B'::name)
+                  QUERY PLAN                   
+-----------------------------------------------
+ LockRows
+   ->  Index Scan using onek2_u2_prtl on onek2
+         Index Cond: (uniqueN = NN)
+         Filter: (stringuN < 'B'::name)
+(4 rows)
+
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B' for update;
+INFO:  duration: N ms  plan:
+Query Text: select unique2 from onek2 where uniqueN = NN and stringuN < 'B' for update;
+LockRows  (cost=0.14..8.17 rows=1 width=10)
+  ->  Index Scan using onek2_u2_prtl on onek2  (cost=0.14..8.16 rows=1 width=10)
+        Index Cond: (uniqueN = NN)
+        Filter: (stringuN < 'B'::name)
+ unique2 
+---------
+      11
+(1 row)
+
+-- partial index is not applicable
+explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'C';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'C';
+Seq Scan on onek2  (cost=0.00..50.00 rows=1 width=4)
+  Filter: ((stringuN < 'C'::name) AND (uniqueN = NN))
+                      QUERY PLAN                       
+-------------------------------------------------------
+ Seq Scan on onek2
+   Filter: ((stringuN < 'C'::name) AND (uniqueN = NN))
+(2 rows)
+
+select unique2 from onek2 where uniqueN = NN and stringuN < 'C';
+INFO:  duration: N ms  plan:
+Query Text: select unique2 from onek2 where uniqueN = NN and stringuN < 'C';
+Seq Scan on onek2  (cost=0.00..50.00 rows=1 width=4)
+  Filter: ((stringuN < 'C'::name) AND (uniqueN = NN))
+ unique2 
+---------
+      11
+(1 row)
+
+-- partial index implies clause, but bitmap scan must recheck predicate anyway
+SET enable_indexscan TO off;
+explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+Bitmap Heap Scan on onek2  (cost=4.15..8.16 rows=1 width=4)
+  Recheck Cond: ((uniqueN = NN) AND (stringuN < 'B'::name))
+  ->  Bitmap Index Scan on onek2_u2_prtl  (cost=0.00..4.15 rows=1 width=0)
+        Index Cond: (uniqueN = NN)
+                         QUERY PLAN                          
+-------------------------------------------------------------
+ Bitmap Heap Scan on onek2
+   Recheck Cond: ((uniqueN = NN) AND (stringuN < 'B'::name))
+   ->  Bitmap Index Scan on onek2_u2_prtl
+         Index Cond: (uniqueN = NN)
+(4 rows)
+
+select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: select unique2 from onek2 where uniqueN = NN and stringuN < 'B';
+Bitmap Heap Scan on onek2  (cost=4.15..8.16 rows=1 width=4)
+  Recheck Cond: ((uniqueN = NN) AND (stringuN < 'B'::name))
+  ->  Bitmap Index Scan on onek2_u2_prtl  (cost=0.00..4.15 rows=1 width=0)
+        Index Cond: (uniqueN = NN)
+ unique2 
+---------
+      11
+(1 row)
+
+-- check multi-index cases too
+explain (costs off)
+select unique1, unique2 from onek2
+  where (uniqueN = NN or uniqueN = N) and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique1, unique2 from onek2
+  where (uniqueN = NN or uniqueN = N) and stringuN < 'B';
+Bitmap Heap Scan on onek2  (cost=8.30..12.31 rows=1 width=8)
+  Recheck Cond: (((uniqueN = NN) AND (stringuN < 'B'::name)) OR (uniqueN = N))
+  Filter: (stringuN < 'B'::name)
+  ->  BitmapOr  (cost=8.30..8.30 rows=1 width=0)
+        ->  Bitmap Index Scan on onek2_u2_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = NN)
+        ->  Bitmap Index Scan on onek2_u1_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = N)
+                                   QUERY PLAN                                   
+--------------------------------------------------------------------------------
+ Bitmap Heap Scan on onek2
+   Recheck Cond: (((uniqueN = NN) AND (stringuN < 'B'::name)) OR (uniqueN = N))
+   Filter: (stringuN < 'B'::name)
+   ->  BitmapOr
+         ->  Bitmap Index Scan on onek2_u2_prtl
+               Index Cond: (uniqueN = NN)
+         ->  Bitmap Index Scan on onek2_u1_prtl
+               Index Cond: (uniqueN = N)
+(8 rows)
+
+select unique1, unique2 from onek2
+  where (uniqueN = NN or uniqueN = N) and stringuN < 'B';
+INFO:  duration: N ms  plan:
+Query Text: select unique1, unique2 from onek2
+  where (uniqueN = NN or uniqueN = N) and stringuN < 'B';
+Bitmap Heap Scan on onek2  (cost=8.30..12.31 rows=1 width=8)
+  Recheck Cond: (((uniqueN = NN) AND (stringuN < 'B'::name)) OR (uniqueN = N))
+  Filter: (stringuN < 'B'::name)
+  ->  BitmapOr  (cost=8.30..8.30 rows=1 width=0)
+        ->  Bitmap Index Scan on onek2_u2_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = NN)
+        ->  Bitmap Index Scan on onek2_u1_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = N)
+ unique1 | unique2 
+---------+---------
+     494 |      11
+       0 |     998
+(2 rows)
+
+explain (costs off)
+select unique1, unique2 from onek2
+  where (uniqueN = NN and stringuN < 'B') or uniqueN = N;
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique1, unique2 from onek2
+  where (uniqueN = NN and stringuN < 'B') or uniqueN = N;
+Bitmap Heap Scan on onek2  (cost=8.30..12.31 rows=1 width=8)
+  Recheck Cond: (((uniqueN = NN) AND (stringuN < 'B'::name)) OR (uniqueN = N))
+  ->  BitmapOr  (cost=8.30..8.30 rows=1 width=0)
+        ->  Bitmap Index Scan on onek2_u2_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = NN)
+        ->  Bitmap Index Scan on onek2_u1_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = N)
+                                   QUERY PLAN                                   
+--------------------------------------------------------------------------------
+ Bitmap Heap Scan on onek2
+   Recheck Cond: (((uniqueN = NN) AND (stringuN < 'B'::name)) OR (uniqueN = N))
+   ->  BitmapOr
+         ->  Bitmap Index Scan on onek2_u2_prtl
+               Index Cond: (uniqueN = NN)
+         ->  Bitmap Index Scan on onek2_u1_prtl
+               Index Cond: (uniqueN = N)
+(7 rows)
+
+select unique1, unique2 from onek2
+  where (uniqueN = NN and stringuN < 'B') or uniqueN = N;
+INFO:  duration: N ms  plan:
+Query Text: select unique1, unique2 from onek2
+  where (uniqueN = NN and stringuN < 'B') or uniqueN = N;
+Bitmap Heap Scan on onek2  (cost=8.30..12.31 rows=1 width=8)
+  Recheck Cond: (((uniqueN = NN) AND (stringuN < 'B'::name)) OR (uniqueN = N))
+  ->  BitmapOr  (cost=8.30..8.30 rows=1 width=0)
+        ->  Bitmap Index Scan on onek2_u2_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = NN)
+        ->  Bitmap Index Scan on onek2_u1_prtl  (cost=0.00..4.15 rows=1 width=0)
+              Index Cond: (uniqueN = N)
+ unique1 | unique2 
+---------+---------
+     494 |      11
+       0 |     998
+(2 rows)
+
+RESET enable_indexscan;
+-- onek2_u2_prtl should be preferred over this index, but we have to
+-- discount the metapage to arrive at that answer
+begin;
+create index onek2_index_full on onek2 (stringu1, unique2);
+explain (costs off)
+select unique2 from onek2
+  where stringuN < 'B'::name;
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off)
+select unique2 from onek2
+  where stringuN < 'B'::name;
+Index Only Scan using onek2_u2_prtl on onek2  (cost=0.14..4.66 rows=35 width=4)
+                  QUERY PLAN                  
+----------------------------------------------
+ Index Only Scan using onek2_u2_prtl on onek2
+(1 row)
+
+rollback;
+--
+-- Test some corner cases that have been known to confuse the planner
+--
+-- ORDER BY on a constant doesn't really need any sorting
+SELECT 1 AS x ORDER BY x;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 1 AS x ORDER BY x;
+Result  (cost=0.00..0.01 rows=1 width=4)
+ x 
+---
+ 1
+(1 row)
+
+-- But ORDER BY on a set-valued expression does
+create function sillysrf(int) returns setof int as
+  'values (1),(10),(2),($1)' language sql immutable;
+select sillysrf(42);
+INFO:  duration: N ms  plan:
+Query Text: values (1),(10),(2),($1)
+Query Parameters: $1 = ...
+Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=4)
+INFO:  duration: N ms  plan:
+Query Text: select sillysrf(42);
+ProjectSet  (cost=0.00..5.27 rows=1000 width=4)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ sillysrf 
+----------
+        1
+       10
+        2
+       42
+(4 rows)
+
+select sillysrf(-1) order by 1;
+INFO:  duration: N ms  plan:
+Query Text: values (1),(10),(2),($1)
+Query Parameters: $1 = ...
+Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=4)
+INFO:  duration: N ms  plan:
+Query Text: select sillysrf(-1) order by 1;
+Sort  (cost=55.09..57.59 rows=1000 width=4)
+  Disabled: true
+  Sort Key: (sillysrf('-1'::integer))
+  ->  ProjectSet  (cost=0.00..5.27 rows=1000 width=4)
+        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ sillysrf 
+----------
+       -1
+        1
+        2
+       10
+(4 rows)
+
+drop function sillysrf(int);
+-- X = X isn't a no-op, it's effectively X IS NOT NULL assuming = is strict
+-- (see bug #5084)
+select * from (values (2),(null),(1)) v(k) where k = k order by k;
+INFO:  duration: N ms  plan:
+Query Text: select * from (values (2),(null),(1)) v(k) where k = k order by k;
+Sort  (cost=0.06..0.07 rows=3 width=4)
+  Disabled: true
+  Sort Key: "*VALUES*".column1
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
+        Filter: (column1 IS NOT NULL)
+ k 
+---
+ 1
+ 2
+(2 rows)
+
+select * from (values (2),(null),(1)) v(k) where k = k;
+INFO:  duration: N ms  plan:
+Query Text: select * from (values (2),(null),(1)) v(k) where k = k;
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
+  Filter: (column1 IS NOT NULL)
+ k 
+---
+ 2
+ 1
+(2 rows)
+
+-- Test partitioned tables with no partitions, which should be handled the
+-- same as the non-inheritance case when expanding its RTE.
+create table list_parted_tbl (a int,b int) partition by list (a);
+create table list_parted_tbl1 partition of list_parted_tbl
+  for values in (1) partition by list(b);
+explain (costs off) select * from list_parted_tbl;
+INFO:  duration: N ms  plan:
+Query Text: explain (costs off) select * from list_parted_tbl;
+Result  (cost=0.00..0.00 rows=0 width=0)
+  Replaces: Scan on list_parted_tbl
+  One-Time Filter: false
+             QUERY PLAN              
+-------------------------------------
+ Result
+   Replaces: Scan on list_parted_tbl
+   One-Time Filter: false
+(3 rows)
+
+drop table list_parted_tbl;

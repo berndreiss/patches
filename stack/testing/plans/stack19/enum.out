@@ -1,0 +1,1025 @@
+--
+-- Enum tests
+--
+CREATE TYPE rainbow AS ENUM ('red', 'orange', 'yellow', 'green', 'blue', 'purple');
+--
+-- Did it create the right number of rows?
+--
+SELECT COUNT(*) FROM pg_enum WHERE enumtypid = 'rainbow'::regtype;
+INFO:  duration: N ms  plan:
+Query Text: SELECT COUNT(*) FROM pg_enum WHERE enumtypid = 'rainbow'::regtype;
+Aggregate  (cost=1.98..1.99 rows=1 width=8)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=0)
+        Filter: (enumtypid = 'NN'::oid)
+ count 
+-------
+     6
+(1 row)
+
+--
+-- I/O functions
+--
+SELECT 'red'::rainbow;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'red'::rainbow;
+Result  (cost=0.00..0.01 rows=1 width=4)
+ rainbow 
+---------
+ red
+(1 row)
+
+SELECT 'mauve'::rainbow;
+ERROR:  invalid input value for enum rainbow: "mauve"
+LINE 1: SELECT 'mauve'::rainbow;
+               ^
+-- Also try it with non-error-throwing API
+SELECT pg_input_is_valid('red', 'rainbow');
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_input_is_valid('red', 'rainbow');
+Result  (cost=0.00..0.01 rows=1 width=1)
+ pg_input_is_valid 
+-------------------
+ t
+(1 row)
+
+SELECT pg_input_is_valid('mauve', 'rainbow');
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_input_is_valid('mauve', 'rainbow');
+Result  (cost=0.00..0.01 rows=1 width=1)
+ pg_input_is_valid 
+-------------------
+ f
+(1 row)
+
+SELECT * FROM pg_input_error_info('mauve', 'rainbow');
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM pg_input_error_info('mauve', 'rainbow');
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+                    message                    | detail | hint | sql_error_code 
+-----------------------------------------------+--------+------+----------------
+ invalid input value for enum rainbow: "mauve" |        |      | 22P02
+(1 row)
+
+\x
+SELECT * FROM pg_input_error_info(repeat('too_long', 32), 'rainbow');
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM pg_input_error_info(repeat('too_long', 32), 'rainbow');
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+-[ RECORD 1 ]--+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+message        | invalid input value for enum rainbow: "too_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_longtoo_long"
+detail         | 
+hint           | 
+sql_error_code | 22P02
+
+\x
+-- check for duplicate enum entries
+CREATE TYPE dup_enum AS ENUM ('foo','bar','foo');
+ERROR:  enum label "foo" used more than once
+--
+-- adding new values
+--
+CREATE TYPE planets AS ENUM ( 'venus', 'earth', 'mars' );
+SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY 2;
+Sort  (cost=1.99..1.99 rows=1 width=68)
+  Sort Key: enumsortorder
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
+ enumlabel | enumsortorder 
+-----------+---------------
+ venus     |             1
+ earth     |             2
+ mars      |             3
+(3 rows)
+
+ALTER TYPE planets ADD VALUE 'uranus';
+SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY 2;
+Sort  (cost=1.99..1.99 rows=1 width=68)
+  Sort Key: enumsortorder
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
+ enumlabel | enumsortorder 
+-----------+---------------
+ venus     |             1
+ earth     |             2
+ mars      |             3
+ uranus    |             4
+(4 rows)
+
+ALTER TYPE planets ADD VALUE 'mercury' BEFORE 'venus';
+ALTER TYPE planets ADD VALUE 'saturn' BEFORE 'uranus';
+ALTER TYPE planets ADD VALUE 'jupiter' AFTER 'mars';
+ALTER TYPE planets ADD VALUE 'neptune' AFTER 'uranus';
+SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY 2;
+Sort  (cost=1.99..1.99 rows=1 width=68)
+  Sort Key: enumsortorder
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
+ enumlabel | enumsortorder 
+-----------+---------------
+ mercury   |             0
+ venus     |             1
+ earth     |             2
+ mars      |             3
+ jupiter   |          3.25
+ saturn    |           3.5
+ uranus    |             4
+ neptune   |             5
+(8 rows)
+
+SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY enumlabel::planets;
+INFO:  duration: N ms  plan:
+Query Text: SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'planets'::regtype
+ORDER BY enumlabel::planets;
+Sort  (cost=1.99..1.99 rows=1 width=72)
+  Sort Key: ((enumlabel)::planets)
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=72)
+        Filter: (enumtypid = 'NN'::oid)
+ enumlabel | enumsortorder 
+-----------+---------------
+ mercury   |             0
+ venus     |             1
+ earth     |             2
+ mars      |             3
+ jupiter   |          3.25
+ saturn    |           3.5
+ uranus    |             4
+ neptune   |             5
+(8 rows)
+
+-- errors for adding labels
+ALTER TYPE planets ADD VALUE
+  'plutoplutoplutoplutoplutoplutoplutoplutoplutoplutoplutoplutoplutopluto';
+ERROR:  invalid enum label "plutoplutoplutoplutoplutoplutoplutoplutoplutoplutoplutoplutoplutopluto"
+DETAIL:  Labels must be 63 bytes or less.
+ALTER TYPE planets ADD VALUE 'pluto' AFTER 'zeus';
+ERROR:  "zeus" is not an existing enum label
+-- if not exists tests
+--  existing value gives error
+ALTER TYPE planets ADD VALUE 'mercury';
+ERROR:  enum label "mercury" already exists
+-- unless IF NOT EXISTS is specified
+ALTER TYPE planets ADD VALUE IF NOT EXISTS 'mercury';
+NOTICE:  enum label "mercury" already exists, skipping
+-- should be neptune, not mercury
+SELECT enum_last(NULL::planets);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_last(NULL::planets);
+Result  (cost=0.00..0.01 rows=1 width=4)
+ enum_last 
+-----------
+ neptune
+(1 row)
+
+ALTER TYPE planets ADD VALUE IF NOT EXISTS 'pluto';
+-- should be pluto, i.e. the new value
+SELECT enum_last(NULL::planets);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_last(NULL::planets);
+Result  (cost=0.00..0.01 rows=1 width=4)
+ enum_last 
+-----------
+ pluto
+(1 row)
+
+--
+-- Test inserting so many values that we have to renumber
+--
+create type insenum as enum ('L1', 'L2');
+alter type insenum add value 'i1' before 'L2';
+alter type insenum add value 'i2' before 'L2';
+alter type insenum add value 'i3' before 'L2';
+alter type insenum add value 'i4' before 'L2';
+alter type insenum add value 'i5' before 'L2';
+alter type insenum add value 'i6' before 'L2';
+alter type insenum add value 'i7' before 'L2';
+alter type insenum add value 'i8' before 'L2';
+alter type insenum add value 'i9' before 'L2';
+alter type insenum add value 'i10' before 'L2';
+alter type insenum add value 'i11' before 'L2';
+alter type insenum add value 'i12' before 'L2';
+alter type insenum add value 'i13' before 'L2';
+alter type insenum add value 'i14' before 'L2';
+alter type insenum add value 'i15' before 'L2';
+alter type insenum add value 'i16' before 'L2';
+alter type insenum add value 'i17' before 'L2';
+alter type insenum add value 'i18' before 'L2';
+alter type insenum add value 'i19' before 'L2';
+alter type insenum add value 'i20' before 'L2';
+alter type insenum add value 'i21' before 'L2';
+alter type insenum add value 'i22' before 'L2';
+alter type insenum add value 'i23' before 'L2';
+alter type insenum add value 'i24' before 'L2';
+alter type insenum add value 'i25' before 'L2';
+alter type insenum add value 'i26' before 'L2';
+alter type insenum add value 'i27' before 'L2';
+alter type insenum add value 'i28' before 'L2';
+alter type insenum add value 'i29' before 'L2';
+alter type insenum add value 'i30' before 'L2';
+-- The exact values of enumsortorder will now depend on the local properties
+-- of float4, but in any reasonable implementation we should get at least
+-- 20 splits before having to renumber; so only hide values > NN.
+SELECT enumlabel,
+       case when enumsortorder > NN then null else enumsortorder end as so
+FROM pg_enum
+WHERE enumtypid = 'insenum'::regtype
+ORDER BY enumsortorder;
+INFO:  duration: N ms  plan:
+Query Text: SELECT enumlabel,
+       case when enumsortorder > NN then null else enumsortorder end as so
+FROM pg_enum
+WHERE enumtypid = 'insenum'::regtype
+ORDER BY enumsortorder;
+Sort  (cost=1.99..1.99 rows=1 width=72)
+  Sort Key: enumsortorder
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=72)
+        Filter: (enumtypid = 'NN'::oid)
+ enumlabel | so 
+-----------+----
+ L1        |  1
+ i1        |  2
+ i2        |  3
+ i3        |  4
+ i4        |  5
+ i5        |  6
+ i6        |  7
+ i7        |  8
+ i8        |  9
+ i9        | 10
+ i10       | 11
+ i11       | 12
+ i12       | 13
+ i13       | 14
+ i14       | 15
+ i15       | 16
+ i16       | 17
+ i17       | 18
+ i18       | 19
+ i19       | 20
+ i20       |   
+ i21       |   
+ i22       |   
+ i23       |   
+ i24       |   
+ i25       |   
+ i26       |   
+ i27       |   
+ i28       |   
+ i29       |   
+ i30       |   
+ L2        |   
+(32 rows)
+
+--
+-- Basic table creation, row selection
+--
+CREATE TABLE enumtest (col rainbow);
+INSERT INTO enumtest values ('red'), ('orange'), ('yellow'), ('green');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO enumtest values ('red'), ('orange'), ('yellow'), ('green');
+Insert on enumtest  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=4)
+COPY enumtest FROM stdin;
+SELECT * FROM enumtest;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest;
+Seq Scan on enumtest  (cost=0.00..35.50 rows=2550 width=4)
+  col   
+--------
+ red
+ orange
+ yellow
+ green
+ blue
+ purple
+(6 rows)
+
+--
+-- Operators, no index
+--
+SELECT * FROM enumtest WHERE col = 'orange';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col = 'orange';
+Seq Scan on enumtest  (cost=0.00..41.88 rows=13 width=4)
+  Filter: (col = 'orange'::rainbow)
+  col   
+--------
+ orange
+(1 row)
+
+SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
+Sort  (cost=185.33..191.67 rows=2537 width=4)
+  Sort Key: col
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=2537 width=4)
+        Filter: (col <> 'orange'::rainbow)
+  col   
+--------
+ red
+ yellow
+ green
+ blue
+ purple
+(5 rows)
+
+SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
+Sort  (cost=83.23..85.36 rows=850 width=4)
+  Sort Key: col
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
+        Filter: (col > 'yellow'::rainbow)
+  col   
+--------
+ green
+ blue
+ purple
+(3 rows)
+
+SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
+Sort  (cost=83.23..85.36 rows=850 width=4)
+  Sort Key: col
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
+        Filter: (col >= 'yellow'::rainbow)
+  col   
+--------
+ yellow
+ green
+ blue
+ purple
+(4 rows)
+
+SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
+Sort  (cost=83.23..85.36 rows=850 width=4)
+  Sort Key: col
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
+        Filter: (col < 'green'::rainbow)
+  col   
+--------
+ red
+ orange
+ yellow
+(3 rows)
+
+SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
+Sort  (cost=83.23..85.36 rows=850 width=4)
+  Sort Key: col
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
+        Filter: (col <= 'green'::rainbow)
+  col   
+--------
+ red
+ orange
+ yellow
+ green
+(4 rows)
+
+--
+-- Cast to/from text
+--
+SELECT 'red'::rainbow::text || 'hithere';
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'red'::rainbow::text || 'hithere';
+Result  (cost=0.00..0.02 rows=1 width=32)
+  ?column?  
+------------
+ redhithere
+(1 row)
+
+SELECT 'red'::text::rainbow = 'red'::rainbow;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'red'::text::rainbow = 'red'::rainbow;
+Result  (cost=0.00..0.02 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+--
+-- Aggregates
+--
+SELECT min(col) FROM enumtest;
+INFO:  duration: N ms  plan:
+Query Text: SELECT min(col) FROM enumtest;
+Aggregate  (cost=41.88..41.88 rows=1 width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..35.50 rows=2550 width=4)
+ min 
+-----
+ red
+(1 row)
+
+SELECT max(col) FROM enumtest;
+INFO:  duration: N ms  plan:
+Query Text: SELECT max(col) FROM enumtest;
+Aggregate  (cost=41.88..41.88 rows=1 width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..35.50 rows=2550 width=4)
+  max   
+--------
+ purple
+(1 row)
+
+SELECT max(col) FROM enumtest WHERE col < 'green';
+INFO:  duration: N ms  plan:
+Query Text: SELECT max(col) FROM enumtest WHERE col < 'green';
+Aggregate  (cost=44.00..44.01 rows=1 width=4)
+  ->  Seq Scan on enumtest  (cost=0.00..41.88 rows=850 width=4)
+        Filter: (col < 'green'::rainbow)
+  max   
+--------
+ yellow
+(1 row)
+
+--
+-- Index tests, force use of index
+--
+SET enable_seqscan = off;
+SET enable_bitmapscan = off;
+--
+-- Btree index / opclass with the various operators
+--
+CREATE UNIQUE INDEX enumtest_btree ON enumtest USING btree (col);
+SELECT * FROM enumtest WHERE col = 'orange';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col = 'orange';
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..8.17 rows=1 width=4)
+  Index Cond: (col = 'orange'::rainbow)
+  col   
+--------
+ orange
+(1 row)
+
+SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col <> 'orange' ORDER BY col;
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..88.78 rows=2549 width=4)
+  Filter: (col <> 'orange'::rainbow)
+  col   
+--------
+ red
+ yellow
+ green
+ blue
+ purple
+(5 rows)
+
+SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col > 'yellow' ORDER BY col;
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
+  Index Cond: (col > 'yellow'::rainbow)
+  col   
+--------
+ green
+ blue
+ purple
+(3 rows)
+
+SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col >= 'yellow' ORDER BY col;
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
+  Index Cond: (col >= 'yellow'::rainbow)
+  col   
+--------
+ yellow
+ green
+ blue
+ purple
+(4 rows)
+
+SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col < 'green' ORDER BY col;
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
+  Index Cond: (col < 'green'::rainbow)
+  col   
+--------
+ red
+ orange
+ yellow
+(3 rows)
+
+SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col <= 'green' ORDER BY col;
+Index Only Scan using enumtest_btree on enumtest  (cost=0.15..59.03 rows=850 width=4)
+  Index Cond: (col <= 'green'::rainbow)
+  col   
+--------
+ red
+ orange
+ yellow
+ green
+(4 rows)
+
+SELECT min(col) FROM enumtest;
+INFO:  duration: N ms  plan:
+Query Text: SELECT min(col) FROM enumtest;
+Result  (cost=0.19..0.20 rows=1 width=4)
+  Replaces: MinMaxAggregate
+  InitPlan minmax_1
+    ->  Limit  (cost=0.15..0.19 rows=1 width=4)
+          ->  Index Only Scan using enumtest_btree on enumtest  (cost=0.15..88.55 rows=2537 width=4)
+                Index Cond: (col IS NOT NULL)
+ min 
+-----
+ red
+(1 row)
+
+SELECT max(col) FROM enumtest;
+INFO:  duration: N ms  plan:
+Query Text: SELECT max(col) FROM enumtest;
+Result  (cost=0.19..0.20 rows=1 width=4)
+  Replaces: MinMaxAggregate
+  InitPlan minmax_1
+    ->  Limit  (cost=0.15..0.19 rows=1 width=4)
+          ->  Index Only Scan Backward using enumtest_btree on enumtest  (cost=0.15..88.55 rows=2537 width=4)
+                Index Cond: (col IS NOT NULL)
+  max   
+--------
+ purple
+(1 row)
+
+SELECT max(col) FROM enumtest WHERE col < 'green';
+INFO:  duration: N ms  plan:
+Query Text: SELECT max(col) FROM enumtest WHERE col < 'green';
+Result  (cost=0.23..0.24 rows=1 width=4)
+  Replaces: MinMaxAggregate
+  InitPlan minmax_1
+    ->  Limit  (cost=0.15..0.23 rows=1 width=4)
+          ->  Index Only Scan Backward using enumtest_btree on enumtest  (cost=0.15..61.08 rows=846 width=4)
+                Index Cond: ((col IS NOT NULL) AND (col < 'green'::rainbow))
+  max   
+--------
+ yellow
+(1 row)
+
+DROP INDEX enumtest_btree;
+--
+-- Hash index / opclass with the = operator
+--
+CREATE INDEX enumtest_hash ON enumtest USING hash (col);
+SELECT * FROM enumtest WHERE col = 'orange';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM enumtest WHERE col = 'orange';
+Index Scan using enumtest_hash on enumtest  (cost=0.00..36.23 rows=13 width=4)
+  Index Cond: (col = 'orange'::rainbow)
+  col   
+--------
+ orange
+(1 row)
+
+DROP INDEX enumtest_hash;
+--
+-- End index tests
+--
+RESET enable_seqscan;
+RESET enable_bitmapscan;
+--
+-- Domains over enums
+--
+CREATE DOMAIN rgb AS rainbow CHECK (VALUE IN ('red', 'green', 'blue'));
+SELECT 'red'::rgb;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'red'::rgb;
+Result  (cost=0.00..0.01 rows=1 width=4)
+ rgb 
+-----
+ red
+(1 row)
+
+SELECT 'purple'::rgb;
+ERROR:  value for domain rgb violates check constraint "rgb_check"
+SELECT 'purple'::rainbow::rgb;
+ERROR:  value for domain rgb violates check constraint "rgb_check"
+DROP DOMAIN rgb;
+--
+-- Arrays
+--
+SELECT '{red,green,blue}'::rainbow[];
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{red,green,blue}'::rainbow[];
+Result  (cost=0.00..0.01 rows=1 width=32)
+     rainbow      
+------------------
+ {red,green,blue}
+(1 row)
+
+SELECT ('{red,green,blue}'::rainbow[])[2];
+INFO:  duration: N ms  plan:
+Query Text: SELECT ('{red,green,blue}'::rainbow[])[2];
+Result  (cost=0.00..0.01 rows=1 width=4)
+ rainbow 
+---------
+ green
+(1 row)
+
+SELECT 'red' = ANY ('{red,green,blue}'::rainbow[]);
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'red' = ANY ('{red,green,blue}'::rainbow[]);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT 'yellow' = ANY ('{red,green,blue}'::rainbow[]);
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'yellow' = ANY ('{red,green,blue}'::rainbow[]);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT 'red' = ALL ('{red,green,blue}'::rainbow[]);
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'red' = ALL ('{red,green,blue}'::rainbow[]);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT 'red' = ALL ('{red,red}'::rainbow[]);
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'red' = ALL ('{red,red}'::rainbow[]);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+--
+-- Support functions
+--
+SELECT enum_first(NULL::rainbow);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_first(NULL::rainbow);
+Result  (cost=0.00..0.01 rows=1 width=4)
+ enum_first 
+------------
+ red
+(1 row)
+
+SELECT enum_last('green'::rainbow);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_last('green'::rainbow);
+Result  (cost=0.00..0.01 rows=1 width=4)
+ enum_last 
+-----------
+ purple
+(1 row)
+
+SELECT enum_range(NULL::rainbow);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_range(NULL::rainbow);
+Result  (cost=0.00..0.01 rows=1 width=32)
+              enum_range               
+---------------------------------------
+ {red,orange,yellow,green,blue,purple}
+(1 row)
+
+SELECT enum_range('orange'::rainbow, 'green'::rainbow);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_range('orange'::rainbow, 'green'::rainbow);
+Result  (cost=0.00..0.01 rows=1 width=32)
+      enum_range       
+-----------------------
+ {orange,yellow,green}
+(1 row)
+
+SELECT enum_range(NULL, 'green'::rainbow);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_range(NULL, 'green'::rainbow);
+Result  (cost=0.00..0.01 rows=1 width=32)
+        enum_range         
+---------------------------
+ {red,orange,yellow,green}
+(1 row)
+
+SELECT enum_range('orange'::rainbow, NULL);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_range('orange'::rainbow, NULL);
+Result  (cost=0.00..0.01 rows=1 width=32)
+            enum_range             
+-----------------------------------
+ {orange,yellow,green,blue,purple}
+(1 row)
+
+SELECT enum_range(NULL::rainbow, NULL);
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_range(NULL::rainbow, NULL);
+Result  (cost=0.00..0.01 rows=1 width=32)
+              enum_range               
+---------------------------------------
+ {red,orange,yellow,green,blue,purple}
+(1 row)
+
+--
+-- User functions, can't test perl/python etc here since may not be compiled.
+--
+CREATE FUNCTION echo_me(anyenum) RETURNS text AS $$
+BEGIN
+RETURN $1::text || 'omg';
+END
+$$ LANGUAGE plpgsql;
+SELECT echo_me('red'::rainbow);
+INFO:  duration: N ms  plan:
+Query Text: SELECT echo_me('red'::rainbow);
+Result  (cost=0.00..0.26 rows=1 width=32)
+ echo_me 
+---------
+ redomg
+(1 row)
+
+--
+-- Concrete function should override generic one
+--
+CREATE FUNCTION echo_me(rainbow) RETURNS text AS $$
+BEGIN
+RETURN $1::text || 'wtf';
+END
+$$ LANGUAGE plpgsql;
+SELECT echo_me('red'::rainbow);
+INFO:  duration: N ms  plan:
+Query Text: SELECT echo_me('red'::rainbow);
+Result  (cost=0.00..0.26 rows=1 width=32)
+ echo_me 
+---------
+ redwtf
+(1 row)
+
+--
+-- If we drop the original generic one, we don't have to qualify the type
+-- anymore, since there's only one match
+--
+DROP FUNCTION echo_me(anyenum);
+SELECT echo_me('red');
+INFO:  duration: N ms  plan:
+Query Text: SELECT echo_me('red');
+Result  (cost=0.00..0.26 rows=1 width=32)
+ echo_me 
+---------
+ redwtf
+(1 row)
+
+DROP FUNCTION echo_me(rainbow);
+--
+-- RI triggers on enum types
+--
+CREATE TABLE enumtest_parent (id rainbow PRIMARY KEY);
+CREATE TABLE enumtest_child (parent rainbow REFERENCES enumtest_parent);
+INSERT INTO enumtest_parent VALUES ('red');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO enumtest_parent VALUES ('red');
+Insert on enumtest_parent  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+INSERT INTO enumtest_child VALUES ('red');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO enumtest_child VALUES ('red');
+Insert on enumtest_child  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+INSERT INTO enumtest_child VALUES ('blue');  -- fail
+ERROR:  insert or update on table "enumtest_child" violates foreign key constraint "enumtest_child_parent_fkey"
+DETAIL:  Key (parent)=(blue) is not present in table "enumtest_parent".
+DELETE FROM enumtest_parent;  -- fail
+INFO:  duration: N ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."enumtest_parent" x WHERE "id"::pg_catalog.anyenum OPERATOR(pg_catalog.=) $1::pg_catalog.anyenum FOR KEY SHARE OF x
+Query Parameters: $1 = ...
+LockRows  (cost=0.15..8.18 rows=1 width=10)
+  ->  Index Scan using enumtest_parent_pkey on enumtest_parent x  (cost=0.15..8.17 rows=1 width=10)
+        Index Cond: (id = 'red'::rainbow)
+INFO:  duration: N ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."enumtest_child" x WHERE $1::pg_catalog.anyenum OPERATOR(pg_catalog.=) "parent"::pg_catalog.anyenum FOR KEY SHARE OF x
+Query Parameters: $1 = ...
+LockRows  (cost=0.00..42.01 rows=13 width=10)
+  ->  Seq Scan on enumtest_child x  (cost=0.00..41.88 rows=13 width=10)
+        Filter: ('red'::rainbow = parent)
+ERROR:  update or delete on table "enumtest_parent" violates foreign key constraint "enumtest_child_parent_fkey" on table "enumtest_child"
+DETAIL:  Key (id)=(red) is still referenced from table "enumtest_child".
+--
+-- cross-type RI should fail
+--
+CREATE TYPE bogus AS ENUM('good', 'bad', 'ugly');
+CREATE TABLE enumtest_bogus_child(parent bogus REFERENCES enumtest_parent);
+ERROR:  foreign key constraint "enumtest_bogus_child_parent_fkey" cannot be implemented
+DETAIL:  Key columns "parent" of the referencing table and "id" of the referenced table are of incompatible types: bogus and rainbow.
+DROP TYPE bogus;
+-- check renaming a value
+ALTER TYPE rainbow RENAME VALUE 'red' TO 'crimson';
+SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'rainbow'::regtype
+ORDER BY 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'rainbow'::regtype
+ORDER BY 2;
+Sort  (cost=1.99..1.99 rows=1 width=68)
+  Sort Key: enumsortorder
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
+ enumlabel | enumsortorder 
+-----------+---------------
+ crimson   |             1
+ orange    |             2
+ yellow    |             3
+ green     |             4
+ blue      |             5
+ purple    |             6
+(6 rows)
+
+-- check that renaming a non-existent value fails
+ALTER TYPE rainbow RENAME VALUE 'red' TO 'crimson';
+ERROR:  "red" is not an existing enum label
+-- check that renaming to an existent value fails
+ALTER TYPE rainbow RENAME VALUE 'blue' TO 'green';
+ERROR:  enum label "green" already exists
+--
+-- check transactional behaviour of ALTER TYPE ... ADD VALUE
+--
+CREATE TYPE bogus AS ENUM('good');
+-- check that we can add new values to existing enums in a transaction
+-- but we can't use them
+BEGIN;
+ALTER TYPE bogus ADD VALUE 'new';
+SAVEPOINT x;
+SELECT 'new'::bogus;  -- unsafe
+ERROR:  unsafe use of new value "new" of enum type bogus
+LINE 1: SELECT 'new'::bogus;
+               ^
+HINT:  New enum values must be committed before they can be used.
+ROLLBACK TO x;
+SELECT enum_first(null::bogus);  -- safe
+INFO:  duration: N ms  plan:
+Query Text: SELECT enum_first(null::bogus);
+Result  (cost=0.00..0.01 rows=1 width=4)
+ enum_first 
+------------
+ good
+(1 row)
+
+SELECT enum_last(null::bogus);  -- unsafe
+ERROR:  unsafe use of new value "new" of enum type bogus
+HINT:  New enum values must be committed before they can be used.
+ROLLBACK TO x;
+SELECT enum_range(null::bogus);  -- unsafe
+ERROR:  unsafe use of new value "new" of enum type bogus
+HINT:  New enum values must be committed before they can be used.
+ROLLBACK TO x;
+COMMIT;
+SELECT 'new'::bogus;  -- now safe
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'new'::bogus;
+Result  (cost=0.00..0.01 rows=1 width=4)
+ bogus 
+-------
+ new
+(1 row)
+
+SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'bogus'::regtype
+ORDER BY 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT enumlabel, enumsortorder
+FROM pg_enum
+WHERE enumtypid = 'bogus'::regtype
+ORDER BY 2;
+Sort  (cost=1.99..1.99 rows=1 width=68)
+  Sort Key: enumsortorder
+  ->  Seq Scan on pg_enum  (cost=0.00..1.98 rows=1 width=68)
+        Filter: (enumtypid = 'NN'::oid)
+ enumlabel | enumsortorder 
+-----------+---------------
+ good      |             1
+ new       |             2
+(2 rows)
+
+-- check that we recognize the case where the enum already existed but was
+-- modified in the current txn; this should not be considered safe
+BEGIN;
+ALTER TYPE bogus RENAME TO bogon;
+ALTER TYPE bogon ADD VALUE 'bad';
+SELECT 'bad'::bogon;
+ERROR:  unsafe use of new value "bad" of enum type bogon
+LINE 1: SELECT 'bad'::bogon;
+               ^
+HINT:  New enum values must be committed before they can be used.
+ROLLBACK;
+-- but a renamed value is safe to use later in same transaction
+BEGIN;
+ALTER TYPE bogus RENAME VALUE 'good' to 'bad';
+SELECT 'bad'::bogus;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'bad'::bogus;
+Result  (cost=0.00..0.01 rows=1 width=4)
+ bogus 
+-------
+ bad
+(1 row)
+
+ROLLBACK;
+DROP TYPE bogus;
+-- check that values created during CREATE TYPE can be used in any case
+BEGIN;
+CREATE TYPE bogus AS ENUM('good','bad','ugly');
+ALTER TYPE bogus RENAME TO bogon;
+select enum_range(null::bogon);
+INFO:  duration: N ms  plan:
+Query Text: select enum_range(null::bogon);
+Result  (cost=0.00..0.01 rows=1 width=32)
+   enum_range    
+-----------------
+ {good,bad,ugly}
+(1 row)
+
+ROLLBACK;
+-- we must allow this usage to support pg_dump in binary upgrade mode
+BEGIN;
+CREATE TYPE bogus AS ENUM('good');
+ALTER TYPE bogus RENAME TO bogon;
+ALTER TYPE bogon ADD VALUE 'bad';
+ALTER TYPE bogon ADD VALUE 'ugly';
+select enum_range(null::bogon);
+INFO:  duration: N ms  plan:
+Query Text: select enum_range(null::bogon);
+Result  (cost=0.00..0.01 rows=1 width=32)
+   enum_range    
+-----------------
+ {good,bad,ugly}
+(1 row)
+
+ROLLBACK;
+--
+-- Cleanup
+--
+DROP TABLE enumtest_child;
+DROP TABLE enumtest_parent;
+DROP TABLE enumtest;
+DROP TYPE rainbow;
+--
+-- Verify properly cleaned up
+--
+SELECT COUNT(*) FROM pg_type WHERE typname = 'rainbow';
+INFO:  duration: N ms  plan:
+Query Text: SELECT COUNT(*) FROM pg_type WHERE typname = 'rainbow';
+Aggregate  (cost=8.29..8.30 rows=1 width=8)
+  ->  Index Only Scan using pg_type_typname_nsp_index on pg_type  (cost=0.28..8.29 rows=1 width=0)
+        Index Cond: (typname = 'rainbow'::name)
+ count 
+-------
+     0
+(1 row)
+
+SELECT * FROM pg_enum WHERE NOT EXISTS
+  (SELECT 1 FROM pg_type WHERE pg_type.oid = enumtypid);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM pg_enum WHERE NOT EXISTS
+  (SELECT 1 FROM pg_type WHERE pg_type.oid = enumtypid);
+Hash Right Anti Join  (cost=2.75..31.34 rows=1 width=76)
+  Hash Cond: (pg_type.oid = pg_enum.enumtypid)
+  ->  Seq Scan on pg_type  (cost=0.00..25.69 rows=769 width=4)
+  ->  Hash  (cost=1.78..1.78 rows=78 width=76)
+        ->  Seq Scan on pg_enum  (cost=0.00..1.78 rows=78 width=76)
+ oid | enumtypid | enumsortorder | enumlabel 
+-----+-----------+---------------+-----------
+(0 rows)
+

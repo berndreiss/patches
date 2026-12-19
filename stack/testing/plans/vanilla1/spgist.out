@@ -4,7 +4,7 @@
 -- There are other tests to test different SP-GiST opclasses. This is for
 -- testing SP-GiST code itself.
 create table spgist_point_tbl(id int4, p point);
-create index spgist_point_idx on spgist_point_tbl using spgist(p) with (fillfactor = 75);
+create index spgist_point_idx on spgist_point_tbl using spgist(p) with (fillfactor = NN);
 -- Test vacuum-root operation. It gets invoked when the root is also a leaf,
 -- i.e. the index is very small.
 insert into spgist_point_tbl (id, p)
@@ -12,14 +12,14 @@ select g, point(g*10, g*10) from generate_series(1, 10) g;
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_point_tbl (id, p)
 select g, point(g*10, g*10) from generate_series(1, 10) g;
-Insert on spgist_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series g  (cost=N..N rows=NN width=20)
-delete from spgist_point_tbl where id < 5;
+Insert on spgist_point_tbl  (cost=0.00..0.23 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..0.23 rows=10 width=20)
+delete from spgist_point_tbl where id < N;
 INFO:  duration: N ms  plan:
-Query Text: delete from spgist_point_tbl where id < 5;
-Delete on spgist_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on spgist_point_tbl  (cost=N..N rows=NN width=6)
-        Filter: (id < 5)
+Query Text: delete from spgist_point_tbl where id < N;
+Delete on spgist_point_tbl  (cost=0.00..31.25 rows=0 width=0)
+  ->  Seq Scan on spgist_point_tbl  (cost=0.00..31.25 rows=567 width=6)
+        Filter: (id < N)
 vacuum spgist_point_tbl;
 -- Insert more data, to make the index a few levels deep.
 insert into spgist_point_tbl (id, p)
@@ -27,31 +27,31 @@ select g,      point(g*10, g*10) from generate_series(1, 10000) g;
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_point_tbl (id, p)
 select g,      point(g*10, g*10) from generate_series(1, 10000) g;
-Insert on spgist_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series g  (cost=N..N rows=NN width=20)
+Insert on spgist_point_tbl  (cost=0.00..225.00 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..225.00 rows=10000 width=20)
 insert into spgist_point_tbl (id, p)
 select g+100000, point(g*10+1, g*10+1) from generate_series(1, 10000) g;
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_point_tbl (id, p)
 select g+100000, point(g*10+1, g*10+1) from generate_series(1, 10000) g;
-Insert on spgist_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series g  (cost=N..N rows=NN width=20)
+Insert on spgist_point_tbl  (cost=0.00..300.00 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..300.00 rows=10000 width=20)
 -- To test vacuum, delete some entries from all over the index.
-delete from spgist_point_tbl where id % NN = NN;
+delete from spgist_point_tbl where id % N = N;
 INFO:  duration: N ms  plan:
-Query Text: delete from spgist_point_tbl where id % NN = NN;
-Delete on spgist_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on spgist_point_tbl  (cost=N..N rows=NN width=6)
-        Filter: ((id % 2) = 1)
+Query Text: delete from spgist_point_tbl where id % N = N;
+Delete on spgist_point_tbl  (cost=0.00..139.52 rows=0 width=0)
+  ->  Seq Scan on spgist_point_tbl  (cost=0.00..139.52 rows=4 width=6)
+        Filter: ((id % 2) = N)
 -- And also delete some concentration of values. (SP-GiST doesn't currently
 -- attempt to delete pages even when they become empty, but if it did, this
 -- would exercise it)
-delete from spgist_point_tbl where id < 10000;
+delete from spgist_point_tbl where id < NNNNN;
 INFO:  duration: N ms  plan:
-Query Text: delete from spgist_point_tbl where id < 10000;
-Delete on spgist_point_tbl  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on spgist_point_tbl  (cost=N..N rows=NN width=6)
-        Filter: (id < 10000)
+Query Text: delete from spgist_point_tbl where id < NNNNN;
+Delete on spgist_point_tbl  (cost=0.00..137.60 rows=0 width=0)
+  ->  Seq Scan on spgist_point_tbl  (cost=0.00..137.60 rows=256 width=6)
+        Filter: (id < NNNNN)
 vacuum spgist_point_tbl;
 -- Test rescan paths (cf. bug #15378)
 -- use box and && rather than point, so that rescan happens when the
@@ -68,13 +68,13 @@ select box(point(i,j),point(i+s,j+s))
   from generate_series(1,100,5) i,
        generate_series(1,100,5) j,
        generate_series(1,10) s;
-Insert on spgist_box_tbl  (cost=N..N rows=NN width=0)
-  ->  Nested Loop  (cost=N..N rows=NN width=36)
-        ->  Function Scan on generate_series j  (cost=N..N rows=NN width=4)
-        ->  Materialize  (cost=N..N rows=NN width=8)
-              ->  Nested Loop  (cost=N..N rows=NN width=8)
-                    ->  Function Scan on generate_series s  (cost=N..N rows=NN width=4)
-                    ->  Function Scan on generate_series i  (cost=N..N rows=NN width=4)
+Insert on spgist_box_tbl  (cost=0.01..164.81 rows=0 width=0)
+  ->  Nested Loop  (cost=0.01..164.81 rows=4000 width=36)
+        ->  Function Scan on generate_series j  (cost=0.00..0.20 rows=20 width=4)
+        ->  Materialize  (cost=0.01..5.10 rows=200 width=8)
+              ->  Nested Loop  (cost=0.01..4.10 rows=200 width=8)
+                    ->  Function Scan on generate_series s  (cost=0.00..0.10 rows=10 width=4)
+                    ->  Function Scan on generate_series i  (cost=0.00..0.20 rows=20 width=4)
 create index spgist_box_idx on spgist_box_tbl using spgist (b);
 select count(*)
   from (values (point(5,5)),(point(8,8)),(point(12,12))) v(p)
@@ -83,10 +83,10 @@ INFO:  duration: N ms  plan:
 Query Text: select count(*)
   from (values (point(5,5)),(point(8,8)),(point(12,12))) v(p)
  where exists(select * from spgist_box_tbl b where b.b && box(v.p,v.p));
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Nested Loop Semi Join  (cost=N..N rows=NN width=0)
-        ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=16)
-        ->  Index Only Scan using spgist_box_idx on spgist_box_tbl b  (cost=N..N rows=NN width=32)
+Aggregate  (cost=7.29..7.30 rows=1 width=8)
+  ->  Nested Loop Semi Join  (cost=0.15..7.29 rows=1 width=0)
+        ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=16)
+        ->  Index Only Scan using spgist_box_idx on spgist_box_tbl b  (cost=0.15..49.87 rows=22 width=32)
               Index Cond: (b && box("*VALUES*".column1, "*VALUES*".column1))
  count 
 -------
@@ -107,10 +107,10 @@ Query Text: insert into spgist_text_tbl (id, t)
 select g, 'f' || repeat('o', 100) || g from generate_series(1, 10000) g
 union all
 select g, 'baaaaaaaaaaaaaar' || g from generate_series(1, 1000) g;
-Insert on spgist_text_tbl  (cost=N..N rows=NN width=0)
-  ->  Append  (cost=N..N rows=NN width=36)
-        ->  Function Scan on generate_series g  (cost=N..N rows=NN width=36)
-        ->  Function Scan on generate_series g_1  (cost=N..N rows=NN width=36)
+Insert on spgist_text_tbl  (cost=0.00..247.50 rows=0 width=0)
+  ->  Append  (cost=0.00..247.50 rows=11000 width=36)
+        ->  Function Scan on generate_series g  (cost=0.00..175.00 rows=10000 width=36)
+        ->  Function Scan on generate_series g_1  (cost=0.00..17.50 rows=1000 width=36)
 -- Do a lot of insertions that have to split an existing node. Hopefully
 -- one of these will cause the page to run out of space, causing the inner
 -- tuple to be moved to another page.
@@ -119,17 +119,17 @@ select -g, 'f' || repeat('o', 100-g) || 'surprise' from generate_series(1, 100) 
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_text_tbl (id, t)
 select -g, 'f' || repeat('o', 100-g) || 'surprise' from generate_series(1, 100) g;
-Insert on spgist_text_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series g  (cost=N..N rows=NN width=36)
+Insert on spgist_text_tbl  (cost=0.00..2.25 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..2.25 rows=100 width=36)
 -- Test out-of-range fillfactor values
-create index spgist_point_idx2 on spgist_point_tbl using spgist(p) with (fillfactor = 9);
+create index spgist_point_idx2 on spgist_point_tbl using spgist(p) with (fillfactor = N);
 ERROR:  value 9 out of bounds for option "fillfactor"
 DETAIL:  Valid values are between "10" and "100".
-create index spgist_point_idx2 on spgist_point_tbl using spgist(p) with (fillfactor = 101);
+create index spgist_point_idx2 on spgist_point_tbl using spgist(p) with (fillfactor = NNN);
 ERROR:  value 101 out of bounds for option "fillfactor"
 DETAIL:  Valid values are between "10" and "100".
 -- Modify fillfactor in existing index
-alter index spgist_point_idx set (fillfactor = 90);
+alter index spgist_point_idx set (fillfactor = NN);
 reindex index spgist_point_idx;
 -- Test index over a domain
 create domain spgist_text as varchar;
@@ -138,16 +138,16 @@ create index spgist_domain_idx on spgist_domain_tbl using spgist(f1);
 insert into spgist_domain_tbl values('fee'), ('fi'), ('fo'), ('fum');
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_domain_tbl values('fee'), ('fi'), ('fo'), ('fum');
-Insert on spgist_domain_tbl  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Insert on spgist_domain_tbl  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=32)
 explain (costs off)
-select * from spgist_domain_tbl where f1 = 'fo';
+select * from spgist_domain_tbl where fN = 'fo';
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
-select * from spgist_domain_tbl where f1 = 'fo';
-Bitmap Heap Scan on spgist_domain_tbl  (cost=N..N rows=NN width=32)
+select * from spgist_domain_tbl where fN = 'fo';
+Bitmap Heap Scan on spgist_domain_tbl  (cost=4.20..14.34 rows=7 width=32)
   Recheck Cond: ((f1)::text = 'fo'::text)
-  ->  Bitmap Index Scan on spgist_domain_idx  (cost=N..N rows=NN width=0)
+  ->  Bitmap Index Scan on spgist_domain_idx  (cost=0.00..4.20 rows=7 width=0)
         Index Cond: ((f1)::text = 'fo'::text)
                   QUERY PLAN                   
 -----------------------------------------------
@@ -157,12 +157,12 @@ Bitmap Heap Scan on spgist_domain_tbl  (cost=N..N rows=NN width=32)
          Index Cond: ((f1)::text = 'fo'::text)
 (4 rows)
 
-select * from spgist_domain_tbl where f1 = 'fo';
+select * from spgist_domain_tbl where fN = 'fo';
 INFO:  duration: N ms  plan:
-Query Text: select * from spgist_domain_tbl where f1 = 'fo';
-Bitmap Heap Scan on spgist_domain_tbl  (cost=N..N rows=NN width=32)
+Query Text: select * from spgist_domain_tbl where fN = 'fo';
+Bitmap Heap Scan on spgist_domain_tbl  (cost=4.20..14.34 rows=7 width=32)
   Recheck Cond: ((f1)::text = 'fo'::text)
-  ->  Bitmap Index Scan on spgist_domain_idx  (cost=N..N rows=NN width=0)
+  ->  Bitmap Index Scan on spgist_domain_idx  (cost=0.00..4.20 rows=7 width=0)
         Index Cond: ((f1)::text = 'fo'::text)
  f1 
 ----
@@ -181,40 +181,40 @@ Query Text: insert into spgist_unlogged_tbl(b)
 select box(point(i,j))
   from generate_series(1,100,5) i,
        generate_series(1,10,5) j;
-Insert on spgist_unlogged_tbl  (cost=N..N rows=NN width=0)
-  ->  Nested Loop  (cost=N..N rows=NN width=36)
-        ->  Function Scan on generate_series j  (cost=N..N rows=NN width=4)
-        ->  Function Scan on generate_series i  (cost=N..N rows=NN width=4)
+Insert on spgist_unlogged_tbl  (cost=0.01..1.43 rows=0 width=0)
+  ->  Nested Loop  (cost=0.01..1.43 rows=40 width=36)
+        ->  Function Scan on generate_series j  (cost=0.00..0.02 rows=2 width=4)
+        ->  Function Scan on generate_series i  (cost=0.00..0.20 rows=20 width=4)
 -- leave this table around, to help in testing dump/restore
 -- Bug #19597: coverage of getQuadrant for a point just over EPSILON from the centroid
 create table spgist_quad_fp_tbl(p point);
 insert into spgist_quad_fp_tbl select point(i, 5) from generate_series(1, 300) i;
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_quad_fp_tbl select point(i, 5) from generate_series(1, 300) i;
-Insert on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=16)
+Insert on spgist_quad_fp_tbl  (cost=0.00..4.50 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..4.50 rows=300 width=16)
 create index spgist_quad_fp_idx on spgist_quad_fp_tbl using spgist(p);
 insert into spgist_quad_fp_tbl values (point(3, 5 + 1e-6));
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_quad_fp_tbl values (point(3, 5 + 1e-6));
-Insert on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=16)
+Insert on spgist_quad_fp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=16)
 -- Bug #19597: needs exact comparison on one axis, within EPSILON on the other
 insert into spgist_quad_fp_tbl values (point(114 - 5e-7, 5 + 1e-6));
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_quad_fp_tbl values (point(114 - 5e-7, 5 + 1e-6));
-Insert on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=16)
+Insert on spgist_quad_fp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=16)
 set enable_seqscan = off;
 select count(*) from spgist_quad_fp_tbl
   where p <@ box(point(113.999999, 5.0000004), point(113.9999999, 5.0000016));
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from spgist_quad_fp_tbl
   where p <@ box(point(113.999999, 5.0000004), point(113.9999999, 5.0000016));
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=9.51..9.52 rows=1 width=8)
+  ->  Bitmap Heap Scan on spgist_quad_fp_tbl  (cost=4.16..9.50 rows=2 width=0)
         Recheck Cond: (p <@ '(113.9999999,5.0000016),(113.999999,5.0000004)'::box)
-        ->  Bitmap Index Scan on spgist_quad_fp_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on spgist_quad_fp_idx  (cost=0.00..4.16 rows=2 width=0)
               Index Cond: (p <@ '(113.9999999,5.0000016),(113.999999,5.0000004)'::box)
  count 
 -------
@@ -225,71 +225,21 @@ Aggregate  (cost=N..N rows=NN width=8)
 insert into spgist_quad_fp_tbl values (point(200, 5 - 5e-6));
 INFO:  duration: N ms  plan:
 Query Text: insert into spgist_quad_fp_tbl values (point(200, 5 - 5e-6));
-Insert on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=16)
+Insert on spgist_quad_fp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=16)
 select count(*) from spgist_quad_fp_tbl
   where p <@ box(point(0, 4.99999), point(400, 4.9999995));
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from spgist_quad_fp_tbl
   where p <@ box(point(0, 4.99999), point(400, 4.9999995));
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
+Aggregate  (cost=9.51..9.52 rows=1 width=8)
+  ->  Bitmap Heap Scan on spgist_quad_fp_tbl  (cost=4.16..9.50 rows=2 width=0)
         Recheck Cond: (p <@ '(400,4.9999995),(0,4.99999)'::box)
-        ->  Bitmap Index Scan on spgist_quad_fp_idx  (cost=N..N rows=NN width=0)
+        ->  Bitmap Index Scan on spgist_quad_fp_idx  (cost=0.00..4.16 rows=2 width=0)
               Index Cond: (p <@ '(400,4.9999995),(0,4.99999)'::box)
  count 
 -------
      1
 (1 row)
 
--- test ~= match in a different quadrant from the query point
-insert into spgist_quad_fp_tbl values (point(0, 5 + 1.5e-6));
-INFO:  duration: N ms  plan:
-Query Text: insert into spgist_quad_fp_tbl values (point(0, 5 + 1.5e-6));
-Insert on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=16)
-select count(*) from spgist_quad_fp_tbl where p ~= point(0, 5 + 6e-7);
-INFO:  duration: N ms  plan:
-Query Text: select count(*) from spgist_quad_fp_tbl where p ~= point(0, 5 + 6e-7);
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on spgist_quad_fp_tbl  (cost=N..N rows=NN width=0)
-        Recheck Cond: (p ~= '(0,5.0000006)'::point)
-        ->  Bitmap Index Scan on spgist_quad_fp_idx  (cost=N..N rows=NN width=0)
-              Index Cond: (p ~= '(0,5.0000006)'::point)
- count 
--------
-     1
-(1 row)
-
--- near zero, ~= can accept points slightly more than EPSILON apart
-create table spgist_quad_round_tbl(p point);
-insert into spgist_quad_round_tbl
-  select point(-i, 1.9073486328125e-06) from generate_series(1, 300) i;
-INFO:  duration: N ms  plan:
-Query Text: insert into spgist_quad_round_tbl
-  select point(-i, 1.9073486328125e-06) from generate_series(1, 300) i;
-Insert on spgist_quad_round_tbl  (cost=N..N rows=NN width=0)
-  ->  Function Scan on generate_series i  (cost=N..N rows=NN width=16)
-create index spgist_quad_round_idx on spgist_quad_round_tbl using spgist(p);
-insert into spgist_quad_round_tbl values (point(0, 9.073486328125e-07));
-INFO:  duration: N ms  plan:
-Query Text: insert into spgist_quad_round_tbl values (point(0, 9.073486328125e-07));
-Insert on spgist_quad_round_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=16)
-select count(*) from spgist_quad_round_tbl
-  where p ~= point(0, -9.26513671875e-08);
-INFO:  duration: N ms  plan:
-Query Text: select count(*) from spgist_quad_round_tbl
-  where p ~= point(0, -9.26513671875e-08);
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Bitmap Heap Scan on spgist_quad_round_tbl  (cost=N..N rows=NN width=0)
-        Recheck Cond: (p ~= '(0,-9.26513671875e-08)'::point)
-        ->  Bitmap Index Scan on spgist_quad_round_idx  (cost=N..N rows=NN width=0)
-              Index Cond: (p ~= '(0,-9.26513671875e-08)'::point)
- count 
--------
-     1
-(1 row)
-
-drop table spgist_quad_round_tbl;
 reset enable_seqscan;

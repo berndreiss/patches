@@ -1,0 +1,5538 @@
+-- Tests for multirange data types.
+--
+-- test input parser
+--
+-- negative tests; should fail
+select ''::textmultirange;
+ERROR:  malformed multirange literal: ""
+LINE 1: select ''::textmultirange;
+               ^
+DETAIL:  Missing left brace.
+select '{,}'::textmultirange;
+ERROR:  malformed multirange literal: "{,}"
+LINE 1: select '{,}'::textmultirange;
+               ^
+DETAIL:  Expected range start.
+select '{(,)}.'::textmultirange;
+ERROR:  malformed multirange literal: "{(,)}."
+LINE 1: select '{(,)}.'::textmultirange;
+               ^
+DETAIL:  Junk after closing right brace.
+select '{[a,c),}'::textmultirange;
+ERROR:  malformed multirange literal: "{[a,c),}"
+LINE 1: select '{[a,c),}'::textmultirange;
+               ^
+DETAIL:  Expected range start.
+select '{,[a,c)}'::textmultirange;
+ERROR:  malformed multirange literal: "{,[a,c)}"
+LINE 1: select '{,[a,c)}'::textmultirange;
+               ^
+DETAIL:  Expected range start.
+select '{-[a,z)}'::textmultirange;
+ERROR:  malformed multirange literal: "{-[a,z)}"
+LINE 1: select '{-[a,z)}'::textmultirange;
+               ^
+DETAIL:  Expected range start.
+select '{[a,z) - }'::textmultirange;
+ERROR:  malformed multirange literal: "{[a,z) - }"
+LINE 1: select '{[a,z) - }'::textmultirange;
+               ^
+DETAIL:  Expected comma or end of multirange.
+select '{(",a)}'::textmultirange;
+ERROR:  malformed multirange literal: "{(",a)}"
+LINE 1: select '{(",a)}'::textmultirange;
+               ^
+DETAIL:  Unexpected end of input.
+select '{(,,a)}'::textmultirange;
+ERROR:  malformed range literal: "(,,a)"
+LINE 1: select '{(,,a)}'::textmultirange;
+               ^
+DETAIL:  Too many commas.
+select '{(),a)}'::textmultirange;
+ERROR:  malformed range literal: "()"
+LINE 1: select '{(),a)}'::textmultirange;
+               ^
+DETAIL:  Missing comma after lower bound.
+select '{(a,))}'::textmultirange;
+ERROR:  malformed multirange literal: "{(a,))}"
+LINE 1: select '{(a,))}'::textmultirange;
+               ^
+DETAIL:  Expected comma or end of multirange.
+select '{(],a)}'::textmultirange;
+ERROR:  malformed range literal: "(]"
+LINE 1: select '{(],a)}'::textmultirange;
+               ^
+DETAIL:  Missing comma after lower bound.
+select '{(a,])}'::textmultirange;
+ERROR:  malformed multirange literal: "{(a,])}"
+LINE 1: select '{(a,])}'::textmultirange;
+               ^
+DETAIL:  Expected comma or end of multirange.
+select '{[z,a]}'::textmultirange;
+ERROR:  range lower bound must be less than or equal to range upper bound
+LINE 1: select '{[z,a]}'::textmultirange;
+               ^
+-- should succeed
+select '{}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+select '  {}  '::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '  {}  '::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+select ' { empty, empty }  '::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select ' { empty, empty }  '::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+select ' {( " a " " a ", " z " " z " )  }'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select ' {( " a " " a ", " z " " z " )  }'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+       textmultirange       
+----------------------------
+ {("  a   a ","  z   z  ")}
+(1 row)
+
+select textrange('\\\\', repeat('a', 200))::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select textrange('\\\\', repeat('a', 200))::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+                                                                                                        textrange                                                                                                        
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {["\\\\\\\\",aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)}
+(1 row)
+
+select '{(,z)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(,z)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {(,z)}
+(1 row)
+
+select '{(a,)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(a,)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {(a,)}
+(1 row)
+
+select '{[,z]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[,z]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {(,z]}
+(1 row)
+
+select '{[a,]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,)}
+(1 row)
+
+select '{(,)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(,)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {(,)}
+(1 row)
+
+select '{[ , ]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[ , ]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[" "," "]}
+(1 row)
+
+select '{["",""]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{["",""]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {["",""]}
+(1 row)
+
+select '{[",",","]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[",",","]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[",",","]}
+(1 row)
+
+select '{["\\","\\"]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{["\\","\\"]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {["\\","\\"]}
+(1 row)
+
+select '{["""","\""]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{["""","\""]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {["""",""""]}
+(1 row)
+
+select '{(\\,a)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(\\,a)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {("\\",a)}
+(1 row)
+
+select '{((,z)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{((,z)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {("(",z)}
+(1 row)
+
+select '{([,z)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{([,z)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {("[",z)}
+(1 row)
+
+select '{(!,()}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(!,()}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {(!,"(")}
+(1 row)
+
+select '{(!,[)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(!,[)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {(!,"[")}
+(1 row)
+
+select '{[a,a]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,a]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,a]}
+(1 row)
+
+select '{[a,a],[a,b]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,a],[a,b]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,b]}
+(1 row)
+
+select '{[a,b), [b,e]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,b), [b,e]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,e]}
+(1 row)
+
+select '{[a,d), [b,f]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,d), [b,f]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,f]}
+(1 row)
+
+select '{[a,a],[b,b]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,a],[b,b]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,a],[b,b]}
+(1 row)
+
+-- without canonicalization, we can't join these:
+select '{[a,a], [b,b]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,a], [b,b]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,a],[b,b]}
+(1 row)
+
+-- with canonicalization, we can join these:
+select '{[1,2], [3,4]}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[1,2], [3,4]}'::int4multirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ int4multirange 
+----------------
+ {[1,5)}
+(1 row)
+
+select '{[a,a], [b,b], [c,c]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,a], [b,b], [c,c]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+   textmultirange    
+---------------------
+ {[a,a],[b,b],[c,c]}
+(1 row)
+
+select '{[a,d], [b,e]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,d], [b,e]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,e]}
+(1 row)
+
+select '{[a,d), [d,e)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,d), [d,e)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,e)}
+(1 row)
+
+-- these are allowed but normalize to empty:
+select '{[a,a)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{[a,a)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+select '{(a,a]}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(a,a]}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+select '{(a,a)}'::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(a,a)}'::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+-- Also try it with non-error-throwing API
+select pg_input_is_valid('{[1,2], [4,5]}', 'int4multirange');
+INFO:  duration: N ms  plan:
+Query Text: select pg_input_is_valid('{[1,2], [4,5]}', 'int4multirange');
+Result  (cost=0.00..0.01 rows=1 width=1)
+ pg_input_is_valid 
+-------------------
+ t
+(1 row)
+
+select pg_input_is_valid('{[1,2], [4,5]', 'int4multirange');
+INFO:  duration: N ms  plan:
+Query Text: select pg_input_is_valid('{[1,2], [4,5]', 'int4multirange');
+Result  (cost=0.00..0.01 rows=1 width=1)
+ pg_input_is_valid 
+-------------------
+ f
+(1 row)
+
+select * from pg_input_error_info('{[1,2], [4,5]', 'int4multirange');
+INFO:  duration: N ms  plan:
+Query Text: select * from pg_input_error_info('{[1,2], [4,5]', 'int4multirange');
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+                    message                    |          detail          | hint | sql_error_code 
+-----------------------------------------------+--------------------------+------+----------------
+ malformed multirange literal: "{[1,2], [4,5]" | Unexpected end of input. |      | 22P02
+(1 row)
+
+select pg_input_is_valid('{[1,2], [4,zed]}', 'int4multirange');
+INFO:  duration: N ms  plan:
+Query Text: select pg_input_is_valid('{[1,2], [4,zed]}', 'int4multirange');
+Result  (cost=0.00..0.01 rows=1 width=1)
+ pg_input_is_valid 
+-------------------
+ f
+(1 row)
+
+select * from pg_input_error_info('{[1,2], [4,zed]}', 'int4multirange');
+INFO:  duration: N ms  plan:
+Query Text: select * from pg_input_error_info('{[1,2], [4,zed]}', 'int4multirange');
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+                   message                    | detail | hint | sql_error_code 
+----------------------------------------------+--------+------+----------------
+ invalid input syntax for type integer: "zed" |        |      | 22P02
+(1 row)
+
+--
+-- test the constructor
+---
+select textmultirange();
+INFO:  duration: N ms  plan:
+Query Text: select textmultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+select textmultirange(textrange('a', 'c'));
+INFO:  duration: N ms  plan:
+Query Text: select textmultirange(textrange('a', 'c'));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,c)}
+(1 row)
+
+select textmultirange(textrange('a', 'c'), textrange('f', 'g'));
+INFO:  duration: N ms  plan:
+Query Text: select textmultirange(textrange('a', 'c'), textrange('f', 'g'));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {[a,c),[f,g)}
+(1 row)
+
+select textmultirange(textrange('\\\\', repeat('a', 200)), textrange('c', 'd'));
+INFO:  duration: N ms  plan:
+Query Text: select textmultirange(textrange('\\\\', repeat('a', 200)), textrange('c', 'd'));
+Result  (cost=0.00..0.01 rows=1 width=32)
+                                                                                                        textmultirange                                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {["\\\\\\\\",aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa),[c,d)}
+(1 row)
+
+--
+-- test casts, both a built-in range type and a user-defined one:
+--
+select 'empty'::int4range::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select 'empty'::int4range::int4multirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ int4multirange 
+----------------
+ {}
+(1 row)
+
+select int4range(1, 3)::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select int4range(1, 3)::int4multirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ int4range 
+-----------
+ {[1,3)}
+(1 row)
+
+select int4range(1, null)::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select int4range(1, null)::int4multirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ int4range 
+-----------
+ {[1,)}
+(1 row)
+
+select int4range(null, null)::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select int4range(null, null)::int4multirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ int4range 
+-----------
+ {(,)}
+(1 row)
+
+select 'empty'::textrange::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select 'empty'::textrange::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textmultirange 
+----------------
+ {}
+(1 row)
+
+select textrange('a', 'c')::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select textrange('a', 'c')::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textrange 
+-----------
+ {[a,c)}
+(1 row)
+
+select textrange('a', null)::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select textrange('a', null)::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textrange 
+-----------
+ {[a,)}
+(1 row)
+
+select textrange(null, null)::textmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select textrange(null, null)::textmultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ textrange 
+-----------
+ {(,)}
+(1 row)
+
+--
+-- test unnest(multirange) function
+--
+select unnest(int4multirange(int4range('5', '6'), int4range('1', '2')));
+INFO:  duration: N ms  plan:
+Query Text: select unnest(int4multirange(int4range('5', '6'), int4range('1', '2')));
+ProjectSet  (cost=0.00..0.52 rows=100 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ unnest 
+--------
+ [1,2)
+ [5,6)
+(2 rows)
+
+select unnest(textmultirange(textrange('a', 'b'), textrange('d', 'e')));
+INFO:  duration: N ms  plan:
+Query Text: select unnest(textmultirange(textrange('a', 'b'), textrange('d', 'e')));
+ProjectSet  (cost=0.00..0.52 rows=100 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ unnest 
+--------
+ [a,b)
+ [d,e)
+(2 rows)
+
+select unnest(textmultirange(textrange('\\\\', repeat('a', 200)), textrange('c', 'd')));
+INFO:  duration: N ms  plan:
+Query Text: select unnest(textmultirange(textrange('\\\\', repeat('a', 200)), textrange('c', 'd')));
+ProjectSet  (cost=0.00..0.52 rows=100 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+                                                                                                        unnest                                                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ["\\\\\\\\",aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)
+ [c,d)
+(2 rows)
+
+--
+-- create some test data and test the operators
+--
+CREATE TABLE nummultirange_test (nmr NUMMULTIRANGE);
+CREATE INDEX nummultirange_test_btree ON nummultirange_test(nmr);
+INSERT INTO nummultirange_test VALUES('{}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES('{}');
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES('{[,)}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES('{[,)}');
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES('{[3,]}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES('{[3,]}');
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES('{[,), [3,]}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES('{[,), [3,]}');
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES('{[, 5)}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES('{[, 5)}');
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES(nummultirange());
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES(nummultirange());
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES(nummultirange(variadic '{}'::numrange[]));
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES(nummultirange(variadic '{}'::numrange[]));
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES(nummultirange(numrange(1.1, 2.2)));
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES(nummultirange(numrange(1.1, 2.2)));
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES('{empty}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES('{empty}');
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES(nummultirange(numrange(1.7, 1.7, '[]'), numrange(1.7, 1.9)));
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES(nummultirange(numrange(1.7, 1.7, '[]'), numrange(1.7, 1.9)));
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test VALUES(nummultirange(numrange(1.7, 1.7, '[]'), numrange(1.9, 2.1)));
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test VALUES(nummultirange(numrange(1.7, 1.7, '[]'), numrange(1.9, 2.1)));
+Insert on nummultirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+SELECT nmr, isempty(nmr), lower(nmr), upper(nmr) FROM nummultirange_test ORDER BY nmr;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nmr, isempty(nmr), lower(nmr), upper(nmr) FROM nummultirange_test ORDER BY nmr;
+Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.15..74.75 rows=1360 width=97)
+          nmr          | isempty | lower | upper 
+-----------------------+---------+-------+-------
+ {}                    | t       |       |      
+ {}                    | t       |       |      
+ {}                    | t       |       |      
+ {}                    | t       |       |      
+ {(,5)}                | f       |       |     5
+ {(,)}                 | f       |       |      
+ {(,)}                 | f       |       |      
+ {[1.1,2.2)}           | f       |   1.1 |   2.2
+ {[1.7,1.7],[1.9,2.1)} | f       |   1.7 |   2.1
+ {[1.7,1.9)}           | f       |   1.7 |   1.9
+ {[3,)}                | f       |     3 |      
+(11 rows)
+
+SELECT nmr, lower_inc(nmr), lower_inf(nmr), upper_inc(nmr), upper_inf(nmr) FROM nummultirange_test ORDER BY nmr;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nmr, lower_inc(nmr), lower_inf(nmr), upper_inc(nmr), upper_inf(nmr) FROM nummultirange_test ORDER BY nmr;
+Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.15..78.15 rows=1360 width=36)
+          nmr          | lower_inc | lower_inf | upper_inc | upper_inf 
+-----------------------+-----------+-----------+-----------+-----------
+ {}                    | f         | f         | f         | f
+ {}                    | f         | f         | f         | f
+ {}                    | f         | f         | f         | f
+ {}                    | f         | f         | f         | f
+ {(,5)}                | f         | t         | f         | f
+ {(,)}                 | f         | t         | f         | t
+ {(,)}                 | f         | t         | f         | t
+ {[1.1,2.2)}           | t         | f         | f         | f
+ {[1.7,1.7],[1.9,2.1)} | t         | f         | f         | f
+ {[1.7,1.9)}           | t         | f         | f         | f
+ {[3,)}                | t         | f         | f         | t
+(11 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr = '{}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr = '{}';
+Bitmap Heap Scan on nummultirange_test  (cost=4.21..14.35 rows=7 width=32)
+  Recheck Cond: (nmr = '{}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..4.21 rows=7 width=0)
+        Index Cond: (nmr = '{}'::nummultirange)
+ nmr 
+-----
+ {}
+ {}
+ {}
+ {}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr = '{(,5)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr = '{(,5)}';
+Bitmap Heap Scan on nummultirange_test  (cost=4.21..14.35 rows=7 width=32)
+  Recheck Cond: (nmr = '{(,5)}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..4.21 rows=7 width=0)
+        Index Cond: (nmr = '{(,5)}'::nummultirange)
+  nmr   
+--------
+ {(,5)}
+(1 row)
+
+SELECT * FROM nummultirange_test WHERE nmr = '{[3,)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr = '{[3,)}';
+Bitmap Heap Scan on nummultirange_test  (cost=4.21..14.35 rows=7 width=32)
+  Recheck Cond: (nmr = '{[3,)}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..4.21 rows=7 width=0)
+        Index Cond: (nmr = '{[3,)}'::nummultirange)
+  nmr   
+--------
+ {[3,)}
+(1 row)
+
+SELECT * FROM nummultirange_test WHERE nmr = '{[1.7,1.7]}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr = '{[1.7,1.7]}';
+Bitmap Heap Scan on nummultirange_test  (cost=4.21..14.35 rows=7 width=32)
+  Recheck Cond: (nmr = '{[1.7,1.7]}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..4.21 rows=7 width=0)
+        Index Cond: (nmr = '{[1.7,1.7]}'::nummultirange)
+ nmr 
+-----
+(0 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr = '{[1.7,1.7],[1.9,2.1)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr = '{[1.7,1.7],[1.9,2.1)}';
+Bitmap Heap Scan on nummultirange_test  (cost=4.21..14.35 rows=7 width=32)
+  Recheck Cond: (nmr = '{[1.7,1.7],[1.9,2.1)}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..4.21 rows=7 width=0)
+        Index Cond: (nmr = '{[1.7,1.7],[1.9,2.1)}'::nummultirange)
+          nmr          
+-----------------------
+ {[1.7,1.7],[1.9,2.1)}
+(1 row)
+
+SELECT * FROM nummultirange_test WHERE nmr < '{}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr < '{}';
+Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.15..8.17 rows=1 width=32)
+  Index Cond: (nmr < '{}'::nummultirange)
+ nmr 
+-----
+(0 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr < '{[-1000.0, -1000.0]}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr < '{[-1000.0, -1000.0]}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr < '{[-1000.0,-1000.0]}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr < '{[-1000.0,-1000.0]}'::nummultirange)
+  nmr   
+--------
+ {}
+ {(,)}
+ {(,)}
+ {(,5)}
+ {}
+ {}
+ {}
+(7 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr < '{[0.0, 1.0]}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr < '{[0.0, 1.0]}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr < '{[0.0,1.0]}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr < '{[0.0,1.0]}'::nummultirange)
+  nmr   
+--------
+ {}
+ {(,)}
+ {(,)}
+ {(,5)}
+ {}
+ {}
+ {}
+(7 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr < '{[1000.0, 1001.0]}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr < '{[1000.0, 1001.0]}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr < '{[1000.0,1001.0]}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr < '{[1000.0,1001.0]}'::nummultirange)
+          nmr          
+-----------------------
+ {}
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+ {}
+ {}
+ {[1.1,2.2)}
+ {}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(11 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr <= '{}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr <= '{}';
+Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.15..8.17 rows=1 width=32)
+  Index Cond: (nmr <= '{}'::nummultirange)
+ nmr 
+-----
+ {}
+ {}
+ {}
+ {}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr <= '{[3,)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr <= '{[3,)}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr <= '{[3,)}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr <= '{[3,)}'::nummultirange)
+          nmr          
+-----------------------
+ {}
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+ {}
+ {}
+ {[1.1,2.2)}
+ {}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(11 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr >= '{}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr >= '{}';
+Seq Scan on nummultirange_test  (cost=0.00..27.00 rows=1360 width=32)
+  Filter: (nmr >= '{}'::nummultirange)
+          nmr          
+-----------------------
+ {}
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+ {}
+ {}
+ {[1.1,2.2)}
+ {}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(11 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr >= '{[3,)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr >= '{[3,)}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr >= '{[3,)}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr >= '{[3,)}'::nummultirange)
+  nmr   
+--------
+ {[3,)}
+(1 row)
+
+SELECT * FROM nummultirange_test WHERE nmr > '{}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr > '{}';
+Seq Scan on nummultirange_test  (cost=0.00..27.00 rows=1360 width=32)
+  Filter: (nmr > '{}'::nummultirange)
+          nmr          
+-----------------------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+ {[1.1,2.2)}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(7 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr > '{[-1000.0, -1000.0]}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr > '{[-1000.0, -1000.0]}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr > '{[-1000.0,-1000.0]}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr > '{[-1000.0,-1000.0]}'::nummultirange)
+          nmr          
+-----------------------
+ {[3,)}
+ {[1.1,2.2)}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr > '{[0.0, 1.0]}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr > '{[0.0, 1.0]}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr > '{[0.0,1.0]}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr > '{[0.0,1.0]}'::nummultirange)
+          nmr          
+-----------------------
+ {[3,)}
+ {[1.1,2.2)}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr > '{[1000.0, 1001.0]}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr > '{[1000.0, 1001.0]}';
+Bitmap Heap Scan on nummultirange_test  (cost=7.66..23.33 rows=453 width=32)
+  Recheck Cond: (nmr > '{[1000.0,1001.0]}'::nummultirange)
+  ->  Bitmap Index Scan on nummultirange_test_btree  (cost=0.00..7.55 rows=453 width=0)
+        Index Cond: (nmr > '{[1000.0,1001.0]}'::nummultirange)
+ nmr 
+-----
+(0 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr <> '{}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr <> '{}';
+Seq Scan on nummultirange_test  (cost=0.00..27.00 rows=1353 width=32)
+  Filter: (nmr <> '{}'::nummultirange)
+          nmr          
+-----------------------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+ {[1.1,2.2)}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(7 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr <> '{(,5)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr <> '{(,5)}';
+Seq Scan on nummultirange_test  (cost=0.00..27.00 rows=1353 width=32)
+  Filter: (nmr <> '{(,5)}'::nummultirange)
+          nmr          
+-----------------------
+ {}
+ {(,)}
+ {[3,)}
+ {(,)}
+ {}
+ {}
+ {[1.1,2.2)}
+ {}
+ {[1.7,1.9)}
+ {[1.7,1.7],[1.9,2.1)}
+(10 rows)
+
+select nummultirange(numrange(2.0, 1.0));
+ERROR:  range lower bound must be less than or equal to range upper bound
+select nummultirange(numrange(5.0, 6.0), numrange(1.0, 2.0));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(5.0, 6.0), numrange(1.0, 2.0));
+Result  (cost=0.00..0.01 rows=1 width=32)
+     nummultirange     
+-----------------------
+ {[1.0,2.0),[5.0,6.0)}
+(1 row)
+
+analyze nummultirange_test;
+-- overlaps
+SELECT * FROM nummultirange_test WHERE range_overlaps_multirange(numrange(4.0, 4.2), nmr);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE range_overlaps_multirange(numrange(4.0, 4.2), nmr);
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: range_overlaps_multirange('[4.0,4.2)'::numrange, nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE numrange(4.0, 4.2) && nmr;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE numrange(4.0, 4.2) && nmr;
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: ('[4.0,4.2)'::numrange && nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE multirange_overlaps_range(nmr, numrange(4.0, 4.2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE multirange_overlaps_range(nmr, numrange(4.0, 4.2));
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: multirange_overlaps_range(nmr, '[4.0,4.2)'::numrange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr && numrange(4.0, 4.2);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr && numrange(4.0, 4.2);
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: (nmr && '[4.0,4.2)'::numrange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE multirange_overlaps_multirange(nmr, nummultirange(numrange(4.0, 4.2), numrange(6.0, 7.0)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE multirange_overlaps_multirange(nmr, nummultirange(numrange(4.0, 4.2), numrange(6.0, 7.0)));
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: multirange_overlaps_multirange(nmr, '{[4.0,4.2),[6.0,7.0)}'::nummultirange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr && nummultirange(numrange(4.0, 4.2), numrange(6.0, 7.0));
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr && nummultirange(numrange(4.0, 4.2), numrange(6.0, 7.0));
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: (nmr && '{[4.0,4.2),[6.0,7.0)}'::nummultirange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr && nummultirange(numrange(6.0, 7.0));
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr && nummultirange(numrange(6.0, 7.0));
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=3 width=19)
+  Filter: (nmr && '{[6.0,7.0)}'::nummultirange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+(3 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr && nummultirange(numrange(6.0, 7.0), numrange(8.0, 9.0));
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr && nummultirange(numrange(6.0, 7.0), numrange(8.0, 9.0));
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=3 width=19)
+  Filter: (nmr && '{[6.0,7.0),[8.0,9.0)}'::nummultirange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+(3 rows)
+
+-- mr contains x
+SELECT * FROM nummultirange_test WHERE multirange_contains_elem(nmr, 4.0);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE multirange_contains_elem(nmr, 4.0);
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: multirange_contains_elem(nmr, 4.0)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr @> N.0;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr @> N.0;
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: (nmr @> N.0)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE multirange_contains_range(nmr, numrange(4.0, 4.2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE multirange_contains_range(nmr, numrange(4.0, 4.2));
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: multirange_contains_range(nmr, '[4.0,4.2)'::numrange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr @> numrange(4.0, 4.2);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr @> numrange(4.0, 4.2);
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: (nmr @> '[4.0,4.2)'::numrange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE multirange_contains_multirange(nmr, '{[4.0,4.2), [6.0, 8.0)}');
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE multirange_contains_multirange(nmr, '{[4.0,4.2), [6.0, 8.0)}');
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: multirange_contains_multirange(nmr, '{[4.0,4.2),[6.0,8.0)}'::nummultirange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+(3 rows)
+
+SELECT * FROM nummultirange_test WHERE nmr @> '{[4.0,4.2), [6.0, 8.0)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE nmr @> '{[4.0,4.2), [6.0, 8.0)}'::nummultirange;
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: (nmr @> '{[4.0,4.2),[6.0,8.0)}'::nummultirange)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+(3 rows)
+
+-- x is contained by mr
+SELECT * FROM nummultirange_test WHERE elem_contained_by_multirange(4.0, nmr);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE elem_contained_by_multirange(4.0, nmr);
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: elem_contained_by_multirange(4.0, nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE 4.N <@ nmr;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE 4.N <@ nmr;
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: (4.N <@ nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE range_contained_by_multirange(numrange(4.0, 4.2), nmr);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE range_contained_by_multirange(numrange(4.0, 4.2), nmr);
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: range_contained_by_multirange('[4.0,4.2)'::numrange, nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE numrange(4.0, 4.2) <@ nmr;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE numrange(4.0, 4.2) <@ nmr;
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: ('[4.0,4.2)'::numrange <@ nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+ {(,5)}
+(4 rows)
+
+SELECT * FROM nummultirange_test WHERE multirange_contained_by_multirange('{[4.0,4.2), [6.0, 8.0)}', nmr);
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE multirange_contained_by_multirange('{[4.0,4.2), [6.0, 8.0)}', nmr);
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: multirange_contained_by_multirange('{[4.0,4.2),[6.0,8.0)}'::nummultirange, nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+(3 rows)
+
+SELECT * FROM nummultirange_test WHERE '{[4.0,4.2), [6.0, 8.0)}'::nummultirange <@ nmr;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM nummultirange_test WHERE '{[4.0,4.2), [6.0, 8.0)}'::nummultirange <@ nmr;
+Seq Scan on nummultirange_test  (cost=0.00..1.14 rows=4 width=19)
+  Filter: ('{[4.0,4.2),[6.0,8.0)}'::nummultirange <@ nmr)
+  nmr   
+--------
+ {(,)}
+ {[3,)}
+ {(,)}
+(3 rows)
+
+-- overlaps
+SELECT 'empty'::numrange && nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange && nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT 'empty'::numrange && nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange && nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() && 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() && 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) && 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) && 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() && nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() && nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() && nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() && nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) && nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) && nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) && nummultirange(numrange(1,2), numrange(7,8));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) && nummultirange(numrange(1,2), numrange(7,8));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(7,8)) && nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(7,8)) && nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) && nummultirange(numrange(1,2), numrange(3.5,8));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) && nummultirange(numrange(1,2), numrange(3.5,8));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(3.5,8)) && numrange(3,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(3.5,8)) && numrange(3,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(3.5,8)) && nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(3.5,8)) && nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select '{(10,20),(30,40),(50,60)}'::nummultirange && '(42,92)'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(10,20),(30,40),(50,60)}'::nummultirange && '(42,92)'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+-- contains
+SELECT nummultirange() @> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() @> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange() @> 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() @> 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,null)) @> numrange(1,2);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,null)) @> numrange(1,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,null)) @> numrange(null,2);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,null)) @> numrange(null,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,null)) @> numrange(2,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,null)) @> numrange(2,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,5)) @> numrange(null,3);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,5)) @> numrange(null,3);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,5)) @> numrange(null,8);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,5)) @> numrange(null,8);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(5,null)) @> numrange(8,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(5,null)) @> numrange(8,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(5,null)) @> numrange(3,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(5,null)) @> numrange(3,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,5)) @> numrange(8,9);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5)) @> numrange(8,9);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,5)) @> numrange(3,9);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5)) @> numrange(3,9);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,5)) @> numrange(1,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5)) @> numrange(1,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,5)) @> numrange(1,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5)) @> numrange(1,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(-4,-2), numrange(1,5)) @> numrange(1,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(-4,-2), numrange(1,5)) @> numrange(1,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,5), numrange(8,9)) @> numrange(1,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5), numrange(8,9)) @> numrange(1,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,5), numrange(8,9)) @> numrange(6,7);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5), numrange(8,9)) @> numrange(6,7);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,5), numrange(6,9)) @> numrange(6,7);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5), numrange(6,9)) @> numrange(6,7);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5)}'::nummultirange @> '{[1,5)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5)}'::nummultirange @> '{[1,5)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[-4,-2), [1,5)}'::nummultirange @> '{[1,5)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[-4,-2), [1,5)}'::nummultirange @> '{[1,5)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5), [8,9)}'::nummultirange @> '{[1,5)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5), [8,9)}'::nummultirange @> '{[1,5)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5), [8,9)}'::nummultirange @> '{[6,7)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5), [8,9)}'::nummultirange @> '{[6,7)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT '{[1,5), [6,9)}'::nummultirange @> '{[6,7)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5), [6,9)}'::nummultirange @> '{[6,7)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select '{(10,20),(30,40),(50,60)}'::nummultirange @> '(52,56)'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(10,20),(30,40),(50,60)}'::nummultirange @> '(52,56)'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,null) @> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,null) @> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,null) @> nummultirange(numrange(null,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,null) @> nummultirange(numrange(null,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,null) @> nummultirange(numrange(2,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,null) @> nummultirange(numrange(2,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,5) @> nummultirange(numrange(null,3));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,5) @> nummultirange(numrange(null,3));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,5) @> nummultirange(numrange(null,8));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,5) @> nummultirange(numrange(null,8));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(5,null) @> nummultirange(numrange(8,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(5,null) @> nummultirange(numrange(8,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(5,null) @> nummultirange(numrange(3,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(5,null) @> nummultirange(numrange(3,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(1,5) @> nummultirange(numrange(8,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,5) @> nummultirange(numrange(8,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(1,5) @> nummultirange(numrange(3,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,5) @> nummultirange(numrange(3,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(1,5) @> nummultirange(numrange(1,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,5) @> nummultirange(numrange(1,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,5) @> nummultirange(numrange(1,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,5) @> nummultirange(numrange(1,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,9) @> nummultirange(numrange(-4,-2), numrange(1,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,9) @> nummultirange(numrange(-4,-2), numrange(1,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(1,9) @> nummultirange(numrange(1,5), numrange(8,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,9) @> nummultirange(numrange(1,5), numrange(8,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,9) @> nummultirange(numrange(1,5), numrange(6,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,9) @> nummultirange(numrange(1,5), numrange(6,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,9) @> nummultirange(numrange(1,5), numrange(6,10));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,9) @> nummultirange(numrange(1,5), numrange(6,10));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT '{[1,9)}' @> '{[1,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,9)}' @> '{[1,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,9)}' @> '{[-4,-2), [1,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,9)}' @> '{[-4,-2), [1,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT '{[1,9)}' @> '{[1,5), [8,9)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,9)}' @> '{[1,5), [8,9)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,9)}' @> '{[1,5), [6,9)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,9)}' @> '{[1,5), [6,9)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,9)}' @> '{[1,5), [6,10)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,9)}' @> '{[1,5), [6,10)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+-- is contained by
+SELECT nummultirange() <@ nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() <@ nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT 'empty'::numrange <@ nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange <@ nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,2) <@ nummultirange(numrange(null,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,2) <@ nummultirange(numrange(null,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,2) <@ nummultirange(numrange(null,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,2) <@ nummultirange(numrange(null,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(2,null) <@ nummultirange(numrange(null,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(2,null) <@ nummultirange(numrange(null,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,3) <@ nummultirange(numrange(null,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,3) <@ nummultirange(numrange(null,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(null,8) <@ nummultirange(numrange(null,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(null,8) <@ nummultirange(numrange(null,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(8,null) <@ nummultirange(numrange(5,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(8,null) <@ nummultirange(numrange(5,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(3,null) <@ nummultirange(numrange(5,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3,null) <@ nummultirange(numrange(5,null));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(8,9) <@ nummultirange(numrange(1,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(8,9) <@ nummultirange(numrange(1,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(3,9) <@ nummultirange(numrange(1,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3,9) <@ nummultirange(numrange(1,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(1,4) <@ nummultirange(numrange(1,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,4) <@ nummultirange(numrange(1,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,5) <@ nummultirange(numrange(1,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,5) <@ nummultirange(numrange(1,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,5) <@ nummultirange(numrange(-4,-2), numrange(1,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,5) <@ nummultirange(numrange(-4,-2), numrange(1,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,5) <@ nummultirange(numrange(1,5), numrange(8,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,5) <@ nummultirange(numrange(1,5), numrange(8,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(6,7) <@ nummultirange(numrange(1,5), numrange(8,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(6,7) <@ nummultirange(numrange(1,5), numrange(8,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(6,7) <@ nummultirange(numrange(1,5), numrange(6,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(6,7) <@ nummultirange(numrange(1,5), numrange(6,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5)}' <@ '{[1,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5)}' <@ '{[1,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5)}' <@ '{[-4,-2), [1,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5)}' <@ '{[-4,-2), [1,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5)}' <@ '{[1,5), [8,9)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5)}' <@ '{[1,5), [8,9)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[6,7)}' <@ '{[1,5), [8,9)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[6,7)}' <@ '{[1,5), [8,9)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT '{[6,7)}' <@ '{[1,5), [6,9)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[6,7)}' <@ '{[1,5), [6,9)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) <@ numrange(null,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) <@ numrange(null,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,2)) <@ numrange(null,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,2)) <@ numrange(null,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(2,null)) <@ numrange(null,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(2,null)) <@ numrange(null,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,3)) <@ numrange(null,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,3)) <@ numrange(null,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(null,8)) <@ numrange(null,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(null,8)) <@ numrange(null,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(8,null)) <@ numrange(5,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(8,null)) <@ numrange(5,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(3,null)) <@ numrange(5,null);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,null)) <@ numrange(5,null);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(8,9)) <@ numrange(1,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(8,9)) <@ numrange(1,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3,9)) <@ numrange(1,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,9)) <@ numrange(1,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,4)) <@ numrange(1,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,4)) <@ numrange(1,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,5)) <@ numrange(1,5);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5)) <@ numrange(1,5);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(-4,-2), numrange(1,5)) <@ numrange(1,9);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(-4,-2), numrange(1,5)) <@ numrange(1,9);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,5), numrange(8,9)) <@ numrange(1,9);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5), numrange(8,9)) <@ numrange(1,9);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,5), numrange(6,9)) <@ numrange(1,9);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5), numrange(6,9)) <@ numrange(1,9);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,5), numrange(6,10)) <@ numrange(1,9);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,5), numrange(6,10)) <@ numrange(1,9);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT '{[1,5)}'::nummultirange <@ '{[1,9)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5)}'::nummultirange <@ '{[1,9)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[-4,-2), [1,5)}'::nummultirange <@ '{[1,9)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[-4,-2), [1,5)}'::nummultirange <@ '{[1,9)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT '{[1,5), [8,9)}'::nummultirange <@ '{[1,9)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5), [8,9)}'::nummultirange <@ '{[1,9)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5), [6,9)}'::nummultirange <@ '{[1,9)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5), [6,9)}'::nummultirange <@ '{[1,9)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT '{[1,5), [6,10)}'::nummultirange <@ '{[1,9)}';
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,5), [6,10)}'::nummultirange <@ '{[1,9)}';
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+-- overleft
+SELECT 'empty'::numrange &< nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange &< nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT 'empty'::numrange &< nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange &< nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() &< 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() &< 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) &< 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) &< 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() &< nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() &< nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) &< nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) &< nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() &< nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() &< nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(6,7) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(6,7) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(1,2) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,2) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,4) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,4) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,6) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,6) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(3.5,6) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3.5,6) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(6,7)) &< numrange(3,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(6,7)) &< numrange(3,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) &< numrange(3,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) &< numrange(3,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,4)) &< numrange(3,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,4)) &< numrange(3,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,6)) &< numrange(3,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,6)) &< numrange(3,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3.5,6)) &< numrange(3,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3.5,6)) &< numrange(3,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(6,7)) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(6,7)) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,4)) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,4)) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,6)) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,6)) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3.5,6)) &< nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3.5,6)) &< nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+-- overright
+SELECT nummultirange() &> 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() &> 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) &> 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) &> 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT 'empty'::numrange &> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange &> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT 'empty'::numrange &> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange &> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() &> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() &> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() &> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() &> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) &> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) &> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> numrange(6,7);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> numrange(6,7);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> numrange(1,2);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> numrange(1,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> numrange(1,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> numrange(1,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> numrange(1,6);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> numrange(1,6);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> numrange(3.5,6);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> numrange(3.5,6);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(3,4) &> nummultirange(numrange(6,7));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3,4) &> nummultirange(numrange(6,7));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(3,4) &> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3,4) &> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(3,4) &> nummultirange(numrange(1,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3,4) &> nummultirange(numrange(1,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(3,4) &> nummultirange(numrange(1,6));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3,4) &> nummultirange(numrange(1,6));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(3,4) &> nummultirange(numrange(3.5,6));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(3,4) &> nummultirange(numrange(3.5,6));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(6,7));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(6,7));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(1,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(1,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(1,6));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(1,6));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(3.5,6));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(3,4)) &> nummultirange(numrange(3.5,6));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+-- meets
+SELECT 'empty'::numrange -|- nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange -|- nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT 'empty'::numrange -|- nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'empty'::numrange -|- nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() -|- 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() -|- 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) -|- 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) -|- 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() -|- nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() -|- nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) -|- nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) -|- nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange() -|- nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() -|- nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT numrange(1,2) -|- nummultirange(numrange(2,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,2) -|- nummultirange(numrange(2,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT numrange(1,2) -|- nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT numrange(1,2) -|- nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) -|- numrange(2,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) -|- numrange(2,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) -|- numrange(3,4);
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) -|- numrange(3,4);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) -|- nummultirange(numrange(2,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) -|- nummultirange(numrange(2,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) -|- nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) -|- nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(5,6)) -|- nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(5,6)) -|- nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(5,6)) -|- nummultirange(numrange(6,7));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(5,6)) -|- nummultirange(numrange(6,7));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(5,6)) -|- nummultirange(numrange(8,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(5,6)) -|- nummultirange(numrange(8,9));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) -|- nummultirange(numrange(2,4), numrange(6,7));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) -|- nummultirange(numrange(2,4), numrange(6,7));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+-- strictly left
+select 'empty'::numrange << nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select 'empty'::numrange << nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select numrange(1,2) << nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select numrange(1,2) << nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select numrange(1,2) << nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: select numrange(1,2) << nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select numrange(1,2) << nummultirange(numrange(0,4));
+INFO:  duration: N ms  plan:
+Query Text: select numrange(1,2) << nummultirange(numrange(0,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select numrange(1,2) << nummultirange(numrange(0,4), numrange(7,8));
+INFO:  duration: N ms  plan:
+Query Text: select numrange(1,2) << nummultirange(numrange(0,4), numrange(7,8));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange() << 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() << 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange() << numrange(1,2);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() << numrange(1,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(3,4)) << numrange(3,6);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(3,4)) << numrange(3,6);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(0,2)) << numrange(3,6);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(0,2)) << numrange(3,6);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange(numrange(0,2), numrange(7,8)) << numrange(3,6);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(0,2), numrange(7,8)) << numrange(3,6);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(-4,-2), numrange(0,2)) << numrange(3,6);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(-4,-2), numrange(0,2)) << numrange(3,6);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange() << nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() << nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange() << nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() << nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(1,2)) << nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(1,2)) << nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(1,2)) << nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(1,2)) << nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(1,2)) << nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(1,2)) << nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange(numrange(1,2)) << nummultirange(numrange(3,4), numrange(7,8));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(1,2)) << nummultirange(numrange(3,4), numrange(7,8));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange(numrange(1,2), numrange(4,5)) << nummultirange(numrange(3,4), numrange(7,8));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(1,2), numrange(4,5)) << nummultirange(numrange(3,4), numrange(7,8));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+-- strictly right
+select nummultirange() >> 'empty'::numrange;
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() >> 'empty'::numrange;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange() >> numrange(1,2);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() >> numrange(1,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(3,4)) >> numrange(1,2);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(3,4)) >> numrange(1,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange(numrange(0,4)) >> numrange(1,2);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(0,4)) >> numrange(1,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(0,4), numrange(7,8)) >> numrange(1,2);
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(0,4), numrange(7,8)) >> numrange(1,2);
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select 'empty'::numrange >> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select 'empty'::numrange >> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select numrange(1,2) >> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select numrange(1,2) >> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select numrange(3,6) >> nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: select numrange(3,6) >> nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select numrange(3,6) >> nummultirange(numrange(0,2));
+INFO:  duration: N ms  plan:
+Query Text: select numrange(3,6) >> nummultirange(numrange(0,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select numrange(3,6) >> nummultirange(numrange(0,2), numrange(7,8));
+INFO:  duration: N ms  plan:
+Query Text: select numrange(3,6) >> nummultirange(numrange(0,2), numrange(7,8));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select numrange(3,6) >> nummultirange(numrange(-4,-2), numrange(0,2));
+INFO:  duration: N ms  plan:
+Query Text: select numrange(3,6) >> nummultirange(numrange(-4,-2), numrange(0,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange() >> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() >> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(1,2)) >> nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(1,2)) >> nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange() >> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange() >> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(1,2)) >> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(1,2)) >> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select nummultirange(numrange(3,4)) >> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(3,4)) >> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange(numrange(3,4), numrange(7,8)) >> nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(3,4), numrange(7,8)) >> nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+select nummultirange(numrange(3,4), numrange(7,8)) >> nummultirange(numrange(1,2), numrange(4,5));
+INFO:  duration: N ms  plan:
+Query Text: select nummultirange(numrange(3,4), numrange(7,8)) >> nummultirange(numrange(1,2), numrange(4,5));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+-- union
+SELECT nummultirange() + nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() + nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange() + nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() + nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) + nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) + nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) + nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) + nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) + nummultirange(numrange(2,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) + nummultirange(numrange(2,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,4)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) + nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) + nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[3,4)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) + nummultirange(numrange(2,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) + nummultirange(numrange(2,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,5)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) + nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) + nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[3,5)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) + nummultirange(numrange(0,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) + nummultirange(numrange(0,9));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[0,9)}
+(1 row)
+
+-- merge
+SELECT range_merge(nummultirange());
+INFO:  duration: N ms  plan:
+Query Text: SELECT range_merge(nummultirange());
+Result  (cost=0.00..0.01 rows=1 width=32)
+ range_merge 
+-------------
+ empty
+(1 row)
+
+SELECT range_merge(nummultirange(numrange(1,2)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT range_merge(nummultirange(numrange(1,2)));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ range_merge 
+-------------
+ [1,2)
+(1 row)
+
+SELECT range_merge(nummultirange(numrange(1,2), numrange(7,8)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT range_merge(nummultirange(numrange(1,2), numrange(7,8)));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ range_merge 
+-------------
+ [1,8)
+(1 row)
+
+-- minus
+SELECT nummultirange() - nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() - nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange() - nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() - nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) - nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) - nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(3,4)) - nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(3,4)) - nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[3,4)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) - nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) - nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) - nummultirange(numrange(2,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) - nummultirange(numrange(2,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) - nummultirange(numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) - nummultirange(numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[2,4)}
+(1 row)
+
+SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(2,3));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(2,3));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[3,4)}
+(1 row)
+
+SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(0,8));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(0,8));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(0,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,4)) - nummultirange(numrange(0,2));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[2,4)}
+(1 row)
+
+SELECT nummultirange(numrange(1,8)) - nummultirange(numrange(0,2), numrange(3,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,8)) - nummultirange(numrange(0,2), numrange(3,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[2,3),[4,8)}
+(1 row)
+
+SELECT nummultirange(numrange(1,8)) - nummultirange(numrange(2,3), numrange(5,null));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,8)) - nummultirange(numrange(2,3), numrange(5,null));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[3,5)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(-2,0));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(-2,0));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[4,5)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(2,4));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(2,4));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[4,5)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(3,5));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(3,5));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(0,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(0,9));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange(numrange(1,3), numrange(4,5)) - nummultirange(numrange(2,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,3), numrange(4,5)) - nummultirange(numrange(2,9));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(8,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(8,9));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[4,5)}
+(1 row)
+
+SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(-2,0), numrange(8,9));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2), numrange(4,5)) - nummultirange(numrange(-2,0), numrange(8,9));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[4,5)}
+(1 row)
+
+-- multirange_minus_multi
+SELECT multirange_minus_multi(nummultirange(), nummultirange());
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(), nummultirange());
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+(0 rows)
+
+SELECT multirange_minus_multi(nummultirange(), nummultirange(numrange(1,2)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(), nummultirange(numrange(1,2)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+(0 rows)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange());
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange());
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(3,4)), nummultirange());
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(3,4)), nummultirange());
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2),[3,4)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange(numrange(1,2)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange(numrange(1,2)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+(0 rows)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange(numrange(2,4)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange(numrange(2,4)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange(numrange(3,4)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2)), nummultirange(numrange(3,4)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(1,2)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(1,2)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[2,4)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(2,3)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(2,3)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2),[3,4)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(0,8)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(0,8)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+(0 rows)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(0,2)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,4)), nummultirange(numrange(0,2)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[2,4)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,8)), nummultirange(numrange(0,2), numrange(3,4)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,8)), nummultirange(numrange(0,2), numrange(3,4)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[2,3),[4,8)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,8)), nummultirange(numrange(2,3), numrange(5,null)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,8)), nummultirange(numrange(2,3), numrange(5,null)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2),[3,5)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(-2,0)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(-2,0)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2),[4,5)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(2,4)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(2,4)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2),[4,5)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(3,5)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(3,5)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(0,9)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(0,9)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+(0 rows)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,3), numrange(4,5)), nummultirange(numrange(2,9)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,3), numrange(4,5)), nummultirange(numrange(2,9)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(8,9)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(8,9)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2),[4,5)}
+(1 row)
+
+SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(-2,0), numrange(8,9)));
+INFO:  duration: N ms  plan:
+Query Text: SELECT multirange_minus_multi(nummultirange(numrange(1,2), numrange(4,5)), nummultirange(numrange(-2,0), numrange(8,9)));
+ProjectSet  (cost=0.00..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ multirange_minus_multi 
+------------------------
+ {[1,2),[4,5)}
+(1 row)
+
+-- intersection
+SELECT nummultirange() * nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() * nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange() * nummultirange(numrange(1,2));
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange() * nummultirange(numrange(1,2));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT nummultirange(numrange(1,2)) * nummultirange();
+INFO:  duration: N ms  plan:
+Query Text: SELECT nummultirange(numrange(1,2)) * nummultirange();
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {}
+(1 row)
+
+SELECT '{[1,3)}'::nummultirange * '{[1,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,3)}'::nummultirange * '{[1,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,3)}
+(1 row)
+
+SELECT '{[1,3)}'::nummultirange * '{[0,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,3)}'::nummultirange * '{[0,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,3)}
+(1 row)
+
+SELECT '{[1,3)}'::nummultirange * '{[0,2)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,3)}'::nummultirange * '{[0,2)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[1,2)}
+(1 row)
+
+SELECT '{[1,3)}'::nummultirange * '{[2,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,3)}'::nummultirange * '{[2,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[2,3)}
+(1 row)
+
+SELECT '{[1,4)}'::nummultirange * '{[2,3)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,4)}'::nummultirange * '{[2,3)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[2,3)}
+(1 row)
+
+SELECT '{[1,4)}'::nummultirange * '{[0,2), [3,5)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,4)}'::nummultirange * '{[0,2), [3,5)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+   ?column?    
+---------------
+ {[1,2),[3,4)}
+(1 row)
+
+SELECT '{[1,4), [7,10)}'::nummultirange * '{[0,8), [9,12)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,4), [7,10)}'::nummultirange * '{[0,8), [9,12)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+       ?column?       
+----------------------
+ {[1,4),[7,8),[9,10)}
+(1 row)
+
+SELECT '{[1,4), [7,10)}'::nummultirange * '{[9,12)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,4), [7,10)}'::nummultirange * '{[9,12)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[9,10)}
+(1 row)
+
+SELECT '{[1,4), [7,10)}'::nummultirange * '{[-5,-4), [5,6), [9,12)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,4), [7,10)}'::nummultirange * '{[-5,-4), [5,6), [9,12)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+ ?column? 
+----------
+ {[9,10)}
+(1 row)
+
+SELECT '{[1,4), [7,10)}'::nummultirange * '{[0,2), [3,8), [9,12)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,4), [7,10)}'::nummultirange * '{[0,2), [3,8), [9,12)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+          ?column?          
+----------------------------
+ {[1,2),[3,4),[7,8),[9,10)}
+(1 row)
+
+SELECT '{[1,4), [7,10)}'::nummultirange * '{[0,2), [3,8), [9,12)}'::nummultirange;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '{[1,4), [7,10)}'::nummultirange * '{[0,2), [3,8), [9,12)}'::nummultirange;
+Result  (cost=0.00..0.01 rows=1 width=32)
+          ?column?          
+----------------------------
+ {[1,2),[3,4),[7,8),[9,10)}
+(1 row)
+
+-- test GiST index
+create table test_multirange_gist(mr int4multirange);
+insert into test_multirange_gist select int4multirange(int4range(g, g+10),int4range(g+20, g+30),int4range(g+40, g+50)) from generate_series(1,2000) g;
+INFO:  duration: N ms  plan:
+Query Text: insert into test_multirange_gist select int4multirange(int4range(g, g+10),int4range(g+20, g+30),int4range(g+40, g+50)) from generate_series(1,2000) g;
+Insert on test_multirange_gist  (cost=0.00..65.00 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..65.00 rows=2000 width=32)
+insert into test_multirange_gist select '{}'::int4multirange from generate_series(1,500) g;
+INFO:  duration: N ms  plan:
+Query Text: insert into test_multirange_gist select '{}'::int4multirange from generate_series(1,500) g;
+Insert on test_multirange_gist  (cost=0.00..5.00 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..5.00 rows=500 width=32)
+insert into test_multirange_gist select int4multirange(int4range(g, g+10000)) from generate_series(1,1000) g;
+INFO:  duration: N ms  plan:
+Query Text: insert into test_multirange_gist select int4multirange(int4range(g, g+10000)) from generate_series(1,1000) g;
+Insert on test_multirange_gist  (cost=0.00..17.50 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..17.50 rows=1000 width=32)
+insert into test_multirange_gist select int4multirange(int4range(NULL, g*10, '(]'), int4range(g*10, g*20, '(]')) from generate_series(1,100) g;
+INFO:  duration: N ms  plan:
+Query Text: insert into test_multirange_gist select int4multirange(int4range(NULL, g*10, '(]'), int4range(g*10, g*20, '(]')) from generate_series(1,100) g;
+Insert on test_multirange_gist  (cost=0.00..2.50 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..2.50 rows=100 width=32)
+insert into test_multirange_gist select int4multirange(int4range(g*10, g*20, '(]'), int4range(g*20, NULL, '(]')) from generate_series(1,100) g;
+INFO:  duration: N ms  plan:
+Query Text: insert into test_multirange_gist select int4multirange(int4range(g*10, g*20, '(]'), int4range(g*20, NULL, '(]')) from generate_series(1,100) g;
+Insert on test_multirange_gist  (cost=0.00..2.50 rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=0.00..2.50 rows=100 width=32)
+create index test_mulrirange_gist_idx on test_multirange_gist using gist (mr);
+-- test statistics and selectivity estimation as well
+--
+-- We don't check the accuracy of selectivity estimation, but at least check
+-- it doesn't fall.
+analyze test_multirange_gist;
+-- first, verify non-indexed results
+SET enable_seqscan    = t;
+SET enable_indexscan  = f;
+SET enable_bitmapscan = f;
+select count(*) from test_multirange_gist where mr = '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr = '{}'::int4multirange;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr = '{}'::int4multirange)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> 'empty'::int4range;
+Aggregate  (cost=85.50..85.51 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=3700 width=0)
+        Filter: (mr @> 'empty'::int4range)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr && 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && 'empty'::int4range;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr && 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ 'empty'::int4range;
+Aggregate  (cost=77.50..77.51 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=500 width=0)
+        Filter: (mr <@ 'empty'::int4range)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr << 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << 'empty'::int4range;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr << 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> 'empty'::int4range;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr >> 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< 'empty'::int4range;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr &< 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> 'empty'::int4range;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr &> 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- 'empty'::int4range;
+Aggregate  (cost=76.34..76.35 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=37 width=0)
+        Filter: (mr -|- 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+Aggregate  (cost=85.50..85.51 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=3700 width=0)
+        Filter: (mr @> '{}'::int4multirange)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+Aggregate  (cost=85.50..85.51 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=3700 width=0)
+        Filter: (mr @> '{}'::int4multirange)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr && '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && '{}'::int4multirange;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr && '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ '{}'::int4multirange;
+Aggregate  (cost=77.50..77.51 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=500 width=0)
+        Filter: (mr <@ '{}'::int4multirange)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr << '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << '{}'::int4multirange;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr << '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> '{}'::int4multirange;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr >> '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< '{}'::int4multirange;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr &< '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> '{}'::int4multirange;
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr &> '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- '{}'::int4multirange;
+Aggregate  (cost=76.34..76.35 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=37 width=0)
+        Filter: (mr -|- '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr = int4multirange(int4range(10,20), int4range(30,40), int4range(50,60));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr = int4multirange(int4range(10,20), int4range(30,40), int4range(50,60));
+Aggregate  (cost=76.25..76.26 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=1 width=0)
+        Filter: (mr = '{[10,20),[30,40),[50,60)}'::int4multirange)
+ count 
+-------
+     1
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> NN;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> NN;
+Aggregate  (cost=76.57..76.58 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=128 width=0)
+        Filter: (mr @> NN)
+ count 
+-------
+   120
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> int4range(10,20);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> int4range(10,20);
+Aggregate  (cost=76.31..76.32 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=22 width=0)
+        Filter: (mr @> '[10,20)'::int4range)
+ count 
+-------
+   111
+(1 row)
+
+select count(*) from test_multirange_gist where mr && int4range(10,20);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && int4range(10,20);
+Aggregate  (cost=76.60..76.61 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=141 width=0)
+        Filter: (mr && '[10,20)'::int4range)
+ count 
+-------
+   139
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ int4range(10,50);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ int4range(10,50);
+Aggregate  (cost=77.69..77.70 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=576 width=0)
+        Filter: (mr <@ '[10,50)'::int4range)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr << int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << int4range(100,500);
+Aggregate  (cost=76.39..76.40 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=54 width=0)
+        Filter: (mr << '[100,500)'::int4range)
+ count 
+-------
+    54
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> int4range(100,500);
+Aggregate  (cost=81.38..81.39 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=2050 width=0)
+        Filter: (mr >> '[100,500)'::int4range)
+ count 
+-------
+  2053
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< int4range(100,500);
+Aggregate  (cost=77.44..77.45 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=475 width=0)
+        Filter: (mr &< '[100,500)'::int4range)
+ count 
+-------
+   474
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> int4range(100,500);
+Aggregate  (cost=83.48..83.49 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=2891 width=0)
+        Filter: (mr &> '[100,500)'::int4range)
+ count 
+-------
+  2893
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- int4range(100,500);
+Aggregate  (cost=76.34..76.35 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=37 width=0)
+        Filter: (mr -|- '[100,500)'::int4range)
+ count 
+-------
+     3
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+Aggregate  (cost=85.50..85.51 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=3700 width=0)
+        Filter: (mr @> '{}'::int4multirange)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> int4multirange(int4range(10,20), int4range(30,40));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> int4multirange(int4range(10,20), int4range(30,40));
+Aggregate  (cost=76.31..76.32 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=22 width=0)
+        Filter: (mr @> '{[10,20),[30,40)}'::int4multirange)
+ count 
+-------
+   110
+(1 row)
+
+select count(*) from test_multirange_gist where mr && '{(10,20),(30,40),(50,60)}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && '{(10,20),(30,40),(50,60)}'::int4multirange;
+Aggregate  (cost=76.81..76.82 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=224 width=0)
+        Filter: (mr && '{[11,20),[31,40),[51,60)}'::int4multirange)
+ count 
+-------
+   218
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ '{(10,30),(40,60),(70,90)}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ '{(10,30),(40,60),(70,90)}'::int4multirange;
+Aggregate  (cost=77.58..77.59 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=534 width=0)
+        Filter: (mr <@ '{[11,30),[41,60),[71,90)}'::int4multirange)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ '{[1,11),[21,31),[41,51)}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ '{[1,11),[21,31),[41,51)}'::int4multirange;
+Aggregate  (cost=77.50..77.51 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=500 width=0)
+        Filter: (mr <@ '{[1,11),[21,31),[41,51)}'::int4multirange)
+ count 
+-------
+   501
+(1 row)
+
+select count(*) from test_multirange_gist where mr << int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=76.39..76.40 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=54 width=0)
+        Filter: (mr << '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+    54
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=81.38..81.39 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=2050 width=0)
+        Filter: (mr >> '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+  2053
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=77.44..77.45 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=475 width=0)
+        Filter: (mr &< '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+   474
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=83.48..83.49 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=2891 width=0)
+        Filter: (mr &> '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+  2893
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=76.34..76.35 rows=1 width=8)
+  ->  Seq Scan on test_multirange_gist  (cost=0.00..76.25 rows=37 width=0)
+        Filter: (mr -|- '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+     3
+(1 row)
+
+-- now check same queries using index
+SET enable_seqscan    = f;
+SET enable_indexscan  = t;
+SET enable_bitmapscan = f;
+select count(*) from test_multirange_gist where mr = '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr = '{}'::int4multirange;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr = '{}'::int4multirange)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> 'empty'::int4range;
+Aggregate  (cost=306.15..306.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..296.90 rows=3700 width=0)
+        Index Cond: (mr @> 'empty'::int4range)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr && 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && 'empty'::int4range;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr && 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ 'empty'::int4range;
+Aggregate  (cost=146.15..146.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..144.90 rows=500 width=0)
+        Index Cond: (mr <@ 'empty'::int4range)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr << 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << 'empty'::int4range;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr << 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> 'empty'::int4range;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr >> 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< 'empty'::int4range;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr &< 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> 'empty'::int4range;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr &> 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- 'empty'::int4range;
+Aggregate  (cost=96.89..96.90 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..96.80 rows=37 width=0)
+        Index Cond: (mr -|- 'empty'::int4range)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+Aggregate  (cost=306.15..306.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..296.90 rows=3700 width=0)
+        Index Cond: (mr @> '{}'::int4multirange)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+Aggregate  (cost=306.15..306.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..296.90 rows=3700 width=0)
+        Index Cond: (mr @> '{}'::int4multirange)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr && '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && '{}'::int4multirange;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr && '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ '{}'::int4multirange;
+Aggregate  (cost=146.15..146.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..144.90 rows=500 width=0)
+        Index Cond: (mr <@ '{}'::int4multirange)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr << '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << '{}'::int4multirange;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr << '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> '{}'::int4multirange;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr >> '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< '{}'::int4multirange;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr &< '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> '{}'::int4multirange;
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr &> '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- '{}'::int4multirange;
+Aggregate  (cost=96.89..96.90 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..96.80 rows=37 width=0)
+        Index Cond: (mr -|- '{}'::int4multirange)
+ count 
+-------
+     0
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> 'empty'::int4range;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> 'empty'::int4range;
+Aggregate  (cost=306.15..306.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..296.90 rows=3700 width=0)
+        Index Cond: (mr @> 'empty'::int4range)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr = int4multirange(int4range(10,20), int4range(30,40), int4range(50,60));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr = int4multirange(int4range(10,20), int4range(30,40), int4range(50,60));
+Aggregate  (cost=8.17..8.18 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..8.17 rows=1 width=0)
+        Index Cond: (mr = '{[10,20),[30,40),[50,60)}'::int4multirange)
+ count 
+-------
+     1
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> NN;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> NN;
+Aggregate  (cost=126.71..126.72 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..126.39 rows=128 width=0)
+        Index Cond: (mr @> NN)
+ count 
+-------
+   120
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> int4range(10,20);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> int4range(10,20);
+Aggregate  (cost=72.59..72.60 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..72.53 rows=22 width=0)
+        Index Cond: (mr @> '[10,20)'::int4range)
+ count 
+-------
+   111
+(1 row)
+
+select count(*) from test_multirange_gist where mr && int4range(10,20);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && int4range(10,20);
+Aggregate  (cost=130.97..130.98 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..130.62 rows=141 width=0)
+        Index Cond: (mr && '[10,20)'::int4range)
+ count 
+-------
+   139
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ int4range(10,50);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ int4range(10,50);
+Aggregate  (cost=151.67..151.68 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..150.23 rows=576 width=0)
+        Index Cond: (mr <@ '[10,50)'::int4range)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr << int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << int4range(100,500);
+Aggregate  (cost=121.23..121.24 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..121.09 rows=54 width=0)
+        Index Cond: (mr << '[100,500)'::int4range)
+ count 
+-------
+    54
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> int4range(100,500);
+Aggregate  (cost=225.15..225.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..220.02 rows=2050 width=0)
+        Index Cond: (mr >> '[100,500)'::int4range)
+ count 
+-------
+  2053
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< int4range(100,500);
+Aggregate  (cost=145.65..145.66 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..144.46 rows=475 width=0)
+        Index Cond: (mr &< '[100,500)'::int4range)
+ count 
+-------
+   474
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> int4range(100,500);
+Aggregate  (cost=265.97..265.98 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..258.74 rows=2891 width=0)
+        Index Cond: (mr &> '[100,500)'::int4range)
+ count 
+-------
+  2893
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- int4range(100,500);
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- int4range(100,500);
+Aggregate  (cost=96.89..96.90 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..96.80 rows=37 width=0)
+        Index Cond: (mr -|- '[100,500)'::int4range)
+ count 
+-------
+     3
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> '{}'::int4multirange;
+Aggregate  (cost=306.15..306.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..296.90 rows=3700 width=0)
+        Index Cond: (mr @> '{}'::int4multirange)
+ count 
+-------
+  3700
+(1 row)
+
+select count(*) from test_multirange_gist where mr @> int4multirange(int4range(10,20), int4range(30,40));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr @> int4multirange(int4range(10,20), int4range(30,40));
+Aggregate  (cost=72.59..72.60 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..72.53 rows=22 width=0)
+        Index Cond: (mr @> '{[10,20),[30,40)}'::int4multirange)
+ count 
+-------
+   110
+(1 row)
+
+select count(*) from test_multirange_gist where mr && '{(10,20),(30,40),(50,60)}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr && '{(10,20),(30,40),(50,60)}'::int4multirange;
+Aggregate  (cost=132.63..132.64 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..132.07 rows=224 width=0)
+        Index Cond: (mr && '{[11,20),[31,40),[51,60)}'::int4multirange)
+ count 
+-------
+   218
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ '{(10,30),(40,60),(70,90)}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ '{(10,30),(40,60),(70,90)}'::int4multirange;
+Aggregate  (cost=150.83..150.84 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..149.49 rows=534 width=0)
+        Index Cond: (mr <@ '{[11,30),[41,60),[71,90)}'::int4multirange)
+ count 
+-------
+   500
+(1 row)
+
+select count(*) from test_multirange_gist where mr <@ '{[1,11),[21,31),[41,51)}'::int4multirange;
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr <@ '{[1,11),[21,31),[41,51)}'::int4multirange;
+Aggregate  (cost=146.15..146.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..144.90 rows=500 width=0)
+        Index Cond: (mr <@ '{[1,11),[21,31),[41,51)}'::int4multirange)
+ count 
+-------
+   501
+(1 row)
+
+select count(*) from test_multirange_gist where mr << int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr << int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=121.23..121.24 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..121.09 rows=54 width=0)
+        Index Cond: (mr << '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+    54
+(1 row)
+
+select count(*) from test_multirange_gist where mr >> int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr >> int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=225.15..225.16 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..220.02 rows=2050 width=0)
+        Index Cond: (mr >> '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+  2053
+(1 row)
+
+select count(*) from test_multirange_gist where mr &< int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &< int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=145.65..145.66 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..144.46 rows=475 width=0)
+        Index Cond: (mr &< '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+   474
+(1 row)
+
+select count(*) from test_multirange_gist where mr &> int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr &> int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=265.97..265.98 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..258.74 rows=2891 width=0)
+        Index Cond: (mr &> '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+  2893
+(1 row)
+
+select count(*) from test_multirange_gist where mr -|- int4multirange(int4range(100,200), int4range(400,500));
+INFO:  duration: N ms  plan:
+Query Text: select count(*) from test_multirange_gist where mr -|- int4multirange(int4range(100,200), int4range(400,500));
+Aggregate  (cost=96.89..96.90 rows=1 width=8)
+  ->  Index Scan using test_mulrirange_gist_idx on test_multirange_gist  (cost=0.15..96.80 rows=37 width=0)
+        Index Cond: (mr -|- '{[100,200),[400,500)}'::int4multirange)
+ count 
+-------
+     3
+(1 row)
+
+drop table test_multirange_gist;
+--
+-- range_agg function
+--
+create table reservations ( room_id integer not null, booked_during daterange );
+insert into reservations values
+-- 1: has a meets and a gap
+(1, daterange('2018-07-01', '2018-07-07')),
+(1, daterange('2018-07-07', '2018-07-14')),
+(1, daterange('2018-07-20', '2018-07-22')),
+-- 2: just a single row
+(2, daterange('2018-07-01', '2018-07-03')),
+-- 3: one null range
+(3, NULL),
+-- 4: two null ranges
+(4, NULL),
+(4, NULL),
+-- 5: a null range and a non-null range
+(5, NULL),
+(5, daterange('2018-07-01', '2018-07-03')),
+-- 6: has overlap
+(6, daterange('2018-07-01', '2018-07-07')),
+(6, daterange('2018-07-05', '2018-07-10')),
+-- 7: two ranges that meet: no gap or overlap
+(7, daterange('2018-07-01', '2018-07-07')),
+(7, daterange('2018-07-07', '2018-07-14')),
+-- 8: an empty range
+(8, 'empty'::daterange)
+;
+INFO:  duration: N ms  plan:
+Query Text: insert into reservations values
+-- 1: has a meets and a gap
+(1, daterange('2018-07-01', '2018-07-07')),
+(1, daterange('2018-07-07', '2018-07-14')),
+(1, daterange('2018-07-20', '2018-07-22')),
+-- 2: just a single row
+(2, daterange('2018-07-01', '2018-07-03')),
+-- 3: one null range
+(3, NULL),
+-- 4: two null ranges
+(4, NULL),
+(4, NULL),
+-- 5: a null range and a non-null range
+(5, NULL),
+(5, daterange('2018-07-01', '2018-07-03')),
+-- 6: has overlap
+(6, daterange('2018-07-01', '2018-07-07')),
+(6, daterange('2018-07-05', '2018-07-10')),
+-- 7: two ranges that meet: no gap or overlap
+(7, daterange('2018-07-01', '2018-07-07')),
+(7, daterange('2018-07-07', '2018-07-14')),
+-- 8: an empty range
+(8, 'empty'::daterange)
+;
+Insert on reservations  (cost=0.00..0.18 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.18 rows=14 width=36)
+SELECT   room_id, range_agg(booked_during)
+FROM     reservations
+GROUP BY room_id
+ORDER BY room_id;
+INFO:  duration: N ms  plan:
+Query Text: SELECT   room_id, range_agg(booked_during)
+FROM     reservations
+GROUP BY room_id
+ORDER BY room_id;
+Sort  (cost=39.19..39.69 rows=200 width=36)
+  Sort Key: room_id
+  ->  HashAggregate  (cost=29.05..31.55 rows=200 width=36)
+        Group Key: room_id
+        ->  Seq Scan on reservations  (cost=0.00..22.70 rows=1270 width=36)
+              Disabled: true
+ room_id |                     range_agg                     
+---------+---------------------------------------------------
+       1 | {[07-01-2018,07-14-2018),[07-20-2018,07-22-2018)}
+       2 | {[07-01-2018,07-03-2018)}
+       3 | 
+       4 | 
+       5 | {[07-01-2018,07-03-2018)}
+       6 | {[07-01-2018,07-10-2018)}
+       7 | {[07-01-2018,07-14-2018)}
+       8 | {}
+(8 rows)
+
+-- range_agg on a custom range type too
+SELECT  range_agg(r)
+FROM    (VALUES
+          ('[a,c]'::textrange),
+          ('[b,b]'::textrange),
+          ('[c,f]'::textrange),
+          ('[g,h)'::textrange),
+          ('[h,j)'::textrange)
+        ) t(r);
+INFO:  duration: N ms  plan:
+Query Text: SELECT  range_agg(r)
+FROM    (VALUES
+          ('[a,c]'::textrange),
+          ('[b,b]'::textrange),
+          ('[c,f]'::textrange),
+          ('[g,h)'::textrange),
+          ('[h,j)'::textrange)
+        ) t(r);
+Aggregate  (cost=0.08..0.09 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.06 rows=5 width=32)
+   range_agg   
+---------------
+ {[a,f],[g,j)}
+(1 row)
+
+-- range_agg with multirange inputs
+select range_agg(nmr) from nummultirange_test;
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from nummultirange_test;
+Aggregate  (cost=8.33..8.34 rows=1 width=32)
+  ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.30 rows=11 width=19)
+ range_agg 
+-----------
+ {(,)}
+(1 row)
+
+select range_agg(nmr) from nummultirange_test where false;
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from nummultirange_test where false;
+Aggregate  (cost=0.00..0.01 rows=1 width=32)
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+        Replaces: Scan on nummultirange_test
+        One-Time Filter: false
+ range_agg 
+-----------
+ 
+(1 row)
+
+select range_agg(null::nummultirange) from nummultirange_test;
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(null::nummultirange) from nummultirange_test;
+Aggregate  (cost=8.33..8.34 rows=1 width=32)
+  ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.30 rows=11 width=0)
+ range_agg 
+-----------
+ 
+(1 row)
+
+select range_agg(nmr) from (values ('{}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from (values ('{}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.02..0.03 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ range_agg 
+-----------
+ {}
+(1 row)
+
+select range_agg(nmr) from (values ('{}'::nummultirange), ('{}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from (values ('{}'::nummultirange), ('{}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.03..0.04 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+ range_agg 
+-----------
+ {}
+(1 row)
+
+select range_agg(nmr) from (values ('{[1,2]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from (values ('{[1,2]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.02..0.03 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ range_agg 
+-----------
+ {[1,2]}
+(1 row)
+
+select range_agg(nmr) from (values ('{[1,2], [5,6]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from (values ('{[1,2], [5,6]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.02..0.03 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+   range_agg   
+---------------
+ {[1,2],[5,6]}
+(1 row)
+
+select range_agg(nmr) from (values ('{[1,2], [2,3]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from (values ('{[1,2], [2,3]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.02..0.03 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ range_agg 
+-----------
+ {[1,3]}
+(1 row)
+
+select range_agg(nmr) from (values ('{[1,2]}'::nummultirange), ('{[5,6]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from (values ('{[1,2]}'::nummultirange), ('{[5,6]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.03..0.04 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+   range_agg   
+---------------
+ {[1,2],[5,6]}
+(1 row)
+
+select range_agg(nmr) from (values ('{[1,2]}'::nummultirange), ('{[2,3]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_agg(nmr) from (values ('{[1,2]}'::nummultirange), ('{[2,3]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.03..0.04 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+ range_agg 
+-----------
+ {[1,3]}
+(1 row)
+
+--
+-- range_intersect_agg function
+--
+select range_intersect_agg(nmr) from nummultirange_test;
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from nummultirange_test;
+Aggregate  (cost=8.33..8.34 rows=1 width=32)
+  ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.30 rows=11 width=19)
+ range_intersect_agg 
+---------------------
+ {}
+(1 row)
+
+select range_intersect_agg(nmr) from nummultirange_test where false;
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from nummultirange_test where false;
+Aggregate  (cost=0.00..0.01 rows=1 width=32)
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+        Replaces: Scan on nummultirange_test
+        One-Time Filter: false
+ range_intersect_agg 
+---------------------
+ 
+(1 row)
+
+select range_intersect_agg(null::nummultirange) from nummultirange_test;
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(null::nummultirange) from nummultirange_test;
+Aggregate  (cost=8.33..8.34 rows=1 width=32)
+  ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.30 rows=11 width=0)
+ range_intersect_agg 
+---------------------
+ 
+(1 row)
+
+select range_intersect_agg(nmr) from (values ('{[1,3]}'::nummultirange), ('{[6,12]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from (values ('{[1,3]}'::nummultirange), ('{[6,12]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.03..0.04 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+ range_intersect_agg 
+---------------------
+ {}
+(1 row)
+
+select range_intersect_agg(nmr) from (values ('{[1,6]}'::nummultirange), ('{[3,12]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from (values ('{[1,6]}'::nummultirange), ('{[3,12]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.03..0.04 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+ range_intersect_agg 
+---------------------
+ {[3,6]}
+(1 row)
+
+select range_intersect_agg(nmr) from (values ('{[1,6], [10,12]}'::nummultirange), ('{[4,14]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from (values ('{[1,6], [10,12]}'::nummultirange), ('{[4,14]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.03..0.04 rows=1 width=32)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+ range_intersect_agg 
+---------------------
+ {[4,6],[10,12]}
+(1 row)
+
+-- test with just one input:
+select range_intersect_agg(nmr) from (values ('{}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from (values ('{}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.01..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ range_intersect_agg 
+---------------------
+ {}
+(1 row)
+
+select range_intersect_agg(nmr) from (values ('{[1,2]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from (values ('{[1,2]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.01..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ range_intersect_agg 
+---------------------
+ {[1,2]}
+(1 row)
+
+select range_intersect_agg(nmr) from (values ('{[1,6], [10,12]}'::nummultirange)) t(nmr);
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from (values ('{[1,6], [10,12]}'::nummultirange)) t(nmr);
+Aggregate  (cost=0.01..0.02 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ range_intersect_agg 
+---------------------
+ {[1,6],[10,12]}
+(1 row)
+
+select range_intersect_agg(nmr) from nummultirange_test where nmr @> N.0;
+INFO:  duration: N ms  plan:
+Query Text: select range_intersect_agg(nmr) from nummultirange_test where nmr @> N.0;
+Aggregate  (cost=8.34..8.35 rows=1 width=32)
+  ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.33 rows=4 width=19)
+        Filter: (nmr @> N.0)
+ range_intersect_agg 
+---------------------
+ {[3,5)}
+(1 row)
+
+create table nummultirange_test2(nmr nummultirange);
+create index nummultirange_test2_hash_idx on nummultirange_test2 using hash (nmr);
+INSERT INTO nummultirange_test2 VALUES('{[, 5)}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test2 VALUES('{[, 5)}');
+Insert on nummultirange_test2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test2 VALUES(nummultirange(numrange(1.1, 2.2)));
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test2 VALUES(nummultirange(numrange(1.1, 2.2)));
+Insert on nummultirange_test2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test2 VALUES(nummultirange(numrange(1.1, 2.2)));
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test2 VALUES(nummultirange(numrange(1.1, 2.2)));
+Insert on nummultirange_test2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test2 VALUES(nummultirange(numrange(1.1, 2.2,'()')));
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test2 VALUES(nummultirange(numrange(1.1, 2.2,'()')));
+Insert on nummultirange_test2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+INSERT INTO nummultirange_test2 VALUES('{}');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO nummultirange_test2 VALUES('{}');
+Insert on nummultirange_test2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+select * from nummultirange_test2 where nmr = '{}';
+INFO:  duration: N ms  plan:
+Query Text: select * from nummultirange_test2 where nmr = '{}';
+Index Scan using nummultirange_test2_hash_idx on nummultirange_test2  (cost=0.00..28.12 rows=7 width=32)
+  Index Cond: (nmr = '{}'::nummultirange)
+ nmr 
+-----
+ {}
+(1 row)
+
+select * from nummultirange_test2 where nmr = nummultirange(numrange(1.1, 2.2));
+INFO:  duration: N ms  plan:
+Query Text: select * from nummultirange_test2 where nmr = nummultirange(numrange(1.1, 2.2));
+Index Scan using nummultirange_test2_hash_idx on nummultirange_test2  (cost=0.00..28.12 rows=7 width=32)
+  Index Cond: (nmr = '{[1.1,2.2)}'::nummultirange)
+     nmr     
+-------------
+ {[1.1,2.2)}
+ {[1.1,2.2)}
+(2 rows)
+
+select * from nummultirange_test2 where nmr = nummultirange(numrange(1.1, 2.3));
+INFO:  duration: N ms  plan:
+Query Text: select * from nummultirange_test2 where nmr = nummultirange(numrange(1.1, 2.3));
+Index Scan using nummultirange_test2_hash_idx on nummultirange_test2  (cost=0.00..28.12 rows=7 width=32)
+  Index Cond: (nmr = '{[1.1,2.3)}'::nummultirange)
+ nmr 
+-----
+(0 rows)
+
+set enable_nestloop=t;
+set enable_hashjoin=f;
+set enable_mergejoin=f;
+select * from nummultirange_test natural join nummultirange_test2 order by nmr;
+INFO:  duration: N ms  plan:
+Query Text: select * from nummultirange_test natural join nummultirange_test2 order by nmr;
+Nested Loop  (cost=0.14..74.42 rows=75 width=19)
+  ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.30 rows=11 width=19)
+  ->  Index Scan using nummultirange_test2_hash_idx on nummultirange_test2  (cost=0.00..5.94 rows=7 width=32)
+        Index Cond: (nmr = nummultirange_test.nmr)
+     nmr     
+-------------
+ {}
+ {}
+ {}
+ {}
+ {(,5)}
+ {[1.1,2.2)}
+ {[1.1,2.2)}
+(7 rows)
+
+set enable_nestloop=f;
+set enable_hashjoin=t;
+set enable_mergejoin=f;
+select * from nummultirange_test natural join nummultirange_test2 order by nmr;
+INFO:  duration: N ms  plan:
+Query Text: select * from nummultirange_test natural join nummultirange_test2 order by nmr;
+Sort  (cost=40.22..40.41 rows=75 width=19)
+  Sort Key: nummultirange_test.nmr
+  ->  Hash Join  (cost=8.44..37.89 rows=75 width=19)
+        Hash Cond: (nummultirange_test2.nmr = nummultirange_test.nmr)
+        ->  Seq Scan on nummultirange_test2  (cost=0.00..23.60 rows=1360 width=32)
+              Disabled: true
+        ->  Hash  (cost=8.30..8.30 rows=11 width=19)
+              ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.30 rows=11 width=19)
+     nmr     
+-------------
+ {}
+ {}
+ {}
+ {}
+ {(,5)}
+ {[1.1,2.2)}
+ {[1.1,2.2)}
+(7 rows)
+
+set enable_nestloop=f;
+set enable_hashjoin=f;
+set enable_mergejoin=t;
+select * from nummultirange_test natural join nummultirange_test2 order by nmr;
+INFO:  duration: N ms  plan:
+Query Text: select * from nummultirange_test natural join nummultirange_test2 order by nmr;
+Nested Loop  (cost=0.14..74.42 rows=75 width=19)
+  Disabled: true
+  ->  Index Only Scan using nummultirange_test_btree on nummultirange_test  (cost=0.14..8.30 rows=11 width=19)
+  ->  Index Scan using nummultirange_test2_hash_idx on nummultirange_test2  (cost=0.00..5.94 rows=7 width=32)
+        Index Cond: (nmr = nummultirange_test.nmr)
+     nmr     
+-------------
+ {}
+ {}
+ {}
+ {}
+ {(,5)}
+ {[1.1,2.2)}
+ {[1.1,2.2)}
+(7 rows)
+
+set enable_nestloop to default;
+set enable_hashjoin to default;
+set enable_mergejoin to default;
+DROP TABLE nummultirange_test2;
+--
+-- Test user-defined multirange of floats
+--
+select '{[123.001, 5.e9)}'::float8multirange @> NNN.882::float8;
+INFO:  duration: N ms  plan:
+Query Text: select '{[123.001, 5.e9)}'::float8multirange @> NNN.882::float8;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+create table float8multirange_test(f8mr float8multirange, i int);
+insert into float8multirange_test values(float8multirange(float8range(-100.00007, '1.111113e9')), 42);
+INFO:  duration: N ms  plan:
+Query Text: insert into float8multirange_test values(float8multirange(float8range(-100.00007, '1.111113e9')), 42);
+Insert on float8multirange_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+select * from float8multirange_test;
+INFO:  duration: N ms  plan:
+Query Text: select * from float8multirange_test;
+Seq Scan on float8multirange_test  (cost=0.00..22.70 rows=1270 width=36)
+  Disabled: true
+           f8mr            | i  
+---------------------------+----
+ {[-100.00007,1111113000)} | 42
+(1 row)
+
+drop table float8multirange_test;
+--
+-- Test multirange types over domains
+--
+create domain mydomain as int4;
+create type mydomainrange as range(subtype=mydomain);
+select '{[4,50)}'::mydomainmultirange @> N::mydomain;
+INFO:  duration: N ms  plan:
+Query Text: select '{[4,50)}'::mydomainmultirange @> N::mydomain;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+drop domain mydomain cascade;
+NOTICE:  drop cascades to type mydomainrange
+--
+-- Test domains over multirange types
+--
+create domain restrictedmultirange as int4multirange check (upper(value) < NN);
+select '{[4,5)}'::restrictedmultirange @> N;
+INFO:  duration: N ms  plan:
+Query Text: select '{[4,5)}'::restrictedmultirange @> N;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select '{[4,50)}'::restrictedmultirange @> N; -- should fail
+ERROR:  value for domain restrictedmultirange violates check constraint "restrictedmultirange_check"
+drop domain restrictedmultirange;
+---
+-- Check automatic naming of multiranges
+---
+create type intr as range(subtype=int);
+select intr_multirange(intr(1,10));
+INFO:  duration: N ms  plan:
+Query Text: select intr_multirange(intr(1,10));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ intr_multirange 
+-----------------
+ {[1,10)}
+(1 row)
+
+drop type intr;
+create type intmultirange as (x int, y int);
+create type intrange as range(subtype=int); -- should fail
+ERROR:  type "intmultirange" already exists
+DETAIL:  Failed while creating a multirange type for type "intrange".
+HINT:  You can manually specify a multirange type name using the "multirange_type_name" attribute.
+drop type intmultirange;
+create type intr_multirange as (x int, y int);
+create type intr as range(subtype=int); -- should fail
+ERROR:  type "intr_multirange" already exists
+DETAIL:  Failed while creating a multirange type for type "intr".
+HINT:  You can manually specify a multirange type name using the "multirange_type_name" attribute.
+drop type intr_multirange;
+--
+-- Test multiple multirange types over the same subtype and manual naming of
+-- the multirange type.
+--
+-- should fail
+create type textrange1 as range(subtype=text, multirange_type_name=int, collation="C");
+ERROR:  type "int4" already exists
+-- should pass
+create type textrange1 as range(subtype=text, multirange_type_name=multirange_of_text, collation="C");
+-- should pass, because existing _textrange1 is automatically renamed
+create type textrange2 as range(subtype=text, multirange_type_name=_textrange1, collation="C");
+select multirange_of_text(textrange2('a','Z'));  -- should fail
+ERROR:  function multirange_of_text(textrange2) does not exist
+LINE 1: select multirange_of_text(textrange2('a','Z'));
+               ^
+DETAIL:  No function of that name accepts the given argument types.
+HINT:  You might need to add explicit type casts.
+select multirange_of_text(textrange1('a','Z')) @> 'b'::text;
+ERROR:  range lower bound must be less than or equal to range upper bound
+select unnest(multirange_of_text(textrange1('a','b'), textrange1('d','e')));
+INFO:  duration: N ms  plan:
+Query Text: select unnest(multirange_of_text(textrange1('a','b'), textrange1('d','e')));
+ProjectSet  (cost=0.00..0.52 rows=100 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ unnest 
+--------
+ [a,b)
+ [d,e)
+(2 rows)
+
+select _textrange1(textrange2('a','z')) @> 'b'::text;
+INFO:  duration: N ms  plan:
+Query Text: select _textrange1(textrange2('a','z')) @> 'b'::text;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+drop type textrange1;
+drop type textrange2;
+--
+-- Multiranges don't have their own ownership or permissions.
+--
+create type textrange1 as range(subtype=text, multirange_type_name=multitextrange1, collation="C");
+create role regress_multirange_owner;
+alter type multitextrange1 owner to regress_multirange_owner;  -- fail
+ERROR:  cannot alter multirange type multitextrange1
+HINT:  You can alter type textrange1, which will alter the multirange type as well.
+alter type textrange1 owner to regress_multirange_owner;
+set role regress_multirange_owner;
+revoke usage on type multitextrange1 from public;  -- fail
+ERROR:  cannot set privileges of multirange types
+HINT:  Set the privileges of the range type instead.
+revoke usage on type textrange1 from public;
+\dT+ *textrange1*
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+  InitPlan expr_1
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.27..8.29 rows=1 width=4)
+          Index Cond: ((relname = 'pg_type'::name) AND (relnamespace = 'NN'::oid))
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+  InitPlan expr_1
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.27..8.29 rows=1 width=4)
+          Index Cond: ((relname = 'pg_type'::name) AND (relnamespace = 'NN'::oid))
+INFO:  duration: N ms  plan:
+Query Text: /* Get matching types */
+SELECT n.nspname as "Schema",
+  pg_catalog.format_type(t.oid, NULL) AS "Name",
+  t.typname AS "Internal name",
+  CASE WHEN t.typrelid != N
+      THEN CAST('tuple' AS pg_catalog.text)
+    WHEN t.typlen < N
+      THEN CAST('var' AS pg_catalog.text)
+    ELSE CAST(t.typlen AS pg_catalog.text)
+  END AS "Size",
+  pg_catalog.array_to_string(
+      ARRAY(
+          SELECT e.enumlabel
+          FROM pg_catalog.pg_enum e
+          WHERE e.enumtypid = t.oid
+          ORDER BY e.enumsortorder
+      ),
+      E'\n'
+  ) AS "Elements",
+  pg_catalog.pg_get_userbyid(t.typowner) AS "Owner",
+CASE WHEN pg_catalog.array_length(t.typacl, 1) = N THEN '(none)' ELSE pg_catalog.array_to_string(t.typacl, E'\n') END AS "Access privileges",
+    pg_catalog.obj_description(t.oid, 'pg_type') as "Description"
+FROM pg_catalog.pg_type t
+     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+WHERE (t.typrelid = N OR (SELECT c.relkind = 'c' FROM pg_catalog.pg_class c WHERE c.oid = t.typrelid))
+  AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_type el WHERE el.oid = t.typelem AND el.typarray = t.oid)
+  AND (t.typname OPERATOR(pg_catalog.~) '^(.*textrange1.*)$' COLLATE pg_catalog.default
+        OR pg_catalog.format_type(t.oid, NULL) OPERATOR(pg_catalog.~) '^(.*textrange1.*)$' COLLATE pg_catalog.default)
+  AND pg_catalog.pg_type_is_visible(t.oid)
+ORDER BY 1, 2;
+Sort  (cost=6839.53..6839.53 rows=1 width=352)
+  Sort Key: n.nspname, (format_type(t.oid, NULL::integer))
+  ->  Nested Loop Anti Join  (cost=0.68..6839.52 rows=1 width=352)
+        ->  Nested Loop Left Join  (cost=0.41..6822.78 rows=1 width=178)
+              Join Filter: (n.oid = t.typnamespace)
+              ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..6814.51 rows=1 width=118)
+                    Filter: (((typname ~ '^(.*textrange1.*)$'::text) OR (format_type(oid, NULL::integer) ~ '^(.*textrange1.*)$'::text)) AND pg_type_is_visible(oid) AND ((typrelid = 'NN'::oid) OR (SubPlan expr_1)))
+                    SubPlan expr_1
+                      ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.27..8.29 rows=1 width=1)
+                            Index Cond: (oid = t.typrelid)
+              ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.13..8.21 rows=5 width=68)
+        ->  Index Scan using pg_type_oid_index on pg_type el  (cost=0.28..8.29 rows=1 width=8)
+              Index Cond: (oid = t.typelem)
+              Filter: (typarray = t.oid)
+        SubPlan array_1
+          ->  Index Scan using pg_enum_typid_sortorder_index on pg_enum e  (cost=0.14..8.16 rows=1 width=68)
+                Index Cond: (enumtypid = t.oid)
+                                                                     List of data types
+ Schema |      Name       |  Internal name  | Size | Elements |          Owner           |                  Access privileges                  | Description 
+--------+-----------------+-----------------+------+----------+--------------------------+-----------------------------------------------------+-------------
+ public | multitextrange1 | multitextrange1 | var  |          | regress_multirange_owner |                                                     | 
+ public | textrange1      | textrange1      | var  |          | regress_multirange_owner | regress_multirange_owner=U/regress_multirange_owner | 
+(2 rows)
+
+create temp table test1(f1 multitextrange1[]);
+revoke usage on type textrange1 from regress_multirange_owner;
+create temp table test2(f1 multitextrange1[]);  -- fail
+ERROR:  permission denied for type multitextrange1
+drop table test1;
+drop type textrange1;
+reset role;
+drop role regress_multirange_owner;
+--
+-- CREATE TYPE checks for CREATE on multirange schema
+--
+create role regress_mr;
+create schema mr_sch;
+set role regress_mr;
+create type mytype as range (subtype=int4, multirange_type_name=mr_sch.mr_type);
+ERROR:  permission denied for schema mr_sch
+reset role;
+grant create on schema mr_sch to regress_mr;
+set role regress_mr;
+create type mytype as range (subtype=int4, multirange_type_name=mr_sch.mr_type);
+reset role;
+drop type mytype;
+drop schema mr_sch;
+drop role regress_mr;
+--
+-- Test polymorphic type system
+--
+create function anyarray_anymultirange_func(a anyarray, r anymultirange)
+  returns anyelement as 'select $1[1] + lower($2);' language sql;
+select anyarray_anymultirange_func(ARRAY[1,2], int4multirange(int4range(10,20)));
+INFO:  duration: N ms  plan:
+Query Text: select anyarray_anymultirange_func(ARRAY[1,2], int4multirange(int4range(10,20)));
+Result  (cost=0.00..0.01 rows=1 width=4)
+ anyarray_anymultirange_func 
+-----------------------------
+                          11
+(1 row)
+
+-- should fail
+select anyarray_anymultirange_func(ARRAY[1,2], nummultirange(numrange(10,20)));
+ERROR:  function anyarray_anymultirange_func(integer[], nummultirange) does not exist
+LINE 1: select anyarray_anymultirange_func(ARRAY[1,2], nummultirange...
+               ^
+DETAIL:  No function of that name accepts the given argument types.
+HINT:  You might need to add explicit type casts.
+drop function anyarray_anymultirange_func(anyarray, anymultirange);
+-- should fail
+create function bogus_func(anyelement)
+  returns anymultirange as 'select int4multirange(int4range(1,10))' language sql;
+ERROR:  cannot determine result data type
+DETAIL:  A result of type anymultirange requires at least one input of type anyrange or anymultirange.
+-- should fail
+create function bogus_func(int)
+  returns anymultirange as 'select int4multirange(int4range(1,10))' language sql;
+ERROR:  cannot determine result data type
+DETAIL:  A result of type anymultirange requires at least one input of type anyrange or anymultirange.
+create function range_add_bounds(anymultirange)
+  returns anyelement as 'select lower($1) + upper($1)' language sql;
+select range_add_bounds(int4multirange(int4range(1, 17)));
+INFO:  duration: N ms  plan:
+Query Text: select range_add_bounds(int4multirange(int4range(1, 17)));
+Result  (cost=0.00..0.01 rows=1 width=4)
+ range_add_bounds 
+------------------
+               18
+(1 row)
+
+select range_add_bounds(nummultirange(numrange(1.0001, 123.123)));
+INFO:  duration: N ms  plan:
+Query Text: select range_add_bounds(nummultirange(numrange(1.0001, 123.123)));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ range_add_bounds 
+------------------
+         124.1231
+(1 row)
+
+create function multirangetypes_sql(q anymultirange, b anyarray, out c anyelement)
+  as $$ select upper($1) + $2[1] $$
+  language sql;
+select multirangetypes_sql(int4multirange(int4range(1,10)), ARRAY[2,20]);
+INFO:  duration: N ms  plan:
+Query Text: select multirangetypes_sql(int4multirange(int4range(1,10)), ARRAY[2,20]);
+Result  (cost=0.00..0.01 rows=1 width=4)
+ multirangetypes_sql 
+---------------------
+                  12
+(1 row)
+
+select multirangetypes_sql(nummultirange(numrange(1,10)), ARRAY[2,20]);  -- match failure
+ERROR:  function multirangetypes_sql(nummultirange, integer[]) does not exist
+LINE 1: select multirangetypes_sql(nummultirange(numrange(1,10)), AR...
+               ^
+DETAIL:  No function of that name accepts the given argument types.
+HINT:  You might need to add explicit type casts.
+create function anycompatiblearray_anycompatiblemultirange_func(a anycompatiblearray, mr anycompatiblemultirange)
+  returns anycompatible as 'select $1[1] + lower($2);' language sql;
+select anycompatiblearray_anycompatiblemultirange_func(ARRAY[1,2], multirange(int4range(10,20)));
+INFO:  duration: N ms  plan:
+Query Text: select anycompatiblearray_anycompatiblemultirange_func(ARRAY[1,2], multirange(int4range(10,20)));
+Result  (cost=0.00..0.01 rows=1 width=4)
+ anycompatiblearray_anycompatiblemultirange_func 
+-------------------------------------------------
+                                              11
+(1 row)
+
+select anycompatiblearray_anycompatiblemultirange_func(ARRAY[1,2], multirange(numrange(10,20)));
+INFO:  duration: N ms  plan:
+Query Text: select anycompatiblearray_anycompatiblemultirange_func(ARRAY[1,2], multirange(numrange(10,20)));
+Result  (cost=0.00..0.01 rows=1 width=32)
+ anycompatiblearray_anycompatiblemultirange_func 
+-------------------------------------------------
+                                              11
+(1 row)
+
+-- should fail
+select anycompatiblearray_anycompatiblemultirange_func(ARRAY[1.1,2], multirange(int4range(10,20)));
+ERROR:  function anycompatiblearray_anycompatiblemultirange_func(numeric[], int4multirange) does not exist
+LINE 1: select anycompatiblearray_anycompatiblemultirange_func(ARRAY...
+               ^
+DETAIL:  No function of that name accepts the given argument types.
+HINT:  You might need to add explicit type casts.
+drop function anycompatiblearray_anycompatiblemultirange_func(anycompatiblearray, anycompatiblemultirange);
+create function anycompatiblerange_anycompatiblemultirange_func(r anycompatiblerange, mr anycompatiblemultirange)
+  returns anycompatible as 'select lower($1) + lower($2);' language sql;
+select anycompatiblerange_anycompatiblemultirange_func(int4range(1,2), multirange(int4range(10,20)));
+INFO:  duration: N ms  plan:
+Query Text: select anycompatiblerange_anycompatiblemultirange_func(int4range(1,2), multirange(int4range(10,20)));
+Result  (cost=0.00..0.01 rows=1 width=4)
+ anycompatiblerange_anycompatiblemultirange_func 
+-------------------------------------------------
+                                              11
+(1 row)
+
+-- should fail
+select anycompatiblerange_anycompatiblemultirange_func(numrange(1,2), multirange(int4range(10,20)));
+ERROR:  function anycompatiblerange_anycompatiblemultirange_func(numrange, int4multirange) does not exist
+LINE 1: select anycompatiblerange_anycompatiblemultirange_func(numra...
+               ^
+DETAIL:  No function of that name accepts the given argument types.
+HINT:  You might need to add explicit type casts.
+drop function anycompatiblerange_anycompatiblemultirange_func(anycompatiblerange, anycompatiblemultirange);
+-- should fail
+create function bogus_func(anycompatible)
+  returns anycompatiblerange as 'select int4range(1,10)' language sql;
+ERROR:  cannot determine result data type
+DETAIL:  A result of type anycompatiblerange requires at least one input of type anycompatiblerange or anycompatiblemultirange.
+--
+-- Arrays of multiranges
+--
+select ARRAY[nummultirange(numrange(1.1, 1.2)), nummultirange(numrange(12.3, 155.5))];
+INFO:  duration: N ms  plan:
+Query Text: select ARRAY[nummultirange(numrange(1.1, 1.2)), nummultirange(numrange(12.3, 155.5))];
+Result  (cost=0.00..0.01 rows=1 width=32)
+              array               
+----------------------------------
+ {"{[1.1,1.2)}","{[12.3,155.5)}"}
+(1 row)
+
+create table i8mr_array (f1 int, f2 int8multirange[]);
+insert into i8mr_array values (42, array[int8multirange(int8range(1,10)), int8multirange(int8range(2,20))]);
+INFO:  duration: N ms  plan:
+Query Text: insert into i8mr_array values (42, array[int8multirange(int8range(1,10)), int8multirange(int8range(2,20))]);
+Insert on i8mr_array  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+select * from i8mr_array;
+INFO:  duration: N ms  plan:
+Query Text: select * from i8mr_array;
+Seq Scan on i8mr_array  (cost=0.00..22.70 rows=1270 width=36)
+  Disabled: true
+ f1 |           f2            
+----+-------------------------
+ 42 | {"{[1,10)}","{[2,20)}"}
+(1 row)
+
+drop table i8mr_array;
+--
+-- Multiranges of arrays
+--
+select arraymultirange(arrayrange(ARRAY[1,2], ARRAY[2,1]));
+INFO:  duration: N ms  plan:
+Query Text: select arraymultirange(arrayrange(ARRAY[1,2], ARRAY[2,1]));
+Result  (cost=0.00..0.01 rows=1 width=32)
+   arraymultirange   
+---------------------
+ {["{1,2}","{2,1}")}
+(1 row)
+
+select arraymultirange(arrayrange(ARRAY[2,1], ARRAY[1,2]));  -- fail
+ERROR:  range lower bound must be less than or equal to range upper bound
+select array[1,1] <@ arraymultirange(arrayrange(array[1,2], array[2,1]));
+INFO:  duration: N ms  plan:
+Query Text: select array[1,1] <@ arraymultirange(arrayrange(array[1,2], array[2,1]));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+select array[1,3] <@ arraymultirange(arrayrange(array[1,2], array[2,1]));
+INFO:  duration: N ms  plan:
+Query Text: select array[1,3] <@ arraymultirange(arrayrange(array[1,2], array[2,1]));
+Result  (cost=0.00..0.01 rows=1 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+--
+-- Ranges of composites
+--
+create type two_ints as (a int, b int);
+create type two_ints_range as range (subtype = two_ints);
+-- with debug_parallel_query on, this exercises tqueue.c's range remapping
+select *, row_to_json(upper(t)) as u from
+  (values (two_ints_multirange(two_ints_range(row(1,2), row(3,4)))),
+          (two_ints_multirange(two_ints_range(row(5,6), row(7,8))))) v(t);
+INFO:  duration: N ms  plan:
+Query Text: select *, row_to_json(upper(t)) as u from
+  (values (two_ints_multirange(two_ints_range(row(1,2), row(3,4)))),
+          (two_ints_multirange(two_ints_range(row(5,6), row(7,8))))) v(t);
+Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=2 width=64)
+          t          |       u       
+---------------------+---------------
+ {["(1,2)","(3,4)")} | {"a":3,"b":4}
+ {["(5,6)","(7,8)")} | {"a":7,"b":8}
+(2 rows)
+
+-- this must be rejected to avoid self-inclusion issues:
+alter type two_ints add attribute c two_ints_multirange;
+ERROR:  composite type two_ints cannot be made a member of itself
+drop type two_ints cascade;
+NOTICE:  drop cascades to type two_ints_range
+--
+-- Check behavior when subtype lacks a hash function
+--
+set enable_groupagg = off;  -- try to make it pick a hash setop implementation
+select '{(01,10)}'::varbitmultirange except select '{(10,11)}'::varbitmultirange;
+INFO:  duration: N ms  plan:
+Query Text: select '{(01,10)}'::varbitmultirange except select '{(10,11)}'::varbitmultirange;
+SetOp Except  (cost=0.00..0.03 rows=1 width=32)
+  Disabled: true
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+ varbitmultirange 
+------------------
+ {(01,10)}
+(1 row)
+
+reset enable_groupagg;
+--
+-- OUT/INOUT/TABLE functions
+--
+-- infer anymultirange from anymultirange
+create function mr_outparam_succeed(i anymultirange, out r anymultirange, out t text)
+  as $$ select $1, 'foo'::text $$ language sql;
+select * from mr_outparam_succeed(int4multirange(int4range(1,2)));
+INFO:  duration: N ms  plan:
+Query Text:  select $1, 'foo'::text 
+Query Parameters: $1 = ...
+Result  (cost=0.00..0.01 rows=1 width=64)
+INFO:  duration: N ms  plan:
+Query Text: select * from mr_outparam_succeed(int4multirange(int4range(1,2)));
+Function Scan on mr_outparam_succeed  (cost=0.25..0.26 rows=1 width=64)
+    r    |  t  
+---------+-----
+ {[1,2)} | foo
+(1 row)
+
+-- infer anyarray from anymultirange
+create function mr_outparam_succeed2(i anymultirange, out r anyarray, out t text)
+  as $$ select ARRAY[upper($1)], 'foo'::text $$ language sql;
+select * from mr_outparam_succeed2(int4multirange(int4range(1,2)));
+INFO:  duration: N ms  plan:
+Query Text:  select ARRAY[upper($1)], 'foo'::text 
+Query Parameters: $1 = ...
+Result  (cost=0.00..0.01 rows=1 width=64)
+INFO:  duration: N ms  plan:
+Query Text: select * from mr_outparam_succeed2(int4multirange(int4range(1,2)));
+Function Scan on mr_outparam_succeed2  (cost=0.25..0.26 rows=1 width=64)
+  r  |  t  
+-----+-----
+ {2} | foo
+(1 row)
+
+-- infer anyrange from anymultirange
+create function mr_outparam_succeed3(i anymultirange, out r anyrange, out t text)
+  as $$ select range_merge($1), 'foo'::text $$ language sql;
+select * from mr_outparam_succeed3(int4multirange(int4range(1,2)));
+INFO:  duration: N ms  plan:
+Query Text:  select range_merge($1), 'foo'::text 
+Query Parameters: $1 = ...
+Result  (cost=0.00..0.01 rows=1 width=64)
+INFO:  duration: N ms  plan:
+Query Text: select * from mr_outparam_succeed3(int4multirange(int4range(1,2)));
+Function Scan on mr_outparam_succeed3  (cost=0.25..0.26 rows=1 width=64)
+   r   |  t  
+-------+-----
+ [1,2) | foo
+(1 row)
+
+-- infer anymultirange from anyrange
+create function mr_outparam_succeed4(i anyrange, out r anymultirange, out t text)
+  as $$ select multirange($1), 'foo'::text $$ language sql;
+select * from mr_outparam_succeed4(int4range(1,2));
+INFO:  duration: N ms  plan:
+Query Text:  select multirange($1), 'foo'::text 
+Query Parameters: $1 = ...
+Result  (cost=0.00..0.01 rows=1 width=64)
+INFO:  duration: N ms  plan:
+Query Text: select * from mr_outparam_succeed4(int4range(1,2));
+Function Scan on mr_outparam_succeed4  (cost=0.25..0.26 rows=1 width=64)
+    r    |  t  
+---------+-----
+ {[1,2)} | foo
+(1 row)
+
+-- infer anyelement from anymultirange
+create function mr_inoutparam_succeed(out i anyelement, inout r anymultirange)
+  as $$ select upper($1), $1 $$ language sql;
+select * from mr_inoutparam_succeed(int4multirange(int4range(1,2)));
+INFO:  duration: N ms  plan:
+Query Text:  select upper($1), $1 
+Query Parameters: $1 = ...
+Result  (cost=0.00..0.01 rows=1 width=36)
+INFO:  duration: N ms  plan:
+Query Text: select * from mr_inoutparam_succeed(int4multirange(int4range(1,2)));
+Function Scan on mr_inoutparam_succeed  (cost=0.25..0.26 rows=1 width=36)
+ i |    r    
+---+---------
+ 2 | {[1,2)}
+(1 row)
+
+-- infer anyelement+anymultirange from anyelement+anymultirange
+create function mr_table_succeed(i anyelement, r anymultirange) returns table(i anyelement, r anymultirange)
+  as $$ select $1, $2 $$ language sql;
+select * from mr_table_succeed(123, int4multirange(int4range(1,11)));
+INFO:  duration: N ms  plan:
+Query Text:  select $1, $2 
+Query Parameters: $1 = ...
+Result  (cost=0.00..0.01 rows=1 width=36)
+INFO:  duration: N ms  plan:
+Query Text: select * from mr_table_succeed(123, int4multirange(int4range(1,11)));
+Function Scan on mr_table_succeed  (cost=0.25..10.25 rows=1000 width=36)
+  i  |    r     
+-----+----------
+ 123 | {[1,11)}
+(1 row)
+
+-- use anymultirange in plpgsql
+create function mr_polymorphic(i anyrange) returns anymultirange
+  as $$ begin return multirange($1); end; $$ language plpgsql;
+select mr_polymorphic(int4range(1, 4));
+INFO:  duration: N ms  plan:
+Query Text: select mr_polymorphic(int4range(1, 4));
+Result  (cost=0.00..0.26 rows=1 width=32)
+ mr_polymorphic 
+----------------
+ {[1,4)}
+(1 row)
+
+-- should fail
+create function mr_outparam_fail(i anyelement, out r anymultirange, out t text)
+  as $$ select '[1,10]', 'foo' $$ language sql;
+ERROR:  cannot determine result data type
+DETAIL:  A result of type anymultirange requires at least one input of type anyrange or anymultirange.
+--should fail
+create function mr_inoutparam_fail(inout i anyelement, out r anymultirange)
+  as $$ select $1, '[1,10]' $$ language sql;
+ERROR:  cannot determine result data type
+DETAIL:  A result of type anymultirange requires at least one input of type anyrange or anymultirange.
+--should fail
+create function mr_table_fail(i anyelement) returns table(i anyelement, r anymultirange)
+  as $$ select $1, '[1,10]' $$ language sql;
+ERROR:  cannot determine result data type
+DETAIL:  A result of type anymultirange requires at least one input of type anyrange or anymultirange.
+--
+-- Check that numeric overflow during analyze does not make it fail
+--
+create table multirange_analyze_test (r nummultirange);
+insert into multirange_analyze_test values ('{[1e1000, 2e1000], [-9e131071, 9e131071]}'::nummultirange);
+INFO:  duration: N ms  plan:
+Query Text: insert into multirange_analyze_test values ('{[1e1000, 2e1000], [-9e131071, 9e131071]}'::nummultirange);
+Insert on multirange_analyze_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+analyze multirange_analyze_test;
+drop table multirange_analyze_test;

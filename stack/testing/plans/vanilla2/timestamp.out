@@ -11,57 +11,57 @@ BEGIN;
 INSERT INTO TIMESTAMP_TBL VALUES ('today');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('today');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('yesterday');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('yesterday');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('tomorrow');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('tomorrow');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- time zone should be ignored by this data type
 INSERT INTO TIMESTAMP_TBL VALUES ('tomorrow EST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('tomorrow EST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('tomorrow zulu');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('tomorrow zulu');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
-SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE d1 = timestamp without time zone 'today';
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE dN = timestamp without time zone 'today';
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE d1 = timestamp without time zone 'today';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=0)
-        Filter: (d1 = 'NNNN'::timestamp without time zone)
+Query Text: SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE dN = timestamp without time zone 'today';
+Aggregate  (cost=38.28..38.29 rows=1 width=8)
+  ->  Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=11 width=0)
+        Filter: (dN = 'NNNN'::timestamp without time zone)
  one 
 -----
    1
 (1 row)
 
-SELECT count(*) AS Three FROM TIMESTAMP_TBL WHERE d1 = timestamp without time zone 'tomorrow';
+SELECT count(*) AS Three FROM TIMESTAMP_TBL WHERE dN = timestamp without time zone 'tomorrow';
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) AS Three FROM TIMESTAMP_TBL WHERE d1 = timestamp without time zone 'tomorrow';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=0)
-        Filter: (d1 = 'NNNN'::timestamp without time zone)
+Query Text: SELECT count(*) AS Three FROM TIMESTAMP_TBL WHERE dN = timestamp without time zone 'tomorrow';
+Aggregate  (cost=38.28..38.29 rows=1 width=8)
+  ->  Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=11 width=0)
+        Filter: (dN = 'NNNN'::timestamp without time zone)
  three 
 -------
      3
 (1 row)
 
-SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE d1 = timestamp without time zone 'yesterday';
+SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE dN = timestamp without time zone 'yesterday';
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE d1 = timestamp without time zone 'yesterday';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=0)
-        Filter: (d1 = 'NNNN'::timestamp without time zone)
+Query Text: SELECT count(*) AS One FROM TIMESTAMP_TBL WHERE dN = timestamp without time zone 'yesterday';
+Aggregate  (cost=38.28..38.29 rows=1 width=8)
+  ->  Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=11 width=0)
+        Filter: (dN = 'NNNN'::timestamp without time zone)
  one 
 -----
    1
@@ -71,19 +71,19 @@ COMMIT;
 DELETE FROM TIMESTAMP_TBL;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM TIMESTAMP_TBL;
-Delete on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=6)
+Delete on timestamp_tbl  (cost=0.00..32.60 rows=0 width=0)
+  ->  Seq Scan on timestamp_tbl  (cost=0.00..32.60 rows=2260 width=6)
 -- Verify that 'now' *does* change over a reasonable interval such as 100 msec,
 -- and that it doesn't change over the same interval within a transaction block
 INSERT INTO TIMESTAMP_TBL VALUES ('now');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('now');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT pg_sleep(0.1);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_sleep(0.1);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  pg_sleep 
 ----------
  
@@ -93,12 +93,12 @@ BEGIN;
 INSERT INTO TIMESTAMP_TBL VALUES ('now');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('now');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT pg_sleep(0.1);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_sleep(0.1);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  pg_sleep 
 ----------
  
@@ -107,23 +107,23 @@ Result  (cost=N..N rows=NN width=4)
 INSERT INTO TIMESTAMP_TBL VALUES ('now');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('now');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT pg_sleep(0.1);
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_sleep(0.1);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  pg_sleep 
 ----------
  
 (1 row)
 
-SELECT count(*) AS two FROM TIMESTAMP_TBL WHERE d1 = timestamp(2) without time zone 'now';
+SELECT count(*) AS two FROM TIMESTAMP_TBL WHERE dN = timestamp(2) without time zone 'now';
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) AS two FROM TIMESTAMP_TBL WHERE d1 = timestamp(2) without time zone 'now';
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=0)
-        Filter: (d1 = 'NNNN'::timestamp(2) without time zone)
+Query Text: SELECT count(*) AS two FROM TIMESTAMP_TBL WHERE dN = timestamp(2) without time zone 'now';
+Aggregate  (cost=38.28..38.29 rows=1 width=8)
+  ->  Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=11 width=0)
+        Filter: (dN = 'NNNN'::timestamp(2) without time zone)
  two 
 -----
    2
@@ -132,10 +132,10 @@ Aggregate  (cost=N..N rows=NN width=8)
 SELECT count(d1) AS three, count(DISTINCT d1) AS two FROM TIMESTAMP_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(d1) AS three, count(DISTINCT d1) AS two FROM TIMESTAMP_TBL;
-Aggregate  (cost=N..N rows=NN width=16)
-  ->  Sort  (cost=N..N rows=NN width=8)
+Aggregate  (cost=175.46..175.47 rows=1 width=16)
+  ->  Sort  (cost=158.51..164.16 rows=2260 width=8)
         Sort Key: d1
-        ->  Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
+        ->  Seq Scan on timestamp_tbl  (cost=0.00..32.60 rows=2260 width=8)
  three | two 
 -------+-----
      3 |   2
@@ -147,22 +147,22 @@ TRUNCATE TIMESTAMP_TBL;
 INSERT INTO TIMESTAMP_TBL VALUES ('-infinity');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('-infinity');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('infinity');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('infinity');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('epoch');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('epoch');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT timestamp 'infinity' = timestamp '+infinity' AS t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT timestamp 'infinity' = timestamp '+infinity' AS t;
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  t 
 ---
  t
@@ -172,164 +172,164 @@ Result  (cost=N..N rows=NN width=1)
 INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01 1997 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01 1997 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- Variations on Postgres v6.1 standard output format
 INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.000001 1997 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.000001 1997 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.999999 1997 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.999999 1997 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.4 1997 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.4 1997 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.5 1997 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.5 1997 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.6 1997 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mon Feb 10 17:32:01.6 1997 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- ISO 8601 format
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-01-02');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-01-02');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-01-02 03:04:05');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-01-02 03:04:05');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01-08');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01-08');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01-0800');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01-0800');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01 -08:00');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01 -08:00');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('19970210 173201 -0800');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('19970210 173201 -0800');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-06-10 17:32:01 -07:00');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-06-10 17:32:01 -07:00');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('2001-09-22T18:19:20');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('2001-09-22T18:19:20');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- POSIX format (note that the timezone abbrev is just decoration here)
 INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 08:14:01 GMT+8');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 08:14:01 GMT+8');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 13:14:02 GMT-1');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 13:14:02 GMT-1');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 12:14:03 GMT-2');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 12:14:03 GMT-2');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 03:14:04 PST+8');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 03:14:04 PST+8');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 02:14:05 MST+7:00');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('2000-03-15 02:14:05 MST+7:00');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- Variations for acceptable input formats
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 17:32:01 1997 -0800');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 17:32:01 1997 -0800');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 5:32PM 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 5:32PM 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997/02/10 17:32:01-0800');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997/02/10 17:32:01-0800');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-02-10 17:32:01 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb-10-1997 17:32:01 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb-10-1997 17:32:01 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('02-10-1997 17:32:01 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('02-10-1997 17:32:01 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('19970210 173201 PST');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('19970210 173201 PST');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 set datestyle to ymd;
 INSERT INTO TIMESTAMP_TBL VALUES ('97FEB10 5:32:01PM UTC');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('97FEB10 5:32:01PM UTC');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('97/02/10 17:32:01 UTC');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('97/02/10 17:32:01 UTC');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 reset datestyle;
 INSERT INTO TIMESTAMP_TBL VALUES ('1997.041 17:32:01 UTC');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997.041 17:32:01 UTC');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('19970210 173201 America/New_York');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('19970210 173201 America/New_York');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- this fails (even though TZ is a no-op, we still look it up)
 INSERT INTO TIMESTAMP_TBL VALUES ('19970710 173201 America/Does_not_exist');
 ERROR:  time zone "america/does_not_exist" not recognized
@@ -339,7 +339,7 @@ LINE 1: INSERT INTO TIMESTAMP_TBL VALUES ('19970710 173201 America/D...
 SELECT pg_input_is_valid('now', 'timestamp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('now', 'timestamp');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -348,7 +348,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('garbage', 'timestamp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('garbage', 'timestamp');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -357,7 +357,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('2001-01-01 00:00 Nehwon/Lankhmar', 'timestamp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('2001-01-01 00:00 Nehwon/Lankhmar', 'timestamp');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -366,7 +366,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('garbage', 'timestamp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('garbage', 'timestamp');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                       message                       | detail | hint | sql_error_code 
 ----------------------------------------------------+--------+------+----------------
  invalid input syntax for type timestamp: "garbage" |        |      | 22007
@@ -375,7 +375,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT * FROM pg_input_error_info('2001-01-01 00:00 Nehwon/Lankhmar', 'timestamp');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('2001-01-01 00:00 Nehwon/Lankhmar', 'timestamp');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                   message                   | detail | hint | sql_error_code 
 --------------------------------------------+--------+------+----------------
  time zone "nehwon/lankhmar" not recognized |        |      | 22023
@@ -385,123 +385,123 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 INSERT INTO TIMESTAMP_TBL VALUES ('1997-06-10 18:32:01 PDT');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('1997-06-10 18:32:01 PDT');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 10 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 11 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 11 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 12 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 12 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 13 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 13 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 14 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 14 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 15 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 15 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 0097 BC');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 0097 BC');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 0097');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 0097');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 0597');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 0597');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1097');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1097');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1697');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1697');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1797');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1797');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1897');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1897');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 2097');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 2097');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 28 17:32:01 1996');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 28 17:32:01 1996');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 29 17:32:01 1996');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 29 17:32:01 1996');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Mar 01 17:32:01 1996');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mar 01 17:32:01 1996');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Dec 30 17:32:01 1996');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Dec 30 17:32:01 1996');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 1996');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 1996');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Jan 01 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Jan 01 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 28 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 28 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 29 17:32:01 1997');
 ERROR:  date/time field value out of range: "Feb 29 17:32:01 1997"
 LINE 1: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 29 17:32:01 1997');
@@ -509,38 +509,38 @@ LINE 1: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 29 17:32:01 1997');
 INSERT INTO TIMESTAMP_TBL VALUES ('Mar 01 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Mar 01 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Dec 30 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Dec 30 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 1997');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 1997');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 1999');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 1999');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Jan 01 17:32:01 2000');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Jan 01 17:32:01 2000');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 2000');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Dec 31 17:32:01 2000');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 INSERT INTO TIMESTAMP_TBL VALUES ('Jan 01 17:32:01 2001');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO TIMESTAMP_TBL VALUES ('Jan 01 17:32:01 2001');
-Insert on timestamp_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on timestamp_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 -- Currently unsupported syntax and ranges
 INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 -0097');
 ERROR:  time zone displacement out of range: "Feb 16 17:32:01 -0097"
@@ -553,7 +553,7 @@ LINE 1: INSERT INTO TIMESTAMP_TBL VALUES ('Feb 16 17:32:01 5097 BC')...
 SELECT d1 FROM TIMESTAMP_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
+Seq Scan on timestamp_tbl  (cost=0.00..32.60 rows=2260 width=8)
              d1              
 -----------------------------
  -infinity
@@ -624,40 +624,40 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
 (65 rows)
 
 -- Check behavior at the boundaries of the timestamp range
-SELECT '4714-11-24 00:00:00 BC'::timestamp;
+SELECT 'NNNN'::timestamp;
 INFO:  duration: N ms  plan:
-Query Text: SELECT '4714-11-24 00:00:00 BC'::timestamp;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT 'NNNN'::timestamp;
+Result  (cost=0.00..0.01 rows=1 width=8)
           timestamp          
 -----------------------------
  Mon Nov 24 00:00:00 4714 BC
 (1 row)
 
-SELECT '4714-11-23 23:59:59 BC'::timestamp;  -- out of range
+SELECT 'NNNN'::timestamp;  -- out of range
 ERROR:  timestamp out of range: "4714-11-23 23:59:59 BC"
-LINE 1: SELECT '4714-11-23 23:59:59 BC'::timestamp;
+LINE 1: SELECT 'NNNN'::timestamp;
                ^
-SELECT '294276-12-31 23:59:59'::timestamp;
+SELECT 'NNNN'::timestamp;
 INFO:  duration: N ms  plan:
-Query Text: SELECT '294276-12-31 23:59:59'::timestamp;
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT 'NNNN'::timestamp;
+Result  (cost=0.00..0.01 rows=1 width=8)
          timestamp          
 ----------------------------
  Sun Dec 31 23:59:59 294276
 (1 row)
 
-SELECT '294277-01-01 00:00:00'::timestamp;  -- out of range
+SELECT 'NNNN'::timestamp;  -- out of range
 ERROR:  timestamp out of range: "294277-01-01 00:00:00"
-LINE 1: SELECT '294277-01-01 00:00:00'::timestamp;
+LINE 1: SELECT 'NNNN'::timestamp;
                ^
 -- Demonstrate functions and operators
 SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 > timestamp without time zone '1997-01-02';
+   WHERE dN > timestamp without time zone '1997-01-02';
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 > timestamp without time zone '1997-01-02';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
-  Filter: (d1 > 'NNNN'::timestamp without time zone)
+   WHERE dN > timestamp without time zone '1997-01-02';
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (dN > 'NNNN'::timestamp without time zone)
              d1             
 ----------------------------
  infinity
@@ -712,12 +712,12 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
 (49 rows)
 
 SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 < timestamp without time zone '1997-01-02';
+   WHERE dN < timestamp without time zone '1997-01-02';
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 < timestamp without time zone '1997-01-02';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
-  Filter: (d1 < 'NNNN'::timestamp without time zone)
+   WHERE dN < timestamp without time zone '1997-01-02';
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (dN < 'NNNN'::timestamp without time zone)
              d1              
 -----------------------------
  -infinity
@@ -738,12 +738,12 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
 (15 rows)
 
 SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 = timestamp without time zone '1997-01-02';
+   WHERE dN = timestamp without time zone '1997-01-02';
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 = timestamp without time zone '1997-01-02';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
-  Filter: (d1 = 'NNNN'::timestamp without time zone)
+   WHERE dN = timestamp without time zone '1997-01-02';
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=11 width=8)
+  Filter: (dN = 'NNNN'::timestamp without time zone)
             d1            
 --------------------------
  Thu Jan 02 00:00:00 1997
@@ -754,8 +754,8 @@ SELECT d1 FROM TIMESTAMP_TBL
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 FROM TIMESTAMP_TBL
    WHERE d1 != timestamp without time zone '1997-01-02';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
-  Filter: (d1 <> 'NNNN'::timestamp without time zone)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2249 width=8)
+  Filter: (dN <> 'NNNN'::timestamp without time zone)
              d1              
 -----------------------------
  -infinity
@@ -825,12 +825,12 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
 (64 rows)
 
 SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 <= timestamp without time zone '1997-01-02';
+   WHERE dN <= timestamp without time zone '1997-01-02';
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 <= timestamp without time zone '1997-01-02';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
-  Filter: (d1 <= 'NNNN'::timestamp without time zone)
+   WHERE dN <= timestamp without time zone '1997-01-02';
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (dN <= 'NNNN'::timestamp without time zone)
              d1              
 -----------------------------
  -infinity
@@ -852,12 +852,12 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
 (16 rows)
 
 SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 >= timestamp without time zone '1997-01-02';
+   WHERE dN >= timestamp without time zone '1997-01-02';
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 FROM TIMESTAMP_TBL
-   WHERE d1 >= timestamp without time zone '1997-01-02';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=8)
-  Filter: (d1 >= 'NNNN'::timestamp without time zone)
+   WHERE dN >= timestamp without time zone '1997-01-02';
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=753 width=8)
+  Filter: (dN >= 'NNNN'::timestamp without time zone)
              d1             
 ----------------------------
  infinity
@@ -917,8 +917,8 @@ SELECT d1 - timestamp without time zone '1997-01-02' AS diff
 INFO:  duration: N ms  plan:
 Query Text: SELECT d1 - timestamp without time zone '1997-01-02' AS diff
    FROM TIMESTAMP_TBL WHERE d1 BETWEEN '1902-01-01' AND '2038-01-01';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=16)
-  Filter: ((d1 >= 'NNNN'::timestamp without time zone) AND (d1 <= 'NNNN'::timestamp without time zone))
+Seq Scan on timestamp_tbl  (cost=0.00..43.93 rows=11 width=16)
+  Filter: ((dN >= 'NNNN'::timestamp without time zone) AND (dN <= 'NNNN'::timestamp without time zone))
                   diff                  
 ----------------------------------------
  @ 9863 days ago
@@ -981,7 +981,7 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=16)
 SELECT date_trunc( 'week', timestamp '2004-02-29 15:44:17.71393' ) AS week_trunc;
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_trunc( 'week', timestamp '2004-02-29 15:44:17.71393' ) AS week_trunc;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         week_trunc        
 --------------------------
  Mon Feb 23 00:00:00 2004
@@ -990,7 +990,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT date_trunc( 'week', timestamp 'infinity' ) AS inf_trunc;
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_trunc( 'week', timestamp 'infinity' ) AS inf_trunc;
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
  inf_trunc 
 -----------
  infinity
@@ -1035,7 +1035,7 @@ FROM (
   ('microsecond', '1 us')
 ) intervals (str, interval),
 (VALUES (timestamp '2020-02-29 15:44:17.71393')) ts (ts);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=65)
+Values Scan on "*VALUES*"  (cost=0.00..0.18 rows=7 width=65)
      str     | interval | equal 
 -------------+----------+-------
  week        | 7 d      | t
@@ -1079,7 +1079,7 @@ FROM (
   ('microsecond', '1 us')
 ) intervals (str, interval),
 (VALUES (timestamp '0055-6-10 15:44:17.71393 BC')) ts (ts);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=65)
+Values Scan on "*VALUES*"  (cost=0.00..0.18 rows=7 width=65)
      str     | interval | equal 
 -------------+----------+-------
  week        | 7 d      | t
@@ -1123,7 +1123,7 @@ FROM (
   ('microsecond', '1 us')
 ) intervals (str, interval),
 (VALUES (timestamp '2020-02-29 15:44:17.71393')) ts (ts);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=65)
+Values Scan on "*VALUES*"  (cost=0.00..0.18 rows=7 width=65)
      str     | interval | equal 
 -------------+----------+-------
  week        | 7 d      | t
@@ -1167,7 +1167,7 @@ FROM (
   ('microsecond', '1 us')
 ) intervals (str, interval),
 (VALUES (timestamp '0055-6-10 15:44:17.71393 BC')) ts (ts);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=65)
+Values Scan on "*VALUES*"  (cost=0.00..0.18 rows=7 width=65)
      str     | interval | equal 
 -------------+----------+-------
  week        | 7 d      | t
@@ -1215,7 +1215,7 @@ FROM (
 ) intervals (interval),
 (VALUES (timestamp '2020-02-11 15:44:17.71393')) ts (ts),
 (VALUES (timestamp '2001-01-01')) origin (origin);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=56)
+Values Scan on "*VALUES*"  (cost=0.00..0.14 rows=7 width=56)
      interval      |               ts               |          origin          |            date_bin            
 -------------------+--------------------------------+--------------------------+--------------------------------
  15 days           | Tue Feb 11 15:44:17.71393 2020 | Mon Jan 01 00:00:00 2001 | Thu Feb 06 00:00:00 2020
@@ -1231,7 +1231,7 @@ Values Scan on "*VALUES*"  (cost=N..N rows=NN width=56)
 SELECT date_bin('5 min'::interval, timestamp '2020-02-01 01:01:01', timestamp '2020-02-01 00:02:30');
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_bin('5 min'::interval, timestamp '2020-02-01 01:01:01', timestamp '2020-02-01 00:02:30');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
          date_bin         
 --------------------------
  Sat Feb 01 00:57:30 2020
@@ -1241,7 +1241,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT date_bin('30 minutes'::interval, timestamp '2024-02-01 15:00:00', timestamp '2024-02-01 17:00:00');
 INFO:  duration: N ms  plan:
 Query Text: SELECT date_bin('30 minutes'::interval, timestamp '2024-02-01 15:00:00', timestamp '2024-02-01 17:00:00');
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
          date_bin         
 --------------------------
  Thu Feb 01 15:00:00 2024
@@ -1261,9 +1261,9 @@ ERROR:  stride must be greater than zero
 -- test overflow cases
 select date_bin('15 minutes'::interval, timestamp '294276-12-30', timestamp '4000-12-20 BC');
 ERROR:  interval out of range
-select date_bin('200000000 days'::interval, '2024-02-01'::timestamp, '2024-01-01'::timestamp);
+select date_bin('200000000 days'::interval, 'NNNN'::timestamp, 'NNNN'::timestamp);
 ERROR:  interval out of range
-select date_bin('365000 days'::interval, '4400-01-01 BC'::timestamp, '4000-01-01 BC'::timestamp);
+select date_bin('365000 days'::interval, 'NNNN'::timestamp, 'NNNN'::timestamp);
 ERROR:  timestamp out of range
 -- Test casting within a BETWEEN qualifier
 SELECT d1 - timestamp without time zone '1997-01-02' AS diff
@@ -1275,8 +1275,8 @@ Query Text: SELECT d1 - timestamp without time zone '1997-01-02' AS diff
   FROM TIMESTAMP_TBL
   WHERE d1 BETWEEN timestamp without time zone '1902-01-01'
    AND timestamp without time zone '2038-01-01';
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=16)
-  Filter: ((d1 >= 'NNNN'::timestamp without time zone) AND (d1 <= 'NNNN'::timestamp without time zone))
+Seq Scan on timestamp_tbl  (cost=0.00..43.93 rows=11 width=16)
+  Filter: ((dN >= 'NNNN'::timestamp without time zone) AND (dN <= 'NNNN'::timestamp without time zone))
                   diff                  
 ----------------------------------------
  @ 9863 days ago
@@ -1348,7 +1348,7 @@ Query Text: SELECT d1 as "timestamp",
    date_part( 'day', d1) AS day, date_part( 'hour', d1) AS hour,
    date_part( 'minute', d1) AS minute, date_part( 'second', d1) AS second
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=56)
+Seq Scan on timestamp_tbl  (cost=0.00..66.50 rows=2260 width=56)
           timestamp          |   year    | month | day | hour | minute | second 
 -----------------------------+-----------+-------+-----+------+--------+--------
  -infinity                   | -Infinity |       |     |      |        |       
@@ -1427,7 +1427,7 @@ Query Text: SELECT d1 as "timestamp",
    date_part( 'quarter', d1) AS quarter, date_part( 'msec', d1) AS msec,
    date_part( 'usec', d1) AS usec
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..49.55 rows=2260 width=32)
           timestamp          | quarter | msec  |   usec   
 -----------------------------+---------+-------+----------
  -infinity                   |         |       |         
@@ -1508,7 +1508,7 @@ Query Text: SELECT d1 as "timestamp",
    date_part( 'isodow', d1) AS isodow, date_part( 'dow', d1) AS dow,
    date_part( 'doy', d1) AS doy
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=48)
+Seq Scan on timestamp_tbl  (cost=0.00..60.85 rows=2260 width=48)
           timestamp          |  isoyear  | week | isodow | dow | doy 
 -----------------------------+-----------+------+--------+-----+-----
  -infinity                   | -Infinity |      |        |     |    
@@ -1593,7 +1593,7 @@ Query Text: SELECT d1 as "timestamp",
    round(date_part( 'julian', d1)) AS julian,
    date_part( 'epoch', d1) AS epoch
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=48)
+Seq Scan on timestamp_tbl  (cost=0.00..66.50 rows=2260 width=48)
           timestamp          |  decade   |  century  | millennium |  julian   |    epoch     
 -----------------------------+-----------+-----------+------------+-----------+--------------
  -infinity                   | -Infinity | -Infinity |  -Infinity | -Infinity |    -Infinity
@@ -1680,7 +1680,7 @@ Query Text: SELECT d1 as "timestamp",
    round(extract(julian from d1)) AS julian,
    extract(epoch from d1) AS epoch
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=168)
+Seq Scan on timestamp_tbl  (cost=0.00..66.50 rows=2260 width=168)
           timestamp          | microseconds | milliseconds |  seconds  |  julian   |        epoch        
 -----------------------------+--------------+--------------+-----------+-----------+---------------------
  -infinity                   |              |              |           | -Infinity |           -Infinity
@@ -1751,29 +1751,29 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=168)
 (65 rows)
 
 -- value near upper bound uses special case in code
-SELECT date_part('epoch', '294270-01-01 00:00:00'::timestamp);
+SELECT date_part('epoch', 'NNNN'::timestamp);
 INFO:  duration: N ms  plan:
-Query Text: SELECT date_part('epoch', '294270-01-01 00:00:00'::timestamp);
-Result  (cost=N..N rows=NN width=8)
+Query Text: SELECT date_part('epoch', 'NNNN'::timestamp);
+Result  (cost=0.00..0.01 rows=1 width=8)
    date_part   
 ---------------
  9224097091200
 (1 row)
 
-SELECT extract(epoch from '294270-01-01 00:00:00'::timestamp);
+SELECT extract(epoch from 'NNNN'::timestamp);
 INFO:  duration: N ms  plan:
-Query Text: SELECT extract(epoch from '294270-01-01 00:00:00'::timestamp);
-Result  (cost=N..N rows=NN width=32)
+Query Text: SELECT extract(epoch from 'NNNN'::timestamp);
+Result  (cost=0.00..0.01 rows=1 width=32)
        extract        
 ----------------------
  9224097091200.000000
 (1 row)
 
 -- another internal overflow test case
-SELECT extract(epoch from '5000-01-01 00:00:00'::timestamp);
+SELECT extract(epoch from 'NNNN'::timestamp);
 INFO:  duration: N ms  plan:
-Query Text: SELECT extract(epoch from '5000-01-01 00:00:00'::timestamp);
-Result  (cost=N..N rows=NN width=32)
+Query Text: SELECT extract(epoch from 'NNNN'::timestamp);
+Result  (cost=0.00..0.01 rows=1 width=32)
       extract       
 --------------------
  95617584000.000000
@@ -1783,7 +1783,7 @@ Result  (cost=N..N rows=NN width=32)
 SELECT timestamp '294276-12-31 23:59:59' - timestamp '1999-12-23 19:59:04.224193' AS ok;
 INFO:  duration: N ms  plan:
 Query Text: SELECT timestamp '294276-12-31 23:59:59' - timestamp '1999-12-23 19:59:04.224193' AS ok;
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
                    ok                    
 -----------------------------------------
  @ 106751991 days 4 hours 54.775807 secs
@@ -1797,7 +1797,7 @@ SELECT to_char(d1, 'DAY Day day DY Dy dy MONTH Month month RM MON Mon mon')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'DAY Day day DY Dy dy MONTH Month month RM MON Mon mon')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
                                          to_char                                          
 ------------------------------------------------------------------------------------------
  
@@ -1872,7 +1872,7 @@ SELECT to_char(d1, 'FMDAY FMDay FMday FMMONTH FMMonth FMmonth FMRM')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'FMDAY FMDay FMday FMMONTH FMMonth FMmonth FMRM')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
                            to_char                            
 --------------------------------------------------------------
  
@@ -1947,7 +1947,7 @@ SELECT to_char(d1, 'Y,YYY YYYY YYY YY Y CC Q MM WW DDD DD D J')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'Y,YYY YYYY YYY YY Y CC Q MM WW DDD DD D J')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
                      to_char                      
 --------------------------------------------------
  
@@ -2022,7 +2022,7 @@ SELECT to_char(d1, 'FMY,YYY FMYYYY FMYYY FMYY FMY FMCC FMQ FMMM FMWW FMDDD FMDD 
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'FMY,YYY FMYYYY FMYYY FMYY FMY FMCC FMQ FMMM FMWW FMDDD FMDD FMD FMJ')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
                      to_char                     
 -------------------------------------------------
  
@@ -2097,7 +2097,7 @@ SELECT to_char(d1, 'HH HH12 HH24 MI SS SSSS')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'HH HH12 HH24 MI SS SSSS')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
        to_char        
 ----------------------
  
@@ -2172,7 +2172,7 @@ SELECT to_char(d1, E'"HH:MI:SS is" HH:MI:SS "\\"text between quote marks\\""')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, E'"HH:MI:SS is" HH:MI:SS "\\"text between quote marks\\""')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
                      to_char                     
 -------------------------------------------------
  
@@ -2247,7 +2247,7 @@ SELECT to_char(d1, 'HH24--text--MI--text--SS')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'HH24--text--MI--text--SS')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
         to_char         
 ------------------------
  
@@ -2322,7 +2322,7 @@ SELECT to_char(d1, 'YYYYTH YYYYth Jth')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'YYYYTH YYYYth Jth')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
          to_char         
 -------------------------
  
@@ -2397,7 +2397,7 @@ SELECT to_char(d1, 'YYYY A.D. YYYY a.d. YYYY bc HH:MI:SS P.M. HH:MI:SS p.m. HH:M
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'YYYY A.D. YYYY a.d. YYYY bc HH:MI:SS P.M. HH:MI:SS p.m. HH:MI:SS pm')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
                                to_char                               
 ---------------------------------------------------------------------
  
@@ -2472,7 +2472,7 @@ SELECT to_char(d1, 'IYYY IYY IY I IW IDDD ID')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'IYYY IYY IY I IW IDDD ID')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
         to_char         
 ------------------------
  
@@ -2547,7 +2547,7 @@ SELECT to_char(d1, 'FMIYYY FMIYY FMIY FMI FMIW FMIDDD FMID')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d1, 'FMIYYY FMIYY FMIY FMI FMIW FMIDDD FMID')
    FROM TIMESTAMP_TBL;
-Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
+Seq Scan on timestamp_tbl  (cost=0.00..38.25 rows=2260 width=32)
         to_char         
 ------------------------
  
@@ -2619,7 +2619,7 @@ Seq Scan on timestamp_tbl  (cost=N..N rows=NN width=32)
 
 SELECT to_char(d, 'FF1 FF2 FF3 FF4 FF5 FF6  ff1 ff2 ff3 ff4 ff5 ff6  MS US')
    FROM (VALUES
-       ('2018-11-02 12:34:56'::timestamp),
+       ('NNNN'::timestamp),
        ('2018-11-02 12:34:56.78'),
        ('2018-11-02 12:34:56.78901'),
        ('2018-11-02 12:34:56.78901234')
@@ -2627,12 +2627,12 @@ SELECT to_char(d, 'FF1 FF2 FF3 FF4 FF5 FF6  ff1 ff2 ff3 ff4 ff5 ff6  MS US')
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_char(d, 'FF1 FF2 FF3 FF4 FF5 FF6  ff1 ff2 ff3 ff4 ff5 ff6  MS US')
    FROM (VALUES
-       ('2018-11-02 12:34:56'::timestamp),
+       ('NNNN'::timestamp),
        ('2018-11-02 12:34:56.78'),
        ('2018-11-02 12:34:56.78901'),
        ('2018-11-02 12:34:56.78901234')
    ) d(d);
-Values Scan on "*VALUES*"  (cost=N..N rows=NN width=32)
+Values Scan on "*VALUES*"  (cost=0.00..0.06 rows=4 width=32)
                               to_char                               
 --------------------------------------------------------------------
  0 00 000 0000 00000 000000  0 00 000 0000 00000 000000  000 000000
@@ -2651,7 +2651,7 @@ Query Text: SELECT i,
        to_char(i * interval '1mon', 'rm'),
        to_char(i * interval '1mon', 'RM')
     FROM generate_series(-13, 13) i;
-Function Scan on generate_series i  (cost=N..N rows=NN width=68)
+Function Scan on generate_series i  (cost=0.00..0.68 rows=27 width=68)
   i  | to_char | to_char 
 -----+---------+---------
  -13 | xii     | XII 
@@ -2687,7 +2687,7 @@ Function Scan on generate_series i  (cost=N..N rows=NN width=68)
 SELECT make_timestamp(2014, 12, 28, 6, 30, 45.887);
 INFO:  duration: N ms  plan:
 Query Text: SELECT make_timestamp(2014, 12, 28, 6, 30, 45.887);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         make_timestamp        
 ------------------------------
  Sun Dec 28 06:30:45.887 2014
@@ -2696,7 +2696,7 @@ Result  (cost=N..N rows=NN width=8)
 SELECT make_timestamp(-44, 3, 15, 12, 30, 15);
 INFO:  duration: N ms  plan:
 Query Text: SELECT make_timestamp(-44, 3, 15, 12, 30, 15);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
        make_timestamp        
 -----------------------------
  Fri Mar 15 12:30:15 0044 BC
@@ -2706,14 +2706,14 @@ Result  (cost=N..N rows=NN width=8)
 select make_timestamp(0, 7, 15, 12, 30, 15);
 ERROR:  date field value out of range: 0-07-15
 -- generate_series for timestamp
-select * from generate_series('2020-01-01 00:00'::timestamp,
-                              '2020-01-02 03:00'::timestamp,
+select * from generate_series('NNNN'::timestamp,
+                              'NNNN'::timestamp,
                               '1 hour'::interval);
 INFO:  duration: N ms  plan:
-Query Text: select * from generate_series('2020-01-01 00:00'::timestamp,
-                              '2020-01-02 03:00'::timestamp,
+Query Text: select * from generate_series('NNNN'::timestamp,
+                              'NNNN'::timestamp,
                               '1 hour'::interval);
-Function Scan on generate_series  (cost=N..N rows=NN width=8)
+Function Scan on generate_series  (cost=0.00..0.28 rows=28 width=8)
      generate_series      
 --------------------------
  Wed Jan 01 00:00:00 2020
@@ -2748,16 +2748,16 @@ Function Scan on generate_series  (cost=N..N rows=NN width=8)
 
 -- the LIMIT should allow this to terminate in a reasonable amount of time
 -- (but that unfortunately doesn't work yet for SELECT * FROM ...)
-select generate_series('2022-01-01 00:00'::timestamp,
+select generate_series('NNNN'::timestamp,
                        'NNNN'::timestamp,
                        '1 month'::interval) limit 10;
 INFO:  duration: N ms  plan:
-Query Text: select generate_series('2022-01-01 00:00'::timestamp,
+Query Text: select generate_series('NNNN'::timestamp,
                        'NNNN'::timestamp,
                        '1 month'::interval) limit 10;
-Limit  (cost=N..N rows=NN width=8)
-  ->  ProjectSet  (cost=N..N rows=NN width=8)
-        ->  Result  (cost=N..N rows=NN width=0)
+Limit  (cost=0.00..0.05 rows=10 width=8)
+  ->  ProjectSet  (cost=0.00..5.02 rows=1000 width=8)
+        ->  Result  (cost=0.00..0.01 rows=1 width=0)
      generate_series      
 --------------------------
  Sat Jan 01 00:00:00 2022
@@ -2773,8 +2773,8 @@ Limit  (cost=N..N rows=NN width=8)
 (10 rows)
 
 -- errors
-select * from generate_series('2020-01-01 00:00'::timestamp,
-                              '2020-01-02 03:00'::timestamp,
+select * from generate_series('NNNN'::timestamp,
+                              'NNNN'::timestamp,
                               '0 hour'::interval);
 ERROR:  step size cannot equal zero
 select generate_series(timestamp '1995-08-06 12:12:12', timestamp '1996-08-06 12:12:12', interval 'infinity');
@@ -2787,7 +2787,7 @@ ERROR:  interval out of range
 select timestamp 'infinity' - timestamp '-infinity';
 INFO:  duration: N ms  plan:
 Query Text: select timestamp 'infinity' - timestamp '-infinity';
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  ?column? 
 ----------
  infinity
@@ -2796,7 +2796,7 @@ Result  (cost=N..N rows=NN width=16)
 select timestamp '-infinity' - timestamp 'infinity';
 INFO:  duration: N ms  plan:
 Query Text: select timestamp '-infinity' - timestamp 'infinity';
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  ?column?  
 -----------
  -infinity
@@ -2807,7 +2807,7 @@ ERROR:  interval out of range
 select timestamp 'infinity' - timestamp '1995-08-06 12:12:12';
 INFO:  duration: N ms  plan:
 Query Text: select timestamp 'infinity' - timestamp '1995-08-06 12:12:12';
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  ?column? 
 ----------
  infinity
@@ -2816,7 +2816,7 @@ Result  (cost=N..N rows=NN width=16)
 select timestamp '-infinity' - timestamp '1995-08-06 12:12:12';
 INFO:  duration: N ms  plan:
 Query Text: select timestamp '-infinity' - timestamp '1995-08-06 12:12:12';
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
  ?column?  
 -----------
  -infinity
@@ -2826,7 +2826,7 @@ Result  (cost=N..N rows=NN width=16)
 select age(timestamp 'infinity');
 INFO:  duration: N ms  plan:
 Query Text: select age(timestamp 'infinity');
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.02 rows=1 width=16)
     age    
 -----------
  -infinity
@@ -2835,7 +2835,7 @@ Result  (cost=N..N rows=NN width=16)
 select age(timestamp '-infinity');
 INFO:  duration: N ms  plan:
 Query Text: select age(timestamp '-infinity');
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.02 rows=1 width=16)
    age    
 ----------
  infinity
@@ -2846,7 +2846,7 @@ ERROR:  interval out of range
 select age(timestamp 'infinity', timestamp '-infinity');
 INFO:  duration: N ms  plan:
 Query Text: select age(timestamp 'infinity', timestamp '-infinity');
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
    age    
 ----------
  infinity
@@ -2855,7 +2855,7 @@ Result  (cost=N..N rows=NN width=16)
 select age(timestamp '-infinity', timestamp 'infinity');
 INFO:  duration: N ms  plan:
 Query Text: select age(timestamp '-infinity', timestamp 'infinity');
-Result  (cost=N..N rows=NN width=16)
+Result  (cost=0.00..0.01 rows=1 width=16)
     age    
 -----------
  -infinity
@@ -2867,7 +2867,7 @@ ERROR:  interval out of range
 select timestamp '1999-12-31 24:00:00';
 INFO:  duration: N ms  plan:
 Query Text: select timestamp '1999-12-31 24:00:00';
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
         timestamp         
 --------------------------
  Sat Jan 01 00:00:00 2000
@@ -2876,7 +2876,7 @@ Result  (cost=N..N rows=NN width=8)
 select make_timestamp(1999, 12, 31, 24, 0, 0);
 INFO:  duration: N ms  plan:
 Query Text: select make_timestamp(1999, 12, 31, 24, 0, 0);
-Result  (cost=N..N rows=NN width=8)
+Result  (cost=0.00..0.01 rows=1 width=8)
       make_timestamp      
 --------------------------
  Sat Jan 01 00:00:00 2000

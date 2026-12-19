@@ -14,20 +14,20 @@ Query Text: INSERT INTO xacttest VALUES
   (100, 99.097),
   (0, 0.09561),
   (42, 324.78);
-Insert on xacttest  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=6)
+Insert on xacttest  (cost=0.00..0.05 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=6)
 INSERT INTO xacttest (a, b) VALUES (777, 777.777);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO xacttest (a, b) VALUES (777, 777.777);
-Insert on xacttest  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=6)
+Insert on xacttest  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=6)
 END;
 -- should retrieve one value--
-SELECT a FROM xacttest WHERE a > 100;
+SELECT a FROM xacttest WHERE a > NNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT a FROM xacttest WHERE a > 100;
-Seq Scan on xacttest  (cost=N..N rows=NN width=2)
-  Filter: (a > 100)
+Query Text: SELECT a FROM xacttest WHERE a > NNN;
+Seq Scan on xacttest  (cost=0.00..40.00 rows=800 width=2)
+  Filter: (a > NNN)
   a  
 -----
  777
@@ -38,13 +38,13 @@ CREATE TABLE disappear (a int4);
 DELETE FROM xacttest;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM xacttest;
-Delete on xacttest  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Delete on xacttest  (cost=0.00..34.00 rows=0 width=0)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
 -- should be empty
 SELECT * FROM xacttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM xacttest;
-Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
  a | b 
 ---+---
 (0 rows)
@@ -54,7 +54,7 @@ ABORT;
 SELECT oid FROM pg_class WHERE relname = 'disappear';
 INFO:  duration: N ms  plan:
 Query Text: SELECT oid FROM pg_class WHERE relname = 'disappear';
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1 width=4)
   Index Cond: (relname = 'disappear'::name)
  oid 
 -----
@@ -64,7 +64,7 @@ Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N..N rows=NN widt
 SELECT * FROM xacttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM xacttest;
-Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
   a  |    b    
 -----+---------
   56 |     7.8
@@ -79,8 +79,8 @@ BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 SELECT COUNT(*) FROM xacttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*) FROM xacttest;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=0)
+Aggregate  (cost=40.00..40.01 rows=1 width=8)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=0)
  count 
 -------
      5
@@ -93,8 +93,8 @@ BEGIN TRANSACTION READ ONLY;
 SELECT COUNT(*) FROM xacttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*) FROM xacttest;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=0)
+Aggregate  (cost=40.00..40.01 rows=1 width=8)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=0)
  count 
 -------
      5
@@ -107,8 +107,8 @@ BEGIN TRANSACTION DEFERRABLE;
 SELECT COUNT(*) FROM xacttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*) FROM xacttest;
-Aggregate  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=0)
+Aggregate  (cost=40.00..40.01 rows=1 width=8)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=0)
  count 
 -------
      5
@@ -128,7 +128,7 @@ SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY, DEFERRABLE; -- ok
 SELECT * FROM writetest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM writetest;
-Seq Scan on writetest  (cost=N..N rows=NN width=4)
+Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -143,7 +143,7 @@ SET TRANSACTION READ ONLY; -- ok
 SELECT * FROM writetest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM writetest;
-Seq Scan on writetest  (cost=N..N rows=NN width=4)
+Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -153,24 +153,7 @@ SET TRANSACTION READ ONLY; -- ok
 SELECT * FROM writetest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM writetest;
-Seq Scan on writetest  (cost=N..N rows=NN width=4)
- a 
----
-(0 rows)
-
-SET TRANSACTION READ ONLY; -- ok
-SET TRANSACTION READ WRITE; --fail
-ERROR:  cannot set transaction read-write mode inside a read-only transaction
-COMMIT;
-BEGIN;
-SET TRANSACTION READ WRITE; -- ok
-SAVEPOINT x;
-SET TRANSACTION READ WRITE; -- ok
-SET TRANSACTION READ ONLY; -- ok
-SELECT * FROM writetest; -- ok
-INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM writetest;
-Seq Scan on writetest  (cost=N..N rows=NN width=4)
+Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -182,11 +165,28 @@ COMMIT;
 BEGIN;
 SET TRANSACTION READ WRITE; -- ok
 SAVEPOINT x;
+SET TRANSACTION READ WRITE; -- ok
 SET TRANSACTION READ ONLY; -- ok
 SELECT * FROM writetest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM writetest;
-Seq Scan on writetest  (cost=N..N rows=NN width=4)
+Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
+ a 
+---
+(0 rows)
+
+SET TRANSACTION READ ONLY; -- ok
+SET TRANSACTION READ WRITE; --fail
+ERROR:  cannot set transaction read-write mode inside a read-only transaction
+COMMIT;
+BEGIN;
+SET TRANSACTION READ WRITE; -- ok
+SAVEPOINT x;
+SET TRANSACTION READ ONLY; -- ok
+SELECT * FROM writetest; -- ok
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM writetest;
+Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -203,7 +203,7 @@ SET TRANSACTION READ ONLY; -- ok
 SELECT * FROM writetest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM writetest;
-Seq Scan on writetest  (cost=N..N rows=NN width=4)
+Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -224,7 +224,7 @@ ERROR:  cannot execute INSERT in a read-only transaction
 SELECT * FROM writetest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM writetest;
-Seq Scan on writetest  (cost=N..N rows=NN width=4)
+Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -232,28 +232,28 @@ Seq Scan on writetest  (cost=N..N rows=NN width=4)
 DELETE FROM temptest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM temptest;
-Delete on temptest  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on temptest  (cost=N..N rows=NN width=6)
-UPDATE temptest SET a = 0 FROM writetest WHERE temptest.a = 1 AND writetest.a = temptest.a; -- ok
+Delete on temptest  (cost=0.00..35.50 rows=0 width=0)
+  ->  Seq Scan on temptest  (cost=0.00..35.50 rows=2550 width=6)
+UPDATE temptest SET a = N FROM writetest WHERE temptest.a = N AND writetest.a = temptest.a; -- ok
 INFO:  duration: N ms  plan:
-Query Text: UPDATE temptest SET a = 0 FROM writetest WHERE temptest.a = 1 AND writetest.a = temptest.a;
-Update on temptest  (cost=N..N rows=NN width=0)
-  ->  Nested Loop  (cost=N..N rows=NN width=16)
-        ->  Seq Scan on temptest  (cost=N..N rows=NN width=10)
-              Filter: (a = 1)
-        ->  Materialize  (cost=N..N rows=NN width=10)
-              ->  Seq Scan on writetest  (cost=N..N rows=NN width=10)
-                    Filter: (a = 1)
-PREPARE test AS UPDATE writetest SET a = 0; -- ok
+Query Text: UPDATE temptest SET a = N FROM writetest WHERE temptest.a = N AND writetest.a = temptest.a;
+Update on temptest  (cost=0.00..85.89 rows=0 width=0)
+  ->  Nested Loop  (cost=0.00..85.89 rows=169 width=16)
+        ->  Seq Scan on temptest  (cost=0.00..41.88 rows=13 width=10)
+              Filter: (a = N)
+        ->  Materialize  (cost=0.00..41.94 rows=13 width=10)
+              ->  Seq Scan on writetest  (cost=0.00..41.88 rows=13 width=10)
+                    Filter: (a = N)
+PREPARE test AS UPDATE writetest SET a = N; -- ok
 EXECUTE test; -- fail
 ERROR:  cannot execute UPDATE in a read-only transaction
 SELECT * FROM writetest, temptest; -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM writetest, temptest;
-Nested Loop  (cost=N..N rows=NN width=8)
-  ->  Seq Scan on writetest  (cost=N..N rows=NN width=4)
-  ->  Materialize  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on temptest  (cost=N..N rows=NN width=4)
+Nested Loop  (cost=0.00..81358.62 rows=6502500 width=8)
+  ->  Seq Scan on writetest  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Materialize  (cost=0.00..48.25 rows=2550 width=4)
+        ->  Seq Scan on temptest  (cost=0.00..35.50 rows=2550 width=4)
  a | a 
 ---+---
 (0 rows)
@@ -284,7 +284,7 @@ COMMIT;
 SELECT * FROM trans_foo;		-- should be empty
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trans_foo;
-Seq Scan on trans_foo  (cost=N..N rows=NN width=4)
+Seq Scan on trans_foo  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -296,7 +296,7 @@ LINE 1: SELECT * FROM trans_bar;
 SELECT * FROM trans_barbaz;	-- should be empty
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trans_barbaz;
-Seq Scan on trans_barbaz  (cost=N..N rows=NN width=4)
+Seq Scan on trans_barbaz  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -304,7 +304,7 @@ Seq Scan on trans_barbaz  (cost=N..N rows=NN width=4)
 SELECT * FROM trans_baz;		-- should be empty
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trans_baz;
-Seq Scan on trans_baz  (cost=N..N rows=NN width=4)
+Seq Scan on trans_baz  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
 (0 rows)
@@ -314,8 +314,8 @@ BEGIN;
 	INSERT INTO trans_foo VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_foo VALUES (1);
-Insert on trans_foo  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_foo  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	SAVEPOINT one;
 		INSERT into trans_bar VALUES (1);
 ERROR:  relation "trans_bar" does not exist
@@ -327,29 +327,29 @@ LINE 1: INSERT into trans_bar VALUES (1);
 		INSERT into trans_barbaz VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT into trans_barbaz VALUES (1);
-Insert on trans_barbaz  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_barbaz  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	RELEASE two;
 	SAVEPOINT three;
 		SAVEPOINT four;
 			INSERT INTO trans_foo VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_foo VALUES (2);
-Insert on trans_foo  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_foo  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 		RELEASE SAVEPOINT four;
 	ROLLBACK TO SAVEPOINT three;
 	RELEASE SAVEPOINT three;
 	INSERT INTO trans_foo VALUES (3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_foo VALUES (3);
-Insert on trans_foo  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_foo  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT;
 SELECT * FROM trans_foo;		-- should have 1 and 3
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trans_foo;
-Seq Scan on trans_foo  (cost=N..N rows=NN width=4)
+Seq Scan on trans_foo  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
  1
@@ -359,7 +359,7 @@ Seq Scan on trans_foo  (cost=N..N rows=NN width=4)
 SELECT * FROM trans_barbaz;	-- should have 1
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trans_barbaz;
-Seq Scan on trans_barbaz  (cost=N..N rows=NN width=4)
+Seq Scan on trans_barbaz  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
  1
@@ -380,20 +380,20 @@ LINE 1: SELECT trans_foo;
 			INSERT INTO savepoints VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (1);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 			SAVEPOINT four;
 				INSERT INTO savepoints VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (2);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 				SAVEPOINT five;
 					INSERT INTO savepoints VALUES (3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (3);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 				ROLLBACK TO SAVEPOINT five;
 COMMIT;
 COMMIT;		-- should not be in a transaction block
@@ -401,7 +401,7 @@ WARNING:  there is no transaction in progress
 SELECT * FROM savepoints;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM savepoints;
-Seq Scan on savepoints  (cost=N..N rows=NN width=4)
+Seq Scan on savepoints  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
  1
@@ -414,31 +414,31 @@ BEGIN;
 		DELETE FROM savepoints WHERE a=1;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM savepoints WHERE a=1;
-Delete on savepoints  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on savepoints  (cost=N..N rows=NN width=6)
-        Filter: (a = 1)
+Delete on savepoints  (cost=0.00..41.88 rows=0 width=0)
+  ->  Seq Scan on savepoints  (cost=0.00..41.88 rows=13 width=6)
+        Filter: (a = N)
 	RELEASE SAVEPOINT one;
 	SAVEPOINT two;
 		DELETE FROM savepoints WHERE a=1;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM savepoints WHERE a=1;
-Delete on savepoints  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on savepoints  (cost=N..N rows=NN width=6)
-        Filter: (a = 1)
+Delete on savepoints  (cost=0.00..41.88 rows=0 width=0)
+  ->  Seq Scan on savepoints  (cost=0.00..41.88 rows=13 width=6)
+        Filter: (a = N)
 		SAVEPOINT three;
 			DELETE FROM savepoints WHERE a=2;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM savepoints WHERE a=2;
-Delete on savepoints  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on savepoints  (cost=N..N rows=NN width=6)
-        Filter: (a = 2)
+Delete on savepoints  (cost=0.00..41.88 rows=0 width=0)
+  ->  Seq Scan on savepoints  (cost=0.00..41.88 rows=13 width=6)
+        Filter: (a = N)
 ROLLBACK;
 COMMIT;		-- should not be in a transaction block
 WARNING:  there is no transaction in progress
 SELECT * FROM savepoints;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM savepoints;
-Seq Scan on savepoints  (cost=N..N rows=NN width=4)
+Seq Scan on savepoints  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
  1
@@ -450,14 +450,14 @@ BEGIN;
 	INSERT INTO savepoints VALUES (4);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (4);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	SAVEPOINT one;
 		INSERT INTO savepoints VALUES (5);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (5);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 		SELECT trans_foo;
 ERROR:  column "trans_foo" does not exist
 LINE 1: SELECT trans_foo;
@@ -466,7 +466,7 @@ COMMIT;
 SELECT * FROM savepoints;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM savepoints;
-Seq Scan on savepoints  (cost=N..N rows=NN width=4)
+Seq Scan on savepoints  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
  1
@@ -477,31 +477,31 @@ BEGIN;
 	INSERT INTO savepoints VALUES (6);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (6);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	SAVEPOINT one;
 		INSERT INTO savepoints VALUES (7);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (7);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	RELEASE SAVEPOINT one;
 	INSERT INTO savepoints VALUES (8);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (8);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT;
 -- rows 6 and 8 should have been created by the same xact
 SELECT a.xmin = b.xmin FROM savepoints a, savepoints b WHERE a.a=6 AND b.a=8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.xmin = b.xmin FROM savepoints a, savepoints b WHERE a.a=6 AND b.a=8;
-Nested Loop  (cost=N..N rows=NN width=1)
-  ->  Seq Scan on savepoints a  (cost=N..N rows=NN width=4)
-        Filter: (a = 6)
-  ->  Materialize  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on savepoints b  (cost=N..N rows=NN width=4)
-              Filter: (a = 8)
+Nested Loop  (cost=0.00..86.32 rows=169 width=1)
+  ->  Seq Scan on savepoints a  (cost=0.00..41.88 rows=13 width=4)
+        Filter: (a = N)
+  ->  Materialize  (cost=0.00..41.94 rows=13 width=4)
+        ->  Seq Scan on savepoints b  (cost=0.00..41.88 rows=13 width=4)
+              Filter: (a = N)
  ?column? 
 ----------
  t
@@ -511,12 +511,12 @@ Nested Loop  (cost=N..N rows=NN width=1)
 SELECT a.xmin = b.xmin FROM savepoints a, savepoints b WHERE a.a=6 AND b.a=7;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.xmin = b.xmin FROM savepoints a, savepoints b WHERE a.a=6 AND b.a=7;
-Nested Loop  (cost=N..N rows=NN width=1)
-  ->  Seq Scan on savepoints a  (cost=N..N rows=NN width=4)
-        Filter: (a = 6)
-  ->  Materialize  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on savepoints b  (cost=N..N rows=NN width=4)
-              Filter: (a = 7)
+Nested Loop  (cost=0.00..86.32 rows=169 width=1)
+  ->  Seq Scan on savepoints a  (cost=0.00..41.88 rows=13 width=4)
+        Filter: (a = N)
+  ->  Materialize  (cost=0.00..41.94 rows=13 width=4)
+        ->  Seq Scan on savepoints b  (cost=0.00..41.88 rows=13 width=4)
+              Filter: (a = N)
  ?column? 
 ----------
  f
@@ -526,25 +526,25 @@ BEGIN;
 	INSERT INTO savepoints VALUES (9);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (9);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	SAVEPOINT one;
 		INSERT INTO savepoints VALUES (10);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (10);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	ROLLBACK TO SAVEPOINT one;
 		INSERT INTO savepoints VALUES (11);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (11);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT;
 SELECT a FROM savepoints WHERE a in (9, 10, 11);
 INFO:  duration: N ms  plan:
 Query Text: SELECT a FROM savepoints WHERE a in (9, 10, 11);
-Seq Scan on savepoints  (cost=N..N rows=NN width=4)
+Seq Scan on savepoints  (cost=0.00..45.06 rows=38 width=4)
   Filter: (a = ANY ('{9,10,11}'::integer[]))
  a  
 ----
@@ -556,12 +556,12 @@ Seq Scan on savepoints  (cost=N..N rows=NN width=4)
 SELECT a.xmin = b.xmin FROM savepoints a, savepoints b WHERE a.a=9 AND b.a=11;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.xmin = b.xmin FROM savepoints a, savepoints b WHERE a.a=9 AND b.a=11;
-Nested Loop  (cost=N..N rows=NN width=1)
-  ->  Seq Scan on savepoints a  (cost=N..N rows=NN width=4)
-        Filter: (a = 9)
-  ->  Materialize  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on savepoints b  (cost=N..N rows=NN width=4)
-              Filter: (a = 11)
+Nested Loop  (cost=0.00..86.32 rows=169 width=1)
+  ->  Seq Scan on savepoints a  (cost=0.00..41.88 rows=13 width=4)
+        Filter: (a = N)
+  ->  Materialize  (cost=0.00..41.94 rows=13 width=4)
+        ->  Seq Scan on savepoints b  (cost=0.00..41.88 rows=13 width=4)
+              Filter: (a = NN)
  ?column? 
 ----------
  f
@@ -571,44 +571,44 @@ BEGIN;
 	INSERT INTO savepoints VALUES (12);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (12);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	SAVEPOINT one;
 		INSERT INTO savepoints VALUES (13);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (13);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 		SAVEPOINT two;
 			INSERT INTO savepoints VALUES (14);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (14);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	ROLLBACK TO SAVEPOINT one;
 		INSERT INTO savepoints VALUES (15);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (15);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 		SAVEPOINT two;
 			INSERT INTO savepoints VALUES (16);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (16);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 			SAVEPOINT three;
 				INSERT INTO savepoints VALUES (17);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (17);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT;
 SELECT a FROM savepoints WHERE a BETWEEN 12 AND 17;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a FROM savepoints WHERE a BETWEEN 12 AND 17;
-Seq Scan on savepoints  (cost=N..N rows=NN width=4)
-  Filter: ((a >= 12) AND (a <= 17))
+Seq Scan on savepoints  (cost=0.00..48.25 rows=13 width=4)
+  Filter: ((a >= NN) AND (a <= NN))
  a  
 ----
  12
@@ -621,38 +621,38 @@ BEGIN;
 	INSERT INTO savepoints VALUES (18);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (18);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	SAVEPOINT one;
 		INSERT INTO savepoints VALUES (19);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (19);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 		SAVEPOINT two;
 			INSERT INTO savepoints VALUES (20);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (20);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	ROLLBACK TO SAVEPOINT one;
 		INSERT INTO savepoints VALUES (21);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (21);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	ROLLBACK TO SAVEPOINT one;
 		INSERT INTO savepoints VALUES (22);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO savepoints VALUES (22);
-Insert on savepoints  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on savepoints  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT;
 SELECT a FROM savepoints WHERE a BETWEEN 18 AND 22;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a FROM savepoints WHERE a BETWEEN 18 AND 22;
-Seq Scan on savepoints  (cost=N..N rows=NN width=4)
-  Filter: ((a >= 18) AND (a <= 22))
+Seq Scan on savepoints  (cost=0.00..48.25 rows=13 width=4)
+  Filter: ((a >= NN) AND (a <= NN))
  a  
 ----
  18
@@ -680,7 +680,7 @@ ERROR:  current transaction is aborted, commands ignored until end of transactio
   SELECT 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -690,7 +690,7 @@ COMMIT;
 SELECT 1;			-- this should work
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -750,7 +750,7 @@ BEGIN;
 	CLOSE c;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c CURSOR FOR SELECT unique2 FROM tenk1 ORDER BY unique2;
-Index Only Scan using tenk1_unique2 on tenk1  (cost=N..N rows=NN width=4)
+Index Only Scan using tenk1_unique2 on tenk1  (cost=0.29..266.29 rows=10000 width=4)
 	DECLARE c CURSOR FOR SELECT unique2/0 FROM tenk1 ORDER BY unique2;
 	SAVEPOINT two;
 		FETCH 10 FROM c;
@@ -773,7 +773,7 @@ COMMIT;
 select * from xacttest;
 INFO:  duration: N ms  plan:
 Query Text: select * from xacttest;
-Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
   a  |    b    
 -----+---------
   56 |     7.8
@@ -786,32 +786,32 @@ Seq Scan on xacttest  (cost=N..N rows=NN width=6)
 create or replace function max_xacttest() returns smallint language sql as
 'select max(a) from xacttest' stable;
 begin;
-update xacttest set a = max_xacttest() + 10 where a > 0;
+update xacttest set a = max_xacttest() + 10 where a > N;
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
-Query Text: update xacttest set a = max_xacttest() + 10 where a > 0;
-Update on xacttest  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=8)
-        Filter: (a > 0)
+Query Text: update xacttest set a = max_xacttest() + 10 where a > N;
+Update on xacttest  (cost=0.00..244.00 rows=0 width=0)
+  ->  Seq Scan on xacttest  (cost=0.00..244.00 rows=800 width=8)
+        Filter: (a > N)
 select * from xacttest;
 INFO:  duration: N ms  plan:
 Query Text: select * from xacttest;
-Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
   a  |    b    
 -----+---------
    0 | 0.09561
@@ -826,32 +826,32 @@ rollback;
 create or replace function max_xacttest() returns smallint language sql as
 'select max(a) from xacttest' volatile;
 begin;
-update xacttest set a = max_xacttest() + 10 where a > 0;
+update xacttest set a = max_xacttest() + 10 where a > N;
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: select max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
-Query Text: update xacttest set a = max_xacttest() + 10 where a > 0;
-Update on xacttest  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=8)
-        Filter: (a > 0)
+Query Text: update xacttest set a = max_xacttest() + 10 where a > N;
+Update on xacttest  (cost=0.00..244.00 rows=0 width=0)
+  ->  Seq Scan on xacttest  (cost=0.00..244.00 rows=800 width=8)
+        Filter: (a > N)
 select * from xacttest;
 INFO:  duration: N ms  plan:
 Query Text: select * from xacttest;
-Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
   a  |    b    
 -----+---------
    0 | 0.09561
@@ -866,32 +866,32 @@ rollback;
 create or replace function max_xacttest() returns smallint language plpgsql as
 'begin return max(a) from xacttest; end' stable;
 begin;
-update xacttest set a = max_xacttest() + 10 where a > 0;
+update xacttest set a = max_xacttest() + 10 where a > N;
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
-Query Text: update xacttest set a = max_xacttest() + 10 where a > 0;
-Update on xacttest  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=8)
-        Filter: (a > 0)
+Query Text: update xacttest set a = max_xacttest() + 10 where a > N;
+Update on xacttest  (cost=0.00..244.00 rows=0 width=0)
+  ->  Seq Scan on xacttest  (cost=0.00..244.00 rows=800 width=8)
+        Filter: (a > N)
 select * from xacttest;
 INFO:  duration: N ms  plan:
 Query Text: select * from xacttest;
-Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
   a  |    b    
 -----+---------
    0 | 0.09561
@@ -905,32 +905,32 @@ rollback;
 create or replace function max_xacttest() returns smallint language plpgsql as
 'begin return max(a) from xacttest; end' volatile;
 begin;
-update xacttest set a = max_xacttest() + 10 where a > 0;
+update xacttest set a = max_xacttest() + 10 where a > N;
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
 Query Text: max(a) from xacttest
-Aggregate  (cost=N..N rows=NN width=2)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=2)
+Aggregate  (cost=40.00..40.01 rows=1 width=2)
+  ->  Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=2)
 INFO:  duration: N ms  plan:
-Query Text: update xacttest set a = max_xacttest() + 10 where a > 0;
-Update on xacttest  (cost=N..N rows=NN width=0)
-  ->  Seq Scan on xacttest  (cost=N..N rows=NN width=8)
-        Filter: (a > 0)
+Query Text: update xacttest set a = max_xacttest() + 10 where a > N;
+Update on xacttest  (cost=0.00..244.00 rows=0 width=0)
+  ->  Seq Scan on xacttest  (cost=0.00..244.00 rows=800 width=8)
+        Filter: (a > N)
 select * from xacttest;
 INFO:  duration: N ms  plan:
 Query Text: select * from xacttest;
-Seq Scan on xacttest  (cost=N..N rows=NN width=6)
+Seq Scan on xacttest  (cost=0.00..34.00 rows=2400 width=6)
   a  |    b    
 -----+---------
    0 | 0.09561
@@ -948,8 +948,8 @@ BEGIN;
 		INSERT INTO koju VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO koju VALUES (1);
-Insert on koju  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on koju  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 		INSERT INTO koju VALUES (1);
 ERROR:  duplicate key value violates unique constraint "koju_a_key"
 DETAIL:  Key (a)=(1) already exists.
@@ -958,8 +958,8 @@ DETAIL:  Key (a)=(1) already exists.
 	INSERT INTO koju VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO koju VALUES (1);
-Insert on koju  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on koju  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 	INSERT INTO koju VALUES (1);
 ERROR:  duplicate key value violates unique constraint "koju_a_key"
 DETAIL:  Key (a)=(1) already exists.
@@ -980,13 +980,13 @@ create table revalidate_bug (c float8 unique);
 insert into revalidate_bug values (1);
 INFO:  duration: N ms  plan:
 Query Text: insert into revalidate_bug values (1);
-Insert on revalidate_bug  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on revalidate_bug  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
 insert into revalidate_bug values (inverse(0));
 INFO:  duration: N ms  plan:
 Query Text: insert into revalidate_bug values (inverse(0));
-Insert on revalidate_bug  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=8)
+Insert on revalidate_bug  (cost=0.00..0.26 rows=0 width=0)
+  ->  Result  (cost=0.00..0.26 rows=1 width=8)
 drop table revalidate_bug;
 drop function inverse(int);
 -- verify that cursors created during an aborted subtransaction are
@@ -998,13 +998,13 @@ create table trans_abc (a int);
 insert into trans_abc values (5);
 INFO:  duration: N ms  plan:
 Query Text: insert into trans_abc values (5);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 insert into trans_abc values (10);
 INFO:  duration: N ms  plan:
 Query Text: insert into trans_abc values (10);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 declare foo cursor for select * from trans_abc;
 fetch from foo;
  a 
@@ -1022,18 +1022,18 @@ create table trans_abc (a int);
 insert into trans_abc values (5);
 INFO:  duration: N ms  plan:
 Query Text: insert into trans_abc values (5);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 insert into trans_abc values (10);
 INFO:  duration: N ms  plan:
 Query Text: insert into trans_abc values (10);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 insert into trans_abc values (15);
 INFO:  duration: N ms  plan:
 Query Text: insert into trans_abc values (15);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 declare foo cursor for select * from trans_abc;
 fetch from foo;
  a 
@@ -1128,13 +1128,13 @@ SHOW transaction_deferrable;
 INSERT INTO trans_abc VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (1);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO trans_abc VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (2);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT AND CHAIN;  -- TBLOCK_END
 SHOW transaction_isolation;
  transaction_isolation 
@@ -1182,8 +1182,8 @@ SHOW transaction_deferrable;
 INSERT INTO trans_abc VALUES (4);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (4);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT;
 START TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE, DEFERRABLE;
 SHOW transaction_isolation;
@@ -1231,8 +1231,8 @@ SHOW transaction_deferrable;
 INSERT INTO trans_abc VALUES (5);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (5);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 COMMIT;
 START TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE, DEFERRABLE;
 SHOW transaction_isolation;
@@ -1337,8 +1337,8 @@ SHOW transaction_deferrable;
 INSERT INTO trans_abc VALUES (6);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (6);
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ROLLBACK AND CHAIN;  -- TBLOCK_ABORT_PENDING
 SHOW transaction_isolation;
  transaction_isolation 
@@ -1466,9 +1466,9 @@ ERROR:  ROLLBACK AND CHAIN can only be used in transaction blocks
 SELECT * FROM trans_abc ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trans_abc ORDER BY 1;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=179.78..186.16 rows=2550 width=4)
   Sort Key: a
-  ->  Seq Scan on trans_abc  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on trans_abc  (cost=0.00..35.50 rows=2550 width=4)
  a 
 ---
  1
@@ -1488,10 +1488,10 @@ create temp table i_table (f1 int);
 SELECT 1\; SELECT 2\; SELECT 3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; SELECT 2; SELECT 3;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; SELECT 2; SELECT 3;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -1499,7 +1499,7 @@ Result  (cost=N..N rows=NN width=4)
 
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; SELECT 2; SELECT 3;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         2
@@ -1514,11 +1514,11 @@ Result  (cost=N..N rows=NN width=4)
 insert into i_table values(1)\; select * from i_table;
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(1); select * from i_table;
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(1); select * from i_table;
-Seq Scan on i_table  (cost=N..N rows=NN width=4)
+Seq Scan on i_table  (cost=0.00..35.50 rows=2550 width=4)
  f1 
 ----
   1
@@ -1528,11 +1528,11 @@ Seq Scan on i_table  (cost=N..N rows=NN width=4)
 insert into i_table values(2)\; select * from i_table\; select 1/0;
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(2); select * from i_table; select 1/0;
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(2); select * from i_table; select 1/0;
-Seq Scan on i_table  (cost=N..N rows=NN width=4)
+Seq Scan on i_table  (cost=0.00..35.50 rows=2550 width=4)
  f1 
 ----
   1
@@ -1543,7 +1543,7 @@ ERROR:  division by zero
 select * from i_table;
 INFO:  duration: N ms  plan:
 Query Text: select * from i_table;
-Seq Scan on i_table  (cost=N..N rows=NN width=4)
+Seq Scan on i_table  (cost=0.00..35.50 rows=2550 width=4)
  f1 
 ----
   1
@@ -1555,15 +1555,15 @@ WARNING:  there is no transaction in progress
 begin\; insert into i_table values(3)\; commit;
 INFO:  duration: N ms  plan:
 Query Text: begin; insert into i_table values(3); commit;
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 rollback;  -- we are not in a transaction at this point
 WARNING:  there is no transaction in progress
 begin\; insert into i_table values(4)\; rollback;
 INFO:  duration: N ms  plan:
 Query Text: begin; insert into i_table values(4); rollback;
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 rollback;  -- we are not in a transaction at this point
 WARNING:  there is no transaction in progress
 -- begin converts implicit transaction into a regular one that
@@ -1571,11 +1571,11 @@ WARNING:  there is no transaction in progress
 select 1\; begin\; insert into i_table values(5);
 INFO:  duration: N ms  plan:
 Query Text: select 1; begin; insert into i_table values(5);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: select 1; begin; insert into i_table values(5);
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -1585,11 +1585,11 @@ commit;
 select 1\; begin\; insert into i_table values(6);
 INFO:  duration: N ms  plan:
 Query Text: select 1; begin; insert into i_table values(6);
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: select 1; begin; insert into i_table values(6);
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -1600,24 +1600,24 @@ rollback;
 insert into i_table values(7)\; commit\; insert into i_table values(8)\; select 1/0;
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(7); commit; insert into i_table values(8); select 1/0;
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 WARNING:  there is no transaction in progress
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(7); commit; insert into i_table values(8); select 1/0;
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ERROR:  division by zero
 -- similarly, rollback aborts but issues a warning.
 insert into i_table values(9)\; rollback\; select 2;
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(9); rollback; select 2;
-Insert on i_table  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on i_table  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 WARNING:  there is no transaction in progress
 INFO:  duration: N ms  plan:
 Query Text: insert into i_table values(9); rollback; select 2;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         2
@@ -1626,7 +1626,7 @@ Result  (cost=N..N rows=NN width=4)
 select * from i_table;
 INFO:  duration: N ms  plan:
 Query Text: select * from i_table;
-Seq Scan on i_table  (cost=N..N rows=NN width=4)
+Seq Scan on i_table  (cost=0.00..35.50 rows=2550 width=4)
  f1 
 ----
   1
@@ -1641,7 +1641,7 @@ WARNING:  there is no transaction in progress
 SELECT 1\; VACUUM;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; VACUUM;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -1651,7 +1651,7 @@ ERROR:  VACUUM cannot run inside a transaction block
 SELECT 1\; COMMIT\; VACUUM;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; COMMIT; VACUUM;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 WARNING:  there is no transaction in progress
  ?column? 
 ----------
@@ -1663,7 +1663,7 @@ ERROR:  VACUUM cannot run inside a transaction block
 SELECT 1\; SAVEPOINT sp;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; SAVEPOINT sp;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -1673,7 +1673,7 @@ ERROR:  SAVEPOINT can only be used in transaction blocks
 SELECT 1\; COMMIT\; SAVEPOINT sp;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; COMMIT; SAVEPOINT sp;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
 WARNING:  there is no transaction in progress
  ?column? 
 ----------
@@ -1686,7 +1686,7 @@ ERROR:  ROLLBACK TO SAVEPOINT can only be used in transaction blocks
 SELECT 2\; RELEASE SAVEPOINT sp\; SELECT 3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 2; RELEASE SAVEPOINT sp; SELECT 3;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         2
@@ -1697,7 +1697,7 @@ ERROR:  RELEASE SAVEPOINT can only be used in transaction blocks
 SELECT 1\; BEGIN\; SAVEPOINT sp\; ROLLBACK TO SAVEPOINT sp\; COMMIT;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 1; BEGIN; SAVEPOINT sp; ROLLBACK TO SAVEPOINT sp; COMMIT;
-Result  (cost=N..N rows=NN width=4)
+Result  (cost=0.00..0.01 rows=1 width=4)
  ?column? 
 ----------
         1
@@ -1725,44 +1725,44 @@ CREATE TABLE trans_abc (a int);
 INSERT INTO trans_abc VALUES (7)\; COMMIT\; INSERT INTO trans_abc VALUES (8)\; COMMIT AND CHAIN;  -- 7 commit, 8 error
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (7); COMMIT; INSERT INTO trans_abc VALUES (8); COMMIT AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 WARNING:  there is no transaction in progress
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (7); COMMIT; INSERT INTO trans_abc VALUES (8); COMMIT AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ERROR:  COMMIT AND CHAIN can only be used in transaction blocks
 INSERT INTO trans_abc VALUES (9)\; ROLLBACK\; INSERT INTO trans_abc VALUES (10)\; ROLLBACK AND CHAIN;  -- 9 rollback, 10 error
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (9); ROLLBACK; INSERT INTO trans_abc VALUES (10); ROLLBACK AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 WARNING:  there is no transaction in progress
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (9); ROLLBACK; INSERT INTO trans_abc VALUES (10); ROLLBACK AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ERROR:  ROLLBACK AND CHAIN can only be used in transaction blocks
 -- COMMIT/ROLLBACK AND CHAIN + COMMIT/ROLLBACK
 INSERT INTO trans_abc VALUES (11)\; COMMIT AND CHAIN\; INSERT INTO trans_abc VALUES (12)\; COMMIT;  -- 11 error, 12 not reached
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (11); COMMIT AND CHAIN; INSERT INTO trans_abc VALUES (12); COMMIT;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ERROR:  COMMIT AND CHAIN can only be used in transaction blocks
 INSERT INTO trans_abc VALUES (13)\; ROLLBACK AND CHAIN\; INSERT INTO trans_abc VALUES (14)\; ROLLBACK;  -- 13 error, 14 not reached
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO trans_abc VALUES (13); ROLLBACK AND CHAIN; INSERT INTO trans_abc VALUES (14); ROLLBACK;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ERROR:  ROLLBACK AND CHAIN can only be used in transaction blocks
 -- START TRANSACTION + COMMIT/ROLLBACK AND CHAIN
 START TRANSACTION ISOLATION LEVEL REPEATABLE READ\; INSERT INTO trans_abc VALUES (15)\; COMMIT AND CHAIN;  -- 15 ok
 INFO:  duration: N ms  plan:
 Query Text: START TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO trans_abc VALUES (15); COMMIT AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 SHOW transaction_isolation;  -- transaction is active at this point
  transaction_isolation 
 -----------------------
@@ -1773,8 +1773,8 @@ COMMIT;
 START TRANSACTION ISOLATION LEVEL REPEATABLE READ\; INSERT INTO trans_abc VALUES (16)\; ROLLBACK AND CHAIN;  -- 16 ok
 INFO:  duration: N ms  plan:
 Query Text: START TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO trans_abc VALUES (16); ROLLBACK AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 SHOW transaction_isolation;  -- transaction is active at this point
  transaction_isolation 
 -----------------------
@@ -1787,12 +1787,12 @@ SET default_transaction_isolation = 'read committed';
 START TRANSACTION ISOLATION LEVEL REPEATABLE READ\; INSERT INTO trans_abc VALUES (17)\; COMMIT\; INSERT INTO trans_abc VALUES (18)\; COMMIT AND CHAIN;  -- 17 commit, 18 error
 INFO:  duration: N ms  plan:
 Query Text: START TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO trans_abc VALUES (17); COMMIT; INSERT INTO trans_abc VALUES (18); COMMIT AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: START TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO trans_abc VALUES (17); COMMIT; INSERT INTO trans_abc VALUES (18); COMMIT AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ERROR:  COMMIT AND CHAIN can only be used in transaction blocks
 SHOW transaction_isolation;  -- out of transaction block
  transaction_isolation 
@@ -1803,12 +1803,12 @@ SHOW transaction_isolation;  -- out of transaction block
 START TRANSACTION ISOLATION LEVEL REPEATABLE READ\; INSERT INTO trans_abc VALUES (19)\; ROLLBACK\; INSERT INTO trans_abc VALUES (20)\; ROLLBACK AND CHAIN;  -- 19 rollback, 20 error
 INFO:  duration: N ms  plan:
 Query Text: START TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO trans_abc VALUES (19); ROLLBACK; INSERT INTO trans_abc VALUES (20); ROLLBACK AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: START TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO trans_abc VALUES (19); ROLLBACK; INSERT INTO trans_abc VALUES (20); ROLLBACK AND CHAIN;
-Insert on trans_abc  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on trans_abc  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 ERROR:  ROLLBACK AND CHAIN can only be used in transaction blocks
 SHOW transaction_isolation;  -- out of transaction block
  transaction_isolation 
@@ -1820,9 +1820,9 @@ RESET default_transaction_isolation;
 SELECT * FROM trans_abc ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM trans_abc ORDER BY 1;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=179.78..186.16 rows=2550 width=4)
   Sort Key: a
-  ->  Seq Scan on trans_abc  (cost=N..N rows=NN width=4)
+  ->  Seq Scan on trans_abc  (cost=0.00..35.50 rows=2550 width=4)
  a  
 ----
   7

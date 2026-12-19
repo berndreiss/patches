@@ -1,0 +1,3195 @@
+--
+-- PARTITION_AGGREGATE
+-- Test partitionwise aggregation on partitioned tables
+--
+-- Note: to ensure plan stability, it's a good idea to make the partitions of
+-- any one partitioned table in this test all have different numbers of rows.
+--
+-- Enable partitionwise aggregate, which by default is disabled.
+SET enable_partitionwise_aggregate TO true;
+-- Enable partitionwise join, which by default is disabled.
+SET enable_partitionwise_join TO true;
+-- Disable parallel plans.
+SET max_parallel_workers_per_gather TO 0;
+-- Disable incremental sort, which can influence selected plans due to fuzz factor.
+SET enable_incremental_sort TO off;
+-- Disable eager aggregation, which can interfere with the generation of partitionwise aggregation.
+SET enable_eager_aggregate TO off;
+--
+-- Tests for list partitioned tables.
+--
+CREATE TABLE pagg_tab (a int, b int, c text, d int) PARTITION BY LIST(c);
+CREATE TABLE pagg_tab_p1 PARTITION OF pagg_tab FOR VALUES IN ('0000', '0001', '0002', '0003', '0004');
+CREATE TABLE pagg_tab_p2 PARTITION OF pagg_tab FOR VALUES IN ('0005', '0006', '0007', '0008');
+CREATE TABLE pagg_tab_p3 PARTITION OF pagg_tab FOR VALUES IN ('0009', '0010', '0011');
+INSERT INTO pagg_tab SELECT i % 20, i % 30, to_char(i % 12, 'FM0000'), i % 30 FROM generate_series(0, 2999) i;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO pagg_tab SELECT i % 20, i % 30, to_char(i % 12, 'FM0000'), i % 30 FROM generate_series(0, 2999) i;
+Insert on pagg_tab  (cost=0.00..67.50 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..67.50 rows=3000 width=44)
+ANALYZE pagg_tab;
+-- When GROUP BY clause matches; full aggregation is performed for each partition.
+EXPLAIN (COSTS OFF)
+SELECT c, sum(a), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY c HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c, sum(a), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY c HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=102.77..102.78 rows=4 width=61)
+  Sort Key: pagg_tab.c, (sum(pagg_tab.a)), (avg(pagg_tab.b))
+  ->  Append  (cost=42.38..102.73 rows=4 width=61)
+        ->  HashAggregate  (cost=42.38..42.46 rows=2 width=61)
+              Group Key: pagg_tab.c
+              Filter: (avg(pagg_tab.d) < '15'::numeric)
+              ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=17)
+        ->  HashAggregate  (cost=34.50..34.57 rows=1 width=61)
+              Group Key: pagg_tab_1.c
+              Filter: (avg(pagg_tab_1.d) < '15'::numeric)
+              ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=17)
+        ->  HashAggregate  (cost=25.62..25.68 rows=1 width=61)
+              Group Key: pagg_tab_2.c
+              Filter: (avg(pagg_tab_2.d) < '15'::numeric)
+              ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=17)
+                          QUERY PLAN                          
+--------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab.c, (sum(pagg_tab.a)), (avg(pagg_tab.b))
+   ->  Append
+         ->  HashAggregate
+               Group Key: pagg_tab.c
+               Filter: (avg(pagg_tab.d) < '15'::numeric)
+               ->  Seq Scan on pagg_tab_p1 pagg_tab
+         ->  HashAggregate
+               Group Key: pagg_tab_1.c
+               Filter: (avg(pagg_tab_1.d) < '15'::numeric)
+               ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+         ->  HashAggregate
+               Group Key: pagg_tab_2.c
+               Filter: (avg(pagg_tab_2.d) < '15'::numeric)
+               ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(15 rows)
+
+SELECT c, sum(a), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY c HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT c, sum(a), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY c HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=102.77..102.78 rows=4 width=61)
+  Sort Key: pagg_tab.c, (sum(pagg_tab.a)), (avg(pagg_tab.b))
+  ->  Append  (cost=42.38..102.73 rows=4 width=61)
+        ->  HashAggregate  (cost=42.38..42.46 rows=2 width=61)
+              Group Key: pagg_tab.c
+              Filter: (avg(pagg_tab.d) < '15'::numeric)
+              ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=17)
+        ->  HashAggregate  (cost=34.50..34.57 rows=1 width=61)
+              Group Key: pagg_tab_1.c
+              Filter: (avg(pagg_tab_1.d) < '15'::numeric)
+              ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=17)
+        ->  HashAggregate  (cost=25.62..25.68 rows=1 width=61)
+              Group Key: pagg_tab_2.c
+              Filter: (avg(pagg_tab_2.d) < '15'::numeric)
+              ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=17)
+  c   | sum  |         avg         | count | min | max 
+------+------+---------------------+-------+-----+-----
+ 0000 | 2000 | 12.0000000000000000 |   250 |   0 |  24
+ 0001 | 2250 | 13.0000000000000000 |   250 |   1 |  25
+ 0002 | 2500 | 14.0000000000000000 |   250 |   2 |  26
+ 0006 | 2500 | 12.0000000000000000 |   250 |   2 |  24
+ 0007 | 2750 | 13.0000000000000000 |   250 |   3 |  25
+ 0008 | 2000 | 14.0000000000000000 |   250 |   0 |  26
+(6 rows)
+
+-- When GROUP BY clause does not match; partial aggregation is performed for each partition.
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY a HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY a HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=104.74..104.75 rows=7 width=60)
+  Sort Key: pagg_tab.a, (sum(pagg_tab.b)), (avg(pagg_tab.b))
+  ->  Finalize HashAggregate  (cost=104.29..104.64 rows=7 width=60)
+        Group Key: pagg_tab.a
+        Filter: (avg(pagg_tab.d) < '15'::numeric)
+        ->  Append  (cost=42.38..103.33 rows=55 width=92)
+              ->  Partial HashAggregate  (cost=42.38..42.58 rows=20 width=92)
+                    Group Key: pagg_tab.a
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=12)
+              ->  Partial HashAggregate  (cost=34.50..34.70 rows=20 width=92)
+                    Group Key: pagg_tab_1.a
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=12)
+              ->  Partial HashAggregate  (cost=25.62..25.77 rows=15 width=92)
+                    Group Key: pagg_tab_2.a
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=12)
+                          QUERY PLAN                          
+--------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab.a, (sum(pagg_tab.b)), (avg(pagg_tab.b))
+   ->  Finalize HashAggregate
+         Group Key: pagg_tab.a
+         Filter: (avg(pagg_tab.d) < '15'::numeric)
+         ->  Append
+               ->  Partial HashAggregate
+                     Group Key: pagg_tab.a
+                     ->  Seq Scan on pagg_tab_p1 pagg_tab
+               ->  Partial HashAggregate
+                     Group Key: pagg_tab_1.a
+                     ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+               ->  Partial HashAggregate
+                     Group Key: pagg_tab_2.a
+                     ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(15 rows)
+
+SELECT a, sum(b), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY a HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), avg(b), count(*), min(a), max(b) FROM pagg_tab GROUP BY a HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=104.74..104.75 rows=7 width=60)
+  Sort Key: pagg_tab.a, (sum(pagg_tab.b)), (avg(pagg_tab.b))
+  ->  Finalize HashAggregate  (cost=104.29..104.64 rows=7 width=60)
+        Group Key: pagg_tab.a
+        Filter: (avg(pagg_tab.d) < '15'::numeric)
+        ->  Append  (cost=42.38..103.33 rows=55 width=92)
+              ->  Partial HashAggregate  (cost=42.38..42.58 rows=20 width=92)
+                    Group Key: pagg_tab.a
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=12)
+              ->  Partial HashAggregate  (cost=34.50..34.70 rows=20 width=92)
+                    Group Key: pagg_tab_1.a
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=12)
+              ->  Partial HashAggregate  (cost=25.62..25.77 rows=15 width=92)
+                    Group Key: pagg_tab_2.a
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=12)
+ a  | sum  |         avg         | count | min | max 
+----+------+---------------------+-------+-----+-----
+  0 | 1500 | 10.0000000000000000 |   150 |   0 |  20
+  1 | 1650 | 11.0000000000000000 |   150 |   1 |  21
+  2 | 1800 | 12.0000000000000000 |   150 |   2 |  22
+  3 | 1950 | 13.0000000000000000 |   150 |   3 |  23
+  4 | 2100 | 14.0000000000000000 |   150 |   4 |  24
+ 10 | 1500 | 10.0000000000000000 |   150 |  10 |  20
+ 11 | 1650 | 11.0000000000000000 |   150 |  11 |  21
+ 12 | 1800 | 12.0000000000000000 |   150 |  12 |  22
+ 13 | 1950 | 13.0000000000000000 |   150 |  13 |  23
+ 14 | 2100 | 14.0000000000000000 |   150 |  14 |  24
+(10 rows)
+
+-- Check with multiple columns in GROUP BY
+EXPLAIN (COSTS OFF)
+SELECT a, c, count(*) FROM pagg_tab GROUP BY a, c;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, c, count(*) FROM pagg_tab GROUP BY a, c;
+Append  (cost=29.88..75.88 rows=225 width=17)
+  ->  HashAggregate  (cost=29.88..30.88 rows=100 width=17)
+        Group Key: pagg_tab.a, pagg_tab.c
+        ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=9)
+  ->  HashAggregate  (cost=24.50..25.30 rows=80 width=17)
+        Group Key: pagg_tab_1.a, pagg_tab_1.c
+        ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=9)
+  ->  HashAggregate  (cost=18.12..18.57 rows=45 width=17)
+        Group Key: pagg_tab_2.a, pagg_tab_2.c
+        ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=9)
+                   QUERY PLAN                   
+------------------------------------------------
+ Append
+   ->  HashAggregate
+         Group Key: pagg_tab.a, pagg_tab.c
+         ->  Seq Scan on pagg_tab_p1 pagg_tab
+   ->  HashAggregate
+         Group Key: pagg_tab_1.a, pagg_tab_1.c
+         ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+   ->  HashAggregate
+         Group Key: pagg_tab_2.a, pagg_tab_2.c
+         ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(10 rows)
+
+-- Check with multiple columns in GROUP BY, order in GROUP BY is reversed
+EXPLAIN (COSTS OFF)
+SELECT a, c, count(*) FROM pagg_tab GROUP BY c, a;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, c, count(*) FROM pagg_tab GROUP BY c, a;
+Append  (cost=29.88..75.88 rows=225 width=17)
+  ->  HashAggregate  (cost=29.88..30.88 rows=100 width=17)
+        Group Key: pagg_tab.c, pagg_tab.a
+        ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=9)
+  ->  HashAggregate  (cost=24.50..25.30 rows=80 width=17)
+        Group Key: pagg_tab_1.c, pagg_tab_1.a
+        ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=9)
+  ->  HashAggregate  (cost=18.12..18.57 rows=45 width=17)
+        Group Key: pagg_tab_2.c, pagg_tab_2.a
+        ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=9)
+                   QUERY PLAN                   
+------------------------------------------------
+ Append
+   ->  HashAggregate
+         Group Key: pagg_tab.c, pagg_tab.a
+         ->  Seq Scan on pagg_tab_p1 pagg_tab
+   ->  HashAggregate
+         Group Key: pagg_tab_1.c, pagg_tab_1.a
+         ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+   ->  HashAggregate
+         Group Key: pagg_tab_2.c, pagg_tab_2.a
+         ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(10 rows)
+
+-- Check with multiple columns in GROUP BY, order in target-list is reversed
+EXPLAIN (COSTS OFF)
+SELECT c, a, count(*) FROM pagg_tab GROUP BY a, c;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c, a, count(*) FROM pagg_tab GROUP BY a, c;
+Append  (cost=29.88..75.88 rows=225 width=17)
+  ->  HashAggregate  (cost=29.88..30.88 rows=100 width=17)
+        Group Key: pagg_tab.a, pagg_tab.c
+        ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=9)
+  ->  HashAggregate  (cost=24.50..25.30 rows=80 width=17)
+        Group Key: pagg_tab_1.a, pagg_tab_1.c
+        ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=9)
+  ->  HashAggregate  (cost=18.12..18.57 rows=45 width=17)
+        Group Key: pagg_tab_2.a, pagg_tab_2.c
+        ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=9)
+                   QUERY PLAN                   
+------------------------------------------------
+ Append
+   ->  HashAggregate
+         Group Key: pagg_tab.a, pagg_tab.c
+         ->  Seq Scan on pagg_tab_p1 pagg_tab
+   ->  HashAggregate
+         Group Key: pagg_tab_1.a, pagg_tab_1.c
+         ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+   ->  HashAggregate
+         Group Key: pagg_tab_2.a, pagg_tab_2.c
+         ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(10 rows)
+
+-- Test when input relation for grouping is dummy
+EXPLAIN (COSTS OFF)
+SELECT c, sum(a) FROM pagg_tab WHERE N = N GROUP BY c;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c, sum(a) FROM pagg_tab WHERE N = N GROUP BY c;
+HashAggregate  (cost=0.00..0.01 rows=1 width=40)
+  Group Key: c
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+        Replaces: Scan on pagg_tab
+        One-Time Filter: false
+             QUERY PLAN             
+------------------------------------
+ HashAggregate
+   Group Key: c
+   ->  Result
+         Replaces: Scan on pagg_tab
+         One-Time Filter: false
+(5 rows)
+
+SELECT c, sum(a) FROM pagg_tab WHERE N = N GROUP BY c;
+INFO:  duration: N ms  plan:
+Query Text: SELECT c, sum(a) FROM pagg_tab WHERE N = N GROUP BY c;
+HashAggregate  (cost=0.00..0.01 rows=1 width=40)
+  Group Key: c
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+        Replaces: Scan on pagg_tab
+        One-Time Filter: false
+ c | sum 
+---+-----
+(0 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT c, sum(a) FROM pagg_tab WHERE c = 'x' GROUP BY c;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c, sum(a) FROM pagg_tab WHERE c = 'x' GROUP BY c;
+GroupAggregate  (cost=0.00..0.01 rows=1 width=40)
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+        Replaces: Scan on pagg_tab
+        One-Time Filter: false
+             QUERY PLAN             
+------------------------------------
+ GroupAggregate
+   ->  Result
+         Replaces: Scan on pagg_tab
+         One-Time Filter: false
+(4 rows)
+
+SELECT c, sum(a) FROM pagg_tab WHERE c = 'x' GROUP BY c;
+INFO:  duration: N ms  plan:
+Query Text: SELECT c, sum(a) FROM pagg_tab WHERE c = 'x' GROUP BY c;
+GroupAggregate  (cost=0.00..0.01 rows=1 width=40)
+  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+        Replaces: Scan on pagg_tab
+        One-Time Filter: false
+ c | sum 
+---+-----
+(0 rows)
+
+-- Test GroupAggregate paths by disabling hash aggregates.
+SET enable_hashagg TO false;
+-- When GROUP BY clause matches full aggregation is performed for each partition.
+EXPLAIN (COSTS OFF)
+SELECT c, sum(a), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c, sum(a), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=245.21..245.22 rows=4 width=53)
+  Sort Key: pagg_tab.c, (sum(pagg_tab.a)), (avg(pagg_tab.b))
+  ->  Append  (cost=84.80..245.17 rows=4 width=53)
+        ->  GroupAggregate  (cost=84.80..103.64 rows=2 width=53)
+              Group Key: pagg_tab.c
+              Filter: (avg(pagg_tab.d) < '15'::numeric)
+              ->  Sort  (cost=84.80..87.92 rows=1250 width=17)
+                    Sort Key: pagg_tab.c
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=17)
+        ->  GroupAggregate  (cost=66.83..81.90 rows=1 width=53)
+              Group Key: pagg_tab_1.c
+              Filter: (avg(pagg_tab_1.d) < '15'::numeric)
+              ->  Sort  (cost=66.83..69.33 rows=1000 width=17)
+                    Sort Key: pagg_tab_1.c
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=17)
+        ->  GroupAggregate  (cost=48.32..59.62 rows=1 width=53)
+              Group Key: pagg_tab_2.c
+              Filter: (avg(pagg_tab_2.d) < '15'::numeric)
+              ->  Sort  (cost=48.32..50.19 rows=750 width=17)
+                    Sort Key: pagg_tab_2.c
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=17)
+                          QUERY PLAN                          
+--------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab.c, (sum(pagg_tab.a)), (avg(pagg_tab.b))
+   ->  Append
+         ->  GroupAggregate
+               Group Key: pagg_tab.c
+               Filter: (avg(pagg_tab.d) < '15'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab.c
+                     ->  Seq Scan on pagg_tab_p1 pagg_tab
+         ->  GroupAggregate
+               Group Key: pagg_tab_1.c
+               Filter: (avg(pagg_tab_1.d) < '15'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab_1.c
+                     ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+         ->  GroupAggregate
+               Group Key: pagg_tab_2.c
+               Filter: (avg(pagg_tab_2.d) < '15'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab_2.c
+                     ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(21 rows)
+
+SELECT c, sum(a), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT c, sum(a), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=245.21..245.22 rows=4 width=53)
+  Sort Key: pagg_tab.c, (sum(pagg_tab.a)), (avg(pagg_tab.b))
+  ->  Append  (cost=84.80..245.17 rows=4 width=53)
+        ->  GroupAggregate  (cost=84.80..103.64 rows=2 width=53)
+              Group Key: pagg_tab.c
+              Filter: (avg(pagg_tab.d) < '15'::numeric)
+              ->  Sort  (cost=84.80..87.92 rows=1250 width=17)
+                    Sort Key: pagg_tab.c
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=17)
+        ->  GroupAggregate  (cost=66.83..81.90 rows=1 width=53)
+              Group Key: pagg_tab_1.c
+              Filter: (avg(pagg_tab_1.d) < '15'::numeric)
+              ->  Sort  (cost=66.83..69.33 rows=1000 width=17)
+                    Sort Key: pagg_tab_1.c
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=17)
+        ->  GroupAggregate  (cost=48.32..59.62 rows=1 width=53)
+              Group Key: pagg_tab_2.c
+              Filter: (avg(pagg_tab_2.d) < '15'::numeric)
+              ->  Sort  (cost=48.32..50.19 rows=750 width=17)
+                    Sort Key: pagg_tab_2.c
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=17)
+  c   | sum  |         avg         | count 
+------+------+---------------------+-------
+ 0000 | 2000 | 12.0000000000000000 |   250
+ 0001 | 2250 | 13.0000000000000000 |   250
+ 0002 | 2500 | 14.0000000000000000 |   250
+ 0006 | 2500 | 12.0000000000000000 |   250
+ 0007 | 2750 | 13.0000000000000000 |   250
+ 0008 | 2000 | 14.0000000000000000 |   250
+(6 rows)
+
+-- When GROUP BY clause does not match; partial aggregation is performed for each partition.
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=247.36..247.38 rows=7 width=52)
+  Sort Key: pagg_tab.a, (sum(pagg_tab.b)), (avg(pagg_tab.b))
+  ->  Finalize GroupAggregate  (cost=199.97..247.26 rows=7 width=52)
+        Group Key: pagg_tab.a
+        Filter: (avg(pagg_tab.d) < '15'::numeric)
+        ->  Merge Append  (cost=199.97..246.23 rows=55 width=84)
+              Sort Key: pagg_tab.a
+              ->  Partial GroupAggregate  (cost=84.80..103.75 rows=20 width=84)
+                    Group Key: pagg_tab.a
+                    ->  Sort  (cost=84.80..87.92 rows=1250 width=12)
+                          Sort Key: pagg_tab.a
+                          ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=12)
+              ->  Partial GroupAggregate  (cost=66.83..82.03 rows=20 width=84)
+                    Group Key: pagg_tab_1.a
+                    ->  Sort  (cost=66.83..69.33 rows=1000 width=12)
+                          Sort Key: pagg_tab_1.a
+                          ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=12)
+              ->  Partial GroupAggregate  (cost=48.32..59.72 rows=15 width=84)
+                    Group Key: pagg_tab_2.a
+                    ->  Sort  (cost=48.32..50.19 rows=750 width=12)
+                          Sort Key: pagg_tab_2.a
+                          ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=12)
+                            QUERY PLAN                            
+------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab.a, (sum(pagg_tab.b)), (avg(pagg_tab.b))
+   ->  Finalize GroupAggregate
+         Group Key: pagg_tab.a
+         Filter: (avg(pagg_tab.d) < '15'::numeric)
+         ->  Merge Append
+               Sort Key: pagg_tab.a
+               ->  Partial GroupAggregate
+                     Group Key: pagg_tab.a
+                     ->  Sort
+                           Sort Key: pagg_tab.a
+                           ->  Seq Scan on pagg_tab_p1 pagg_tab
+               ->  Partial GroupAggregate
+                     Group Key: pagg_tab_1.a
+                     ->  Sort
+                           Sort Key: pagg_tab_1.a
+                           ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+               ->  Partial GroupAggregate
+                     Group Key: pagg_tab_2.a
+                     ->  Sort
+                           Sort Key: pagg_tab_2.a
+                           ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(22 rows)
+
+SELECT a, sum(b), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), avg(b), count(*) FROM pagg_tab GROUP BY 1 HAVING avg(d) < NN ORDER BY 1, 2, 3;
+Sort  (cost=247.36..247.38 rows=7 width=52)
+  Sort Key: pagg_tab.a, (sum(pagg_tab.b)), (avg(pagg_tab.b))
+  ->  Finalize GroupAggregate  (cost=199.97..247.26 rows=7 width=52)
+        Group Key: pagg_tab.a
+        Filter: (avg(pagg_tab.d) < '15'::numeric)
+        ->  Merge Append  (cost=199.97..246.23 rows=55 width=84)
+              Sort Key: pagg_tab.a
+              ->  Partial GroupAggregate  (cost=84.80..103.75 rows=20 width=84)
+                    Group Key: pagg_tab.a
+                    ->  Sort  (cost=84.80..87.92 rows=1250 width=12)
+                          Sort Key: pagg_tab.a
+                          ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=12)
+              ->  Partial GroupAggregate  (cost=66.83..82.03 rows=20 width=84)
+                    Group Key: pagg_tab_1.a
+                    ->  Sort  (cost=66.83..69.33 rows=1000 width=12)
+                          Sort Key: pagg_tab_1.a
+                          ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=12)
+              ->  Partial GroupAggregate  (cost=48.32..59.72 rows=15 width=84)
+                    Group Key: pagg_tab_2.a
+                    ->  Sort  (cost=48.32..50.19 rows=750 width=12)
+                          Sort Key: pagg_tab_2.a
+                          ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=12)
+ a  | sum  |         avg         | count 
+----+------+---------------------+-------
+  0 | 1500 | 10.0000000000000000 |   150
+  1 | 1650 | 11.0000000000000000 |   150
+  2 | 1800 | 12.0000000000000000 |   150
+  3 | 1950 | 13.0000000000000000 |   150
+  4 | 2100 | 14.0000000000000000 |   150
+ 10 | 1500 | 10.0000000000000000 |   150
+ 11 | 1650 | 11.0000000000000000 |   150
+ 12 | 1800 | 12.0000000000000000 |   150
+ 13 | 1950 | 13.0000000000000000 |   150
+ 14 | 2100 | 14.0000000000000000 |   150
+(10 rows)
+
+-- Test partitionwise grouping without any aggregates
+EXPLAIN (COSTS OFF)
+SELECT c FROM pagg_tab GROUP BY c ORDER BY 1;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c FROM pagg_tab GROUP BY c ORDER BY 1;
+Merge Append  (cost=199.97..215.12 rows=12 width=5)
+  Sort Key: pagg_tab.c
+  ->  Group  (cost=84.80..91.05 rows=5 width=5)
+        Group Key: pagg_tab.c
+        ->  Sort  (cost=84.80..87.92 rows=1250 width=5)
+              Sort Key: pagg_tab.c
+              ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=5)
+  ->  Group  (cost=66.83..71.83 rows=4 width=5)
+        Group Key: pagg_tab_1.c
+        ->  Sort  (cost=66.83..69.33 rows=1000 width=5)
+              Sort Key: pagg_tab_1.c
+              ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=5)
+  ->  Group  (cost=48.32..52.07 rows=3 width=5)
+        Group Key: pagg_tab_2.c
+        ->  Sort  (cost=48.32..50.19 rows=750 width=5)
+              Sort Key: pagg_tab_2.c
+              ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=5)
+                      QUERY PLAN                      
+------------------------------------------------------
+ Merge Append
+   Sort Key: pagg_tab.c
+   ->  Group
+         Group Key: pagg_tab.c
+         ->  Sort
+               Sort Key: pagg_tab.c
+               ->  Seq Scan on pagg_tab_p1 pagg_tab
+   ->  Group
+         Group Key: pagg_tab_1.c
+         ->  Sort
+               Sort Key: pagg_tab_1.c
+               ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+   ->  Group
+         Group Key: pagg_tab_2.c
+         ->  Sort
+               Sort Key: pagg_tab_2.c
+               ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(17 rows)
+
+SELECT c FROM pagg_tab GROUP BY c ORDER BY 1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT c FROM pagg_tab GROUP BY c ORDER BY 1;
+Merge Append  (cost=199.97..215.12 rows=12 width=5)
+  Sort Key: pagg_tab.c
+  ->  Group  (cost=84.80..91.05 rows=5 width=5)
+        Group Key: pagg_tab.c
+        ->  Sort  (cost=84.80..87.92 rows=1250 width=5)
+              Sort Key: pagg_tab.c
+              ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=5)
+  ->  Group  (cost=66.83..71.83 rows=4 width=5)
+        Group Key: pagg_tab_1.c
+        ->  Sort  (cost=66.83..69.33 rows=1000 width=5)
+              Sort Key: pagg_tab_1.c
+              ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=5)
+  ->  Group  (cost=48.32..52.07 rows=3 width=5)
+        Group Key: pagg_tab_2.c
+        ->  Sort  (cost=48.32..50.19 rows=750 width=5)
+              Sort Key: pagg_tab_2.c
+              ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=5)
+  c   
+------
+ 0000
+ 0001
+ 0002
+ 0003
+ 0004
+ 0005
+ 0006
+ 0007
+ 0008
+ 0009
+ 0010
+ 0011
+(12 rows)
+
+EXPLAIN (COSTS OFF)
+SELECT a FROM pagg_tab WHERE a < N GROUP BY a ORDER BY 1;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a FROM pagg_tab WHERE a < N GROUP BY a ORDER BY 1;
+Group  (cost=73.91..77.01 rows=20 width=4)
+  Group Key: pagg_tab.a
+  ->  Merge Append  (cost=73.91..76.87 rows=55 width=4)
+        Sort Key: pagg_tab.a
+        ->  Group  (cost=31.27..32.27 rows=20 width=4)
+              Group Key: pagg_tab.a
+              ->  Sort  (cost=31.27..31.77 rows=200 width=4)
+                    Sort Key: pagg_tab.a
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..23.62 rows=200 width=4)
+                          Filter: (a < N)
+        ->  Group  (cost=24.92..25.67 rows=20 width=4)
+              Group Key: pagg_tab_1.a
+              ->  Sort  (cost=24.92..25.30 rows=150 width=4)
+                    Sort Key: pagg_tab_1.a
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..19.50 rows=150 width=4)
+                          Filter: (a < N)
+        ->  Group  (cost=17.70..18.20 rows=15 width=4)
+              Group Key: pagg_tab_2.a
+              ->  Sort  (cost=17.70..17.95 rows=100 width=4)
+                    Sort Key: pagg_tab_2.a
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..14.38 rows=100 width=4)
+                          Filter: (a < N)
+                         QUERY PLAN                         
+------------------------------------------------------------
+ Group
+   Group Key: pagg_tab.a
+   ->  Merge Append
+         Sort Key: pagg_tab.a
+         ->  Group
+               Group Key: pagg_tab.a
+               ->  Sort
+                     Sort Key: pagg_tab.a
+                     ->  Seq Scan on pagg_tab_p1 pagg_tab
+                           Filter: (a < N)
+         ->  Group
+               Group Key: pagg_tab_1.a
+               ->  Sort
+                     Sort Key: pagg_tab_1.a
+                     ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+                           Filter: (a < N)
+         ->  Group
+               Group Key: pagg_tab_2.a
+               ->  Sort
+                     Sort Key: pagg_tab_2.a
+                     ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+                           Filter: (a < N)
+(22 rows)
+
+SELECT a FROM pagg_tab WHERE a < N GROUP BY a ORDER BY 1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a FROM pagg_tab WHERE a < N GROUP BY a ORDER BY 1;
+Group  (cost=73.91..77.01 rows=20 width=4)
+  Group Key: pagg_tab.a
+  ->  Merge Append  (cost=73.91..76.87 rows=55 width=4)
+        Sort Key: pagg_tab.a
+        ->  Group  (cost=31.27..32.27 rows=20 width=4)
+              Group Key: pagg_tab.a
+              ->  Sort  (cost=31.27..31.77 rows=200 width=4)
+                    Sort Key: pagg_tab.a
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..23.62 rows=200 width=4)
+                          Filter: (a < N)
+        ->  Group  (cost=24.92..25.67 rows=20 width=4)
+              Group Key: pagg_tab_1.a
+              ->  Sort  (cost=24.92..25.30 rows=150 width=4)
+                    Sort Key: pagg_tab_1.a
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..19.50 rows=150 width=4)
+                          Filter: (a < N)
+        ->  Group  (cost=17.70..18.20 rows=15 width=4)
+              Group Key: pagg_tab_2.a
+              ->  Sort  (cost=17.70..17.95 rows=100 width=4)
+                    Sort Key: pagg_tab_2.a
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..14.38 rows=100 width=4)
+                          Filter: (a < N)
+ a 
+---
+ 0
+ 1
+ 2
+(3 rows)
+
+-- Test partitionwise aggregation with ordered append path built from fractional paths
+EXPLAIN (COSTS OFF)
+SELECT count(*) FROM pagg_tab GROUP BY c ORDER BY c LIMIT 1;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT count(*) FROM pagg_tab GROUP BY c ORDER BY c LIMIT 1;
+Limit  (cost=199.97..201.86 rows=1 width=13)
+  ->  Merge Append  (cost=199.97..222.74 rows=12 width=13)
+        Sort Key: pagg_tab.c
+        ->  GroupAggregate  (cost=84.80..94.22 rows=5 width=13)
+              Group Key: pagg_tab.c
+              ->  Sort  (cost=84.80..87.92 rows=1250 width=5)
+                    Sort Key: pagg_tab.c
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=5)
+        ->  GroupAggregate  (cost=66.83..74.37 rows=4 width=13)
+              Group Key: pagg_tab_1.c
+              ->  Sort  (cost=66.83..69.33 rows=1000 width=5)
+                    Sort Key: pagg_tab_1.c
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=5)
+        ->  GroupAggregate  (cost=48.32..53.97 rows=3 width=13)
+              Group Key: pagg_tab_2.c
+              ->  Sort  (cost=48.32..50.19 rows=750 width=5)
+                    Sort Key: pagg_tab_2.c
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=5)
+                         QUERY PLAN                         
+------------------------------------------------------------
+ Limit
+   ->  Merge Append
+         Sort Key: pagg_tab.c
+         ->  GroupAggregate
+               Group Key: pagg_tab.c
+               ->  Sort
+                     Sort Key: pagg_tab.c
+                     ->  Seq Scan on pagg_tab_p1 pagg_tab
+         ->  GroupAggregate
+               Group Key: pagg_tab_1.c
+               ->  Sort
+                     Sort Key: pagg_tab_1.c
+                     ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+         ->  GroupAggregate
+               Group Key: pagg_tab_2.c
+               ->  Sort
+                     Sort Key: pagg_tab_2.c
+                     ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(18 rows)
+
+SELECT count(*) FROM pagg_tab GROUP BY c ORDER BY c LIMIT 1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT count(*) FROM pagg_tab GROUP BY c ORDER BY c LIMIT 1;
+Limit  (cost=199.97..201.86 rows=1 width=13)
+  ->  Merge Append  (cost=199.97..222.74 rows=12 width=13)
+        Sort Key: pagg_tab.c
+        ->  GroupAggregate  (cost=84.80..94.22 rows=5 width=13)
+              Group Key: pagg_tab.c
+              ->  Sort  (cost=84.80..87.92 rows=1250 width=5)
+                    Sort Key: pagg_tab.c
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=5)
+        ->  GroupAggregate  (cost=66.83..74.37 rows=4 width=13)
+              Group Key: pagg_tab_1.c
+              ->  Sort  (cost=66.83..69.33 rows=1000 width=5)
+                    Sort Key: pagg_tab_1.c
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=5)
+        ->  GroupAggregate  (cost=48.32..53.97 rows=3 width=13)
+              Group Key: pagg_tab_2.c
+              ->  Sort  (cost=48.32..50.19 rows=750 width=5)
+                    Sort Key: pagg_tab_2.c
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=5)
+ count 
+-------
+   250
+(1 row)
+
+RESET enable_hashagg;
+-- ROLLUP, partitionwise aggregation does not apply
+EXPLAIN (COSTS OFF)
+SELECT c, sum(a) FROM pagg_tab GROUP BY rollup(c) ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c, sum(a) FROM pagg_tab GROUP BY rollup(c) ORDER BY 1, 2;
+Sort  (cost=87.87..87.90 rows=13 width=13)
+  Sort Key: pagg_tab.c, (sum(pagg_tab.a))
+  ->  MixedAggregate  (cost=0.00..87.63 rows=13 width=13)
+        Hash Key: pagg_tab.c
+        Group Key: ()
+        ->  Append  (cost=0.00..65.00 rows=3000 width=9)
+              ->  Seq Scan on pagg_tab_p1 pagg_tab_1  (cost=0.00..20.50 rows=1250 width=9)
+              ->  Seq Scan on pagg_tab_p2 pagg_tab_2  (cost=0.00..17.00 rows=1000 width=9)
+              ->  Seq Scan on pagg_tab_p3 pagg_tab_3  (cost=0.00..12.50 rows=750 width=9)
+                      QUERY PLAN                      
+------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab.c, (sum(pagg_tab.a))
+   ->  MixedAggregate
+         Hash Key: pagg_tab.c
+         Group Key: ()
+         ->  Append
+               ->  Seq Scan on pagg_tab_p1 pagg_tab_1
+               ->  Seq Scan on pagg_tab_p2 pagg_tab_2
+               ->  Seq Scan on pagg_tab_p3 pagg_tab_3
+(9 rows)
+
+-- ORDERED SET within the aggregate.
+-- Full aggregation; since all the rows that belong to the same group come
+-- from the same partition, having an ORDER BY within the aggregate doesn't
+-- make any difference.
+EXPLAIN (COSTS OFF)
+SELECT c, sum(b order by a) FROM pagg_tab GROUP BY c ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT c, sum(b order by a) FROM pagg_tab GROUP BY c ORDER BY 1, 2;
+Sort  (cost=222.84..222.87 rows=12 width=13)
+  Sort Key: pagg_tab.c, (sum(pagg_tab.b ORDER BY pagg_tab.a))
+  ->  Append  (cost=84.80..222.62 rows=12 width=13)
+        ->  GroupAggregate  (cost=84.80..94.22 rows=5 width=13)
+              Group Key: pagg_tab.c
+              ->  Sort  (cost=84.80..87.92 rows=1250 width=13)
+                    Sort Key: pagg_tab.c, pagg_tab.a
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab  (cost=0.00..20.50 rows=1250 width=13)
+        ->  GroupAggregate  (cost=66.83..74.37 rows=4 width=13)
+              Group Key: pagg_tab_1.c
+              ->  Sort  (cost=66.83..69.33 rows=1000 width=13)
+                    Sort Key: pagg_tab_1.c, pagg_tab_1.a
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_1  (cost=0.00..17.00 rows=1000 width=13)
+        ->  GroupAggregate  (cost=48.32..53.97 rows=3 width=13)
+              Group Key: pagg_tab_2.c
+              ->  Sort  (cost=48.32..50.19 rows=750 width=13)
+                    Sort Key: pagg_tab_2.c, pagg_tab_2.a
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_2  (cost=0.00..12.50 rows=750 width=13)
+                          QUERY PLAN                           
+---------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab.c, (sum(pagg_tab.b ORDER BY pagg_tab.a))
+   ->  Append
+         ->  GroupAggregate
+               Group Key: pagg_tab.c
+               ->  Sort
+                     Sort Key: pagg_tab.c, pagg_tab.a
+                     ->  Seq Scan on pagg_tab_p1 pagg_tab
+         ->  GroupAggregate
+               Group Key: pagg_tab_1.c
+               ->  Sort
+                     Sort Key: pagg_tab_1.c, pagg_tab_1.a
+                     ->  Seq Scan on pagg_tab_p2 pagg_tab_1
+         ->  GroupAggregate
+               Group Key: pagg_tab_2.c
+               ->  Sort
+                     Sort Key: pagg_tab_2.c, pagg_tab_2.a
+                     ->  Seq Scan on pagg_tab_p3 pagg_tab_2
+(18 rows)
+
+-- Since GROUP BY clause does not match with PARTITION KEY; we need to do
+-- partial aggregation. However, ORDERED SET are not partial safe and thus
+-- partitionwise aggregation plan is not generated.
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b order by a) FROM pagg_tab GROUP BY a ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b order by a) FROM pagg_tab GROUP BY a ORDER BY 1, 2;
+Sort  (cost=261.39..261.44 rows=20 width=12)
+  Sort Key: pagg_tab.a, (sum(pagg_tab.b ORDER BY pagg_tab.a))
+  ->  GroupAggregate  (cost=238.26..260.96 rows=20 width=12)
+        Group Key: pagg_tab.a
+        ->  Sort  (cost=238.26..245.76 rows=3000 width=8)
+              Sort Key: pagg_tab.a
+              ->  Append  (cost=0.00..65.00 rows=3000 width=8)
+                    ->  Seq Scan on pagg_tab_p1 pagg_tab_1  (cost=0.00..20.50 rows=1250 width=8)
+                    ->  Seq Scan on pagg_tab_p2 pagg_tab_2  (cost=0.00..17.00 rows=1000 width=8)
+                    ->  Seq Scan on pagg_tab_p3 pagg_tab_3  (cost=0.00..12.50 rows=750 width=8)
+                          QUERY PLAN                           
+---------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab.a, (sum(pagg_tab.b ORDER BY pagg_tab.a))
+   ->  GroupAggregate
+         Group Key: pagg_tab.a
+         ->  Sort
+               Sort Key: pagg_tab.a
+               ->  Append
+                     ->  Seq Scan on pagg_tab_p1 pagg_tab_1
+                     ->  Seq Scan on pagg_tab_p2 pagg_tab_2
+                     ->  Seq Scan on pagg_tab_p3 pagg_tab_3
+(10 rows)
+
+-- JOIN query
+CREATE TABLE pagg_tab1(x int, y int) PARTITION BY RANGE(x);
+CREATE TABLE pagg_tab1_p1 PARTITION OF pagg_tab1 FOR VALUES FROM (0) TO (10);
+CREATE TABLE pagg_tab1_p2 PARTITION OF pagg_tab1 FOR VALUES FROM (10) TO (20);
+CREATE TABLE pagg_tab1_p3 PARTITION OF pagg_tab1 FOR VALUES FROM (20) TO (30);
+CREATE TABLE pagg_tab2(x int, y int) PARTITION BY RANGE(y);
+CREATE TABLE pagg_tab2_p1 PARTITION OF pagg_tab2 FOR VALUES FROM (0) TO (10);
+CREATE TABLE pagg_tab2_p2 PARTITION OF pagg_tab2 FOR VALUES FROM (10) TO (20);
+CREATE TABLE pagg_tab2_p3 PARTITION OF pagg_tab2 FOR VALUES FROM (20) TO (30);
+INSERT INTO pagg_tab1 SELECT i % 30, i % 20 FROM generate_series(0, 299, 2) i;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO pagg_tab1 SELECT i % 30, i % 20 FROM generate_series(0, 299, 2) i;
+Insert on pagg_tab1  (cost=0.00..2.25 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..2.25 rows=150 width=8)
+INSERT INTO pagg_tab2 SELECT i % 20, i % 30 FROM generate_series(0, 299, 3) i;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO pagg_tab2 SELECT i % 20, i % 30 FROM generate_series(0, 299, 3) i;
+Insert on pagg_tab2  (cost=0.00..1.50 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..1.50 rows=100 width=8)
+ANALYZE pagg_tab1;
+ANALYZE pagg_tab2;
+-- When GROUP BY clause matches; full aggregation is performed for each partition.
+EXPLAIN (COSTS OFF)
+SELECT t1.x, sum(t1.y), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT t1.x, sum(t1.y), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+Sort  (cost=21.22..21.26 rows=15 width=20)
+  Sort Key: t1.x, (sum(t1.y)), (count(*))
+  ->  Append  (cost=7.65..20.93 rows=15 width=20)
+        ->  HashAggregate  (cost=7.65..7.70 rows=5 width=20)
+              Group Key: t1.x
+              ->  Hash Join  (cost=1.90..6.15 rows=200 width=8)
+                    Hash Cond: (t1.x = t2.y)
+                    ->  Seq Scan on pagg_tab1_p1 t1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                          ->  Seq Scan on pagg_tab2_p1 t2  (cost=0.00..1.40 rows=40 width=4)
+        ->  HashAggregate  (cost=7.42..7.47 rows=5 width=20)
+              Group Key: t1_1.x
+              ->  Hash Join  (cost=1.68..5.92 rows=200 width=8)
+                    Hash Cond: (t1_1.x = t2_1.y)
+                    ->  Seq Scan on pagg_tab1_p2 t1_1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 t2_1  (cost=0.00..1.30 rows=30 width=4)
+        ->  HashAggregate  (cost=5.62..5.67 rows=5 width=20)
+              Group Key: t1_2.x
+              ->  Hash Join  (cost=2.12..4.88 rows=100 width=8)
+                    Hash Cond: (t2_2.y = t1_2.x)
+                    ->  Seq Scan on pagg_tab2_p3 t2_2  (cost=0.00..1.30 rows=30 width=4)
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                          ->  Seq Scan on pagg_tab1_p3 t1_2  (cost=0.00..1.50 rows=50 width=8)
+                         QUERY PLAN                          
+-------------------------------------------------------------
+ Sort
+   Sort Key: t1.x, (sum(t1.y)), (count(*))
+   ->  Append
+         ->  HashAggregate
+               Group Key: t1.x
+               ->  Hash Join
+                     Hash Cond: (t1.x = t2.y)
+                     ->  Seq Scan on pagg_tab1_p1 t1
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab2_p1 t2
+         ->  HashAggregate
+               Group Key: t1_1.x
+               ->  Hash Join
+                     Hash Cond: (t1_1.x = t2_1.y)
+                     ->  Seq Scan on pagg_tab1_p2 t1_1
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab2_p2 t2_1
+         ->  HashAggregate
+               Group Key: t1_2.x
+               ->  Hash Join
+                     Hash Cond: (t2_2.y = t1_2.x)
+                     ->  Seq Scan on pagg_tab2_p3 t2_2
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab1_p3 t1_2
+(24 rows)
+
+SELECT t1.x, sum(t1.y), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT t1.x, sum(t1.y), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+Sort  (cost=21.22..21.26 rows=15 width=20)
+  Sort Key: t1.x, (sum(t1.y)), (count(*))
+  ->  Append  (cost=7.65..20.93 rows=15 width=20)
+        ->  HashAggregate  (cost=7.65..7.70 rows=5 width=20)
+              Group Key: t1.x
+              ->  Hash Join  (cost=1.90..6.15 rows=200 width=8)
+                    Hash Cond: (t1.x = t2.y)
+                    ->  Seq Scan on pagg_tab1_p1 t1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                          ->  Seq Scan on pagg_tab2_p1 t2  (cost=0.00..1.40 rows=40 width=4)
+        ->  HashAggregate  (cost=7.42..7.47 rows=5 width=20)
+              Group Key: t1_1.x
+              ->  Hash Join  (cost=1.68..5.92 rows=200 width=8)
+                    Hash Cond: (t1_1.x = t2_1.y)
+                    ->  Seq Scan on pagg_tab1_p2 t1_1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 t2_1  (cost=0.00..1.30 rows=30 width=4)
+        ->  HashAggregate  (cost=5.62..5.67 rows=5 width=20)
+              Group Key: t1_2.x
+              ->  Hash Join  (cost=2.12..4.88 rows=100 width=8)
+                    Hash Cond: (t2_2.y = t1_2.x)
+                    ->  Seq Scan on pagg_tab2_p3 t2_2  (cost=0.00..1.30 rows=30 width=4)
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                          ->  Seq Scan on pagg_tab1_p3 t1_2  (cost=0.00..1.50 rows=50 width=8)
+ x  | sum  | count 
+----+------+-------
+  0 |  500 |   100
+  6 | 1100 |   100
+ 12 |  700 |   100
+ 18 | 1300 |   100
+ 24 |  900 |   100
+(5 rows)
+
+-- Check with whole-row reference; partitionwise aggregation does not apply
+EXPLAIN (COSTS OFF)
+SELECT t1.x, sum(t1.y), count(t1) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT t1.x, sum(t1.y), count(t1) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+Sort  (cost=22.44..22.48 rows=15 width=20)
+  Sort Key: t1.x, (sum(t1.y)), (count(((t1.*)::pagg_tab1)))
+  ->  HashAggregate  (cost=22.00..22.15 rows=15 width=20)
+        Group Key: t1.x
+        ->  Hash Join  (cost=5.75..18.25 rows=500 width=40)
+              Hash Cond: (t1.x = t2.y)
+              ->  Append  (cost=0.00..5.25 rows=150 width=40)
+                    ->  Seq Scan on pagg_tab1_p1 t1_1  (cost=0.00..1.50 rows=50 width=40)
+                    ->  Seq Scan on pagg_tab1_p2 t1_2  (cost=0.00..1.50 rows=50 width=40)
+                    ->  Seq Scan on pagg_tab1_p3 t1_3  (cost=0.00..1.50 rows=50 width=40)
+              ->  Hash  (cost=4.50..4.50 rows=100 width=4)
+                    ->  Append  (cost=0.00..4.50 rows=100 width=4)
+                          ->  Seq Scan on pagg_tab2_p1 t2_1  (cost=0.00..1.40 rows=40 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 t2_2  (cost=0.00..1.30 rows=30 width=4)
+                          ->  Seq Scan on pagg_tab2_p3 t2_3  (cost=0.00..1.30 rows=30 width=4)
+                         QUERY PLAN                          
+-------------------------------------------------------------
+ Sort
+   Sort Key: t1.x, (sum(t1.y)), (count(((t1.*)::pagg_tab1)))
+   ->  HashAggregate
+         Group Key: t1.x
+         ->  Hash Join
+               Hash Cond: (t1.x = t2.y)
+               ->  Append
+                     ->  Seq Scan on pagg_tab1_p1 t1_1
+                     ->  Seq Scan on pagg_tab1_p2 t1_2
+                     ->  Seq Scan on pagg_tab1_p3 t1_3
+               ->  Hash
+                     ->  Append
+                           ->  Seq Scan on pagg_tab2_p1 t2_1
+                           ->  Seq Scan on pagg_tab2_p2 t2_2
+                           ->  Seq Scan on pagg_tab2_p3 t2_3
+(15 rows)
+
+SELECT t1.x, sum(t1.y), count(t1) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT t1.x, sum(t1.y), count(t1) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.x ORDER BY 1, 2, 3;
+Sort  (cost=22.44..22.48 rows=15 width=20)
+  Sort Key: t1.x, (sum(t1.y)), (count(((t1.*)::pagg_tab1)))
+  ->  HashAggregate  (cost=22.00..22.15 rows=15 width=20)
+        Group Key: t1.x
+        ->  Hash Join  (cost=5.75..18.25 rows=500 width=40)
+              Hash Cond: (t1.x = t2.y)
+              ->  Append  (cost=0.00..5.25 rows=150 width=40)
+                    ->  Seq Scan on pagg_tab1_p1 t1_1  (cost=0.00..1.50 rows=50 width=40)
+                    ->  Seq Scan on pagg_tab1_p2 t1_2  (cost=0.00..1.50 rows=50 width=40)
+                    ->  Seq Scan on pagg_tab1_p3 t1_3  (cost=0.00..1.50 rows=50 width=40)
+              ->  Hash  (cost=4.50..4.50 rows=100 width=4)
+                    ->  Append  (cost=0.00..4.50 rows=100 width=4)
+                          ->  Seq Scan on pagg_tab2_p1 t2_1  (cost=0.00..1.40 rows=40 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 t2_2  (cost=0.00..1.30 rows=30 width=4)
+                          ->  Seq Scan on pagg_tab2_p3 t2_3  (cost=0.00..1.30 rows=30 width=4)
+ x  | sum  | count 
+----+------+-------
+  0 |  500 |   100
+  6 | 1100 |   100
+ 12 |  700 |   100
+ 18 | 1300 |   100
+ 24 |  900 |   100
+(5 rows)
+
+-- GROUP BY having other matching key
+EXPLAIN (COSTS OFF)
+SELECT t2.y, sum(t1.y), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t2.y ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT t2.y, sum(t1.y), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t2.y ORDER BY 1, 2, 3;
+Sort  (cost=21.02..21.04 rows=10 width=20)
+  Sort Key: t2.y, (sum(t1.y)), (count(*))
+  ->  Append  (cost=7.65..20.85 rows=10 width=20)
+        ->  HashAggregate  (cost=7.65..7.69 rows=4 width=20)
+              Group Key: t2.y
+              ->  Hash Join  (cost=1.90..6.15 rows=200 width=8)
+                    Hash Cond: (t1.x = t2.y)
+                    ->  Seq Scan on pagg_tab1_p1 t1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                          ->  Seq Scan on pagg_tab2_p1 t2  (cost=0.00..1.40 rows=40 width=4)
+        ->  HashAggregate  (cost=7.42..7.46 rows=3 width=20)
+              Group Key: t2_1.y
+              ->  Hash Join  (cost=1.68..5.92 rows=200 width=8)
+                    Hash Cond: (t1_1.x = t2_1.y)
+                    ->  Seq Scan on pagg_tab1_p2 t1_1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 t2_1  (cost=0.00..1.30 rows=30 width=4)
+        ->  HashAggregate  (cost=5.62..5.66 rows=3 width=20)
+              Group Key: t2_2.y
+              ->  Hash Join  (cost=2.12..4.88 rows=100 width=8)
+                    Hash Cond: (t2_2.y = t1_2.x)
+                    ->  Seq Scan on pagg_tab2_p3 t2_2  (cost=0.00..1.30 rows=30 width=4)
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                          ->  Seq Scan on pagg_tab1_p3 t1_2  (cost=0.00..1.50 rows=50 width=8)
+                         QUERY PLAN                          
+-------------------------------------------------------------
+ Sort
+   Sort Key: t2.y, (sum(t1.y)), (count(*))
+   ->  Append
+         ->  HashAggregate
+               Group Key: t2.y
+               ->  Hash Join
+                     Hash Cond: (t1.x = t2.y)
+                     ->  Seq Scan on pagg_tab1_p1 t1
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab2_p1 t2
+         ->  HashAggregate
+               Group Key: t2_1.y
+               ->  Hash Join
+                     Hash Cond: (t1_1.x = t2_1.y)
+                     ->  Seq Scan on pagg_tab1_p2 t1_1
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab2_p2 t2_1
+         ->  HashAggregate
+               Group Key: t2_2.y
+               ->  Hash Join
+                     Hash Cond: (t2_2.y = t1_2.x)
+                     ->  Seq Scan on pagg_tab2_p3 t2_2
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab1_p3 t1_2
+(24 rows)
+
+-- When GROUP BY clause does not match; partial aggregation is performed for each partition.
+-- Also test GroupAggregate paths by disabling hash aggregates.
+SET enable_hashagg TO false;
+EXPLAIN (COSTS OFF)
+SELECT t1.y, sum(t1.x), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.y HAVING avg(t1.x) > NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT t1.y, sum(t1.x), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.y HAVING avg(t1.x) > NN ORDER BY 1, 2, 3;
+Sort  (cost=42.99..43.00 rows=3 width=20)
+  Sort Key: t1.y, (sum(t1.x)), (count(*))
+  ->  Finalize GroupAggregate  (cost=35.58..42.97 rows=3 width=20)
+        Group Key: t1.y
+        Filter: (avg(t1.x) > '10'::numeric)
+        ->  Merge Append  (cost=35.58..42.52 rows=30 width=52)
+              Sort Key: t1.y
+              ->  Partial GroupAggregate  (cost=13.79..16.39 rows=10 width=52)
+                    Group Key: t1.y
+                    ->  Sort  (cost=13.79..14.29 rows=200 width=8)
+                          Sort Key: t1.y
+                          ->  Hash Join  (cost=1.90..6.15 rows=200 width=8)
+                                Hash Cond: (t1.x = t2.y)
+                                ->  Seq Scan on pagg_tab1_p1 t1  (cost=0.00..1.50 rows=50 width=8)
+                                ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                                      ->  Seq Scan on pagg_tab2_p1 t2  (cost=0.00..1.40 rows=40 width=4)
+              ->  Partial GroupAggregate  (cost=13.57..16.17 rows=10 width=52)
+                    Group Key: t1_1.y
+                    ->  Sort  (cost=13.57..14.07 rows=200 width=8)
+                          Sort Key: t1_1.y
+                          ->  Hash Join  (cost=1.68..5.92 rows=200 width=8)
+                                Hash Cond: (t1_1.x = t2_1.y)
+                                ->  Seq Scan on pagg_tab1_p2 t1_1  (cost=0.00..1.50 rows=50 width=8)
+                                ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                                      ->  Seq Scan on pagg_tab2_p2 t2_1  (cost=0.00..1.30 rows=30 width=4)
+              ->  Partial GroupAggregate  (cost=8.20..9.55 rows=10 width=52)
+                    Group Key: t1_2.y
+                    ->  Sort  (cost=8.20..8.45 rows=100 width=8)
+                          Sort Key: t1_2.y
+                          ->  Hash Join  (cost=2.12..4.88 rows=100 width=8)
+                                Hash Cond: (t2_2.y = t1_2.x)
+                                ->  Seq Scan on pagg_tab2_p3 t2_2  (cost=0.00..1.30 rows=30 width=4)
+                                ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                                      ->  Seq Scan on pagg_tab1_p3 t1_2  (cost=0.00..1.50 rows=50 width=8)
+                               QUERY PLAN                                
+-------------------------------------------------------------------------
+ Sort
+   Sort Key: t1.y, (sum(t1.x)), (count(*))
+   ->  Finalize GroupAggregate
+         Group Key: t1.y
+         Filter: (avg(t1.x) > '10'::numeric)
+         ->  Merge Append
+               Sort Key: t1.y
+               ->  Partial GroupAggregate
+                     Group Key: t1.y
+                     ->  Sort
+                           Sort Key: t1.y
+                           ->  Hash Join
+                                 Hash Cond: (t1.x = t2.y)
+                                 ->  Seq Scan on pagg_tab1_p1 t1
+                                 ->  Hash
+                                       ->  Seq Scan on pagg_tab2_p1 t2
+               ->  Partial GroupAggregate
+                     Group Key: t1_1.y
+                     ->  Sort
+                           Sort Key: t1_1.y
+                           ->  Hash Join
+                                 Hash Cond: (t1_1.x = t2_1.y)
+                                 ->  Seq Scan on pagg_tab1_p2 t1_1
+                                 ->  Hash
+                                       ->  Seq Scan on pagg_tab2_p2 t2_1
+               ->  Partial GroupAggregate
+                     Group Key: t1_2.y
+                     ->  Sort
+                           Sort Key: t1_2.y
+                           ->  Hash Join
+                                 Hash Cond: (t2_2.y = t1_2.x)
+                                 ->  Seq Scan on pagg_tab2_p3 t2_2
+                                 ->  Hash
+                                       ->  Seq Scan on pagg_tab1_p3 t1_2
+(34 rows)
+
+SELECT t1.y, sum(t1.x), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.y HAVING avg(t1.x) > NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT t1.y, sum(t1.x), count(*) FROM pagg_tab1 t1, pagg_tab2 t2 WHERE t1.x = t2.y GROUP BY t1.y HAVING avg(t1.x) > NN ORDER BY 1, 2, 3;
+Sort  (cost=42.99..43.00 rows=3 width=20)
+  Sort Key: t1.y, (sum(t1.x)), (count(*))
+  ->  Finalize GroupAggregate  (cost=35.58..42.97 rows=3 width=20)
+        Group Key: t1.y
+        Filter: (avg(t1.x) > '10'::numeric)
+        ->  Merge Append  (cost=35.58..42.52 rows=30 width=52)
+              Sort Key: t1.y
+              ->  Partial GroupAggregate  (cost=13.79..16.39 rows=10 width=52)
+                    Group Key: t1.y
+                    ->  Sort  (cost=13.79..14.29 rows=200 width=8)
+                          Sort Key: t1.y
+                          ->  Hash Join  (cost=1.90..6.15 rows=200 width=8)
+                                Hash Cond: (t1.x = t2.y)
+                                ->  Seq Scan on pagg_tab1_p1 t1  (cost=0.00..1.50 rows=50 width=8)
+                                ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                                      ->  Seq Scan on pagg_tab2_p1 t2  (cost=0.00..1.40 rows=40 width=4)
+              ->  Partial GroupAggregate  (cost=13.57..16.17 rows=10 width=52)
+                    Group Key: t1_1.y
+                    ->  Sort  (cost=13.57..14.07 rows=200 width=8)
+                          Sort Key: t1_1.y
+                          ->  Hash Join  (cost=1.68..5.92 rows=200 width=8)
+                                Hash Cond: (t1_1.x = t2_1.y)
+                                ->  Seq Scan on pagg_tab1_p2 t1_1  (cost=0.00..1.50 rows=50 width=8)
+                                ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                                      ->  Seq Scan on pagg_tab2_p2 t2_1  (cost=0.00..1.30 rows=30 width=4)
+              ->  Partial GroupAggregate  (cost=8.20..9.55 rows=10 width=52)
+                    Group Key: t1_2.y
+                    ->  Sort  (cost=8.20..8.45 rows=100 width=8)
+                          Sort Key: t1_2.y
+                          ->  Hash Join  (cost=2.12..4.88 rows=100 width=8)
+                                Hash Cond: (t2_2.y = t1_2.x)
+                                ->  Seq Scan on pagg_tab2_p3 t2_2  (cost=0.00..1.30 rows=30 width=4)
+                                ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                                      ->  Seq Scan on pagg_tab1_p3 t1_2  (cost=0.00..1.50 rows=50 width=8)
+ y  | sum  | count 
+----+------+-------
+  2 |  600 |    50
+  4 | 1200 |    50
+  8 |  900 |    50
+ 12 |  600 |    50
+ 14 | 1200 |    50
+ 18 |  900 |    50
+(6 rows)
+
+RESET enable_hashagg;
+-- Check with LEFT/RIGHT/FULL OUTER JOINs which produces NULL values for
+-- aggregation
+-- LEFT JOIN, should produce partial partitionwise aggregation plan as
+-- GROUP BY is on nullable column
+EXPLAIN (COSTS OFF)
+SELECT b.y, sum(a.y) FROM pagg_tab1 a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT b.y, sum(a.y) FROM pagg_tab1 a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+Finalize GroupAggregate  (cost=19.77..19.94 rows=10 width=12)
+  Group Key: b.y
+  ->  Sort  (cost=19.77..19.79 rows=10 width=12)
+        Sort Key: b.y
+        ->  Append  (cost=7.15..19.60 rows=10 width=12)
+              ->  Partial HashAggregate  (cost=7.15..7.19 rows=4 width=12)
+                    Group Key: b.y
+                    ->  Hash Left Join  (cost=1.90..6.15 rows=200 width=8)
+                          Hash Cond: (a.x = b.y)
+                          ->  Seq Scan on pagg_tab1_p1 a  (cost=0.00..1.50 rows=50 width=8)
+                          ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                                ->  Seq Scan on pagg_tab2_p1 b  (cost=0.00..1.40 rows=40 width=4)
+              ->  Partial HashAggregate  (cost=6.92..6.96 rows=3 width=12)
+                    Group Key: b_1.y
+                    ->  Hash Left Join  (cost=1.68..5.92 rows=200 width=8)
+                          Hash Cond: (a_1.x = b_1.y)
+                          ->  Seq Scan on pagg_tab1_p2 a_1  (cost=0.00..1.50 rows=50 width=8)
+                          ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                                ->  Seq Scan on pagg_tab2_p2 b_1  (cost=0.00..1.30 rows=30 width=4)
+              ->  Partial HashAggregate  (cost=5.38..5.41 rows=3 width=12)
+                    Group Key: b_2.y
+                    ->  Hash Right Join  (cost=2.12..4.88 rows=100 width=8)
+                          Hash Cond: (b_2.y = a_2.x)
+                          ->  Seq Scan on pagg_tab2_p3 b_2  (cost=0.00..1.30 rows=30 width=4)
+                          ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                                ->  Seq Scan on pagg_tab1_p3 a_2  (cost=0.00..1.50 rows=50 width=8)
+                            QUERY PLAN                            
+------------------------------------------------------------------
+ Finalize GroupAggregate
+   Group Key: b.y
+   ->  Sort
+         Sort Key: b.y
+         ->  Append
+               ->  Partial HashAggregate
+                     Group Key: b.y
+                     ->  Hash Left Join
+                           Hash Cond: (a.x = b.y)
+                           ->  Seq Scan on pagg_tab1_p1 a
+                           ->  Hash
+                                 ->  Seq Scan on pagg_tab2_p1 b
+               ->  Partial HashAggregate
+                     Group Key: b_1.y
+                     ->  Hash Left Join
+                           Hash Cond: (a_1.x = b_1.y)
+                           ->  Seq Scan on pagg_tab1_p2 a_1
+                           ->  Hash
+                                 ->  Seq Scan on pagg_tab2_p2 b_1
+               ->  Partial HashAggregate
+                     Group Key: b_2.y
+                     ->  Hash Right Join
+                           Hash Cond: (b_2.y = a_2.x)
+                           ->  Seq Scan on pagg_tab2_p3 b_2
+                           ->  Hash
+                                 ->  Seq Scan on pagg_tab1_p3 a_2
+(26 rows)
+
+SELECT b.y, sum(a.y) FROM pagg_tab1 a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT b.y, sum(a.y) FROM pagg_tab1 a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+Finalize GroupAggregate  (cost=19.77..19.94 rows=10 width=12)
+  Group Key: b.y
+  ->  Sort  (cost=19.77..19.79 rows=10 width=12)
+        Sort Key: b.y
+        ->  Append  (cost=7.15..19.60 rows=10 width=12)
+              ->  Partial HashAggregate  (cost=7.15..7.19 rows=4 width=12)
+                    Group Key: b.y
+                    ->  Hash Left Join  (cost=1.90..6.15 rows=200 width=8)
+                          Hash Cond: (a.x = b.y)
+                          ->  Seq Scan on pagg_tab1_p1 a  (cost=0.00..1.50 rows=50 width=8)
+                          ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                                ->  Seq Scan on pagg_tab2_p1 b  (cost=0.00..1.40 rows=40 width=4)
+              ->  Partial HashAggregate  (cost=6.92..6.96 rows=3 width=12)
+                    Group Key: b_1.y
+                    ->  Hash Left Join  (cost=1.68..5.92 rows=200 width=8)
+                          Hash Cond: (a_1.x = b_1.y)
+                          ->  Seq Scan on pagg_tab1_p2 a_1  (cost=0.00..1.50 rows=50 width=8)
+                          ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                                ->  Seq Scan on pagg_tab2_p2 b_1  (cost=0.00..1.30 rows=30 width=4)
+              ->  Partial HashAggregate  (cost=5.38..5.41 rows=3 width=12)
+                    Group Key: b_2.y
+                    ->  Hash Right Join  (cost=2.12..4.88 rows=100 width=8)
+                          Hash Cond: (b_2.y = a_2.x)
+                          ->  Seq Scan on pagg_tab2_p3 b_2  (cost=0.00..1.30 rows=30 width=4)
+                          ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                                ->  Seq Scan on pagg_tab1_p3 a_2  (cost=0.00..1.50 rows=50 width=8)
+ y  | sum  
+----+------
+  0 |  500
+  6 | 1100
+ 12 |  700
+ 18 | 1300
+ 24 |  900
+    |  900
+(6 rows)
+
+-- RIGHT JOIN, should produce full partitionwise aggregation plan as
+-- GROUP BY is on non-nullable column
+EXPLAIN (COSTS OFF)
+SELECT b.y, sum(a.y) FROM pagg_tab1 a RIGHT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT b.y, sum(a.y) FROM pagg_tab1 a RIGHT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+Sort  (cost=19.77..19.79 rows=10 width=12)
+  Sort Key: b.y
+  ->  Append  (cost=7.15..19.60 rows=10 width=12)
+        ->  HashAggregate  (cost=7.15..7.19 rows=4 width=12)
+              Group Key: b.y
+              ->  Hash Right Join  (cost=1.90..6.15 rows=200 width=8)
+                    Hash Cond: (a.x = b.y)
+                    ->  Seq Scan on pagg_tab1_p1 a  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                          ->  Seq Scan on pagg_tab2_p1 b  (cost=0.00..1.40 rows=40 width=4)
+        ->  HashAggregate  (cost=6.92..6.96 rows=3 width=12)
+              Group Key: b_1.y
+              ->  Hash Right Join  (cost=1.68..5.92 rows=200 width=8)
+                    Hash Cond: (a_1.x = b_1.y)
+                    ->  Seq Scan on pagg_tab1_p2 a_1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 b_1  (cost=0.00..1.30 rows=30 width=4)
+        ->  HashAggregate  (cost=5.38..5.41 rows=3 width=12)
+              Group Key: b_2.y
+              ->  Hash Left Join  (cost=2.12..4.88 rows=100 width=8)
+                    Hash Cond: (b_2.y = a_2.x)
+                    ->  Seq Scan on pagg_tab2_p3 b_2  (cost=0.00..1.30 rows=30 width=4)
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                          ->  Seq Scan on pagg_tab1_p3 a_2  (cost=0.00..1.50 rows=50 width=8)
+                         QUERY PLAN                         
+------------------------------------------------------------
+ Sort
+   Sort Key: b.y
+   ->  Append
+         ->  HashAggregate
+               Group Key: b.y
+               ->  Hash Right Join
+                     Hash Cond: (a.x = b.y)
+                     ->  Seq Scan on pagg_tab1_p1 a
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab2_p1 b
+         ->  HashAggregate
+               Group Key: b_1.y
+               ->  Hash Right Join
+                     Hash Cond: (a_1.x = b_1.y)
+                     ->  Seq Scan on pagg_tab1_p2 a_1
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab2_p2 b_1
+         ->  HashAggregate
+               Group Key: b_2.y
+               ->  Hash Left Join
+                     Hash Cond: (b_2.y = a_2.x)
+                     ->  Seq Scan on pagg_tab2_p3 b_2
+                     ->  Hash
+                           ->  Seq Scan on pagg_tab1_p3 a_2
+(24 rows)
+
+SELECT b.y, sum(a.y) FROM pagg_tab1 a RIGHT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT b.y, sum(a.y) FROM pagg_tab1 a RIGHT JOIN pagg_tab2 b ON a.x = b.y GROUP BY b.y ORDER BY 1 NULLS LAST;
+Sort  (cost=19.77..19.79 rows=10 width=12)
+  Sort Key: b.y
+  ->  Append  (cost=7.15..19.60 rows=10 width=12)
+        ->  HashAggregate  (cost=7.15..7.19 rows=4 width=12)
+              Group Key: b.y
+              ->  Hash Right Join  (cost=1.90..6.15 rows=200 width=8)
+                    Hash Cond: (a.x = b.y)
+                    ->  Seq Scan on pagg_tab1_p1 a  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.40..1.40 rows=40 width=4)
+                          ->  Seq Scan on pagg_tab2_p1 b  (cost=0.00..1.40 rows=40 width=4)
+        ->  HashAggregate  (cost=6.92..6.96 rows=3 width=12)
+              Group Key: b_1.y
+              ->  Hash Right Join  (cost=1.68..5.92 rows=200 width=8)
+                    Hash Cond: (a_1.x = b_1.y)
+                    ->  Seq Scan on pagg_tab1_p2 a_1  (cost=0.00..1.50 rows=50 width=8)
+                    ->  Hash  (cost=1.30..1.30 rows=30 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 b_1  (cost=0.00..1.30 rows=30 width=4)
+        ->  HashAggregate  (cost=5.38..5.41 rows=3 width=12)
+              Group Key: b_2.y
+              ->  Hash Left Join  (cost=2.12..4.88 rows=100 width=8)
+                    Hash Cond: (b_2.y = a_2.x)
+                    ->  Seq Scan on pagg_tab2_p3 b_2  (cost=0.00..1.30 rows=30 width=4)
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8)
+                          ->  Seq Scan on pagg_tab1_p3 a_2  (cost=0.00..1.50 rows=50 width=8)
+ y  | sum  
+----+------
+  0 |  500
+  3 |     
+  6 | 1100
+  9 |     
+ 12 |  700
+ 15 |     
+ 18 | 1300
+ 21 |     
+ 24 |  900
+ 27 |     
+(10 rows)
+
+-- FULL JOIN, should produce partial partitionwise aggregation plan as
+-- GROUP BY is on nullable column
+EXPLAIN (COSTS OFF)
+SELECT a.x, sum(b.x) FROM pagg_tab1 a FULL OUTER JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x ORDER BY 1 NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a.x, sum(b.x) FROM pagg_tab1 a FULL OUTER JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x ORDER BY 1 NULLS LAST;
+Finalize GroupAggregate  (cost=19.97..20.23 rows=15 width=12)
+  Group Key: a.x
+  ->  Sort  (cost=19.97..20.01 rows=15 width=12)
+        Sort Key: a.x
+        ->  Append  (cost=7.15..19.68 rows=15 width=12)
+              ->  Partial HashAggregate  (cost=7.15..7.20 rows=5 width=12)
+                    Group Key: a.x
+                    ->  Hash Full Join  (cost=1.90..6.15 rows=200 width=8)
+                          Hash Cond: (a.x = b.y)
+                          ->  Seq Scan on pagg_tab1_p1 a  (cost=0.00..1.50 rows=50 width=4)
+                          ->  Hash  (cost=1.40..1.40 rows=40 width=8)
+                                ->  Seq Scan on pagg_tab2_p1 b  (cost=0.00..1.40 rows=40 width=8)
+              ->  Partial HashAggregate  (cost=6.92..6.97 rows=5 width=12)
+                    Group Key: a_1.x
+                    ->  Hash Full Join  (cost=1.68..5.92 rows=200 width=8)
+                          Hash Cond: (a_1.x = b_1.y)
+                          ->  Seq Scan on pagg_tab1_p2 a_1  (cost=0.00..1.50 rows=50 width=4)
+                          ->  Hash  (cost=1.30..1.30 rows=30 width=8)
+                                ->  Seq Scan on pagg_tab2_p2 b_1  (cost=0.00..1.30 rows=30 width=8)
+              ->  Partial HashAggregate  (cost=5.38..5.42 rows=5 width=12)
+                    Group Key: a_2.x
+                    ->  Hash Full Join  (cost=2.12..4.88 rows=100 width=8)
+                          Hash Cond: (b_2.y = a_2.x)
+                          ->  Seq Scan on pagg_tab2_p3 b_2  (cost=0.00..1.30 rows=30 width=8)
+                          ->  Hash  (cost=1.50..1.50 rows=50 width=4)
+                                ->  Seq Scan on pagg_tab1_p3 a_2  (cost=0.00..1.50 rows=50 width=4)
+                            QUERY PLAN                            
+------------------------------------------------------------------
+ Finalize GroupAggregate
+   Group Key: a.x
+   ->  Sort
+         Sort Key: a.x
+         ->  Append
+               ->  Partial HashAggregate
+                     Group Key: a.x
+                     ->  Hash Full Join
+                           Hash Cond: (a.x = b.y)
+                           ->  Seq Scan on pagg_tab1_p1 a
+                           ->  Hash
+                                 ->  Seq Scan on pagg_tab2_p1 b
+               ->  Partial HashAggregate
+                     Group Key: a_1.x
+                     ->  Hash Full Join
+                           Hash Cond: (a_1.x = b_1.y)
+                           ->  Seq Scan on pagg_tab1_p2 a_1
+                           ->  Hash
+                                 ->  Seq Scan on pagg_tab2_p2 b_1
+               ->  Partial HashAggregate
+                     Group Key: a_2.x
+                     ->  Hash Full Join
+                           Hash Cond: (b_2.y = a_2.x)
+                           ->  Seq Scan on pagg_tab2_p3 b_2
+                           ->  Hash
+                                 ->  Seq Scan on pagg_tab1_p3 a_2
+(26 rows)
+
+SELECT a.x, sum(b.x) FROM pagg_tab1 a FULL OUTER JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x ORDER BY 1 NULLS LAST;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a.x, sum(b.x) FROM pagg_tab1 a FULL OUTER JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x ORDER BY 1 NULLS LAST;
+Finalize GroupAggregate  (cost=19.97..20.23 rows=15 width=12)
+  Group Key: a.x
+  ->  Sort  (cost=19.97..20.01 rows=15 width=12)
+        Sort Key: a.x
+        ->  Append  (cost=7.15..19.68 rows=15 width=12)
+              ->  Partial HashAggregate  (cost=7.15..7.20 rows=5 width=12)
+                    Group Key: a.x
+                    ->  Hash Full Join  (cost=1.90..6.15 rows=200 width=8)
+                          Hash Cond: (a.x = b.y)
+                          ->  Seq Scan on pagg_tab1_p1 a  (cost=0.00..1.50 rows=50 width=4)
+                          ->  Hash  (cost=1.40..1.40 rows=40 width=8)
+                                ->  Seq Scan on pagg_tab2_p1 b  (cost=0.00..1.40 rows=40 width=8)
+              ->  Partial HashAggregate  (cost=6.92..6.97 rows=5 width=12)
+                    Group Key: a_1.x
+                    ->  Hash Full Join  (cost=1.68..5.92 rows=200 width=8)
+                          Hash Cond: (a_1.x = b_1.y)
+                          ->  Seq Scan on pagg_tab1_p2 a_1  (cost=0.00..1.50 rows=50 width=4)
+                          ->  Hash  (cost=1.30..1.30 rows=30 width=8)
+                                ->  Seq Scan on pagg_tab2_p2 b_1  (cost=0.00..1.30 rows=30 width=8)
+              ->  Partial HashAggregate  (cost=5.38..5.42 rows=5 width=12)
+                    Group Key: a_2.x
+                    ->  Hash Full Join  (cost=2.12..4.88 rows=100 width=8)
+                          Hash Cond: (b_2.y = a_2.x)
+                          ->  Seq Scan on pagg_tab2_p3 b_2  (cost=0.00..1.30 rows=30 width=8)
+                          ->  Hash  (cost=1.50..1.50 rows=50 width=4)
+                                ->  Seq Scan on pagg_tab1_p3 a_2  (cost=0.00..1.50 rows=50 width=4)
+ x  | sum  
+----+------
+  0 |  500
+  2 |     
+  4 |     
+  6 | 1100
+  8 |     
+ 10 |     
+ 12 |  700
+ 14 |     
+ 16 |     
+ 18 | 1300
+ 20 |     
+ 22 |     
+ 24 |  900
+ 26 |     
+ 28 |     
+    |  500
+(16 rows)
+
+-- LEFT JOIN, with dummy relation on right side, ideally
+-- should produce full partitionwise aggregation plan as GROUP BY is on
+-- non-nullable columns.
+-- But right now we are unable to do partitionwise join in this case.
+EXPLAIN (COSTS OFF)
+SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a LEFT JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN  GROUP BY a.x, b.y ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a LEFT JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN  GROUP BY a.x, b.y ORDER BY 1, 2;
+Sort  (cost=19.88..20.26 rows=150 width=16)
+  Sort Key: pagg_tab1.x, pagg_tab2.y
+  ->  HashAggregate  (cost=12.96..14.46 rows=150 width=16)
+        Group Key: pagg_tab1.x, pagg_tab2.y
+        ->  Hash Left Join  (cost=3.80..11.55 rows=188 width=8)
+              Hash Cond: (pagg_tab1.x = pagg_tab2.y)
+              Filter: ((pagg_tab1.x > N) OR (pagg_tab2.y < NN))
+              ->  Append  (cost=0.00..3.75 rows=100 width=4)
+                    ->  Seq Scan on pagg_tab1_p1 pagg_tab1_1  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+                    ->  Seq Scan on pagg_tab1_p2 pagg_tab1_2  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+              ->  Hash  (cost=3.05..3.05 rows=60 width=4)
+                    ->  Append  (cost=0.00..3.05 rows=60 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 pagg_tab2_1  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+                          ->  Seq Scan on pagg_tab2_p3 pagg_tab2_2  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab1.x, pagg_tab2.y
+   ->  HashAggregate
+         Group Key: pagg_tab1.x, pagg_tab2.y
+         ->  Hash Left Join
+               Hash Cond: (pagg_tab1.x = pagg_tab2.y)
+               Filter: ((pagg_tab1.x > N) OR (pagg_tab2.y < NN))
+               ->  Append
+                     ->  Seq Scan on pagg_tab1_p1 pagg_tab1_1
+                           Filter: (x < NN)
+                     ->  Seq Scan on pagg_tab1_p2 pagg_tab1_2
+                           Filter: (x < NN)
+               ->  Hash
+                     ->  Append
+                           ->  Seq Scan on pagg_tab2_p2 pagg_tab2_1
+                                 Filter: (y > NN)
+                           ->  Seq Scan on pagg_tab2_p3 pagg_tab2_2
+                                 Filter: (y > NN)
+(18 rows)
+
+SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a LEFT JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN  GROUP BY a.x, b.y ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a LEFT JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN  GROUP BY a.x, b.y ORDER BY 1, 2;
+Sort  (cost=19.88..20.26 rows=150 width=16)
+  Sort Key: pagg_tab1.x, pagg_tab2.y
+  ->  HashAggregate  (cost=12.96..14.46 rows=150 width=16)
+        Group Key: pagg_tab1.x, pagg_tab2.y
+        ->  Hash Left Join  (cost=3.80..11.55 rows=188 width=8)
+              Hash Cond: (pagg_tab1.x = pagg_tab2.y)
+              Filter: ((pagg_tab1.x > N) OR (pagg_tab2.y < NN))
+              ->  Append  (cost=0.00..3.75 rows=100 width=4)
+                    ->  Seq Scan on pagg_tab1_p1 pagg_tab1_1  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+                    ->  Seq Scan on pagg_tab1_p2 pagg_tab1_2  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+              ->  Hash  (cost=3.05..3.05 rows=60 width=4)
+                    ->  Append  (cost=0.00..3.05 rows=60 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 pagg_tab2_1  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+                          ->  Seq Scan on pagg_tab2_p3 pagg_tab2_2  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+ x  | y  | count 
+----+----+-------
+  6 |    |    10
+  8 |    |    10
+ 10 |    |    10
+ 12 | 12 |   100
+ 14 |    |    10
+ 16 |    |    10
+ 18 | 18 |   100
+(7 rows)
+
+-- FULL JOIN, with dummy relations on both sides, ideally
+-- should produce partial partitionwise aggregation plan as GROUP BY is on
+-- nullable columns.
+-- But right now we are unable to do partitionwise join in this case.
+EXPLAIN (COSTS OFF)
+SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a FULL JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN  GROUP BY a.x, b.y ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a FULL JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN  GROUP BY a.x, b.y ORDER BY 1, 2;
+Sort  (cost=19.88..20.26 rows=150 width=16)
+  Sort Key: pagg_tab1.x, pagg_tab2.y
+  ->  HashAggregate  (cost=12.96..14.46 rows=150 width=16)
+        Group Key: pagg_tab1.x, pagg_tab2.y
+        ->  Hash Full Join  (cost=3.80..11.55 rows=188 width=8)
+              Hash Cond: (pagg_tab1.x = pagg_tab2.y)
+              Filter: ((pagg_tab1.x > N) OR (pagg_tab2.y < NN))
+              ->  Append  (cost=0.00..3.75 rows=100 width=4)
+                    ->  Seq Scan on pagg_tab1_p1 pagg_tab1_1  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+                    ->  Seq Scan on pagg_tab1_p2 pagg_tab1_2  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+              ->  Hash  (cost=3.05..3.05 rows=60 width=4)
+                    ->  Append  (cost=0.00..3.05 rows=60 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 pagg_tab2_1  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+                          ->  Seq Scan on pagg_tab2_p3 pagg_tab2_2  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab1.x, pagg_tab2.y
+   ->  HashAggregate
+         Group Key: pagg_tab1.x, pagg_tab2.y
+         ->  Hash Full Join
+               Hash Cond: (pagg_tab1.x = pagg_tab2.y)
+               Filter: ((pagg_tab1.x > N) OR (pagg_tab2.y < NN))
+               ->  Append
+                     ->  Seq Scan on pagg_tab1_p1 pagg_tab1_1
+                           Filter: (x < NN)
+                     ->  Seq Scan on pagg_tab1_p2 pagg_tab1_2
+                           Filter: (x < NN)
+               ->  Hash
+                     ->  Append
+                           ->  Seq Scan on pagg_tab2_p2 pagg_tab2_1
+                                 Filter: (y > NN)
+                           ->  Seq Scan on pagg_tab2_p3 pagg_tab2_2
+                                 Filter: (y > NN)
+(18 rows)
+
+SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a FULL JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN GROUP BY a.x, b.y ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a.x, b.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x < NN) a FULL JOIN (SELECT * FROM pagg_tab2 WHERE y > NN) b ON a.x = b.y WHERE a.x > N or b.y < NN GROUP BY a.x, b.y ORDER BY 1, 2;
+Sort  (cost=19.88..20.26 rows=150 width=16)
+  Sort Key: pagg_tab1.x, pagg_tab2.y
+  ->  HashAggregate  (cost=12.96..14.46 rows=150 width=16)
+        Group Key: pagg_tab1.x, pagg_tab2.y
+        ->  Hash Full Join  (cost=3.80..11.55 rows=188 width=8)
+              Hash Cond: (pagg_tab1.x = pagg_tab2.y)
+              Filter: ((pagg_tab1.x > N) OR (pagg_tab2.y < NN))
+              ->  Append  (cost=0.00..3.75 rows=100 width=4)
+                    ->  Seq Scan on pagg_tab1_p1 pagg_tab1_1  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+                    ->  Seq Scan on pagg_tab1_p2 pagg_tab1_2  (cost=0.00..1.62 rows=50 width=4)
+                          Filter: (x < NN)
+              ->  Hash  (cost=3.05..3.05 rows=60 width=4)
+                    ->  Append  (cost=0.00..3.05 rows=60 width=4)
+                          ->  Seq Scan on pagg_tab2_p2 pagg_tab2_1  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+                          ->  Seq Scan on pagg_tab2_p3 pagg_tab2_2  (cost=0.00..1.38 rows=30 width=4)
+                                Filter: (y > NN)
+ x  | y  | count 
+----+----+-------
+  6 |    |    10
+  8 |    |    10
+ 10 |    |    10
+ 12 | 12 |   100
+ 14 |    |    10
+ 16 |    |    10
+ 18 | 18 |   100
+    | 15 |    10
+(8 rows)
+
+-- Empty join relation because of empty outer side, no partitionwise agg plan
+EXPLAIN (COSTS OFF)
+SELECT a.x, a.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x = N AND x = N) a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x, a.y ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a.x, a.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x = N AND x = N) a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x, a.y ORDER BY 1, 2;
+GroupAggregate  (cost=0.01..0.03 rows=1 width=16)
+  Group Key: pagg_tab1.y
+  ->  Sort  (cost=0.01..0.02 rows=0 width=8)
+        Sort Key: pagg_tab1.y
+        ->  Result  (cost=0.00..0.00 rows=0 width=8)
+              Replaces: Join on b, pagg_tab1
+              One-Time Filter: false
+                  QUERY PLAN                  
+----------------------------------------------
+ GroupAggregate
+   Group Key: pagg_tab1.y
+   ->  Sort
+         Sort Key: pagg_tab1.y
+         ->  Result
+               Replaces: Join on b, pagg_tab1
+               One-Time Filter: false
+(7 rows)
+
+SELECT a.x, a.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x = N AND x = N) a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x, a.y ORDER BY 1, 2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a.x, a.y, count(*) FROM (SELECT * FROM pagg_tab1 WHERE x = N AND x = N) a LEFT JOIN pagg_tab2 b ON a.x = b.y GROUP BY a.x, a.y ORDER BY 1, 2;
+GroupAggregate  (cost=0.01..0.03 rows=1 width=16)
+  Group Key: pagg_tab1.y
+  ->  Sort  (cost=0.01..0.02 rows=0 width=8)
+        Sort Key: pagg_tab1.y
+        ->  Result  (cost=0.00..0.00 rows=0 width=8)
+              Replaces: Join on b, pagg_tab1
+              One-Time Filter: false
+ x | y | count 
+---+---+-------
+(0 rows)
+
+-- Partition by multiple columns
+CREATE TABLE pagg_tab_m (a int, b int, c int) PARTITION BY RANGE(a, ((a+b)/2));
+CREATE TABLE pagg_tab_m_p1 PARTITION OF pagg_tab_m FOR VALUES FROM (0, 0) TO (12, 12);
+CREATE TABLE pagg_tab_m_p2 PARTITION OF pagg_tab_m FOR VALUES FROM (12, 12) TO (22, 22);
+CREATE TABLE pagg_tab_m_p3 PARTITION OF pagg_tab_m FOR VALUES FROM (22, 22) TO (30, 30);
+INSERT INTO pagg_tab_m SELECT i % 30, i % 40, i % 50 FROM generate_series(0, 2999) i;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO pagg_tab_m SELECT i % 30, i % 40, i % 50 FROM generate_series(0, 2999) i;
+Insert on pagg_tab_m  (cost=0.00..52.50 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..52.50 rows=3000 width=12)
+ANALYZE pagg_tab_m;
+-- Partial aggregation as GROUP BY clause does not match with PARTITION KEY
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a HAVING avg(c) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a HAVING avg(c) < NN ORDER BY 1, 2, 3;
+Sort  (cost=79.42..79.44 rows=10 width=52)
+  Sort Key: pagg_tab_m.a, (sum(pagg_tab_m.b)), (avg(pagg_tab_m.c))
+  ->  Finalize HashAggregate  (cost=78.80..79.25 rows=10 width=52)
+        Group Key: pagg_tab_m.a
+        Filter: (avg(pagg_tab_m.c) < '22'::numeric)
+        ->  Append  (cost=31.50..78.48 rows=32 width=52)
+              ->  Partial HashAggregate  (cost=31.50..31.63 rows=13 width=52)
+                    Group Key: pagg_tab_m.a
+                    ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m  (cost=0.00..19.25 rows=1225 width=12)
+              ->  Partial HashAggregate  (cost=26.50..26.61 rows=11 width=52)
+                    Group Key: pagg_tab_m_1.a
+                    ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1  (cost=0.00..16.25 rows=1025 width=12)
+              ->  Partial HashAggregate  (cost=20.00..20.08 rows=8 width=52)
+                    Group Key: pagg_tab_m_2.a
+                    ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2  (cost=0.00..12.50 rows=750 width=12)
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_m.a, (sum(pagg_tab_m.b)), (avg(pagg_tab_m.c))
+   ->  Finalize HashAggregate
+         Group Key: pagg_tab_m.a
+         Filter: (avg(pagg_tab_m.c) < '22'::numeric)
+         ->  Append
+               ->  Partial HashAggregate
+                     Group Key: pagg_tab_m.a
+                     ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m
+               ->  Partial HashAggregate
+                     Group Key: pagg_tab_m_1.a
+                     ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1
+               ->  Partial HashAggregate
+                     Group Key: pagg_tab_m_2.a
+                     ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2
+(15 rows)
+
+SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a HAVING avg(c) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a HAVING avg(c) < NN ORDER BY 1, 2, 3;
+Sort  (cost=79.42..79.44 rows=10 width=52)
+  Sort Key: pagg_tab_m.a, (sum(pagg_tab_m.b)), (avg(pagg_tab_m.c))
+  ->  Finalize HashAggregate  (cost=78.80..79.25 rows=10 width=52)
+        Group Key: pagg_tab_m.a
+        Filter: (avg(pagg_tab_m.c) < '22'::numeric)
+        ->  Append  (cost=31.50..78.48 rows=32 width=52)
+              ->  Partial HashAggregate  (cost=31.50..31.63 rows=13 width=52)
+                    Group Key: pagg_tab_m.a
+                    ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m  (cost=0.00..19.25 rows=1225 width=12)
+              ->  Partial HashAggregate  (cost=26.50..26.61 rows=11 width=52)
+                    Group Key: pagg_tab_m_1.a
+                    ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1  (cost=0.00..16.25 rows=1025 width=12)
+              ->  Partial HashAggregate  (cost=20.00..20.08 rows=8 width=52)
+                    Group Key: pagg_tab_m_2.a
+                    ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2  (cost=0.00..12.50 rows=750 width=12)
+ a  | sum  |         avg         | count 
+----+------+---------------------+-------
+  0 | 1500 | 20.0000000000000000 |   100
+  1 | 1600 | 21.0000000000000000 |   100
+ 10 | 1500 | 20.0000000000000000 |   100
+ 11 | 1600 | 21.0000000000000000 |   100
+ 20 | 1500 | 20.0000000000000000 |   100
+ 21 | 1600 | 21.0000000000000000 |   100
+(6 rows)
+
+-- Full aggregation as GROUP BY clause matches with PARTITION KEY
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a, (a+b)/2 HAVING sum(b) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a, (a+b)/2 HAVING sum(b) < NN ORDER BY 1, 2, 3;
+Sort  (cost=109.31..109.56 rows=100 width=56)
+  Sort Key: pagg_tab_m.a, (sum(pagg_tab_m.b)), (avg(pagg_tab_m.c))
+  ->  Append  (cost=40.69..105.99 rows=100 width=56)
+        ->  HashAggregate  (cost=40.69..42.72 rows=41 width=56)
+              Group Key: pagg_tab_m.a, ((pagg_tab_m.a + pagg_tab_m.b) / 2)
+              Filter: (sum(pagg_tab_m.b) < NN)
+              ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m  (cost=0.00..25.38 rows=1225 width=16)
+        ->  HashAggregate  (cost=34.19..35.89 rows=34 width=56)
+              Group Key: pagg_tab_m_1.a, ((pagg_tab_m_1.a + pagg_tab_m_1.b) / 2)
+              Filter: (sum(pagg_tab_m_1.b) < NN)
+              ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1  (cost=0.00..21.38 rows=1025 width=16)
+        ->  HashAggregate  (cost=25.62..26.88 rows=25 width=56)
+              Group Key: pagg_tab_m_2.a, ((pagg_tab_m_2.a + pagg_tab_m_2.b) / 2)
+              Filter: (sum(pagg_tab_m_2.b) < NN)
+              ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2  (cost=0.00..16.25 rows=750 width=16)
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_m.a, (sum(pagg_tab_m.b)), (avg(pagg_tab_m.c))
+   ->  Append
+         ->  HashAggregate
+               Group Key: pagg_tab_m.a, ((pagg_tab_m.a + pagg_tab_m.b) / 2)
+               Filter: (sum(pagg_tab_m.b) < NN)
+               ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m
+         ->  HashAggregate
+               Group Key: pagg_tab_m_1.a, ((pagg_tab_m_1.a + pagg_tab_m_1.b) / 2)
+               Filter: (sum(pagg_tab_m_1.b) < NN)
+               ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1
+         ->  HashAggregate
+               Group Key: pagg_tab_m_2.a, ((pagg_tab_m_2.a + pagg_tab_m_2.b) / 2)
+               Filter: (sum(pagg_tab_m_2.b) < NN)
+               ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2
+(15 rows)
+
+SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a, (a+b)/2 HAVING sum(b) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY a, (a+b)/2 HAVING sum(b) < NN ORDER BY 1, 2, 3;
+Sort  (cost=109.31..109.56 rows=100 width=56)
+  Sort Key: pagg_tab_m.a, (sum(pagg_tab_m.b)), (avg(pagg_tab_m.c))
+  ->  Append  (cost=40.69..105.99 rows=100 width=56)
+        ->  HashAggregate  (cost=40.69..42.72 rows=41 width=56)
+              Group Key: pagg_tab_m.a, ((pagg_tab_m.a + pagg_tab_m.b) / 2)
+              Filter: (sum(pagg_tab_m.b) < NN)
+              ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m  (cost=0.00..25.38 rows=1225 width=16)
+        ->  HashAggregate  (cost=34.19..35.89 rows=34 width=56)
+              Group Key: pagg_tab_m_1.a, ((pagg_tab_m_1.a + pagg_tab_m_1.b) / 2)
+              Filter: (sum(pagg_tab_m_1.b) < NN)
+              ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1  (cost=0.00..21.38 rows=1025 width=16)
+        ->  HashAggregate  (cost=25.62..26.88 rows=25 width=56)
+              Group Key: pagg_tab_m_2.a, ((pagg_tab_m_2.a + pagg_tab_m_2.b) / 2)
+              Filter: (sum(pagg_tab_m_2.b) < NN)
+              ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2  (cost=0.00..16.25 rows=750 width=16)
+ a  | sum |         avg         | count 
+----+-----+---------------------+-------
+  0 |   0 | 20.0000000000000000 |    25
+  1 |  25 | 21.0000000000000000 |    25
+ 10 |   0 | 20.0000000000000000 |    25
+ 11 |  25 | 21.0000000000000000 |    25
+ 20 |   0 | 20.0000000000000000 |    25
+ 21 |  25 | 21.0000000000000000 |    25
+(6 rows)
+
+-- Full aggregation as PARTITION KEY is part of GROUP BY clause
+EXPLAIN (COSTS OFF)
+SELECT a, c, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY (a+b)/2, 2, 1 HAVING sum(b) = NN AND avg(c) > NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, c, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY (a+b)/2, 2, 1 HAVING sum(b) = NN AND avg(c) > NN ORDER BY 1, 2, 3;
+Sort  (cost=113.29..113.29 rows=3 width=60)
+  Sort Key: pagg_tab_m.a, pagg_tab_m.c, (sum(pagg_tab_m.b))
+  ->  Append  (cost=43.75..113.26 rows=3 width=60)
+        ->  HashAggregate  (cost=43.75..45.89 rows=1 width=60)
+              Group Key: pagg_tab_m.a, pagg_tab_m.c, ((pagg_tab_m.a + pagg_tab_m.b) / 2)
+              Filter: ((sum(pagg_tab_m.b) = NN) AND (avg(pagg_tab_m.c) > '25'::numeric))
+              ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m  (cost=0.00..25.38 rows=1225 width=16)
+        ->  HashAggregate  (cost=36.75..38.54 rows=1 width=60)
+              Group Key: pagg_tab_m_1.a, pagg_tab_m_1.c, ((pagg_tab_m_1.a + pagg_tab_m_1.b) / 2)
+              Filter: ((sum(pagg_tab_m_1.b) = NN) AND (avg(pagg_tab_m_1.c) > '25'::numeric))
+              ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1  (cost=0.00..21.38 rows=1025 width=16)
+        ->  HashAggregate  (cost=27.50..28.82 rows=1 width=60)
+              Group Key: pagg_tab_m_2.a, pagg_tab_m_2.c, ((pagg_tab_m_2.a + pagg_tab_m_2.b) / 2)
+              Filter: ((sum(pagg_tab_m_2.b) = NN) AND (avg(pagg_tab_m_2.c) > '25'::numeric))
+              ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2  (cost=0.00..16.25 rows=750 width=16)
+                                            QUERY PLAN                                            
+--------------------------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_m.a, pagg_tab_m.c, (sum(pagg_tab_m.b))
+   ->  Append
+         ->  HashAggregate
+               Group Key: pagg_tab_m.a, pagg_tab_m.c, ((pagg_tab_m.a + pagg_tab_m.b) / 2)
+               Filter: ((sum(pagg_tab_m.b) = NN) AND (avg(pagg_tab_m.c) > '25'::numeric))
+               ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m
+         ->  HashAggregate
+               Group Key: pagg_tab_m_1.a, pagg_tab_m_1.c, ((pagg_tab_m_1.a + pagg_tab_m_1.b) / 2)
+               Filter: ((sum(pagg_tab_m_1.b) = NN) AND (avg(pagg_tab_m_1.c) > '25'::numeric))
+               ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1
+         ->  HashAggregate
+               Group Key: pagg_tab_m_2.a, pagg_tab_m_2.c, ((pagg_tab_m_2.a + pagg_tab_m_2.b) / 2)
+               Filter: ((sum(pagg_tab_m_2.b) = NN) AND (avg(pagg_tab_m_2.c) > '25'::numeric))
+               ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2
+(15 rows)
+
+SELECT a, c, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY (a+b)/2, 2, 1 HAVING sum(b) = NN AND avg(c) > NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, c, sum(b), avg(c), count(*) FROM pagg_tab_m GROUP BY (a+b)/2, 2, 1 HAVING sum(b) = NN AND avg(c) > NN ORDER BY 1, 2, 3;
+Sort  (cost=113.29..113.29 rows=3 width=60)
+  Sort Key: pagg_tab_m.a, pagg_tab_m.c, (sum(pagg_tab_m.b))
+  ->  Append  (cost=43.75..113.26 rows=3 width=60)
+        ->  HashAggregate  (cost=43.75..45.89 rows=1 width=60)
+              Group Key: pagg_tab_m.a, pagg_tab_m.c, ((pagg_tab_m.a + pagg_tab_m.b) / 2)
+              Filter: ((sum(pagg_tab_m.b) = NN) AND (avg(pagg_tab_m.c) > '25'::numeric))
+              ->  Seq Scan on pagg_tab_m_p1 pagg_tab_m  (cost=0.00..25.38 rows=1225 width=16)
+        ->  HashAggregate  (cost=36.75..38.54 rows=1 width=60)
+              Group Key: pagg_tab_m_1.a, pagg_tab_m_1.c, ((pagg_tab_m_1.a + pagg_tab_m_1.b) / 2)
+              Filter: ((sum(pagg_tab_m_1.b) = NN) AND (avg(pagg_tab_m_1.c) > '25'::numeric))
+              ->  Seq Scan on pagg_tab_m_p2 pagg_tab_m_1  (cost=0.00..21.38 rows=1025 width=16)
+        ->  HashAggregate  (cost=27.50..28.82 rows=1 width=60)
+              Group Key: pagg_tab_m_2.a, pagg_tab_m_2.c, ((pagg_tab_m_2.a + pagg_tab_m_2.b) / 2)
+              Filter: ((sum(pagg_tab_m_2.b) = NN) AND (avg(pagg_tab_m_2.c) > '25'::numeric))
+              ->  Seq Scan on pagg_tab_m_p3 pagg_tab_m_2  (cost=0.00..16.25 rows=750 width=16)
+ a  | c  | sum |         avg         | count 
+----+----+-----+---------------------+-------
+  0 | 30 |  50 | 30.0000000000000000 |     5
+  0 | 40 |  50 | 40.0000000000000000 |     5
+ 10 | 30 |  50 | 30.0000000000000000 |     5
+ 10 | 40 |  50 | 40.0000000000000000 |     5
+ 20 | 30 |  50 | 30.0000000000000000 |     5
+ 20 | 40 |  50 | 40.0000000000000000 |     5
+(6 rows)
+
+-- Test with multi-level partitioning scheme
+CREATE TABLE pagg_tab_ml (a int, b int, c text) PARTITION BY RANGE(a);
+CREATE TABLE pagg_tab_ml_p1 PARTITION OF pagg_tab_ml FOR VALUES FROM (0) TO (12);
+CREATE TABLE pagg_tab_ml_p2 PARTITION OF pagg_tab_ml FOR VALUES FROM (12) TO (20) PARTITION BY LIST (c);
+CREATE TABLE pagg_tab_ml_p2_s1 PARTITION OF pagg_tab_ml_p2 FOR VALUES IN ('0000', '0001', '0002');
+CREATE TABLE pagg_tab_ml_p2_s2 PARTITION OF pagg_tab_ml_p2 FOR VALUES IN ('0003');
+-- This level of partitioning has different column positions than the parent
+CREATE TABLE pagg_tab_ml_p3(b int, c text, a int) PARTITION BY RANGE (b);
+CREATE TABLE pagg_tab_ml_p3_s1(c text, a int, b int);
+CREATE TABLE pagg_tab_ml_p3_s2 PARTITION OF pagg_tab_ml_p3 FOR VALUES FROM (7) TO (10);
+ALTER TABLE pagg_tab_ml_p3 ATTACH PARTITION pagg_tab_ml_p3_s1 FOR VALUES FROM (0) TO (7);
+ALTER TABLE pagg_tab_ml ATTACH PARTITION pagg_tab_ml_p3 FOR VALUES FROM (20) TO (30);
+INSERT INTO pagg_tab_ml SELECT i % 30, i % 10, to_char(i % 4, 'FM0000') FROM generate_series(0, 29999) i;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO pagg_tab_ml SELECT i % 30, i % 10, to_char(i % 4, 'FM0000') FROM generate_series(0, 29999) i;
+Insert on pagg_tab_ml  (cost=0.00..600.00 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..600.00 rows=30000 width=40)
+ANALYZE pagg_tab_ml;
+-- For Parallel Append
+SET max_parallel_workers_per_gather TO 2;
+SET parallel_setup_cost = N;
+-- Full aggregation at level 1 as GROUP BY clause matches with PARTITION KEY
+-- for level 1 only. For subpartitions, GROUP BY clause does not match with
+-- PARTITION KEY, but still we do not see a partial aggregation as
+-- array_agg(distinct) is not partial agg safe.
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), array_agg(distinct c), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), array_agg(distinct c), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+Sort  (cost=1823.52..1823.54 rows=10 width=52)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (array_agg(DISTINCT pagg_tab_ml.c))
+  ->  Gather  (cost=869.39..1823.35 rows=10 width=52)
+        Workers Planned: 2
+        ->  Parallel Append  (cost=869.39..1822.35 rows=4 width=52)
+              ->  GroupAggregate  (cost=998.04..1178.25 rows=4 width=52)
+                    Group Key: pagg_tab_ml.a
+                    Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+                    ->  Sort  (cost=998.04..1028.04 rows=12000 width=13)
+                          Sort Key: pagg_tab_ml.a, pagg_tab_ml.c
+                          ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=13)
+              ->  GroupAggregate  (cost=869.39..1019.56 rows=3 width=52)
+                    Group Key: pagg_tab_ml_5.a
+                    Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+                    ->  Sort  (cost=869.39..894.39 rows=10000 width=13)
+                          Sort Key: pagg_tab_ml_5.a, pagg_tab_ml_5.c
+                          ->  Append  (cost=0.00..205.00 rows=10000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5  (cost=0.00..108.00 rows=7000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6  (cost=0.00..47.00 rows=3000 width=13)
+              ->  GroupAggregate  (cost=682.63..802.77 rows=3 width=52)
+                    Group Key: pagg_tab_ml_2.a
+                    Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+                    ->  Sort  (cost=682.63..702.63 rows=8000 width=13)
+                          Sort Key: pagg_tab_ml_2.a, pagg_tab_ml_2.c
+                          ->  Append  (cost=0.00..164.00 rows=8000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2  (cost=0.00..93.00 rows=6000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3  (cost=0.00..31.00 rows=2000 width=13)
+                                      QUERY PLAN                                      
+--------------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (array_agg(DISTINCT pagg_tab_ml.c))
+   ->  Gather
+         Workers Planned: 2
+         ->  Parallel Append
+               ->  GroupAggregate
+                     Group Key: pagg_tab_ml.a
+                     Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+                     ->  Sort
+                           Sort Key: pagg_tab_ml.a, pagg_tab_ml.c
+                           ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+               ->  GroupAggregate
+                     Group Key: pagg_tab_ml_5.a
+                     Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+                     ->  Sort
+                           Sort Key: pagg_tab_ml_5.a, pagg_tab_ml_5.c
+                           ->  Append
+                                 ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5
+                                 ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6
+               ->  GroupAggregate
+                     Group Key: pagg_tab_ml_2.a
+                     Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+                     ->  Sort
+                           Sort Key: pagg_tab_ml_2.a, pagg_tab_ml_2.c
+                           ->  Append
+                                 ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2
+                                 ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3
+(27 rows)
+
+SELECT a, sum(b), array_agg(distinct c), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), array_agg(distinct c), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+Sort  (cost=1823.52..1823.54 rows=10 width=52)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (array_agg(DISTINCT pagg_tab_ml.c))
+  ->  Gather  (cost=869.39..1823.35 rows=10 width=52)
+        Workers Planned: 2
+        ->  Parallel Append  (cost=869.39..1822.35 rows=4 width=52)
+              ->  GroupAggregate  (cost=998.04..1178.25 rows=4 width=52)
+                    Group Key: pagg_tab_ml.a
+                    Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+                    ->  Sort  (cost=998.04..1028.04 rows=12000 width=13)
+                          Sort Key: pagg_tab_ml.a, pagg_tab_ml.c
+                          ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=13)
+              ->  GroupAggregate  (cost=869.39..1019.56 rows=3 width=52)
+                    Group Key: pagg_tab_ml_5.a
+                    Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+                    ->  Sort  (cost=869.39..894.39 rows=10000 width=13)
+                          Sort Key: pagg_tab_ml_5.a, pagg_tab_ml_5.c
+                          ->  Append  (cost=0.00..205.00 rows=10000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5  (cost=0.00..108.00 rows=7000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6  (cost=0.00..47.00 rows=3000 width=13)
+              ->  GroupAggregate  (cost=682.63..802.77 rows=3 width=52)
+                    Group Key: pagg_tab_ml_2.a
+                    Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+                    ->  Sort  (cost=682.63..702.63 rows=8000 width=13)
+                          Sort Key: pagg_tab_ml_2.a, pagg_tab_ml_2.c
+                          ->  Append  (cost=0.00..164.00 rows=8000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2  (cost=0.00..93.00 rows=6000 width=13)
+                                ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3  (cost=0.00..31.00 rows=2000 width=13)
+ a  | sum  |  array_agg  | count 
+----+------+-------------+-------
+  0 |    0 | {0000,0002} |  1000
+  1 | 1000 | {0001,0003} |  1000
+  2 | 2000 | {0000,0002} |  1000
+ 10 |    0 | {0000,0002} |  1000
+ 11 | 1000 | {0001,0003} |  1000
+ 12 | 2000 | {0000,0002} |  1000
+ 20 |    0 | {0000,0002} |  1000
+ 21 | 1000 | {0001,0003} |  1000
+ 22 | 2000 | {0000,0002} |  1000
+(9 rows)
+
+-- Without ORDER BY clause, to test Gather at top-most path
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), array_agg(distinct c), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), array_agg(distinct c), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N;
+Gather  (cost=869.39..1823.35 rows=10 width=52)
+  Workers Planned: 2
+  ->  Parallel Append  (cost=869.39..1822.35 rows=4 width=52)
+        ->  GroupAggregate  (cost=998.04..1178.25 rows=4 width=52)
+              Group Key: pagg_tab_ml.a
+              Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+              ->  Sort  (cost=998.04..1028.04 rows=12000 width=13)
+                    Sort Key: pagg_tab_ml.a, pagg_tab_ml.c
+                    ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=13)
+        ->  GroupAggregate  (cost=869.39..1019.56 rows=3 width=52)
+              Group Key: pagg_tab_ml_5.a
+              Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+              ->  Sort  (cost=869.39..894.39 rows=10000 width=13)
+                    Sort Key: pagg_tab_ml_5.a, pagg_tab_ml_5.c
+                    ->  Append  (cost=0.00..205.00 rows=10000 width=13)
+                          ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5  (cost=0.00..108.00 rows=7000 width=13)
+                          ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6  (cost=0.00..47.00 rows=3000 width=13)
+        ->  GroupAggregate  (cost=682.63..802.77 rows=3 width=52)
+              Group Key: pagg_tab_ml_2.a
+              Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+              ->  Sort  (cost=682.63..702.63 rows=8000 width=13)
+                    Sort Key: pagg_tab_ml_2.a, pagg_tab_ml_2.c
+                    ->  Append  (cost=0.00..164.00 rows=8000 width=13)
+                          ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2  (cost=0.00..93.00 rows=6000 width=13)
+                          ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3  (cost=0.00..31.00 rows=2000 width=13)
+                                QUERY PLAN                                 
+---------------------------------------------------------------------------
+ Gather
+   Workers Planned: 2
+   ->  Parallel Append
+         ->  GroupAggregate
+               Group Key: pagg_tab_ml.a
+               Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab_ml.a, pagg_tab_ml.c
+                     ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+         ->  GroupAggregate
+               Group Key: pagg_tab_ml_5.a
+               Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab_ml_5.a, pagg_tab_ml_5.c
+                     ->  Append
+                           ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5
+                           ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6
+         ->  GroupAggregate
+               Group Key: pagg_tab_ml_2.a
+               Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab_ml_2.a, pagg_tab_ml_2.c
+                     ->  Append
+                           ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2
+                           ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3
+(25 rows)
+
+RESET parallel_setup_cost;
+-- Full aggregation at level 1 as GROUP BY clause matches with PARTITION KEY
+-- for level 1 only. For subpartitions, GROUP BY clause does not match with
+-- PARTITION KEY, thus we will have a partial aggregation for them.
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+Sort  (cost=765.65..765.68 rows=10 width=20)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+  ->  Append  (cost=305.00..765.49 rows=10 width=20)
+        ->  HashAggregate  (cost=305.00..305.18 rows=4 width=20)
+              Group Key: pagg_tab_ml.a
+              Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=8)
+        ->  Finalize GroupAggregate  (cost=204.40..204.67 rows=3 width=20)
+              Group Key: pagg_tab_ml_2.a
+              Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+              ->  Sort  (cost=204.40..204.43 rows=12 width=52)
+                    Sort Key: pagg_tab_ml_2.a
+                    ->  Append  (cost=153.00..204.18 rows=12 width=52)
+                          ->  Partial HashAggregate  (cost=153.00..153.08 rows=8 width=52)
+                                Group Key: pagg_tab_ml_2.a
+                                ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2  (cost=0.00..93.00 rows=6000 width=8)
+                          ->  Partial HashAggregate  (cost=51.00..51.04 rows=4 width=52)
+                                Group Key: pagg_tab_ml_3.a
+                                ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3  (cost=0.00..31.00 rows=2000 width=8)
+        ->  Finalize GroupAggregate  (cost=255.32..255.59 rows=3 width=20)
+              Group Key: pagg_tab_ml_5.a
+              Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+              ->  Sort  (cost=255.32..255.34 rows=10 width=52)
+                    Sort Key: pagg_tab_ml_5.a
+                    ->  Append  (cost=178.00..255.15 rows=10 width=52)
+                          ->  Partial HashAggregate  (cost=178.00..178.07 rows=7 width=52)
+                                Group Key: pagg_tab_ml_5.a
+                                ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5  (cost=0.00..108.00 rows=7000 width=8)
+                          ->  Partial HashAggregate  (cost=77.00..77.03 rows=3 width=52)
+                                Group Key: pagg_tab_ml_6.a
+                                ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6  (cost=0.00..47.00 rows=3000 width=8)
+                                   QUERY PLAN                                    
+---------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+   ->  Append
+         ->  HashAggregate
+               Group Key: pagg_tab_ml.a
+               Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+               ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+         ->  Finalize GroupAggregate
+               Group Key: pagg_tab_ml_2.a
+               Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab_ml_2.a
+                     ->  Append
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_2.a
+                                 ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_3.a
+                                 ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3
+         ->  Finalize GroupAggregate
+               Group Key: pagg_tab_ml_5.a
+               Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+               ->  Sort
+                     Sort Key: pagg_tab_ml_5.a
+                     ->  Append
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_5.a
+                                 ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_6.a
+                                 ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6
+(31 rows)
+
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+Sort  (cost=765.65..765.68 rows=10 width=20)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+  ->  Append  (cost=305.00..765.49 rows=10 width=20)
+        ->  HashAggregate  (cost=305.00..305.18 rows=4 width=20)
+              Group Key: pagg_tab_ml.a
+              Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=8)
+        ->  Finalize GroupAggregate  (cost=204.40..204.67 rows=3 width=20)
+              Group Key: pagg_tab_ml_2.a
+              Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+              ->  Sort  (cost=204.40..204.43 rows=12 width=52)
+                    Sort Key: pagg_tab_ml_2.a
+                    ->  Append  (cost=153.00..204.18 rows=12 width=52)
+                          ->  Partial HashAggregate  (cost=153.00..153.08 rows=8 width=52)
+                                Group Key: pagg_tab_ml_2.a
+                                ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2  (cost=0.00..93.00 rows=6000 width=8)
+                          ->  Partial HashAggregate  (cost=51.00..51.04 rows=4 width=52)
+                                Group Key: pagg_tab_ml_3.a
+                                ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3  (cost=0.00..31.00 rows=2000 width=8)
+        ->  Finalize GroupAggregate  (cost=255.32..255.59 rows=3 width=20)
+              Group Key: pagg_tab_ml_5.a
+              Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+              ->  Sort  (cost=255.32..255.34 rows=10 width=52)
+                    Sort Key: pagg_tab_ml_5.a
+                    ->  Append  (cost=178.00..255.15 rows=10 width=52)
+                          ->  Partial HashAggregate  (cost=178.00..178.07 rows=7 width=52)
+                                Group Key: pagg_tab_ml_5.a
+                                ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5  (cost=0.00..108.00 rows=7000 width=8)
+                          ->  Partial HashAggregate  (cost=77.00..77.03 rows=3 width=52)
+                                Group Key: pagg_tab_ml_6.a
+                                ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6  (cost=0.00..47.00 rows=3000 width=8)
+ a  | sum  | count 
+----+------+-------
+  0 |    0 |  1000
+  1 | 1000 |  1000
+  2 | 2000 |  1000
+ 10 |    0 |  1000
+ 11 | 1000 |  1000
+ 12 | 2000 |  1000
+ 20 |    0 |  1000
+ 21 | 1000 |  1000
+ 22 | 2000 |  1000
+(9 rows)
+
+-- Partial aggregation at all levels as GROUP BY clause does not match with
+-- PARTITION KEY
+EXPLAIN (COSTS OFF)
+SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+Sort  (cost=765.85..765.86 rows=3 width=20)
+  Sort Key: pagg_tab_ml.b, (sum(pagg_tab_ml.a)), (count(*))
+  ->  Finalize GroupAggregate  (cost=765.28..765.83 rows=3 width=20)
+        Group Key: pagg_tab_ml.b
+        Filter: (avg(pagg_tab_ml.a) < '15'::numeric)
+        ->  Sort  (cost=765.28..765.36 rows=32 width=52)
+              Sort Key: pagg_tab_ml.b
+              ->  Append  (cost=305.00..764.48 rows=32 width=52)
+                    ->  Partial HashAggregate  (cost=305.00..305.10 rows=10 width=52)
+                          Group Key: pagg_tab_ml.b
+                          ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=8)
+                    ->  Partial HashAggregate  (cost=153.00..153.08 rows=8 width=52)
+                          Group Key: pagg_tab_ml_1.b
+                          ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..93.00 rows=6000 width=8)
+                    ->  Partial HashAggregate  (cost=51.00..51.04 rows=4 width=52)
+                          Group Key: pagg_tab_ml_2.b
+                          ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..31.00 rows=2000 width=8)
+                    ->  Partial HashAggregate  (cost=178.00..178.07 rows=7 width=52)
+                          Group Key: pagg_tab_ml_3.b
+                          ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..108.00 rows=7000 width=8)
+                    ->  Partial HashAggregate  (cost=77.00..77.03 rows=3 width=52)
+                          Group Key: pagg_tab_ml_4.b
+                          ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..47.00 rows=3000 width=8)
+                                QUERY PLAN                                 
+---------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_ml.b, (sum(pagg_tab_ml.a)), (count(*))
+   ->  Finalize GroupAggregate
+         Group Key: pagg_tab_ml.b
+         Filter: (avg(pagg_tab_ml.a) < '15'::numeric)
+         ->  Sort
+               Sort Key: pagg_tab_ml.b
+               ->  Append
+                     ->  Partial HashAggregate
+                           Group Key: pagg_tab_ml.b
+                           ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+                     ->  Partial HashAggregate
+                           Group Key: pagg_tab_ml_1.b
+                           ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1
+                     ->  Partial HashAggregate
+                           Group Key: pagg_tab_ml_2.b
+                           ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2
+                     ->  Partial HashAggregate
+                           Group Key: pagg_tab_ml_3.b
+                           ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3
+                     ->  Partial HashAggregate
+                           Group Key: pagg_tab_ml_4.b
+                           ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4
+(23 rows)
+
+SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+Sort  (cost=765.85..765.86 rows=3 width=20)
+  Sort Key: pagg_tab_ml.b, (sum(pagg_tab_ml.a)), (count(*))
+  ->  Finalize GroupAggregate  (cost=765.28..765.83 rows=3 width=20)
+        Group Key: pagg_tab_ml.b
+        Filter: (avg(pagg_tab_ml.a) < '15'::numeric)
+        ->  Sort  (cost=765.28..765.36 rows=32 width=52)
+              Sort Key: pagg_tab_ml.b
+              ->  Append  (cost=305.00..764.48 rows=32 width=52)
+                    ->  Partial HashAggregate  (cost=305.00..305.10 rows=10 width=52)
+                          Group Key: pagg_tab_ml.b
+                          ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=8)
+                    ->  Partial HashAggregate  (cost=153.00..153.08 rows=8 width=52)
+                          Group Key: pagg_tab_ml_1.b
+                          ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..93.00 rows=6000 width=8)
+                    ->  Partial HashAggregate  (cost=51.00..51.04 rows=4 width=52)
+                          Group Key: pagg_tab_ml_2.b
+                          ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..31.00 rows=2000 width=8)
+                    ->  Partial HashAggregate  (cost=178.00..178.07 rows=7 width=52)
+                          Group Key: pagg_tab_ml_3.b
+                          ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..108.00 rows=7000 width=8)
+                    ->  Partial HashAggregate  (cost=77.00..77.03 rows=3 width=52)
+                          Group Key: pagg_tab_ml_4.b
+                          ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..47.00 rows=3000 width=8)
+ b |  sum  | count 
+---+-------+-------
+ 0 | 30000 |  3000
+ 1 | 33000 |  3000
+ 2 | 36000 |  3000
+ 3 | 39000 |  3000
+ 4 | 42000 |  3000
+(5 rows)
+
+-- Full aggregation at all levels as GROUP BY clause matches with PARTITION KEY
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+Sort  (cost=941.96..942.73 rows=306 width=29)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+  ->  Append  (cost=365.00..929.33 rows=306 width=29)
+        ->  HashAggregate  (cost=365.00..372.20 rows=160 width=29)
+              Group Key: pagg_tab_ml.a, pagg_tab_ml.b, pagg_tab_ml.c
+              Filter: (avg(pagg_tab_ml.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=13)
+        ->  HashAggregate  (cost=183.00..185.88 rows=64 width=29)
+              Group Key: pagg_tab_ml_1.a, pagg_tab_ml_1.b, pagg_tab_ml_1.c
+              Filter: (avg(pagg_tab_ml_1.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..93.00 rows=6000 width=13)
+        ->  HashAggregate  (cost=61.00..61.24 rows=5 width=29)
+              Group Key: pagg_tab_ml_2.a, pagg_tab_ml_2.b, pagg_tab_ml_2.c
+              Filter: (avg(pagg_tab_ml_2.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..31.00 rows=2000 width=13)
+        ->  HashAggregate  (cost=213.00..215.94 rows=65 width=29)
+              Group Key: pagg_tab_ml_3.a, pagg_tab_ml_3.b, pagg_tab_ml_3.c
+              Filter: (avg(pagg_tab_ml_3.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..108.00 rows=7000 width=13)
+        ->  HashAggregate  (cost=92.00..92.54 rows=12 width=29)
+              Group Key: pagg_tab_ml_4.a, pagg_tab_ml_4.b, pagg_tab_ml_4.c
+              Filter: (avg(pagg_tab_ml_4.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..47.00 rows=3000 width=13)
+                                 QUERY PLAN                                 
+----------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+   ->  Append
+         ->  HashAggregate
+               Group Key: pagg_tab_ml.a, pagg_tab_ml.b, pagg_tab_ml.c
+               Filter: (avg(pagg_tab_ml.b) > '7'::numeric)
+               ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+         ->  HashAggregate
+               Group Key: pagg_tab_ml_1.a, pagg_tab_ml_1.b, pagg_tab_ml_1.c
+               Filter: (avg(pagg_tab_ml_1.b) > '7'::numeric)
+               ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1
+         ->  HashAggregate
+               Group Key: pagg_tab_ml_2.a, pagg_tab_ml_2.b, pagg_tab_ml_2.c
+               Filter: (avg(pagg_tab_ml_2.b) > '7'::numeric)
+               ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2
+         ->  HashAggregate
+               Group Key: pagg_tab_ml_3.a, pagg_tab_ml_3.b, pagg_tab_ml_3.c
+               Filter: (avg(pagg_tab_ml_3.b) > '7'::numeric)
+               ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3
+         ->  HashAggregate
+               Group Key: pagg_tab_ml_4.a, pagg_tab_ml_4.b, pagg_tab_ml_4.c
+               Filter: (avg(pagg_tab_ml_4.b) > '7'::numeric)
+               ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4
+(23 rows)
+
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+Sort  (cost=941.96..942.73 rows=306 width=29)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+  ->  Append  (cost=365.00..929.33 rows=306 width=29)
+        ->  HashAggregate  (cost=365.00..372.20 rows=160 width=29)
+              Group Key: pagg_tab_ml.a, pagg_tab_ml.b, pagg_tab_ml.c
+              Filter: (avg(pagg_tab_ml.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=13)
+        ->  HashAggregate  (cost=183.00..185.88 rows=64 width=29)
+              Group Key: pagg_tab_ml_1.a, pagg_tab_ml_1.b, pagg_tab_ml_1.c
+              Filter: (avg(pagg_tab_ml_1.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..93.00 rows=6000 width=13)
+        ->  HashAggregate  (cost=61.00..61.24 rows=5 width=29)
+              Group Key: pagg_tab_ml_2.a, pagg_tab_ml_2.b, pagg_tab_ml_2.c
+              Filter: (avg(pagg_tab_ml_2.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..31.00 rows=2000 width=13)
+        ->  HashAggregate  (cost=213.00..215.94 rows=65 width=29)
+              Group Key: pagg_tab_ml_3.a, pagg_tab_ml_3.b, pagg_tab_ml_3.c
+              Filter: (avg(pagg_tab_ml_3.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..108.00 rows=7000 width=13)
+        ->  HashAggregate  (cost=92.00..92.54 rows=12 width=29)
+              Group Key: pagg_tab_ml_4.a, pagg_tab_ml_4.b, pagg_tab_ml_4.c
+              Filter: (avg(pagg_tab_ml_4.b) > '7'::numeric)
+              ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..47.00 rows=3000 width=13)
+ a  | sum  | count 
+----+------+-------
+  8 | 4000 |   500
+  8 | 4000 |   500
+  9 | 4500 |   500
+  9 | 4500 |   500
+ 18 | 4000 |   500
+ 18 | 4000 |   500
+ 19 | 4500 |   500
+ 19 | 4500 |   500
+ 28 | 4000 |   500
+ 28 | 4000 |   500
+ 29 | 4500 |   500
+ 29 | 4500 |   500
+(12 rows)
+
+-- Parallelism within partitionwise aggregates
+SET min_parallel_table_scan_size TO '8kB';
+SET parallel_setup_cost TO 0;
+-- Full aggregation at level 1 as GROUP BY clause matches with PARTITION KEY
+-- for level 1 only. For subpartitions, GROUP BY clause does not match with
+-- PARTITION KEY, thus we will have a partial aggregation for them.
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+Sort  (cost=426.15..426.18 rows=10 width=20)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+  ->  Append  (cost=165.36..425.99 rows=10 width=20)
+        ->  Finalize GroupAggregate  (cost=165.36..169.21 rows=4 width=20)
+              Group Key: pagg_tab_ml.a
+              Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+              ->  Gather Merge  (cost=165.36..168.74 rows=29 width=52)
+                    Workers Planned: 2
+                    ->  Sort  (cost=165.34..165.37 rows=12 width=52)
+                          Sort Key: pagg_tab_ml.a
+                          ->  Partial HashAggregate  (cost=165.00..165.12 rows=12 width=52)
+                                Group Key: pagg_tab_ml.a
+                                ->  Parallel Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..115.00 rows=5000 width=8)
+        ->  Finalize GroupAggregate  (cost=111.08..114.87 rows=3 width=20)
+              Group Key: pagg_tab_ml_2.a
+              Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+              ->  Gather Merge  (cost=111.08..114.46 rows=29 width=52)
+                    Workers Planned: 2
+                    ->  Sort  (cost=111.06..111.09 rows=12 width=52)
+                          Sort Key: pagg_tab_ml_2.a
+                          ->  Parallel Append  (cost=27.66..110.84 rows=12 width=52)
+                                ->  Partial HashAggregate  (cost=83.00..83.08 rows=8 width=52)
+                                      Group Key: pagg_tab_ml_2.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2  (cost=0.00..58.00 rows=2500 width=8)
+                                ->  Partial HashAggregate  (cost=27.66..27.70 rows=4 width=52)
+                                      Group Key: pagg_tab_ml_3.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3  (cost=0.00..19.33 rows=833 width=8)
+        ->  Finalize GroupAggregate  (cost=138.68..141.86 rows=3 width=20)
+              Group Key: pagg_tab_ml_5.a
+              Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+              ->  Gather Merge  (cost=138.68..141.47 rows=24 width=52)
+                    Workers Planned: 2
+                    ->  Sort  (cost=138.65..138.68 rows=10 width=52)
+                          Sort Key: pagg_tab_ml_5.a
+                          ->  Parallel Append  (cost=42.00..138.49 rows=10 width=52)
+                                ->  Partial HashAggregate  (cost=96.34..96.41 rows=7 width=52)
+                                      Group Key: pagg_tab_ml_5.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5  (cost=0.00..67.17 rows=2917 width=8)
+                                ->  Partial HashAggregate  (cost=42.00..42.03 rows=3 width=52)
+                                      Group Key: pagg_tab_ml_6.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6  (cost=0.00..29.50 rows=1250 width=8)
+                                           QUERY PLAN                                           
+------------------------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+   ->  Append
+         ->  Finalize GroupAggregate
+               Group Key: pagg_tab_ml.a
+               Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+               ->  Gather Merge
+                     Workers Planned: 2
+                     ->  Sort
+                           Sort Key: pagg_tab_ml.a
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml.a
+                                 ->  Parallel Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+         ->  Finalize GroupAggregate
+               Group Key: pagg_tab_ml_2.a
+               Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+               ->  Gather Merge
+                     Workers Planned: 2
+                     ->  Sort
+                           Sort Key: pagg_tab_ml_2.a
+                           ->  Parallel Append
+                                 ->  Partial HashAggregate
+                                       Group Key: pagg_tab_ml_2.a
+                                       ->  Parallel Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2
+                                 ->  Partial HashAggregate
+                                       Group Key: pagg_tab_ml_3.a
+                                       ->  Parallel Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3
+         ->  Finalize GroupAggregate
+               Group Key: pagg_tab_ml_5.a
+               Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+               ->  Gather Merge
+                     Workers Planned: 2
+                     ->  Sort
+                           Sort Key: pagg_tab_ml_5.a
+                           ->  Parallel Append
+                                 ->  Partial HashAggregate
+                                       Group Key: pagg_tab_ml_5.a
+                                       ->  Parallel Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5
+                                 ->  Partial HashAggregate
+                                       Group Key: pagg_tab_ml_6.a
+                                       ->  Parallel Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6
+(41 rows)
+
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a HAVING avg(b) < N ORDER BY 1, 2, 3;
+Sort  (cost=426.15..426.18 rows=10 width=20)
+  Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+  ->  Append  (cost=165.36..425.99 rows=10 width=20)
+        ->  Finalize GroupAggregate  (cost=165.36..169.21 rows=4 width=20)
+              Group Key: pagg_tab_ml.a
+              Filter: (avg(pagg_tab_ml.b) < '3'::numeric)
+              ->  Gather Merge  (cost=165.36..168.74 rows=29 width=52)
+                    Workers Planned: 2
+                    ->  Sort  (cost=165.34..165.37 rows=12 width=52)
+                          Sort Key: pagg_tab_ml.a
+                          ->  Partial HashAggregate  (cost=165.00..165.12 rows=12 width=52)
+                                Group Key: pagg_tab_ml.a
+                                ->  Parallel Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..115.00 rows=5000 width=8)
+        ->  Finalize GroupAggregate  (cost=111.08..114.87 rows=3 width=20)
+              Group Key: pagg_tab_ml_2.a
+              Filter: (avg(pagg_tab_ml_2.b) < '3'::numeric)
+              ->  Gather Merge  (cost=111.08..114.46 rows=29 width=52)
+                    Workers Planned: 2
+                    ->  Sort  (cost=111.06..111.09 rows=12 width=52)
+                          Sort Key: pagg_tab_ml_2.a
+                          ->  Parallel Append  (cost=27.66..110.84 rows=12 width=52)
+                                ->  Partial HashAggregate  (cost=83.00..83.08 rows=8 width=52)
+                                      Group Key: pagg_tab_ml_2.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_2  (cost=0.00..58.00 rows=2500 width=8)
+                                ->  Partial HashAggregate  (cost=27.66..27.70 rows=4 width=52)
+                                      Group Key: pagg_tab_ml_3.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_3  (cost=0.00..19.33 rows=833 width=8)
+        ->  Finalize GroupAggregate  (cost=138.68..141.86 rows=3 width=20)
+              Group Key: pagg_tab_ml_5.a
+              Filter: (avg(pagg_tab_ml_5.b) < '3'::numeric)
+              ->  Gather Merge  (cost=138.68..141.47 rows=24 width=52)
+                    Workers Planned: 2
+                    ->  Sort  (cost=138.65..138.68 rows=10 width=52)
+                          Sort Key: pagg_tab_ml_5.a
+                          ->  Parallel Append  (cost=42.00..138.49 rows=10 width=52)
+                                ->  Partial HashAggregate  (cost=96.34..96.41 rows=7 width=52)
+                                      Group Key: pagg_tab_ml_5.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_5  (cost=0.00..67.17 rows=2917 width=8)
+                                ->  Partial HashAggregate  (cost=42.00..42.03 rows=3 width=52)
+                                      Group Key: pagg_tab_ml_6.a
+                                      ->  Parallel Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_6  (cost=0.00..29.50 rows=1250 width=8)
+ a  | sum  | count 
+----+------+-------
+  0 |    0 |  1000
+  1 | 1000 |  1000
+  2 | 2000 |  1000
+ 10 |    0 |  1000
+ 11 | 1000 |  1000
+ 12 | 2000 |  1000
+ 20 |    0 |  1000
+ 21 | 1000 |  1000
+ 22 | 2000 |  1000
+(9 rows)
+
+-- Partial aggregation at all levels as GROUP BY clause does not match with
+-- PARTITION KEY
+EXPLAIN (COSTS OFF)
+SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+Sort  (cost=425.22..425.22 rows=3 width=20)
+  Sort Key: pagg_tab_ml.b, (sum(pagg_tab_ml.a)), (count(*))
+  ->  Finalize GroupAggregate  (cost=415.30..425.19 rows=3 width=20)
+        Group Key: pagg_tab_ml.b
+        Filter: (avg(pagg_tab_ml.a) < '15'::numeric)
+        ->  Gather Merge  (cost=415.30..424.27 rows=77 width=52)
+              Workers Planned: 2
+              ->  Sort  (cost=415.28..415.36 rows=32 width=52)
+                    Sort Key: pagg_tab_ml.b
+                    ->  Parallel Append  (cost=96.34..414.48 rows=32 width=52)
+                          ->  Partial HashAggregate  (cost=165.00..165.10 rows=10 width=52)
+                                Group Key: pagg_tab_ml.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..115.00 rows=5000 width=8)
+                          ->  Partial HashAggregate  (cost=96.34..96.41 rows=7 width=52)
+                                Group Key: pagg_tab_ml_3.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..67.17 rows=2917 width=8)
+                          ->  Partial HashAggregate  (cost=83.00..83.08 rows=8 width=52)
+                                Group Key: pagg_tab_ml_1.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..58.00 rows=2500 width=8)
+                          ->  Partial HashAggregate  (cost=42.00..42.03 rows=3 width=52)
+                                Group Key: pagg_tab_ml_4.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..29.50 rows=1250 width=8)
+                          ->  Partial HashAggregate  (cost=27.66..27.70 rows=4 width=52)
+                                Group Key: pagg_tab_ml_2.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..19.33 rows=833 width=8)
+                                        QUERY PLAN                                        
+------------------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_ml.b, (sum(pagg_tab_ml.a)), (count(*))
+   ->  Finalize GroupAggregate
+         Group Key: pagg_tab_ml.b
+         Filter: (avg(pagg_tab_ml.a) < '15'::numeric)
+         ->  Gather Merge
+               Workers Planned: 2
+               ->  Sort
+                     Sort Key: pagg_tab_ml.b
+                     ->  Parallel Append
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml.b
+                                 ->  Parallel Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_3.b
+                                 ->  Parallel Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_1.b
+                                 ->  Parallel Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_4.b
+                                 ->  Parallel Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_ml_2.b
+                                 ->  Parallel Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2
+(25 rows)
+
+SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT b, sum(a), count(*) FROM pagg_tab_ml GROUP BY b HAVING avg(a) < NN ORDER BY 1, 2, 3;
+Sort  (cost=425.22..425.22 rows=3 width=20)
+  Sort Key: pagg_tab_ml.b, (sum(pagg_tab_ml.a)), (count(*))
+  ->  Finalize GroupAggregate  (cost=415.30..425.19 rows=3 width=20)
+        Group Key: pagg_tab_ml.b
+        Filter: (avg(pagg_tab_ml.a) < '15'::numeric)
+        ->  Gather Merge  (cost=415.30..424.27 rows=77 width=52)
+              Workers Planned: 2
+              ->  Sort  (cost=415.28..415.36 rows=32 width=52)
+                    Sort Key: pagg_tab_ml.b
+                    ->  Parallel Append  (cost=96.34..414.48 rows=32 width=52)
+                          ->  Partial HashAggregate  (cost=165.00..165.10 rows=10 width=52)
+                                Group Key: pagg_tab_ml.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..115.00 rows=5000 width=8)
+                          ->  Partial HashAggregate  (cost=96.34..96.41 rows=7 width=52)
+                                Group Key: pagg_tab_ml_3.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..67.17 rows=2917 width=8)
+                          ->  Partial HashAggregate  (cost=83.00..83.08 rows=8 width=52)
+                                Group Key: pagg_tab_ml_1.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..58.00 rows=2500 width=8)
+                          ->  Partial HashAggregate  (cost=42.00..42.03 rows=3 width=52)
+                                Group Key: pagg_tab_ml_4.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..29.50 rows=1250 width=8)
+                          ->  Partial HashAggregate  (cost=27.66..27.70 rows=4 width=52)
+                                Group Key: pagg_tab_ml_2.b
+                                ->  Parallel Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..19.33 rows=833 width=8)
+ b |  sum  | count 
+---+-------+-------
+ 0 | 30000 |  3000
+ 1 | 33000 |  3000
+ 2 | 36000 |  3000
+ 3 | 39000 |  3000
+ 4 | 42000 |  3000
+(5 rows)
+
+-- Full aggregation at all levels as GROUP BY clause matches with PARTITION KEY
+EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+Gather Merge  (cost=469.88..505.64 rows=307 width=29)
+  Workers Planned: 2
+  ->  Sort  (cost=469.86..470.18 rows=128 width=29)
+        Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+        ->  Parallel Append  (cost=213.00..465.38 rows=128 width=29)
+              ->  HashAggregate  (cost=365.00..372.20 rows=160 width=29)
+                    Group Key: pagg_tab_ml.a, pagg_tab_ml.b, pagg_tab_ml.c
+                    Filter: (avg(pagg_tab_ml.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=13)
+              ->  HashAggregate  (cost=213.00..215.94 rows=65 width=29)
+                    Group Key: pagg_tab_ml_3.a, pagg_tab_ml_3.b, pagg_tab_ml_3.c
+                    Filter: (avg(pagg_tab_ml_3.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..108.00 rows=7000 width=13)
+              ->  HashAggregate  (cost=183.00..185.88 rows=64 width=29)
+                    Group Key: pagg_tab_ml_1.a, pagg_tab_ml_1.b, pagg_tab_ml_1.c
+                    Filter: (avg(pagg_tab_ml_1.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..93.00 rows=6000 width=13)
+              ->  HashAggregate  (cost=92.00..92.54 rows=12 width=29)
+                    Group Key: pagg_tab_ml_4.a, pagg_tab_ml_4.b, pagg_tab_ml_4.c
+                    Filter: (avg(pagg_tab_ml_4.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..47.00 rows=3000 width=13)
+              ->  HashAggregate  (cost=61.00..61.24 rows=5 width=29)
+                    Group Key: pagg_tab_ml_2.a, pagg_tab_ml_2.b, pagg_tab_ml_2.c
+                    Filter: (avg(pagg_tab_ml_2.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..31.00 rows=2000 width=13)
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Gather Merge
+   Workers Planned: 2
+   ->  Sort
+         Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+         ->  Parallel Append
+               ->  HashAggregate
+                     Group Key: pagg_tab_ml.a, pagg_tab_ml.b, pagg_tab_ml.c
+                     Filter: (avg(pagg_tab_ml.b) > '7'::numeric)
+                     ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml
+               ->  HashAggregate
+                     Group Key: pagg_tab_ml_3.a, pagg_tab_ml_3.b, pagg_tab_ml_3.c
+                     Filter: (avg(pagg_tab_ml_3.b) > '7'::numeric)
+                     ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3
+               ->  HashAggregate
+                     Group Key: pagg_tab_ml_1.a, pagg_tab_ml_1.b, pagg_tab_ml_1.c
+                     Filter: (avg(pagg_tab_ml_1.b) > '7'::numeric)
+                     ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1
+               ->  HashAggregate
+                     Group Key: pagg_tab_ml_4.a, pagg_tab_ml_4.b, pagg_tab_ml_4.c
+                     Filter: (avg(pagg_tab_ml_4.b) > '7'::numeric)
+                     ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4
+               ->  HashAggregate
+                     Group Key: pagg_tab_ml_2.a, pagg_tab_ml_2.b, pagg_tab_ml_2.c
+                     Filter: (avg(pagg_tab_ml_2.b) > '7'::numeric)
+                     ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2
+(25 rows)
+
+SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, sum(b), count(*) FROM pagg_tab_ml GROUP BY a, b, c HAVING avg(b) > N ORDER BY 1, 2, 3;
+Gather Merge  (cost=469.88..505.64 rows=307 width=29)
+  Workers Planned: 2
+  ->  Sort  (cost=469.86..470.18 rows=128 width=29)
+        Sort Key: pagg_tab_ml.a, (sum(pagg_tab_ml.b)), (count(*))
+        ->  Parallel Append  (cost=213.00..465.38 rows=128 width=29)
+              ->  HashAggregate  (cost=365.00..372.20 rows=160 width=29)
+                    Group Key: pagg_tab_ml.a, pagg_tab_ml.b, pagg_tab_ml.c
+                    Filter: (avg(pagg_tab_ml.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p1 pagg_tab_ml  (cost=0.00..185.00 rows=12000 width=13)
+              ->  HashAggregate  (cost=213.00..215.94 rows=65 width=29)
+                    Group Key: pagg_tab_ml_3.a, pagg_tab_ml_3.b, pagg_tab_ml_3.c
+                    Filter: (avg(pagg_tab_ml_3.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p3_s1 pagg_tab_ml_3  (cost=0.00..108.00 rows=7000 width=13)
+              ->  HashAggregate  (cost=183.00..185.88 rows=64 width=29)
+                    Group Key: pagg_tab_ml_1.a, pagg_tab_ml_1.b, pagg_tab_ml_1.c
+                    Filter: (avg(pagg_tab_ml_1.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p2_s1 pagg_tab_ml_1  (cost=0.00..93.00 rows=6000 width=13)
+              ->  HashAggregate  (cost=92.00..92.54 rows=12 width=29)
+                    Group Key: pagg_tab_ml_4.a, pagg_tab_ml_4.b, pagg_tab_ml_4.c
+                    Filter: (avg(pagg_tab_ml_4.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p3_s2 pagg_tab_ml_4  (cost=0.00..47.00 rows=3000 width=13)
+              ->  HashAggregate  (cost=61.00..61.24 rows=5 width=29)
+                    Group Key: pagg_tab_ml_2.a, pagg_tab_ml_2.b, pagg_tab_ml_2.c
+                    Filter: (avg(pagg_tab_ml_2.b) > '7'::numeric)
+                    ->  Seq Scan on pagg_tab_ml_p2_s2 pagg_tab_ml_2  (cost=0.00..31.00 rows=2000 width=13)
+ a  | sum  | count 
+----+------+-------
+  8 | 4000 |   500
+  8 | 4000 |   500
+  9 | 4500 |   500
+  9 | 4500 |   500
+ 18 | 4000 |   500
+ 18 | 4000 |   500
+ 19 | 4500 |   500
+ 19 | 4500 |   500
+ 28 | 4000 |   500
+ 28 | 4000 |   500
+ 29 | 4500 |   500
+ 29 | 4500 |   500
+(12 rows)
+
+-- Parallelism within partitionwise aggregates (single level)
+-- Add few parallel setup cost, so that we will see a plan which gathers
+-- partially created paths even for full aggregation and sticks a single Gather
+-- followed by finalization step.
+-- Without this, the cost of doing partial aggregation + Gather + finalization
+-- for each partition and then Append over it turns out to be same and this
+-- wins as we add it first. This parallel_setup_cost plays a vital role in
+-- costing such plans.
+SET parallel_setup_cost TO 10;
+CREATE TABLE pagg_tab_para(x int, y int) PARTITION BY RANGE(x);
+CREATE TABLE pagg_tab_para_p1 PARTITION OF pagg_tab_para FOR VALUES FROM (0) TO (12);
+CREATE TABLE pagg_tab_para_p2 PARTITION OF pagg_tab_para FOR VALUES FROM (12) TO (22);
+CREATE TABLE pagg_tab_para_p3 PARTITION OF pagg_tab_para FOR VALUES FROM (22) TO (30);
+INSERT INTO pagg_tab_para SELECT i % 30, i % 20 FROM generate_series(0, 29999) i;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO pagg_tab_para SELECT i % 30, i % 20 FROM generate_series(0, 29999) i;
+Insert on pagg_tab_para  (cost=0.00..450.00 rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=0.00..450.00 rows=30000 width=8)
+ANALYZE pagg_tab_para;
+-- When GROUP BY clause matches; full aggregation is performed for each partition.
+EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=405.93..405.96 rows=10 width=52)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Finalize GroupAggregate  (cost=396.21..405.77 rows=10 width=52)
+        Group Key: pagg_tab_para.x
+        Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+        ->  Gather Merge  (cost=396.21..404.60 rows=72 width=52)
+              Workers Planned: 2
+              ->  Sort  (cost=386.19..386.26 rows=30 width=52)
+                    Sort Key: pagg_tab_para.x
+                    ->  Parallel Append  (cost=128.34..385.45 rows=30 width=52)
+                          ->  Partial HashAggregate  (cost=154.00..154.12 rows=12 width=52)
+                                Group Key: pagg_tab_para.x
+                                ->  Parallel Seq Scan on pagg_tab_para_p1 pagg_tab_para  (cost=0.00..104.00 rows=5000 width=8)
+                          ->  Partial HashAggregate  (cost=128.34..128.44 rows=10 width=52)
+                                Group Key: pagg_tab_para_1.x
+                                ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_1  (cost=0.00..86.67 rows=4167 width=8)
+                          ->  Partial HashAggregate  (cost=102.66..102.74 rows=8 width=52)
+                                Group Key: pagg_tab_para_2.x
+                                ->  Parallel Seq Scan on pagg_tab_para_p3 pagg_tab_para_2  (cost=0.00..69.33 rows=3333 width=8)
+                                        QUERY PLAN                                         
+-------------------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+   ->  Finalize GroupAggregate
+         Group Key: pagg_tab_para.x
+         Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+         ->  Gather Merge
+               Workers Planned: 2
+               ->  Sort
+                     Sort Key: pagg_tab_para.x
+                     ->  Parallel Append
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_para.x
+                                 ->  Parallel Seq Scan on pagg_tab_para_p1 pagg_tab_para
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_para_1.x
+                                 ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_1
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_para_2.x
+                                 ->  Parallel Seq Scan on pagg_tab_para_p3 pagg_tab_para_2
+(19 rows)
+
+SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=405.93..405.96 rows=10 width=52)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Finalize GroupAggregate  (cost=396.21..405.77 rows=10 width=52)
+        Group Key: pagg_tab_para.x
+        Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+        ->  Gather Merge  (cost=396.21..404.60 rows=72 width=52)
+              Workers Planned: 2
+              ->  Sort  (cost=386.19..386.26 rows=30 width=52)
+                    Sort Key: pagg_tab_para.x
+                    ->  Parallel Append  (cost=128.34..385.45 rows=30 width=52)
+                          ->  Partial HashAggregate  (cost=154.00..154.12 rows=12 width=52)
+                                Group Key: pagg_tab_para.x
+                                ->  Parallel Seq Scan on pagg_tab_para_p1 pagg_tab_para  (cost=0.00..104.00 rows=5000 width=8)
+                          ->  Partial HashAggregate  (cost=128.34..128.44 rows=10 width=52)
+                                Group Key: pagg_tab_para_1.x
+                                ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_1  (cost=0.00..86.67 rows=4167 width=8)
+                          ->  Partial HashAggregate  (cost=102.66..102.74 rows=8 width=52)
+                                Group Key: pagg_tab_para_2.x
+                                ->  Parallel Seq Scan on pagg_tab_para_p3 pagg_tab_para_2  (cost=0.00..69.33 rows=3333 width=8)
+ x  | sum  |        avg         | count 
+----+------+--------------------+-------
+  0 | 5000 | 5.0000000000000000 |  1000
+  1 | 6000 | 6.0000000000000000 |  1000
+ 10 | 5000 | 5.0000000000000000 |  1000
+ 11 | 6000 | 6.0000000000000000 |  1000
+ 20 | 5000 | 5.0000000000000000 |  1000
+ 21 | 6000 | 6.0000000000000000 |  1000
+(6 rows)
+
+-- When GROUP BY clause does not match; partial aggregation is performed for each partition.
+EXPLAIN (COSTS OFF)
+SELECT y, sum(x), avg(x), count(*) FROM pagg_tab_para GROUP BY y HAVING avg(x) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT y, sum(x), avg(x), count(*) FROM pagg_tab_para GROUP BY y HAVING avg(x) < NN ORDER BY 1, 2, 3;
+Sort  (cost=414.84..414.85 rows=7 width=52)
+  Sort Key: pagg_tab_para.y, (sum(pagg_tab_para.x)), (avg(pagg_tab_para.x))
+  ->  Finalize GroupAggregate  (cost=397.49..414.74 rows=7 width=52)
+        Group Key: pagg_tab_para.y
+        Filter: (avg(pagg_tab_para.x) < '12'::numeric)
+        ->  Gather Merge  (cost=397.49..413.10 rows=134 width=52)
+              Workers Planned: 2
+              ->  Sort  (cost=387.47..387.61 rows=56 width=52)
+                    Sort Key: pagg_tab_para.y
+                    ->  Parallel Append  (cost=128.34..385.84 rows=56 width=52)
+                          ->  Partial HashAggregate  (cost=154.00..154.20 rows=20 width=52)
+                                Group Key: pagg_tab_para.y
+                                ->  Parallel Seq Scan on pagg_tab_para_p1 pagg_tab_para  (cost=0.00..104.00 rows=5000 width=8)
+                          ->  Partial HashAggregate  (cost=128.34..128.54 rows=20 width=52)
+                                Group Key: pagg_tab_para_1.y
+                                ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_1  (cost=0.00..86.67 rows=4167 width=8)
+                          ->  Partial HashAggregate  (cost=102.66..102.82 rows=16 width=52)
+                                Group Key: pagg_tab_para_2.y
+                                ->  Parallel Seq Scan on pagg_tab_para_p3 pagg_tab_para_2  (cost=0.00..69.33 rows=3333 width=8)
+                                        QUERY PLAN                                         
+-------------------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_para.y, (sum(pagg_tab_para.x)), (avg(pagg_tab_para.x))
+   ->  Finalize GroupAggregate
+         Group Key: pagg_tab_para.y
+         Filter: (avg(pagg_tab_para.x) < '12'::numeric)
+         ->  Gather Merge
+               Workers Planned: 2
+               ->  Sort
+                     Sort Key: pagg_tab_para.y
+                     ->  Parallel Append
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_para.y
+                                 ->  Parallel Seq Scan on pagg_tab_para_p1 pagg_tab_para
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_para_1.y
+                                 ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_1
+                           ->  Partial HashAggregate
+                                 Group Key: pagg_tab_para_2.y
+                                 ->  Parallel Seq Scan on pagg_tab_para_p3 pagg_tab_para_2
+(19 rows)
+
+SELECT y, sum(x), avg(x), count(*) FROM pagg_tab_para GROUP BY y HAVING avg(x) < NN ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT y, sum(x), avg(x), count(*) FROM pagg_tab_para GROUP BY y HAVING avg(x) < NN ORDER BY 1, 2, 3;
+Sort  (cost=414.84..414.85 rows=7 width=52)
+  Sort Key: pagg_tab_para.y, (sum(pagg_tab_para.x)), (avg(pagg_tab_para.x))
+  ->  Finalize GroupAggregate  (cost=397.49..414.74 rows=7 width=52)
+        Group Key: pagg_tab_para.y
+        Filter: (avg(pagg_tab_para.x) < '12'::numeric)
+        ->  Gather Merge  (cost=397.49..413.10 rows=134 width=52)
+              Workers Planned: 2
+              ->  Sort  (cost=387.47..387.61 rows=56 width=52)
+                    Sort Key: pagg_tab_para.y
+                    ->  Parallel Append  (cost=128.34..385.84 rows=56 width=52)
+                          ->  Partial HashAggregate  (cost=154.00..154.20 rows=20 width=52)
+                                Group Key: pagg_tab_para.y
+                                ->  Parallel Seq Scan on pagg_tab_para_p1 pagg_tab_para  (cost=0.00..104.00 rows=5000 width=8)
+                          ->  Partial HashAggregate  (cost=128.34..128.54 rows=20 width=52)
+                                Group Key: pagg_tab_para_1.y
+                                ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_1  (cost=0.00..86.67 rows=4167 width=8)
+                          ->  Partial HashAggregate  (cost=102.66..102.82 rows=16 width=52)
+                                Group Key: pagg_tab_para_2.y
+                                ->  Parallel Seq Scan on pagg_tab_para_p3 pagg_tab_para_2  (cost=0.00..69.33 rows=3333 width=8)
+ y  |  sum  |         avg         | count 
+----+-------+---------------------+-------
+  0 | 15000 | 10.0000000000000000 |  1500
+  1 | 16500 | 11.0000000000000000 |  1500
+ 10 | 15000 | 10.0000000000000000 |  1500
+ 11 | 16500 | 11.0000000000000000 |  1500
+(4 rows)
+
+-- Test when parent can produce parallel paths but not any (or some) of its children
+-- (Use one more aggregate to tilt the cost estimates for the plan we want)
+ALTER TABLE pagg_tab_para_p1 SET (parallel_workers = N);
+ALTER TABLE pagg_tab_para_p3 SET (parallel_workers = N);
+ANALYZE pagg_tab_para;
+EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=531.63..531.65 rows=10 width=60)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Finalize GroupAggregate  (cost=521.73..531.46 rows=10 width=60)
+        Group Key: pagg_tab_para.x
+        Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+        ->  Gather Merge  (cost=521.73..530.11 rows=72 width=60)
+              Workers Planned: 2
+              ->  Sort  (cost=511.70..511.78 rows=30 width=60)
+                    Sort Key: pagg_tab_para.x
+                    ->  Partial HashAggregate  (cost=510.67..510.97 rows=30 width=60)
+                          Group Key: pagg_tab_para.x
+                          ->  Parallel Append  (cost=0.00..323.17 rows=12500 width=8)
+                                ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para_1  (cost=0.00..174.00 rows=12000 width=8)
+                                ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_3  (cost=0.00..116.00 rows=8000 width=8)
+                                ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_2  (cost=0.00..86.67 rows=4167 width=8)
+                                        QUERY PLAN                                         
+-------------------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+   ->  Finalize GroupAggregate
+         Group Key: pagg_tab_para.x
+         Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+         ->  Gather Merge
+               Workers Planned: 2
+               ->  Sort
+                     Sort Key: pagg_tab_para.x
+                     ->  Partial HashAggregate
+                           Group Key: pagg_tab_para.x
+                           ->  Parallel Append
+                                 ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para_1
+                                 ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_3
+                                 ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_2
+(15 rows)
+
+SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=531.63..531.65 rows=10 width=60)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Finalize GroupAggregate  (cost=521.73..531.46 rows=10 width=60)
+        Group Key: pagg_tab_para.x
+        Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+        ->  Gather Merge  (cost=521.73..530.11 rows=72 width=60)
+              Workers Planned: 2
+              ->  Sort  (cost=511.70..511.78 rows=30 width=60)
+                    Sort Key: pagg_tab_para.x
+                    ->  Partial HashAggregate  (cost=510.67..510.97 rows=30 width=60)
+                          Group Key: pagg_tab_para.x
+                          ->  Parallel Append  (cost=0.00..323.17 rows=12500 width=8)
+                                ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para_1  (cost=0.00..174.00 rows=12000 width=8)
+                                ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_3  (cost=0.00..116.00 rows=8000 width=8)
+                                ->  Parallel Seq Scan on pagg_tab_para_p2 pagg_tab_para_2  (cost=0.00..86.67 rows=4167 width=8)
+ x  | sum  |        avg         |  sum  | count 
+----+------+--------------------+-------+-------
+  0 | 5000 | 5.0000000000000000 |  5000 |  1000
+  1 | 6000 | 6.0000000000000000 |  7000 |  1000
+ 10 | 5000 | 5.0000000000000000 | 15000 |  1000
+ 11 | 6000 | 6.0000000000000000 | 17000 |  1000
+ 20 | 5000 | 5.0000000000000000 | 25000 |  1000
+ 21 | 6000 | 6.0000000000000000 | 27000 |  1000
+(6 rows)
+
+ALTER TABLE pagg_tab_para_p2 SET (parallel_workers = N);
+ANALYZE pagg_tab_para;
+EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=531.96..531.99 rows=10 width=60)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Finalize GroupAggregate  (cost=522.06..531.80 rows=10 width=60)
+        Group Key: pagg_tab_para.x
+        Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+        ->  Gather Merge  (cost=522.06..530.45 rows=72 width=60)
+              Workers Planned: 2
+              ->  Sort  (cost=512.04..512.11 rows=30 width=60)
+                    Sort Key: pagg_tab_para.x
+                    ->  Partial HashAggregate  (cost=511.00..511.30 rows=30 width=60)
+                          Group Key: pagg_tab_para.x
+                          ->  Parallel Append  (cost=0.00..323.50 rows=12500 width=8)
+                                ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para_1  (cost=0.00..174.00 rows=12000 width=8)
+                                ->  Seq Scan on pagg_tab_para_p2 pagg_tab_para_2  (cost=0.00..145.00 rows=10000 width=8)
+                                ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_3  (cost=0.00..116.00 rows=8000 width=8)
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+   ->  Finalize GroupAggregate
+         Group Key: pagg_tab_para.x
+         Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+         ->  Gather Merge
+               Workers Planned: 2
+               ->  Sort
+                     Sort Key: pagg_tab_para.x
+                     ->  Partial HashAggregate
+                           Group Key: pagg_tab_para.x
+                           ->  Parallel Append
+                                 ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para_1
+                                 ->  Seq Scan on pagg_tab_para_p2 pagg_tab_para_2
+                                 ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_3
+(15 rows)
+
+SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT x, sum(y), avg(y), sum(x+y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=531.96..531.99 rows=10 width=60)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Finalize GroupAggregate  (cost=522.06..531.80 rows=10 width=60)
+        Group Key: pagg_tab_para.x
+        Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+        ->  Gather Merge  (cost=522.06..530.45 rows=72 width=60)
+              Workers Planned: 2
+              ->  Sort  (cost=512.04..512.11 rows=30 width=60)
+                    Sort Key: pagg_tab_para.x
+                    ->  Partial HashAggregate  (cost=511.00..511.30 rows=30 width=60)
+                          Group Key: pagg_tab_para.x
+                          ->  Parallel Append  (cost=0.00..323.50 rows=12500 width=8)
+                                ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para_1  (cost=0.00..174.00 rows=12000 width=8)
+                                ->  Seq Scan on pagg_tab_para_p2 pagg_tab_para_2  (cost=0.00..145.00 rows=10000 width=8)
+                                ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_3  (cost=0.00..116.00 rows=8000 width=8)
+ x  | sum  |        avg         |  sum  | count 
+----+------+--------------------+-------+-------
+  0 | 5000 | 5.0000000000000000 |  5000 |  1000
+  1 | 6000 | 6.0000000000000000 |  7000 |  1000
+ 10 | 5000 | 5.0000000000000000 | 15000 |  1000
+ 11 | 6000 | 6.0000000000000000 | 17000 |  1000
+ 20 | 5000 | 5.0000000000000000 | 25000 |  1000
+ 21 | 6000 | 6.0000000000000000 | 27000 |  1000
+(6 rows)
+
+-- Reset parallelism parameters to get partitionwise aggregation plan.
+RESET min_parallel_table_scan_size;
+RESET parallel_setup_cost;
+EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (COSTS OFF)
+SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=735.67..735.69 rows=10 width=52)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Append  (cost=294.00..735.50 rows=10 width=52)
+        ->  HashAggregate  (cost=294.00..294.18 rows=4 width=52)
+              Group Key: pagg_tab_para.x
+              Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+              ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para  (cost=0.00..174.00 rows=12000 width=8)
+        ->  HashAggregate  (cost=245.00..245.15 rows=3 width=52)
+              Group Key: pagg_tab_para_1.x
+              Filter: (avg(pagg_tab_para_1.y) < '7'::numeric)
+              ->  Seq Scan on pagg_tab_para_p2 pagg_tab_para_1  (cost=0.00..145.00 rows=10000 width=8)
+        ->  HashAggregate  (cost=196.00..196.12 rows=3 width=52)
+              Group Key: pagg_tab_para_2.x
+              Filter: (avg(pagg_tab_para_2.y) < '7'::numeric)
+              ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_2  (cost=0.00..116.00 rows=8000 width=8)
+                                 QUERY PLAN                                  
+-----------------------------------------------------------------------------
+ Sort
+   Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+   ->  Append
+         ->  HashAggregate
+               Group Key: pagg_tab_para.x
+               Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+               ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para
+         ->  HashAggregate
+               Group Key: pagg_tab_para_1.x
+               Filter: (avg(pagg_tab_para_1.y) < '7'::numeric)
+               ->  Seq Scan on pagg_tab_para_p2 pagg_tab_para_1
+         ->  HashAggregate
+               Group Key: pagg_tab_para_2.x
+               Filter: (avg(pagg_tab_para_2.y) < '7'::numeric)
+               ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_2
+(15 rows)
+
+SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+INFO:  duration: N ms  plan:
+Query Text: SELECT x, sum(y), avg(y), count(*) FROM pagg_tab_para GROUP BY x HAVING avg(y) < N ORDER BY 1, 2, 3;
+Sort  (cost=735.67..735.69 rows=10 width=52)
+  Sort Key: pagg_tab_para.x, (sum(pagg_tab_para.y)), (avg(pagg_tab_para.y))
+  ->  Append  (cost=294.00..735.50 rows=10 width=52)
+        ->  HashAggregate  (cost=294.00..294.18 rows=4 width=52)
+              Group Key: pagg_tab_para.x
+              Filter: (avg(pagg_tab_para.y) < '7'::numeric)
+              ->  Seq Scan on pagg_tab_para_p1 pagg_tab_para  (cost=0.00..174.00 rows=12000 width=8)
+        ->  HashAggregate  (cost=245.00..245.15 rows=3 width=52)
+              Group Key: pagg_tab_para_1.x
+              Filter: (avg(pagg_tab_para_1.y) < '7'::numeric)
+              ->  Seq Scan on pagg_tab_para_p2 pagg_tab_para_1  (cost=0.00..145.00 rows=10000 width=8)
+        ->  HashAggregate  (cost=196.00..196.12 rows=3 width=52)
+              Group Key: pagg_tab_para_2.x
+              Filter: (avg(pagg_tab_para_2.y) < '7'::numeric)
+              ->  Seq Scan on pagg_tab_para_p3 pagg_tab_para_2  (cost=0.00..116.00 rows=8000 width=8)
+ x  | sum  |        avg         | count 
+----+------+--------------------+-------
+  0 | 5000 | 5.0000000000000000 |  1000
+  1 | 6000 | 6.0000000000000000 |  1000
+ 10 | 5000 | 5.0000000000000000 |  1000
+ 11 | 6000 | 6.0000000000000000 |  1000
+ 20 | 5000 | 5.0000000000000000 |  1000
+ 21 | 6000 | 6.0000000000000000 |  1000
+(6 rows)
+

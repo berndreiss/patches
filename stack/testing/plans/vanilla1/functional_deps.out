@@ -22,9 +22,9 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, keywords, title, body, created
 FROM articles
 GROUP BY id;
-HashAggregate  (cost=N..N rows=NN width=104)
+HashAggregate  (cost=17.62..23.73 rows=610 width=104)
   Group Key: id
-  ->  Seq Scan on articles  (cost=N..N rows=NN width=104)
+  ->  Seq Scan on articles  (cost=0.00..16.10 rows=610 width=104)
  id | keywords | title | body | created 
 ----+----------+-------+------+---------
 (0 rows)
@@ -61,15 +61,15 @@ Query Text: SELECT a.id, a.keywords, a.title, a.body, a.created
 FROM articles AS a, articles_in_category AS aic
 WHERE a.id = aic.article_id AND aic.category_id in (14,62,70,53,138)
 GROUP BY a.id;
-HashAggregate  (cost=N..N rows=NN width=104)
+HashAggregate  (cost=53.01..53.52 rows=51 width=104)
   Group Key: a.id
-  ->  Hash Join  (cost=N..N rows=NN width=104)
+  ->  Hash Join  (cost=30.93..52.88 rows=51 width=104)
         Hash Cond: (a.id = aic.article_id)
-        ->  Seq Scan on articles a  (cost=N..N rows=NN width=104)
-        ->  Hash  (cost=N..N rows=NN width=4)
-              ->  Bitmap Heap Scan on articles_in_category aic  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on articles a  (cost=0.00..16.10 rows=610 width=104)
+        ->  Hash  (cost=30.29..30.29 rows=51 width=4)
+              ->  Bitmap Heap Scan on articles_in_category aic  (cost=19.47..30.29 rows=51 width=4)
                     Recheck Cond: (category_id = ANY ('{14,62,70,53,138}'::integer[]))
-                    ->  Bitmap Index Scan on articles_in_category_pkey  (cost=N..N rows=NN width=0)
+                    ->  Bitmap Index Scan on articles_in_category_pkey  (cost=0.00..19.45 rows=51 width=0)
                           Index Cond: (category_id = ANY ('{14,62,70,53,138}'::integer[]))
  id | keywords | title | body | created 
 ----+----------+-------+------+---------
@@ -94,15 +94,15 @@ Query Text: SELECT a.id, a.keywords, a.title, a.body, a.created
 FROM articles AS a JOIN articles_in_category AS aic ON a.id = aic.article_id
 WHERE aic.category_id in (14,62,70,53,138)
 GROUP BY a.id;
-HashAggregate  (cost=N..N rows=NN width=104)
+HashAggregate  (cost=53.01..53.52 rows=51 width=104)
   Group Key: a.id
-  ->  Hash Join  (cost=N..N rows=NN width=104)
+  ->  Hash Join  (cost=30.93..52.88 rows=51 width=104)
         Hash Cond: (a.id = aic.article_id)
-        ->  Seq Scan on articles a  (cost=N..N rows=NN width=104)
-        ->  Hash  (cost=N..N rows=NN width=4)
-              ->  Bitmap Heap Scan on articles_in_category aic  (cost=N..N rows=NN width=4)
+        ->  Seq Scan on articles a  (cost=0.00..16.10 rows=610 width=104)
+        ->  Hash  (cost=30.29..30.29 rows=51 width=4)
+              ->  Bitmap Heap Scan on articles_in_category aic  (cost=19.47..30.29 rows=51 width=4)
                     Recheck Cond: (category_id = ANY ('{14,62,70,53,138}'::integer[]))
-                    ->  Bitmap Index Scan on articles_in_category_pkey  (cost=N..N rows=NN width=0)
+                    ->  Bitmap Index Scan on articles_in_category_pkey  (cost=0.00..19.45 rows=51 width=0)
                           Index Cond: (category_id = ANY ('{14,62,70,53,138}'::integer[]))
  id | keywords | title | body | created 
 ----+----------+-------+------+---------
@@ -126,15 +126,15 @@ Query Text: SELECT aic.changed
 FROM articles AS a JOIN articles_in_category AS aic ON a.id = aic.article_id
 WHERE aic.category_id in (14,62,70,53,138)
 GROUP BY aic.category_id, aic.article_id;
-HashAggregate  (cost=N..N rows=NN width=12)
+HashAggregate  (cost=53.13..53.59 rows=46 width=12)
   Group Key: aic.category_id, aic.article_id
-  ->  Hash Join  (cost=N..N rows=NN width=12)
+  ->  Hash Join  (cost=30.93..52.88 rows=51 width=12)
         Hash Cond: (a.id = aic.article_id)
-        ->  Seq Scan on articles a  (cost=N..N rows=NN width=4)
-        ->  Hash  (cost=N..N rows=NN width=12)
-              ->  Bitmap Heap Scan on articles_in_category aic  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on articles a  (cost=0.00..16.10 rows=610 width=4)
+        ->  Hash  (cost=30.29..30.29 rows=51 width=12)
+              ->  Bitmap Heap Scan on articles_in_category aic  (cost=19.47..30.29 rows=51 width=12)
                     Recheck Cond: (category_id = ANY ('{14,62,70,53,138}'::integer[]))
-                    ->  Bitmap Index Scan on articles_in_category_pkey  (cost=N..N rows=NN width=0)
+                    ->  Bitmap Index Scan on articles_in_category_pkey  (cost=0.00..19.45 rows=51 width=0)
                           Index Cond: (category_id = ANY ('{14,62,70,53,138}'::integer[]))
  changed 
 ---------
@@ -159,16 +159,16 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT product_id, p.name, (sum(s.units) * p.price) AS sales
     FROM products p LEFT JOIN sales s USING (product_id)
     GROUP BY product_id, p.name, p.price;
-HashAggregate  (cost=N..N rows=NN width=100)
+HashAggregate  (cost=462.74..465.74 rows=200 width=100)
   Group Key: p.product_id, p.name, p.price
-  ->  Merge Left Join  (cost=N..N rows=NN width=72)
+  ->  Merge Left Join  (cost=218.36..366.69 rows=9605 width=72)
         Merge Cond: (p.product_id = s.product_id)
-        ->  Sort  (cost=N..N rows=NN width=68)
+        ->  Sort  (cost=59.86..61.98 rows=850 width=68)
               Sort Key: p.product_id
-              ->  Seq Scan on products p  (cost=N..N rows=NN width=68)
-        ->  Sort  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on products p  (cost=0.00..18.50 rows=850 width=68)
+        ->  Sort  (cost=158.51..164.16 rows=2260 width=8)
               Sort Key: s.product_id
-              ->  Seq Scan on sales s  (cost=N..N rows=NN width=8)
+              ->  Seq Scan on sales s  (cost=0.00..32.60 rows=2260 width=8)
  product_id | name | sales 
 ------------+------+-------
 (0 rows)
@@ -189,13 +189,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT product_id, p.name, (sum(s.units) * p.price) AS sales
     FROM products p LEFT JOIN sales s USING (product_id)
     GROUP BY product_id;
-HashAggregate  (cost=N..N rows=NN width=68)
+HashAggregate  (cost=78.99..91.74 rows=850 width=68)
   Group Key: p.product_id
-  ->  Hash Right Join  (cost=N..N rows=NN width=72)
+  ->  Hash Right Join  (cost=29.12..67.69 rows=2260 width=72)
         Hash Cond: (s.product_id = p.product_id)
-        ->  Seq Scan on sales s  (cost=N..N rows=NN width=8)
-        ->  Hash  (cost=N..N rows=NN width=68)
-              ->  Seq Scan on products p  (cost=N..N rows=NN width=68)
+        ->  Seq Scan on sales s  (cost=0.00..32.60 rows=2260 width=8)
+        ->  Hash  (cost=18.50..18.50 rows=850 width=68)
+              ->  Seq Scan on products p  (cost=0.00..18.50 rows=850 width=68)
  product_id | name | sales 
 ------------+------+-------
 (0 rows)
@@ -223,21 +223,21 @@ CREATE TEMP TABLE users (
 -- OK
 SELECT u.uid, u.name FROM node n
 INNER JOIN users u ON u.uid = n.uid
-WHERE n.type = 'blog' AND n.status = 1
+WHERE n.type = 'blog' AND n.status = N
 GROUP BY u.uid, u.name;
 INFO:  duration: N ms  plan:
 Query Text: SELECT u.uid, u.name FROM node n
 INNER JOIN users u ON u.uid = n.uid
-WHERE n.type = 'blog' AND n.status = 1
+WHERE n.type = 'blog' AND n.status = N
 GROUP BY u.uid, u.name;
-Group  (cost=N..N rows=NN width=142)
+Group  (cost=21.22..21.23 rows=1 width=142)
   Group Key: u.name
-  ->  Sort  (cost=N..N rows=NN width=142)
+  ->  Sort  (cost=21.22..21.23 rows=1 width=142)
         Sort Key: u.name
-        ->  Nested Loop  (cost=N..N rows=NN width=142)
-              ->  Seq Scan on node n  (cost=N..N rows=NN width=4)
-                    Filter: (((type)::text = 'blog'::text) AND (status = 1))
-              ->  Index Scan using users_pkey on users u  (cost=N..N rows=NN width=142)
+        ->  Nested Loop  (cost=0.15..21.21 rows=1 width=142)
+              ->  Seq Scan on node n  (cost=0.00..13.00 rows=1 width=4)
+                    Filter: (((type)::text = 'blog'::text) AND (status = N))
+              ->  Index Scan using users_pkey on users u  (cost=0.15..8.17 rows=1 width=142)
                     Index Cond: (uid = n.uid)
  uid | name 
 -----+------
@@ -246,21 +246,21 @@ Group  (cost=N..N rows=NN width=142)
 -- OK
 SELECT u.uid, u.name FROM node n
 INNER JOIN users u ON u.uid = n.uid
-WHERE n.type = 'blog' AND n.status = 1
+WHERE n.type = 'blog' AND n.status = N
 GROUP BY u.uid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT u.uid, u.name FROM node n
 INNER JOIN users u ON u.uid = n.uid
-WHERE n.type = 'blog' AND n.status = 1
+WHERE n.type = 'blog' AND n.status = N
 GROUP BY u.uid;
-Group  (cost=N..N rows=NN width=142)
+Group  (cost=21.22..21.23 rows=1 width=142)
   Group Key: u.uid
-  ->  Sort  (cost=N..N rows=NN width=142)
+  ->  Sort  (cost=21.22..21.23 rows=1 width=142)
         Sort Key: u.uid
-        ->  Nested Loop  (cost=N..N rows=NN width=142)
-              ->  Seq Scan on node n  (cost=N..N rows=NN width=4)
-                    Filter: (((type)::text = 'blog'::text) AND (status = 1))
-              ->  Index Scan using users_pkey on users u  (cost=N..N rows=NN width=142)
+        ->  Nested Loop  (cost=0.15..21.21 rows=1 width=142)
+              ->  Seq Scan on node n  (cost=0.00..13.00 rows=1 width=4)
+                    Filter: (((type)::text = 'blog'::text) AND (status = N))
+              ->  Index Scan using users_pkey on users u  (cost=0.15..8.17 rows=1 width=142)
                     Index Cond: (uid = n.uid)
  uid | name 
 -----+------
@@ -333,9 +333,9 @@ Query Text: PREPARE foo AS
   SELECT id, keywords, title, body, created
   FROM articles
   GROUP BY id;
-HashAggregate  (cost=N..N rows=NN width=104)
+HashAggregate  (cost=17.62..23.73 rows=610 width=104)
   Group Key: id
-  ->  Seq Scan on articles  (cost=N..N rows=NN width=104)
+  ->  Seq Scan on articles  (cost=0.00..16.10 rows=610 width=104)
  id | keywords | title | body | created 
 ----+----------+-------+------+---------
 (0 rows)

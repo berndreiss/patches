@@ -1,48 +1,79 @@
 #!/bin/bash
-set -eu
-version=$1;
-source_path=$2
-out=$PWD/plans/$3
-bin=/usr/local/pgsql-$version/bin; data=$(mktemp -d)/data
-export PGPORT=54399
 
-"$bin/initdb" -D "$data" --no-locale -E UTF8 -A trust >/dev/null
-cat >> "$data/postgresql.conf" <<'EOF'
-session_preload_libraries = 'auto_explain'
-auto_explain.log_min_duration = 0
-auto_explain.log_level = info
-auto_explain.log_nested_statements = on
-autovacuum = off
+usage() {
+    echo "Usage: [RUN_PG=YES|NO] [KEEP_DATA=YES|NO] $(basename "$0") <directory for binaries> <directory for source code> <directory for output> [<port>]" >&2
+    exit 1
+}
+
+[ -z "${3-}" ] && usage
+
+set -eu
+
+#DIRECTORY FOR BINARIES
+bin="$1";
+#DIRECTORY FOR SOURCE CODE
+source_path="$2"
+#DIRECTORY FOR OUTPUT FILES
+out="$3"
+export PGPORT="${4:-54399}"
+
+#FLAG WHETHER TO RUN PG, IF NOT YES, ONLY NORMALIZE EXISTING OUTPUT
+RUN_PG="${RUN_PG:-YES}"
+
+if [[ "$RUN_PG" == YES ]]; then
+
+    #SET UP TEMPORARY DATA DIRECTORY FOR PG
+    datadir=$(mktemp -d)
+    data="$datadir/data"
+
+    #INIT THE CLUSTER
+    "$bin/initdb" -D "$data" --no-locale -E UTF8 -A trust >/dev/null
+    cat >> "$data/postgresql.conf" <<'EOF'
+    session_preload_libraries = 'auto_explain'
+    auto_explain.log_min_duration = 0
+    auto_explain.log_level = info
+    auto_explain.log_nested_statements = on
+    autovacuum = off
 EOF
 
-"$bin/pg_ctl" -D "$data" -l "$data/log" -w start
-make -C "$source_path/src/test/regress" installcheck || true
-"$bin/pg_ctl" -D "$data" -m fast stop
+    #START UP PG INSTANCE, RUN REGRESSION TESTS AND STOP AGAIN
+    "$bin/pg_ctl" -D "$data" -l "$data/log" -w start
+    make -C "$source_path/src/test/regress" installcheck || true
+    "$bin/pg_ctl" -D "$data" -m fast stop
+fi
 
+#RECREATE DIRECTORY FOR OUTPUT FILES
 rm -rf "$out"; mkdir -p "$out"
+
+#NORMALIZE EXPLAIN OUTPUT
 for f in "$source_path"/src/test/regress/results/*.out; do
   sed -E \
-    -e 's/^([[:space:]]*"Actual Startup Time": )[0-9]*\.[0-9]*,/\1N,/' \
-    -e 's/^([[:space:]]*"Actual Total Time": )[0-9]*\.[0-9]*,/\1N,/' \
-    -e 's/duration: [0-9]*\.[0-9]* ms/duration: N ms/g' \
-    -e 's/cost=[0-9]*[.]*[0-9]*\.\.[0-9]*[.]*[0-9]*/cost=N\.\.N/g' \
-    -e 's/rows=[0-9]+/rows=NN/g' \
+    -e 's/^([[:space:]]*"Actual (Startup|Total) Time": )[0-9.]*/\1N/g' \
+    -e 's/((duration|time|Time)[=:][[:space:]]?)[0-9.]+/\1N/g' \
+    -e ':temp' -e 's/^([[:space:]]*"Temp (Written|Read) Blocks": N*)[0-9]/\1N/' -e 't temp' \
+    -e ':bucket' -e 's/((Buckets|Memory Usage)"?: N*)[0-9]/\1N/' -e 't bucket' \
+    -e ':pgstat' -e 's/(pg_stat_get_backend_io\(N*)[0-9]/\1N/' -e 't pgstat' \
+    -e ':comppre' -e 's/[0-9](N*) ([<=>]+)/N\1 \2/' -e 't comppre' \
+    -e ':comppost' -e 's/([<=>]+) (N*)[0-9]/\1 \2N/' -e 't comppost' \
+    -e "s/'[0-9{},]+'::(oid|pg_[a-z])/'NN'::\1/g" \
+    -e "s/'[a-zA-Z0-9.:+[:space:]-]+'(::(timestamptz|timestamp))/'NNNN'\1/g" \
+    -e "s/'[a-zA-Z0-9.:+[:space:]-]+' ([<=>]+) (last_seq_scan|last_idx_scan|stats_reset)/'NNNN' \1 \2/g" \
     -e 's/^([[:space:]]*Query Parameters: ).+$/\1$1 = .../' \
-    -e 's/^([[:space:]]*"Temp Written Blocks": )[0-9]+,/\1N,/' \
-    -e 's/^([[:space:]]*"Temp Read Blocks": )[0-9]+,/\1N,/' \
-    -e 's/pg_stat_get_backend_io\([0-9]*\)/pg_stat_get_backend_io\(N\)/g' \
-    -e "s/'[a-zA-Z0-9.:[:space:]]+'::timestamptz/'NNNN'::timestamptz/g" \
-    -e "s/'[a-zA-Z0-9.:[:space:]]+'::timestamp/'NNNN'::timestamp/g" \
-    -e "s/'[a-zA-Z0-9.:[:space:]]+' ([<=>]+) last_seq_scan/'NNNN' \1 last_seq_scan/g" \
-    -e "s/'[a-zA-Z0-9.:[:space:]]+' ([<=>]+) last_idx_scan/'NNNN' \1 last_idx_scan/g" \
-    -e "s/'[a-zA-Z0-9.:[:space:]]+' ([<=>]+) stats_reset /'NNNN' \1 stats_reset/g" \
-    -e 's/Buckets: [0-9]*/Buckets: NN/g' \
-    -e 's/[0-9]+ ([<=>]+) [0-9]+/NN \1 NN/g' \
-    -e 's/wal_bytes ([<=>]+) [0-9]+/wal_bytes \1 NN/g' \
-    -e 's/Memory Usage: [0-9]*/Memory Usage: NN/g' \
-    -e 's/"Hash Buckets": [0-9]*/"Hash Buckets": NN/g' \
-    -e 's/"Peak Memory Usage": [0-9]*/"Peak Memory Usage": NN/g' \
-    -e 's/SELECT [0-9]+ ([<=>]+) [0-9]+/SELECT NN \1 NN/g' \
-    -e 's/Estimates: capacity=[0-9]+ distinct keys=[1-9]+ lookups=[0-9]+ hit percent=[0-9]*[.]*[0-9]*%/Estimates: capacity=NN distinct keys=NN lookups=NN hit percent=N\.N%/' \
+    -e 's/pg_temp_[0-9]+/pg_temp_NN/g' \
+    -e "s/(pg_stat_have_stats\('index', )[0-9]+, [0-9]+/\1NN, NN/g" \
+    -e "s/(relid|oid) = ?'[0-9]+'/\1 = 'NN/g" \
+    -e "s/(pg[a-z_]+\.pg[a-z_]+\(')[0-9]+/\1NN/g" \
+    -e 's/(pg_stat_get_((xact_)?(function_calls|tuples_inserted)|live_tuples)\()[0-9]+/\1NN/g' \
+    -e "s/(= ?)'[0-9]+'/\1'NN'/g" \
+    -e "s#(['"\""[:space:]])(/[a-zA-Z0-9_.]+)+#\1PATH#g" \
     "$f" > "$out/$(basename "$f")"
 done
+
+#REMOVE THE TEMPORARY DATA DIRECTORY
+if [[ "$RUN_PG" == YES && "$KEEP_DATA" != YES ]]; then
+    rm -rf $datadir
+fi
+
+#UNSET FLAG FOR FUTURE RUNS
+unset RUN_PG
+exit

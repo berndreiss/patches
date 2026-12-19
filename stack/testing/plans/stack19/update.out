@@ -1,0 +1,2516 @@
+--
+-- UPDATE syntax tests
+--
+CREATE TABLE update_test (
+    a   INT DEFAULT 10,
+    b   INT,
+    c   TEXT
+);
+CREATE TABLE upsert_test (
+    a   INT PRIMARY KEY,
+    b   TEXT
+);
+INSERT INTO update_test VALUES (5, 10, 'foo');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO update_test VALUES (5, 10, 'foo');
+Insert on update_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=40)
+INSERT INTO update_test(b, a) VALUES (15, 10);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO update_test(b, a) VALUES (15, 10);
+Insert on update_test  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=40)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+ a  | b  |  c  
+----+----+-----
+  5 | 10 | foo
+ 10 | 15 | 
+(2 rows)
+
+UPDATE update_test SET a = DEFAULT, b = DEFAULT;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test SET a = DEFAULT, b = DEFAULT;
+Update on update_test  (cost=0.00..22.00 rows=0 width=0)
+  ->  Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=14)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+ a  | b |  c  
+----+---+-----
+ 10 |   | foo
+ 10 |   | 
+(2 rows)
+
+-- aliases for the UPDATE target table
+UPDATE update_test AS t SET b = NN WHERE t.a = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test AS t SET b = NN WHERE t.a = NN;
+Update on update_test t  (cost=0.00..25.00 rows=0 width=0)
+  ->  Seq Scan on update_test t  (cost=0.00..25.00 rows=6 width=10)
+        Filter: (a = NN)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+ a  | b  |  c  
+----+----+-----
+ 10 | 10 | foo
+ 10 | 10 | 
+(2 rows)
+
+UPDATE update_test t SET b = t.b + 10 WHERE t.a = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test t SET b = t.b + 10 WHERE t.a = NN;
+Update on update_test t  (cost=0.00..25.02 rows=0 width=0)
+  ->  Seq Scan on update_test t  (cost=0.00..25.02 rows=6 width=10)
+        Filter: (a = NN)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+ a  | b  |  c  
+----+----+-----
+ 10 | 20 | foo
+ 10 | 20 | 
+(2 rows)
+
+-- error, you're not supposed to qualify the target column
+UPDATE update_test t SET t.b = t.b + 10 WHERE t.a = NN;
+ERROR:  column "t" of relation "update_test" does not exist
+LINE 1: UPDATE update_test t SET t.b = t.b + 10 WHERE t.a = NN;
+                                 ^
+HINT:  SET target columns cannot be qualified with the relation name.
+--
+-- Test VALUES in FROM
+--
+UPDATE update_test SET a=v.i FROM (VALUES(100, 20)) AS v(i, j)
+  WHERE update_test.b = v.j;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test SET a=v.i FROM (VALUES(100, 20)) AS v(i, j)
+  WHERE update_test.b = v.j;
+Update on update_test  (cost=0.00..25.00 rows=0 width=0)
+  ->  Seq Scan on update_test  (cost=0.00..25.00 rows=6 width=10)
+        Filter: (b = NN)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+  a  | b  |  c  
+-----+----+-----
+ 100 | 20 | foo
+ 100 | 20 | 
+(2 rows)
+
+-- fail, wrong data type:
+UPDATE update_test SET a = v.* FROM (VALUES(100, 20)) AS v(i, j)
+  WHERE update_test.b = v.j;
+ERROR:  column "a" is of type integer but expression is of type record
+LINE 1: UPDATE update_test SET a = v.* FROM (VALUES(100, 20)) AS v(i...
+                                   ^
+HINT:  You will need to rewrite or cast the expression.
+--
+-- Test multiple-set-clause syntax
+--
+INSERT INTO update_test SELECT a,b+1,c FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO update_test SELECT a,b+1,c FROM update_test;
+Insert on update_test  (cost=0.00..25.00 rows=0 width=0)
+  ->  Seq Scan on update_test update_test_1  (cost=0.00..25.00 rows=1200 width=40)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+  a  | b  |  c  
+-----+----+-----
+ 100 | 20 | foo
+ 100 | 20 | 
+ 100 | 21 | foo
+ 100 | 21 | 
+(4 rows)
+
+UPDATE update_test SET (c,b,a) = ('bugle', b+11, DEFAULT) WHERE c = 'foo';
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test SET (c,b,a) = ('bugle', b+11, DEFAULT) WHERE c = 'foo';
+Update on update_test  (cost=0.00..25.02 rows=0 width=0)
+  ->  Seq Scan on update_test  (cost=0.00..25.02 rows=6 width=46)
+        Filter: (c = 'foo'::text)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+  a  | b  |   c   
+-----+----+-------
+ 100 | 20 | 
+ 100 | 21 | 
+  10 | 31 | bugle
+  10 | 32 | bugle
+(4 rows)
+
+UPDATE update_test SET (c,b) = ('car', a+b), a = a + 1 WHERE a = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test SET (c,b) = ('car', a+b), a = a + 1 WHERE a = NN;
+Update on update_test  (cost=0.00..25.03 rows=0 width=0)
+  ->  Seq Scan on update_test  (cost=0.00..25.03 rows=6 width=46)
+        Filter: (a = NN)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+  a  | b  |  c  
+-----+----+-----
+ 100 | 20 | 
+ 100 | 21 | 
+  11 | 41 | car
+  11 | 42 | car
+(4 rows)
+
+-- fail, multi assignment to same column:
+UPDATE update_test SET (c,b) = ('car', a+b), b = a + 1 WHERE a = NN;
+ERROR:  multiple assignments to same column "b"
+-- uncorrelated sub-select:
+UPDATE update_test
+  SET (b,a) = (select a,b from update_test where b = NN and c = 'car')
+  WHERE a = NNN AND b = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test
+  SET (b,a) = (select a,b from update_test where b = NN and c = 'car')
+  WHERE a = NNN AND b = NN;
+Update on update_test  (cost=28.00..56.00 rows=0 width=0)
+  InitPlan multiexpr_1
+    ->  Seq Scan on update_test update_test_1  (cost=0.00..28.00 rows=1 width=8)
+          Filter: ((b = NN) AND (c = 'car'::text))
+  ->  Seq Scan on update_test  (cost=0.00..28.00 rows=1 width=46)
+        Filter: ((a = NNN) AND (b = NN))
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+  a  | b  |  c  
+-----+----+-----
+ 100 | 21 | 
+  11 | 41 | car
+  11 | 42 | car
+  41 | 11 | 
+(4 rows)
+
+-- correlated sub-select:
+UPDATE update_test o
+  SET (b,a) = (select a+1,b from update_test i
+               where i.a=o.a and i.b=o.b and i.c is not distinct from o.c);
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test o
+  SET (b,a) = (select a+1,b from update_test i
+               where i.a=o.a and i.b=o.b and i.c is not distinct from o.c);
+Update on update_test o  (cost=0.00..37225.00 rows=0 width=0)
+  ->  Seq Scan on update_test o  (cost=0.00..37225.00 rows=1200 width=46)
+        SubPlan multiexpr_1
+          ->  Seq Scan on update_test i  (cost=0.00..31.00 rows=1 width=8)
+                Filter: ((NOT (c IS DISTINCT FROM o.c)) AND (a = o.a) AND (b = o.b))
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+ a  |  b  |  c  
+----+-----+-----
+ 21 | 101 | 
+ 41 |  12 | car
+ 42 |  12 | car
+ 11 |  42 | 
+(4 rows)
+
+-- fail, multiple rows supplied:
+UPDATE update_test SET (b,a) = (select a+1,b from update_test);
+ERROR:  more than one row returned by a subquery used as an expression
+-- set to null if no rows supplied:
+UPDATE update_test SET (b,a) = (select a+1,b from update_test where a = NNNN)
+  WHERE a = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test SET (b,a) = (select a+1,b from update_test where a = NNNN)
+  WHERE a = NN;
+Update on update_test  (cost=25.02..50.02 rows=0 width=0)
+  InitPlan multiexpr_1
+    ->  Seq Scan on update_test update_test_1  (cost=0.00..25.02 rows=6 width=8)
+          Filter: (a = NNNN)
+  ->  Seq Scan on update_test  (cost=0.00..25.00 rows=6 width=46)
+        Filter: (a = NN)
+SELECT * FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM update_test;
+Seq Scan on update_test  (cost=0.00..22.00 rows=1200 width=40)
+ a  |  b  |  c  
+----+-----+-----
+ 21 | 101 | 
+ 41 |  12 | car
+ 42 |  12 | car
+    |     | 
+(4 rows)
+
+-- *-expansion should work in this context:
+UPDATE update_test SET (a,b) = ROW(v.*) FROM (VALUES(21, 100)) AS v(i, j)
+  WHERE update_test.a = v.i;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test SET (a,b) = ROW(v.*) FROM (VALUES(21, 100)) AS v(i, j)
+  WHERE update_test.a = v.i;
+Update on update_test  (cost=0.00..25.00 rows=0 width=0)
+  ->  Seq Scan on update_test  (cost=0.00..25.00 rows=6 width=14)
+        Filter: (a = NN)
+-- you might expect this to work, but syntactically it's not a RowExpr:
+UPDATE update_test SET (a,b) = (v.*) FROM (VALUES(21, 101)) AS v(i, j)
+  WHERE update_test.a = v.i;
+ERROR:  source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression
+LINE 1: UPDATE update_test SET (a,b) = (v.*) FROM (VALUES(21, 101)) ...
+                                        ^
+-- if an alias for the target table is specified, don't allow references
+-- to the original table name
+UPDATE update_test AS t SET b = update_test.b + 10 WHERE t.a = NN;
+ERROR:  invalid reference to FROM-clause entry for table "update_test"
+LINE 1: UPDATE update_test AS t SET b = update_test.b + 10 WHERE t.a...
+                                        ^
+HINT:  Perhaps you meant to reference the table alias "t".
+-- Make sure that we can update to a TOASTed value.
+UPDATE update_test SET c = repeat('x', 10000) WHERE c = 'car';
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test SET c = repeat('x', 10000) WHERE c = 'car';
+Update on update_test  (cost=0.00..25.00 rows=0 width=0)
+  ->  Seq Scan on update_test  (cost=0.00..25.00 rows=6 width=38)
+        Filter: (c = 'car'::text)
+SELECT a, b, char_length(c) FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, b, char_length(c) FROM update_test;
+Seq Scan on update_test  (cost=0.00..25.00 rows=1200 width=12)
+ a  |  b  | char_length 
+----+-----+-------------
+    |     |            
+ 21 | 100 |            
+ 41 |  12 |       10000
+ 42 |  12 |       10000
+(4 rows)
+
+-- Check multi-assignment with a Result node to handle a one-time filter.
+EXPLAIN (VERBOSE, COSTS OFF)
+UPDATE update_test t
+  SET (a, b) = (SELECT b, a FROM update_test s WHERE s.a = t.a)
+  WHERE CURRENT_USER = SESSION_USER;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (VERBOSE, COSTS OFF)
+UPDATE update_test t
+  SET (a, b) = (SELECT b, a FROM update_test s WHERE s.a = t.a)
+  WHERE CURRENT_USER = SESSION_USER;
+Update on update_test t  (cost=0.01..30022.01 rows=0 width=0)
+  ->  Result  (cost=0.01..30022.01 rows=1200 width=46)
+        One-Time Filter: (CURRENT_USER = SESSION_USER)
+        ->  Seq Scan on update_test t  (cost=0.01..22.01 rows=1200 width=10)
+        SubPlan multiexpr_1
+          ->  Seq Scan on update_test s  (cost=0.00..25.00 rows=6 width=8)
+                Filter: (a = t.a)
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Update on public.update_test t
+   ->  Result
+         Output: (SubPlan multiexpr_1).col1, (SubPlan multiexpr_1).col2, (rescan SubPlan multiexpr_1), t.ctid
+         One-Time Filter: (CURRENT_USER = SESSION_USER)
+         ->  Seq Scan on public.update_test t
+               Output: t.a, t.ctid
+         SubPlan multiexpr_1
+           ->  Seq Scan on public.update_test s
+                 Output: s.b, s.a
+                 Filter: (s.a = t.a)
+(10 rows)
+
+UPDATE update_test t
+  SET (a, b) = (SELECT b, a FROM update_test s WHERE s.a = t.a)
+  WHERE CURRENT_USER = SESSION_USER;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE update_test t
+  SET (a, b) = (SELECT b, a FROM update_test s WHERE s.a = t.a)
+  WHERE CURRENT_USER = SESSION_USER;
+Update on update_test t  (cost=0.01..30022.01 rows=0 width=0)
+  ->  Result  (cost=0.01..30022.01 rows=1200 width=46)
+        One-Time Filter: (CURRENT_USER = SESSION_USER)
+        ->  Seq Scan on update_test t  (cost=0.01..22.01 rows=1200 width=10)
+        SubPlan multiexpr_1
+          ->  Seq Scan on update_test s  (cost=0.00..25.00 rows=6 width=8)
+                Filter: (a = t.a)
+SELECT a, b, char_length(c) FROM update_test;
+INFO:  duration: N ms  plan:
+Query Text: SELECT a, b, char_length(c) FROM update_test;
+Seq Scan on update_test  (cost=0.00..25.00 rows=1200 width=12)
+  a  | b  | char_length 
+-----+----+-------------
+     |    |            
+ 100 | 21 |            
+  12 | 41 |       10000
+  12 | 42 |       10000
+(4 rows)
+
+-- Test ON CONFLICT DO UPDATE
+INSERT INTO upsert_test VALUES(1, 'Boo'), (3, 'Zoo');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO upsert_test VALUES(1, 'Boo'), (3, 'Zoo');
+Insert on upsert_test  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=36)
+-- uncorrelated  sub-select:
+WITH aaa AS (SELECT 1 AS a, 'Foo' AS b) INSERT INTO upsert_test
+  VALUES (1, 'Bar') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b, a FROM aaa) RETURNING *;
+INFO:  duration: N ms  plan:
+Query Text: WITH aaa AS (SELECT 1 AS a, 'Foo' AS b) INSERT INTO upsert_test
+  VALUES (1, 'Bar') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b, a FROM aaa) RETURNING *;
+Insert on upsert_test  (cost=0.01..0.02 rows=1 width=36)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: upsert_test_pkey
+  InitPlan multiexpr_1
+    ->  Result  (cost=0.00..0.01 rows=1 width=36)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+ a |  b  
+---+-----
+ 1 | Foo
+(1 row)
+
+-- correlated sub-select:
+INSERT INTO upsert_test VALUES (1, 'Baz'), (3, 'Zaz') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Correlated', a from upsert_test i WHERE i.a = upsert_test.a)
+  RETURNING *;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO upsert_test VALUES (1, 'Baz'), (3, 'Zaz') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Correlated', a from upsert_test i WHERE i.a = upsert_test.a)
+  RETURNING *;
+Insert on upsert_test  (cost=0.00..0.03 rows=2 width=36)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: upsert_test_pkey
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=36)
+  SubPlan multiexpr_1
+    ->  Index Scan using upsert_test_pkey on upsert_test i  (cost=0.15..8.17 rows=1 width=36)
+          Index Cond: (a = upsert_test.a)
+ a |        b        
+---+-----------------
+ 1 | Foo, Correlated
+ 3 | Zoo, Correlated
+(2 rows)
+
+-- correlated sub-select (EXCLUDED.* alias):
+INSERT INTO upsert_test VALUES (1, 'Bat'), (3, 'Zot') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Excluded', a from upsert_test i WHERE i.a = excluded.a)
+  RETURNING *;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO upsert_test VALUES (1, 'Bat'), (3, 'Zot') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Excluded', a from upsert_test i WHERE i.a = excluded.a)
+  RETURNING *;
+Insert on upsert_test  (cost=0.00..0.03 rows=2 width=36)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: upsert_test_pkey
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=36)
+  SubPlan multiexpr_1
+    ->  Index Scan using upsert_test_pkey on upsert_test i  (cost=0.15..8.17 rows=1 width=36)
+          Index Cond: (a = excluded.a)
+ a |             b             
+---+---------------------------
+ 1 | Foo, Correlated, Excluded
+ 3 | Zoo, Correlated, Excluded
+(2 rows)
+
+-- ON CONFLICT using system attributes in RETURNING, testing both the
+-- inserting and updating paths. See bug report at:
+-- https://www.postgresql.org/message-id/73436355-6432-49B1-92ED-1FE4F7E7E100%40finefun.com.au
+INSERT INTO upsert_test VALUES (2, 'Beeble') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Excluded', a from upsert_test i WHERE i.a = excluded.a)
+  RETURNING tableoid::regclass, xmin = pg_current_xact_id()::xid AS xmin_correct, xmax = N AS xmax_correct;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO upsert_test VALUES (2, 'Beeble') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Excluded', a from upsert_test i WHERE i.a = excluded.a)
+  RETURNING tableoid::regclass, xmin = pg_current_xact_id()::xid AS xmin_correct, xmax = N AS xmax_correct;
+Insert on upsert_test  (cost=0.00..0.01 rows=1 width=36)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: upsert_test_pkey
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+  SubPlan multiexpr_1
+    ->  Index Scan using upsert_test_pkey on upsert_test i  (cost=0.15..8.17 rows=1 width=36)
+          Index Cond: (a = excluded.a)
+  tableoid   | xmin_correct | xmax_correct 
+-------------+--------------+--------------
+ upsert_test | t            | t
+(1 row)
+
+-- currently xmax is set after a conflict - that's probably not good,
+-- but it seems worthwhile to have to be explicit if that changes.
+INSERT INTO upsert_test VALUES (2, 'Brox') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Excluded', a from upsert_test i WHERE i.a = excluded.a)
+  RETURNING tableoid::regclass, xmin = pg_current_xact_id()::xid AS xmin_correct, xmax = pg_current_xact_id()::xid AS xmax_correct;
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO upsert_test VALUES (2, 'Brox') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b || ', Excluded', a from upsert_test i WHERE i.a = excluded.a)
+  RETURNING tableoid::regclass, xmin = pg_current_xact_id()::xid AS xmin_correct, xmax = pg_current_xact_id()::xid AS xmax_correct;
+Insert on upsert_test  (cost=0.00..0.01 rows=1 width=36)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: upsert_test_pkey
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+  SubPlan multiexpr_1
+    ->  Index Scan using upsert_test_pkey on upsert_test i  (cost=0.15..8.17 rows=1 width=36)
+          Index Cond: (a = excluded.a)
+  tableoid   | xmin_correct | xmax_correct 
+-------------+--------------+--------------
+ upsert_test | t            | t
+(1 row)
+
+DROP TABLE update_test;
+DROP TABLE upsert_test;
+-- Test ON CONFLICT DO UPDATE with partitioned table and non-identical children
+CREATE TABLE upsert_test (
+    a   INT PRIMARY KEY,
+    b   TEXT
+) PARTITION BY LIST (a);
+CREATE TABLE upsert_test_1 PARTITION OF upsert_test FOR VALUES IN (1);
+CREATE TABLE upsert_test_2 (b TEXT, a INT PRIMARY KEY);
+ALTER TABLE upsert_test ATTACH PARTITION upsert_test_2 FOR VALUES IN (2);
+INSERT INTO upsert_test VALUES(1, 'Boo'), (2, 'Zoo');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO upsert_test VALUES(1, 'Boo'), (2, 'Zoo');
+Insert on upsert_test  (cost=0.00..0.03 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=36)
+-- uncorrelated sub-select:
+WITH aaa AS (SELECT 1 AS a, 'Foo' AS b) INSERT INTO upsert_test
+  VALUES (1, 'Bar') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b, a FROM aaa) RETURNING *;
+INFO:  duration: N ms  plan:
+Query Text: WITH aaa AS (SELECT 1 AS a, 'Foo' AS b) INSERT INTO upsert_test
+  VALUES (1, 'Bar') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT b, a FROM aaa) RETURNING *;
+Insert on upsert_test  (cost=0.01..0.02 rows=1 width=36)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: upsert_test_pkey
+  InitPlan multiexpr_1
+    ->  Result  (cost=0.00..0.01 rows=1 width=36)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+ a |  b  
+---+-----
+ 1 | Foo
+(1 row)
+
+-- correlated sub-select:
+WITH aaa AS (SELECT 1 AS ctea, ' Foo' AS cteb) INSERT INTO upsert_test
+  VALUES (1, 'Bar'), (2, 'Baz') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT upsert_test.b||cteb, upsert_test.a FROM aaa) RETURNING *;
+INFO:  duration: N ms  plan:
+Query Text: WITH aaa AS (SELECT 1 AS ctea, ' Foo' AS cteb) INSERT INTO upsert_test
+  VALUES (1, 'Bar'), (2, 'Baz') ON CONFLICT(a)
+  DO UPDATE SET (b, a) = (SELECT upsert_test.b||cteb, upsert_test.a FROM aaa) RETURNING *;
+Insert on upsert_test  (cost=0.00..0.03 rows=2 width=36)
+  Conflict Resolution: UPDATE
+  Conflict Arbiter Indexes: upsert_test_pkey
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=36)
+  SubPlan multiexpr_1
+    ->  Result  (cost=0.00..0.01 rows=1 width=36)
+ a |    b    
+---+---------
+ 1 | Foo Foo
+ 2 | Zoo Foo
+(2 rows)
+
+DROP TABLE upsert_test;
+---------------------------
+-- UPDATE with row movement
+---------------------------
+-- When a partitioned table receives an UPDATE to the partitioned key and the
+-- new values no longer meet the partition's bound, the row must be moved to
+-- the correct partition for the new partition key (if one exists). We must
+-- also ensure that updatable views on partitioned tables properly enforce any
+-- WITH CHECK OPTION that is defined. The situation with triggers in this case
+-- also requires thorough testing as partition key updates causing row
+-- movement convert UPDATEs into DELETE+INSERT.
+CREATE TABLE range_parted (
+	a text,
+	b bigint,
+	c numeric,
+	d int,
+	e varchar
+) PARTITION BY RANGE (a, b);
+-- Create partitions intentionally in descending bound order, so as to test
+-- that update-row-movement works with the leaf partitions not in bound order.
+CREATE TABLE part_b_20_b_30 (e varchar, c numeric, a text, b bigint, d int);
+ALTER TABLE range_parted ATTACH PARTITION part_b_20_b_30 FOR VALUES FROM ('b', 20) TO ('b', 30);
+CREATE TABLE part_b_10_b_20 (e varchar, c numeric, a text, b bigint, d int) PARTITION BY RANGE (c);
+CREATE TABLE part_b_1_b_10 PARTITION OF range_parted FOR VALUES FROM ('b', 1) TO ('b', 10);
+ALTER TABLE range_parted ATTACH PARTITION part_b_10_b_20 FOR VALUES FROM ('b', 10) TO ('b', 20);
+CREATE TABLE part_a_10_a_20 PARTITION OF range_parted FOR VALUES FROM ('a', 10) TO ('a', 20);
+CREATE TABLE part_a_1_a_10 PARTITION OF range_parted FOR VALUES FROM ('a', 1) TO ('a', 10);
+-- Check that partition-key UPDATE works sanely on a partitioned table that
+-- does not have any child partitions.
+UPDATE part_b_10_b_20 set b = b - 6;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE part_b_10_b_20 set b = b - 6;
+Update on part_b_10_b_20  (cost=0.00..0.00 rows=0 width=0)
+  ->  Result  (cost=0.00..0.00 rows=0 width=14)
+        Replaces: Scan on part_b_10_b_20
+        One-Time Filter: false
+-- Create some more partitions following the above pattern of descending bound
+-- order, but let's make the situation a bit more complex by having the
+-- attribute numbers of the columns vary from their parent partition.
+CREATE TABLE part_c_100_200 (e varchar, c numeric, a text, b bigint, d int) PARTITION BY range (abs(d));
+ALTER TABLE part_c_100_200 DROP COLUMN e, DROP COLUMN c, DROP COLUMN a;
+ALTER TABLE part_c_100_200 ADD COLUMN c numeric, ADD COLUMN e varchar, ADD COLUMN a text;
+ALTER TABLE part_c_100_200 DROP COLUMN b;
+ALTER TABLE part_c_100_200 ADD COLUMN b bigint;
+CREATE TABLE part_d_1_15 PARTITION OF part_c_100_200 FOR VALUES FROM (1) TO (15);
+CREATE TABLE part_d_15_20 PARTITION OF part_c_100_200 FOR VALUES FROM (15) TO (20);
+ALTER TABLE part_b_10_b_20 ATTACH PARTITION part_c_100_200 FOR VALUES FROM (100) TO (200);
+CREATE TABLE part_c_1_100 (e varchar, d int, c numeric, b bigint, a text);
+ALTER TABLE part_b_10_b_20 ATTACH PARTITION part_c_1_100 FOR VALUES FROM (1) TO (100);
+\set init_range_parted 'truncate range_parted; insert into range_parted VALUES (''a'', 1, 1, 1), (''a'', 10, 200, 1), (''b'', 12, 96, 1), (''b'', 13, 97, 2), (''b'', 15, 105, 16), (''b'', 17, 105, 19)'
+\set show_data 'select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6'
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_c_1_100   | b | 12 |  96 |  1 | 
+ part_c_1_100   | b | 13 |  97 |  2 | 
+ part_d_15_20   | b | 15 | 105 | 16 | 
+ part_d_15_20   | b | 17 | 105 | 19 | 
+(6 rows)
+
+-- The order of subplans should be in bound order
+EXPLAIN (costs off) UPDATE range_parted set c = c - 50 WHERE c > NN;
+INFO:  duration: N ms  plan:
+Query Text: EXPLAIN (costs off) UPDATE range_parted set c = c - 50 WHERE c > NN;
+Update on range_parted  (cost=0.00..133.00 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_c_1_100 range_parted_4
+  Update on part_d_1_15 range_parted_5
+  Update on part_d_15_20 range_parted_6
+  Update on part_b_20_b_30 range_parted_7
+  ->  Append  (cost=0.00..133.00 rows=1400 width=42)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+                      QUERY PLAN                       
+-------------------------------------------------------
+ Update on range_parted
+   Update on part_a_1_a_10 range_parted_1
+   Update on part_a_10_a_20 range_parted_2
+   Update on part_b_1_b_10 range_parted_3
+   Update on part_c_1_100 range_parted_4
+   Update on part_d_1_15 range_parted_5
+   Update on part_d_15_20 range_parted_6
+   Update on part_b_20_b_30 range_parted_7
+   ->  Append
+         ->  Seq Scan on part_a_1_a_10 range_parted_1
+               Filter: (c > '97'::numeric)
+         ->  Seq Scan on part_a_10_a_20 range_parted_2
+               Filter: (c > '97'::numeric)
+         ->  Seq Scan on part_b_1_b_10 range_parted_3
+               Filter: (c > '97'::numeric)
+         ->  Seq Scan on part_c_1_100 range_parted_4
+               Filter: (c > '97'::numeric)
+         ->  Seq Scan on part_d_1_15 range_parted_5
+               Filter: (c > '97'::numeric)
+         ->  Seq Scan on part_d_15_20 range_parted_6
+               Filter: (c > '97'::numeric)
+         ->  Seq Scan on part_b_20_b_30 range_parted_7
+               Filter: (c > '97'::numeric)
+(23 rows)
+
+-- fail, row movement happens only within the partition subtree.
+UPDATE part_c_100_200 set c = c - 20, d = c WHERE c = NNN;
+ERROR:  new row for relation "part_c_100_200" violates partition constraint
+DETAIL:  Failing row contains (105, 85, null, b, 15).
+-- fail, no partition key update, so no attempt to move tuple,
+-- but "a = 'a'" violates partition constraint enforced by root partition)
+UPDATE part_b_10_b_20 set a = 'a';
+ERROR:  new row for relation "part_b_10_b_20" violates partition constraint
+DETAIL:  Failing row contains (null, 96, a, 12, 1).
+-- ok, partition key update, no constraint violation
+UPDATE range_parted set d = d - 10 WHERE d > NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set d = d - 10 WHERE d > NN;
+Update on range_parted  (cost=0.00..133.00 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_c_1_100 range_parted_4
+  Update on part_d_1_15 range_parted_5
+  Update on part_d_15_20 range_parted_6
+  Update on part_b_20_b_30 range_parted_7
+  ->  Append  (cost=0.00..133.00 rows=1400 width=14)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..18.00 rows=200 width=14)
+              Filter: (d > NN)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..18.00 rows=200 width=14)
+              Filter: (d > NN)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..18.00 rows=200 width=14)
+              Filter: (d > NN)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..18.00 rows=200 width=14)
+              Filter: (d > NN)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..18.00 rows=200 width=14)
+              Filter: (d > NN)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..18.00 rows=200 width=14)
+              Filter: (d > NN)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..18.00 rows=200 width=14)
+              Filter: (d > NN)
+-- ok, no partition key update, no constraint violation
+UPDATE range_parted set e = d;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set e = d;
+Update on range_parted  (cost=0.00..154.00 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_c_1_100 range_parted_4
+  Update on part_d_1_15 range_parted_5
+  Update on part_d_15_20 range_parted_6
+  Update on part_b_20_b_30 range_parted_7
+  ->  Append  (cost=0.00..154.00 rows=4200 width=42)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=42)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=42)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=42)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=42)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=42)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=42)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=42)
+-- No row found
+UPDATE part_c_1_100 set c = c + 20 WHERE c = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE part_c_1_100 set c = c + 20 WHERE c = NN;
+Update on part_c_1_100  (cost=0.00..17.51 rows=0 width=0)
+  ->  Seq Scan on part_c_1_100  (cost=0.00..17.51 rows=3 width=38)
+        Filter: (c = 'NN'::numeric)
+-- ok, row movement
+UPDATE part_b_10_b_20 set c = c + 20 returning c, b, a;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE part_b_10_b_20 set c = c + 20 returning c, b, a;
+Update on part_b_10_b_20  (cost=0.00..61.50 rows=1800 width=42)
+  Update on part_c_1_100 part_b_10_b_20_1
+  Update on part_d_1_15 part_b_10_b_20_2
+  Update on part_d_15_20 part_b_10_b_20_3
+  ->  Append  (cost=0.00..61.50 rows=1800 width=42)
+        ->  Seq Scan on part_c_1_100 part_b_10_b_20_1  (cost=0.00..17.50 rows=600 width=42)
+        ->  Seq Scan on part_d_1_15 part_b_10_b_20_2  (cost=0.00..17.50 rows=600 width=42)
+        ->  Seq Scan on part_d_15_20 part_b_10_b_20_3  (cost=0.00..17.50 rows=600 width=42)
+  c  | b  | a 
+-----+----+---
+ 116 | 12 | b
+ 117 | 13 | b
+ 125 | 15 | b
+ 125 | 17 | b
+(4 rows)
+
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d | e 
+----------------+---+----+-----+---+---
+ part_a_10_a_20 | a | 10 | 200 | 1 | 1
+ part_a_1_a_10  | a |  1 |   1 | 1 | 1
+ part_d_1_15    | b | 12 | 116 | 1 | 1
+ part_d_1_15    | b | 13 | 117 | 2 | 2
+ part_d_1_15    | b | 15 | 125 | 6 | 6
+ part_d_1_15    | b | 17 | 125 | 9 | 9
+(6 rows)
+
+-- fail, row movement happens only within the partition subtree.
+UPDATE part_b_10_b_20 set b = b - 6 WHERE c > NNN returning *;
+ERROR:  new row for relation "part_b_10_b_20" violates partition constraint
+DETAIL:  Failing row contains (2, 117, b, 7, 2).
+-- ok, row movement, with subset of rows moved into different partition.
+UPDATE range_parted set b = b - 6 WHERE c > NNN returning a, b + c;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set b = b - 6 WHERE c > NNN returning a, b + c;
+Update on range_parted  (cost=0.00..114.00 rows=1200 width=18)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_d_1_15 range_parted_4
+  Update on part_d_15_20 range_parted_5
+  Update on part_b_20_b_30 range_parted_6
+  ->  Append  (cost=0.00..114.00 rows=1200 width=18)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..18.00 rows=200 width=18)
+              Filter: (c > '116'::numeric)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..18.00 rows=200 width=18)
+              Filter: (c > '116'::numeric)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..18.00 rows=200 width=18)
+              Filter: (c > '116'::numeric)
+        ->  Seq Scan on part_d_1_15 range_parted_4  (cost=0.00..18.00 rows=200 width=18)
+              Filter: (c > '116'::numeric)
+        ->  Seq Scan on part_d_15_20 range_parted_5  (cost=0.00..18.00 rows=200 width=18)
+              Filter: (c > '116'::numeric)
+        ->  Seq Scan on part_b_20_b_30 range_parted_6  (cost=0.00..18.00 rows=200 width=18)
+              Filter: (c > '116'::numeric)
+ a | ?column? 
+---+----------
+ a |      204
+ b |      124
+ b |      134
+ b |      136
+(4 rows)
+
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+   partname    | a | b  |  c  | d | e 
+---------------+---+----+-----+---+---
+ part_a_1_a_10 | a |  1 |   1 | 1 | 1
+ part_a_1_a_10 | a |  4 | 200 | 1 | 1
+ part_b_1_b_10 | b |  7 | 117 | 2 | 2
+ part_b_1_b_10 | b |  9 | 125 | 6 | 6
+ part_d_1_15   | b | 11 | 125 | 9 | 9
+ part_d_1_15   | b | 12 | 116 | 1 | 1
+(6 rows)
+
+-- Common table needed for multiple test scenarios.
+CREATE TABLE mintab(c1 int);
+INSERT into mintab VALUES (120);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into mintab VALUES (120);
+Insert on mintab  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+-- update partition key using updatable view.
+CREATE VIEW upview AS SELECT * FROM range_parted WHERE (select c > c1 FROM mintab) WITH CHECK OPTION;
+-- ok
+UPDATE upview set c = NNN WHERE b = N;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE upview set c = NNN WHERE b = N;
+Update on range_parted  (cost=0.00..202772.57 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_c_1_100 range_parted_4
+  Update on part_d_1_15 range_parted_5
+  Update on part_d_15_20 range_parted_6
+  Update on part_b_20_b_30 range_parted_7
+  ->  Append  (cost=0.00..202772.57 rows=14 width=42)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..28967.50 rows=2 width=42)
+              Filter: ((b = N) AND (SubPlan expr_2))
+              SubPlan expr_2
+                ->  Seq Scan on mintab mintab_1  (cost=0.00..48.25 rows=2550 width=1)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..28967.50 rows=2 width=42)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..28967.50 rows=2 width=42)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..28967.50 rows=2 width=42)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..28967.50 rows=2 width=42)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..28967.50 rows=2 width=42)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..28967.50 rows=2 width=42)
+              Filter: ((b = N) AND (SubPlan expr_2))
+  SubPlan expr_1
+    ->  Seq Scan on mintab  (cost=0.00..48.25 rows=2550 width=1)
+-- fail, check option violation
+UPDATE upview set c = NNN WHERE b = N;
+ERROR:  new row violates check option for view "upview"
+DETAIL:  Failing row contains (a, 4, 120, 1, 1).
+-- fail, row movement with check option violation
+UPDATE upview set a = 'b', b = NN, c = NNN WHERE b = N;
+ERROR:  new row violates check option for view "upview"
+DETAIL:  Failing row contains (b, 15, 120, 1, 1).
+-- ok, row movement, check option passes
+UPDATE upview set a = 'b', b = NN WHERE b = N;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE upview set a = 'b', b = NN WHERE b = N;
+Update on range_parted  (cost=0.00..202772.57 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_c_1_100 range_parted_4
+  Update on part_d_1_15 range_parted_5
+  Update on part_d_15_20 range_parted_6
+  Update on part_b_20_b_30 range_parted_7
+  ->  Append  (cost=0.00..202772.57 rows=14 width=50)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..28967.50 rows=2 width=50)
+              Filter: ((b = N) AND (SubPlan expr_2))
+              SubPlan expr_2
+                ->  Seq Scan on mintab mintab_1  (cost=0.00..48.25 rows=2550 width=1)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..28967.50 rows=2 width=50)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..28967.50 rows=2 width=50)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..28967.50 rows=2 width=50)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..28967.50 rows=2 width=50)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..28967.50 rows=2 width=50)
+              Filter: ((b = N) AND (SubPlan expr_2))
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..28967.50 rows=2 width=50)
+              Filter: ((b = N) AND (SubPlan expr_2))
+  SubPlan expr_1
+    ->  Seq Scan on mintab  (cost=0.00..48.25 rows=2550 width=1)
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+   partname    | a | b  |  c  | d | e 
+---------------+---+----+-----+---+---
+ part_a_1_a_10 | a |  1 |   1 | 1 | 1
+ part_b_1_b_10 | b |  7 | 117 | 2 | 2
+ part_b_1_b_10 | b |  9 | 125 | 6 | 6
+ part_d_1_15   | b | 11 | 125 | 9 | 9
+ part_d_1_15   | b | 12 | 116 | 1 | 1
+ part_d_1_15   | b | 15 | 199 | 1 | 1
+(6 rows)
+
+-- cleanup
+DROP VIEW upview;
+-- RETURNING having whole-row vars.
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+UPDATE range_parted set c = NN WHERE a = 'b' and b > NN and c > NNN returning (range_parted), *;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set c = NN WHERE a = 'b' and b > NN and c > NNN returning (range_parted), *;
+Update on range_parted  (cost=0.00..61.52 rows=3 width=42)
+  Update on part_d_1_15 range_parted_1
+  Update on part_d_15_20 range_parted_2
+  Update on part_b_20_b_30 range_parted_3
+  ->  Append  (cost=0.00..61.52 rows=3 width=42)
+        ->  Seq Scan on part_d_1_15 range_parted_1  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c > '100'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_15_20 range_parted_2  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c > '100'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_b_20_b_30 range_parted_3  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c > '100'::numeric) AND (a = 'b'::text))
+ range_parted  | a | b  | c  | d  | e 
+---------------+---+----+----+----+---
+ (b,15,95,16,) | b | 15 | 95 | 16 | 
+ (b,17,95,19,) | b | 17 | 95 | 19 | 
+(2 rows)
+
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_c_1_100   | b | 12 |  96 |  1 | 
+ part_c_1_100   | b | 13 |  97 |  2 | 
+ part_c_1_100   | b | 15 |  95 | 16 | 
+ part_c_1_100   | b | 17 |  95 | 19 | 
+(6 rows)
+
+-- Transition tables with update row movement
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+CREATE FUNCTION trans_updatetrigfunc() RETURNS trigger LANGUAGE plpgsql AS
+$$
+  begin
+    raise notice 'trigger = %, old table = %, new table = %',
+                 TG_NAME,
+                 (select string_agg(old_table::text, ', ' ORDER BY a) FROM old_table),
+                 (select string_agg(new_table::text, ', ' ORDER BY a) FROM new_table);
+    return null;
+  end;
+$$;
+CREATE TRIGGER trans_updatetrig
+  AFTER UPDATE ON range_parted REFERENCING OLD TABLE AS old_table NEW TABLE AS new_table
+  FOR EACH STATEMENT EXECUTE PROCEDURE trans_updatetrigfunc();
+UPDATE range_parted set c = (case when c = NN then 110 else c + 1 end ) WHERE a = 'b' and b > NN and c >= NN;
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(old_table::text, ', ' ORDER BY a) FROM old_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: old_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(new_table::text, ', ' ORDER BY a) FROM new_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: new_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+NOTICE:  trigger = trans_updatetrig, old table = (b,12,96,1,), (b,13,97,2,), (b,15,105,16,), (b,17,105,19,), new table = (b,12,110,1,), (b,13,98,2,), (b,15,106,16,), (b,17,106,19,)
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set c = (case when c = NN then 110 else c + 1 end ) WHERE a = 'b' and b > NN and c >= NN;
+Update on range_parted  (cost=0.00..82.04 rows=0 width=0)
+  Update on part_c_1_100 range_parted_1
+  Update on part_d_1_15 range_parted_2
+  Update on part_d_15_20 range_parted_3
+  Update on part_b_20_b_30 range_parted_4
+  ->  Append  (cost=0.00..82.04 rows=4 width=42)
+        ->  Seq Scan on part_c_1_100 range_parted_1  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_1_15 range_parted_2  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_15_20 range_parted_3  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_b_20_b_30 range_parted_4  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_c_1_100   | b | 13 |  98 |  2 | 
+ part_d_15_20   | b | 15 | 106 | 16 | 
+ part_d_15_20   | b | 17 | 106 | 19 | 
+ part_d_1_15    | b | 12 | 110 |  1 | 
+(6 rows)
+
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+-- Enabling OLD TABLE capture for both DELETE as well as UPDATE stmt triggers
+-- should not cause DELETEd rows to be captured twice. Similar thing for
+-- INSERT triggers and inserted rows.
+CREATE TRIGGER trans_deletetrig
+  AFTER DELETE ON range_parted REFERENCING OLD TABLE AS old_table
+  FOR EACH STATEMENT EXECUTE PROCEDURE trans_updatetrigfunc();
+CREATE TRIGGER trans_inserttrig
+  AFTER INSERT ON range_parted REFERENCING NEW TABLE AS new_table
+  FOR EACH STATEMENT EXECUTE PROCEDURE trans_updatetrigfunc();
+UPDATE range_parted set c = c + 50 WHERE a = 'b' and b > NN and c >= NN;
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(old_table::text, ', ' ORDER BY a) FROM old_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: old_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(new_table::text, ', ' ORDER BY a) FROM new_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: new_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+NOTICE:  trigger = trans_updatetrig, old table = (b,12,96,1,), (b,13,97,2,), (b,15,105,16,), (b,17,105,19,), new table = (b,12,146,1,), (b,13,147,2,), (b,15,155,16,), (b,17,155,19,)
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set c = c + 50 WHERE a = 'b' and b > NN and c >= NN;
+Update on range_parted  (cost=0.00..82.03 rows=0 width=0)
+  Update on part_c_1_100 range_parted_1
+  Update on part_d_1_15 range_parted_2
+  Update on part_d_15_20 range_parted_3
+  Update on part_b_20_b_30 range_parted_4
+  ->  Append  (cost=0.00..82.03 rows=4 width=42)
+        ->  Seq Scan on part_c_1_100 range_parted_1  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_1_15 range_parted_2  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_15_20 range_parted_3  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_b_20_b_30 range_parted_4  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_d_15_20   | b | 15 | 155 | 16 | 
+ part_d_15_20   | b | 17 | 155 | 19 | 
+ part_d_1_15    | b | 12 | 146 |  1 | 
+ part_d_1_15    | b | 13 | 147 |  2 | 
+(6 rows)
+
+DROP TRIGGER trans_deletetrig ON range_parted;
+DROP TRIGGER trans_inserttrig ON range_parted;
+-- Don't drop trans_updatetrig yet. It is required below.
+-- Test with transition tuple conversion happening for rows moved into the
+-- new partition. This requires a trigger that references transition table
+-- (we already have trans_updatetrig). For inserted rows, the conversion
+-- is not usually needed, because the original tuple is already compatible with
+-- the desired transition tuple format. But conversion happens when there is a
+-- BR trigger because the trigger can change the inserted row. So install a
+-- BR triggers on those child partitions where the rows will be moved.
+CREATE FUNCTION func_parted_mod_b() RETURNS trigger AS $$
+BEGIN
+   NEW.b = NEW.b + 1;
+   return NEW;
+END $$ language plpgsql;
+CREATE TRIGGER trig_c1_100 BEFORE UPDATE OR INSERT ON part_c_1_100
+   FOR EACH ROW EXECUTE PROCEDURE func_parted_mod_b();
+CREATE TRIGGER trig_d1_15 BEFORE UPDATE OR INSERT ON part_d_1_15
+   FOR EACH ROW EXECUTE PROCEDURE func_parted_mod_b();
+CREATE TRIGGER trig_d15_20 BEFORE UPDATE OR INSERT ON part_d_15_20
+   FOR EACH ROW EXECUTE PROCEDURE func_parted_mod_b();
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+UPDATE range_parted set c = (case when c = NN then 110 else c + 1 end) WHERE a = 'b' and b > NN and c >= NN;
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(old_table::text, ', ' ORDER BY a) FROM old_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: old_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(new_table::text, ', ' ORDER BY a) FROM new_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: new_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+NOTICE:  trigger = trans_updatetrig, old table = (b,13,96,1,), (b,14,97,2,), (b,16,105,16,), (b,18,105,19,), new table = (b,15,110,1,), (b,15,98,2,), (b,17,106,16,), (b,19,106,19,)
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set c = (case when c = NN then 110 else c + 1 end) WHERE a = 'b' and b > NN and c >= NN;
+Update on range_parted  (cost=0.00..82.04 rows=0 width=0)
+  Update on part_c_1_100 range_parted_1
+  Update on part_d_1_15 range_parted_2
+  Update on part_d_15_20 range_parted_3
+  Update on part_b_20_b_30 range_parted_4
+  ->  Append  (cost=0.00..82.04 rows=4 width=42)
+        ->  Seq Scan on part_c_1_100 range_parted_1  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_1_15 range_parted_2  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_15_20 range_parted_3  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_b_20_b_30 range_parted_4  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_c_1_100   | b | 15 |  98 |  2 | 
+ part_d_15_20   | b | 17 | 106 | 16 | 
+ part_d_15_20   | b | 19 | 106 | 19 | 
+ part_d_1_15    | b | 15 | 110 |  1 | 
+(6 rows)
+
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+UPDATE range_parted set c = c + 50 WHERE a = 'b' and b > NN and c >= NN;
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(old_table::text, ', ' ORDER BY a) FROM old_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: old_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(new_table::text, ', ' ORDER BY a) FROM new_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: new_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+NOTICE:  trigger = trans_updatetrig, old table = (b,13,96,1,), (b,14,97,2,), (b,16,105,16,), (b,18,105,19,), new table = (b,15,146,1,), (b,16,147,2,), (b,17,155,16,), (b,19,155,19,)
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set c = c + 50 WHERE a = 'b' and b > NN and c >= NN;
+Update on range_parted  (cost=0.00..82.03 rows=0 width=0)
+  Update on part_c_1_100 range_parted_1
+  Update on part_d_1_15 range_parted_2
+  Update on part_d_15_20 range_parted_3
+  Update on part_b_20_b_30 range_parted_4
+  ->  Append  (cost=0.00..82.03 rows=4 width=42)
+        ->  Seq Scan on part_c_1_100 range_parted_1  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_1_15 range_parted_2  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_d_15_20 range_parted_3  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+        ->  Seq Scan on part_b_20_b_30 range_parted_4  (cost=0.00..20.50 rows=1 width=42)
+              Filter: ((b > NN) AND (c >= 'NN'::numeric) AND (a = 'b'::text))
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_d_15_20   | b | 17 | 155 | 16 | 
+ part_d_15_20   | b | 19 | 155 | 19 | 
+ part_d_1_15    | b | 15 | 146 |  1 | 
+ part_d_1_15    | b | 16 | 147 |  2 | 
+(6 rows)
+
+-- Case where per-partition tuple conversion map array is allocated, but the
+-- map is not required for the particular tuple that is routed, thanks to
+-- matching table attributes of the partition and the target table.
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+UPDATE range_parted set b = NN WHERE b = N;
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(old_table::text, ', ' ORDER BY a) FROM old_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: old_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+INFO:  duration: N ms  plan:
+Query Text: (select string_agg(new_table::text, ', ' ORDER BY a) FROM new_table)
+Result  (cost=0.17..0.18 rows=1 width=32)
+  InitPlan expr_1
+    ->  Aggregate  (cost=0.16..0.17 rows=1 width=32)
+          ->  Sort  (cost=0.12..0.13 rows=4 width=164)
+                Sort Key: new_table.a
+                ->  Named Tuplestore Scan  (cost=0.00..0.08 rows=4 width=164)
+NOTICE:  trigger = trans_updatetrig, old table = (a,1,1,1,), new table = (a,15,1,1,)
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set b = NN WHERE b = N;
+Update on range_parted  (cost=0.00..122.61 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_c_1_100 range_parted_4
+  Update on part_d_1_15 range_parted_5
+  Update on part_d_15_20 range_parted_6
+  Update on part_b_20_b_30 range_parted_7
+  ->  Append  (cost=0.00..122.61 rows=21 width=18)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..17.50 rows=3 width=18)
+              Filter: (b = N)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..17.50 rows=3 width=18)
+              Filter: (b = N)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..17.50 rows=3 width=18)
+              Filter: (b = N)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..17.50 rows=3 width=18)
+              Filter: (b = N)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..17.50 rows=3 width=18)
+              Filter: (b = N)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..17.50 rows=3 width=18)
+              Filter: (b = N)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..17.50 rows=3 width=18)
+              Filter: (b = N)
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_10_a_20 | a | 15 |   1 |  1 | 
+ part_c_1_100   | b | 13 |  96 |  1 | 
+ part_c_1_100   | b | 14 |  97 |  2 | 
+ part_d_15_20   | b | 16 | 105 | 16 | 
+ part_d_15_20   | b | 18 | 105 | 19 | 
+(6 rows)
+
+DROP TRIGGER trans_updatetrig ON range_parted;
+DROP TRIGGER trig_c1_100 ON part_c_1_100;
+DROP TRIGGER trig_d1_15 ON part_d_1_15;
+DROP TRIGGER trig_d15_20 ON part_d_15_20;
+DROP FUNCTION func_parted_mod_b();
+-- RLS policies with update-row-movement
+-----------------------------------------
+ALTER TABLE range_parted ENABLE ROW LEVEL SECURITY;
+CREATE USER regress_range_parted_user;
+GRANT ALL ON range_parted, mintab TO regress_range_parted_user;
+CREATE POLICY seeall ON range_parted AS PERMISSIVE FOR SELECT USING (true);
+CREATE POLICY policy_range_parted ON range_parted for UPDATE USING (true) WITH CHECK (c % N = N);
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+SET SESSION AUTHORIZATION regress_range_parted_user;
+-- This should fail with RLS violation error while moving row from
+-- part_a_10_a_20 to part_d_1_15, because we are setting 'c' to an odd number.
+UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+ERROR:  new row violates row-level security policy for table "range_parted"
+RESET SESSION AUTHORIZATION;
+-- Create a trigger on part_d_1_15
+CREATE FUNCTION func_d_1_15() RETURNS trigger AS $$
+BEGIN
+   NEW.c = NEW.c + 1; -- Make even numbers odd, or vice versa
+   return NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER trig_d_1_15 BEFORE INSERT ON part_d_1_15
+   FOR EACH ROW EXECUTE PROCEDURE func_d_1_15();
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+SET SESSION AUTHORIZATION regress_range_parted_user;
+-- Here, RLS checks should succeed while moving row from part_a_10_a_20 to
+-- part_d_1_15. Even though the UPDATE is setting 'c' to an odd number, the
+-- trigger at the destination partition again makes it an even number.
+UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+Update on range_parted  (cost=0.00..38.01 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  ->  Append  (cost=0.00..38.01 rows=2 width=74)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=1 width=74)
+              Filter: ((a = 'a'::text) AND (c = 'NN'::numeric))
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=1 width=74)
+              Filter: ((a = 'a'::text) AND (c = 'NN'::numeric))
+RESET SESSION AUTHORIZATION;
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+SET SESSION AUTHORIZATION regress_range_parted_user;
+-- This should fail with RLS violation error. Even though the UPDATE is setting
+-- 'c' to an even number, the trigger at the destination partition again makes
+-- it an odd number.
+UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+ERROR:  new row violates row-level security policy for table "range_parted"
+-- Cleanup
+RESET SESSION AUTHORIZATION;
+DROP TRIGGER trig_d_1_15 ON part_d_1_15;
+DROP FUNCTION func_d_1_15();
+-- Policy expression contains SubPlan
+RESET SESSION AUTHORIZATION;
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+CREATE POLICY policy_range_parted_subplan on range_parted
+    AS RESTRICTIVE for UPDATE USING (true)
+    WITH CHECK ((SELECT range_parted.c <= c1 FROM mintab));
+SET SESSION AUTHORIZATION regress_range_parted_user;
+-- fail, mintab has row with cN = NNN
+UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+ERROR:  new row violates row-level security policy "policy_range_parted_subplan" for table "range_parted"
+-- ok
+UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+Update on range_parted  (cost=0.00..38.01 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  ->  Append  (cost=0.00..38.01 rows=2 width=74)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=1 width=74)
+              Filter: ((a = 'a'::text) AND (c = 'NN'::numeric))
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=1 width=74)
+              Filter: ((a = 'a'::text) AND (c = 'NN'::numeric))
+  SubPlan expr_1
+    ->  Seq Scan on mintab  (cost=0.00..48.25 rows=2550 width=1)
+-- RLS policy expression contains whole row.
+RESET SESSION AUTHORIZATION;
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+CREATE POLICY policy_range_parted_wholerow on range_parted AS RESTRICTIVE for UPDATE USING (true)
+   WITH CHECK (range_parted = row('b', 10, 112, 1, NULL)::range_parted);
+SET SESSION AUTHORIZATION regress_range_parted_user;
+-- ok, should pass the RLS check
+UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+Update on range_parted  (cost=0.00..38.01 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  ->  Append  (cost=0.00..38.01 rows=2 width=74)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=1 width=74)
+              Filter: ((a = 'a'::text) AND (c = 'NN'::numeric))
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=1 width=74)
+              Filter: ((a = 'a'::text) AND (c = 'NN'::numeric))
+  SubPlan expr_1
+    ->  Seq Scan on mintab  (cost=0.00..48.25 rows=2550 width=1)
+RESET SESSION AUTHORIZATION;
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+SET SESSION AUTHORIZATION regress_range_parted_user;
+-- fail, the whole row RLS check should fail
+UPDATE range_parted set a = 'b', c = NNN WHERE a = 'a' and c = NNN;
+ERROR:  new row violates row-level security policy "policy_range_parted_wholerow" for table "range_parted"
+-- Cleanup
+RESET SESSION AUTHORIZATION;
+DROP POLICY policy_range_parted ON range_parted;
+DROP POLICY policy_range_parted_subplan ON range_parted;
+DROP POLICY policy_range_parted_wholerow ON range_parted;
+REVOKE ALL ON range_parted, mintab FROM regress_range_parted_user;
+DROP USER regress_range_parted_user;
+DROP TABLE mintab;
+-- statement triggers with update row movement
+---------------------------------------------------
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+CREATE FUNCTION trigfunc() returns trigger language plpgsql as
+$$
+  begin
+    raise notice 'trigger = % fired on table % during %',
+                 TG_NAME, TG_TABLE_NAME, TG_OP;
+    return null;
+  end;
+$$;
+-- Triggers on root partition
+CREATE TRIGGER parent_delete_trig
+  AFTER DELETE ON range_parted for each statement execute procedure trigfunc();
+CREATE TRIGGER parent_update_trig
+  AFTER UPDATE ON range_parted for each statement execute procedure trigfunc();
+CREATE TRIGGER parent_insert_trig
+  AFTER INSERT ON range_parted for each statement execute procedure trigfunc();
+-- Triggers on leaf partition part_c_1_100
+CREATE TRIGGER c1_delete_trig
+  AFTER DELETE ON part_c_1_100 for each statement execute procedure trigfunc();
+CREATE TRIGGER c1_update_trig
+  AFTER UPDATE ON part_c_1_100 for each statement execute procedure trigfunc();
+CREATE TRIGGER c1_insert_trig
+  AFTER INSERT ON part_c_1_100 for each statement execute procedure trigfunc();
+-- Triggers on leaf partition part_d_1_15
+CREATE TRIGGER d1_delete_trig
+  AFTER DELETE ON part_d_1_15 for each statement execute procedure trigfunc();
+CREATE TRIGGER d1_update_trig
+  AFTER UPDATE ON part_d_1_15 for each statement execute procedure trigfunc();
+CREATE TRIGGER d1_insert_trig
+  AFTER INSERT ON part_d_1_15 for each statement execute procedure trigfunc();
+-- Triggers on leaf partition part_d_15_20
+CREATE TRIGGER d15_delete_trig
+  AFTER DELETE ON part_d_15_20 for each statement execute procedure trigfunc();
+CREATE TRIGGER d15_update_trig
+  AFTER UPDATE ON part_d_15_20 for each statement execute procedure trigfunc();
+CREATE TRIGGER d15_insert_trig
+  AFTER INSERT ON part_d_15_20 for each statement execute procedure trigfunc();
+-- Move all rows from part_c_100_200 to part_c_1_100. None of the delete or
+-- insert statement triggers should be fired.
+UPDATE range_parted set c = c - 50 WHERE c > NN;
+NOTICE:  trigger = parent_update_trig fired on table range_parted during UPDATE
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set c = c - 50 WHERE c > NN;
+Update on range_parted  (cost=0.00..133.00 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_b_1_b_10 range_parted_3
+  Update on part_c_1_100 range_parted_4
+  Update on part_d_1_15 range_parted_5
+  Update on part_d_15_20 range_parted_6
+  Update on part_b_20_b_30 range_parted_7
+  ->  Append  (cost=0.00..133.00 rows=1400 width=42)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..18.00 rows=200 width=42)
+              Filter: (c > '97'::numeric)
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=406.76..417.26 rows=4200 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..154.00 rows=4200 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 150 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_c_1_100   | b | 12 |  96 |  1 | 
+ part_c_1_100   | b | 13 |  97 |  2 | 
+ part_c_1_100   | b | 15 |  55 | 16 | 
+ part_c_1_100   | b | 17 |  55 | 19 | 
+(6 rows)
+
+DROP TRIGGER parent_delete_trig ON range_parted;
+DROP TRIGGER parent_update_trig ON range_parted;
+DROP TRIGGER parent_insert_trig ON range_parted;
+DROP TRIGGER c1_delete_trig ON part_c_1_100;
+DROP TRIGGER c1_update_trig ON part_c_1_100;
+DROP TRIGGER c1_insert_trig ON part_c_1_100;
+DROP TRIGGER d1_delete_trig ON part_d_1_15;
+DROP TRIGGER d1_update_trig ON part_d_1_15;
+DROP TRIGGER d1_insert_trig ON part_d_1_15;
+DROP TRIGGER d15_delete_trig ON part_d_15_20;
+DROP TRIGGER d15_update_trig ON part_d_15_20;
+DROP TRIGGER d15_insert_trig ON part_d_15_20;
+-- Creating default partition for range
+:init_range_parted;
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted VALUES ('a', 1, 1, 1), ('a', 10, 200, 1), ('b', 12, 96, 1), ('b', 13, 97, 2), ('b', 15, 105, 16), ('b', 17, 105, 19);
+Insert on range_parted  (cost=0.00..0.08 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=108)
+create table part_def partition of range_parted default;
+\d+ part_def
+INFO:  duration: N ms  plan:
+Query Text: /* Get matching relations to describe */
+SELECT c.oid,
+  n.nspname,
+  c.relname
+FROM pg_catalog.pg_class c
+     LEFT JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relname OPERATOR(pg_catalog.~) '^(part_def)$' COLLATE pg_catalog.default
+  AND pg_catalog.pg_table_is_visible(c.oid)
+ORDER BY 2, 3;
+Sort  (cost=10.11..10.11 rows=1 width=132)
+  Sort Key: n.nspname, c.relname
+  ->  Hash Right Join  (cost=8.33..10.10 rows=1 width=132)
+        Hash Cond: (n.oid = c.relnamespace)
+        ->  Seq Scan on pg_namespace n  (cost=0.00..1.55 rows=55 width=68)
+        ->  Hash  (cost=8.32..8.32 rows=1 width=72)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
+                    Index Cond: (relname = 'part_def'::text)
+                    Filter: ((relname ~ '^(part_def)$'::text) AND pg_table_is_visible(oid))
+INFO:  duration: N ms  plan:
+Query Text: /* Get general information about one relation */
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, pg_catalog.array_to_string(c.reloptions || array(select 'toast.' || x from pg_catalog.unnest(tc.reloptions) x), ', ')
+, c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+FROM pg_catalog.pg_class c
+ LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
+LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
+WHERE c.oid = 'NN;
+Nested Loop Left Join  (cost=0.55..17.92 rows=1 width=144)
+  Join Filter: (c.relam = am.oid)
+  ->  Nested Loop Left Join  (cost=0.55..16.60 rows=1 width=121)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=76)
+              Index Cond: (oid = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class tc  (cost=0.28..8.29 rows=1 width=53)
+              Index Cond: (oid = c.reltoastrelid)
+  ->  Seq Scan on pg_am am  (cost=0.00..1.08 rows=8 width=68)
+  SubPlan array_1
+    ->  Function Scan on unnest x  (cost=0.00..0.13 rows=10 width=32)
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=0.28..7.94 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = 'NN'::oid) AND (objsubid = N))
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=0.28..7.94 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = 'NN'::oid) AND (objsubid = N))
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=0.28..7.94 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = 'NN'::oid) AND (objsubid = N))
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=0.28..7.94 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = 'NN'::oid) AND (objsubid = N))
+INFO:  duration: N ms  plan:
+Query Text: 
+Query Parameters: $1 = ...
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=0.28..7.94 rows=1 width=25)
+  Index Cond: ((objoid = 'NN'::oid) AND (classoid = 'NN'::oid) AND (objsubid = N))
+INFO:  duration: N ms  plan:
+Query Text: /* Get per-column information for one relation */
+SELECT a.attname,
+  pg_catalog.format_type(a.atttypid, a.atttypmod),
+  (SELECT pg_catalog.pg_get_expr(d.adbin, d.adrelid, true)
+   FROM pg_catalog.pg_attrdef d
+   WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum AND a.atthasdef),
+  a.attnotnull,
+  (SELECT c.collname FROM pg_catalog.pg_collation c, pg_catalog.pg_type t
+   WHERE c.oid = a.attcollation AND t.oid = a.atttypid AND a.attcollation <> t.typcollation) AS attcollation,
+  a.attidentity,
+  a.attgenerated,
+  a.attstorage,
+  CASE WHEN a.attstattarget=-1 THEN NULL ELSE a.attstattarget END AS attstattarget,
+  pg_catalog.col_description(a.attrelid, a.attnum)
+FROM pg_catalog.pg_attribute a
+WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+ORDER BY a.attnum;
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.28..69.45 rows=3 width=232)
+  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+  Filter: (NOT attisdropped)
+  SubPlan expr_1
+    ->  Result  (cost=0.00..2.21 rows=1 width=32)
+          One-Time Filter: a.atthasdef
+          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.21 rows=1 width=36)
+                Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
+  SubPlan expr_2
+    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
+                Index Cond: (oid = a.attcollation)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.29 rows=1 width=0)
+                Index Cond: (oid = a.atttypid)
+                Filter: (a.attcollation <> typcollation)
+INFO:  duration: N ms  plan:
+Query Text: /* Get partitioning information for this partition */
+SELECT inhparent::pg_catalog.regclass,
+  pg_catalog.pg_get_expr(c.relpartbound, c.oid),
+  inhdetachpending,
+  pg_catalog.pg_get_partition_constraintdef(c.oid)
+FROM pg_catalog.pg_class c JOIN pg_catalog.pg_inherits i ON c.oid = inhrelid
+WHERE c.oid = 'NN;
+Nested Loop  (cost=0.28..12.04 rows=1 width=69)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=36)
+        Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=9)
+        Filter: (inhrelid = 'NN'::oid)
+INFO:  duration: N ms  plan:
+Query Text: /* Get foreign key constraints for this table */
+SELECT conrelid = 'NN'::pg_catalog.regclass AS sametable,
+       conname,
+       pg_catalog.pg_get_constraintdef(oid, true) AS condef,
+       conrelid::pg_catalog.regclass AS ontable
+  FROM pg_catalog.pg_constraint,
+       pg_catalog.pg_partition_ancestors('NN')
+ WHERE conrelid = relid AND contype = 'f' AND conparentid = N
+ORDER BY sametable DESC, conname;
+Sort  (cost=22.52..22.52 rows=1 width=101)
+  Sort Key: ((pg_constraint.conrelid = 'NN'::oid)) DESC, pg_constraint.conname
+  ->  Nested Loop  (cost=0.00..22.51 rows=1 width=101)
+        Join Filter: (pg_constraint.conrelid = (pg_partition_ancestors.relid)::oid)
+        ->  Seq Scan on pg_constraint  (cost=0.00..22.27 rows=1 width=72)
+              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+        ->  Function Scan on pg_partition_ancestors  (cost=0.00..0.10 rows=10 width=4)
+INFO:  duration: N ms  plan:
+Query Text: /* Get foreign keys referencing this table */
+SELECT conname, conrelid::pg_catalog.regclass AS ontable,
+       pg_catalog.pg_get_constraintdef(oid, true) AS condef
+  FROM pg_catalog.pg_constraint c
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
+                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = N
+ORDER BY conname;
+Sort  (cost=22.56..22.56 rows=1 width=100)
+  Sort Key: c.conname
+  ->  Nested Loop Semi Join  (cost=0.00..22.55 rows=1 width=100)
+        Join Filter: (c.confrelid = ((pg_partition_ancestors('part_def'::regclass)))::oid)
+        ->  Seq Scan on pg_constraint c  (cost=0.00..22.27 rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+        ->  Append  (cost=0.00..0.13 rows=11 width=4)
+              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
+                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
+              ->  Result  (cost=0.00..0.01 rows=1 width=4)
+INFO:  duration: N ms  plan:
+Query Text: /* Get row-level policies for this table */
+SELECT pol.polname, pol.polpermissive,
+  CASE WHEN pol.polroles = '{0}' THEN NULL ELSE pg_catalog.array_to_string(array(select rolname from pg_catalog.pg_roles where oid = any (pol.polroles) order by 1),',') END,
+  pg_catalog.pg_get_expr(pol.polqual, pol.polrelid),
+  pg_catalog.pg_get_expr(pol.polwithcheck, pol.polrelid),
+  CASE pol.polcmd
+    WHEN 'r' THEN 'SELECT'
+    WHEN 'a' THEN 'INSERT'
+    WHEN 'w' THEN 'UPDATE'
+    WHEN 'd' THEN 'DELETE'
+    END AS cmd
+FROM pg_catalog.pg_policy pol
+WHERE pol.polrelid = 'NN ORDER BY 1;
+Sort  (cost=3.06..3.07 rows=1 width=193)
+  Sort Key: pol.polname
+  ->  Seq Scan on pg_policy pol  (cost=0.00..3.06 rows=1 width=193)
+        Filter: (polrelid = 'NN'::oid)
+        SubPlan array_1
+          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
+                Sort Key: pg_authid.rolname
+                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
+                      Filter: (oid = ANY (pol.polroles))
+INFO:  duration: N ms  plan:
+Query Text: /* Get extended statistics for this table */
+SELECT oid, stxrelid::pg_catalog.regclass, stxnamespace::pg_catalog.regnamespace::pg_catalog.text AS nsp, stxname,
+pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
+  'd' = any(stxkind) AS ndist_enabled,
+  'f' = any(stxkind) AS deps_enabled,
+  'm' = any(stxkind) AS mcv_enabled,
+stxstattarget
+FROM pg_catalog.pg_statistic_ext
+WHERE stxrelid = 'NN
+ORDER BY nsp, stxname;
+Sort  (cost=1.54..1.55 rows=1 width=141)
+  Sort Key: (((stxnamespace)::regnamespace)::text), stxname
+  ->  Seq Scan on pg_statistic_ext  (cost=0.00..1.53 rows=1 width=141)
+        Filter: (stxrelid = 'NN'::oid)
+INFO:  duration: N ms  plan:
+Query Text: /* Get publications that publish this table */
+SELECT pubname
+     , NULL
+     , NULL
+FROM pg_catalog.pg_publication p
+     JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
+     JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
+WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
+UNION
+SELECT pubname
+     , pg_catalog.pg_get_expr(pr.prqual, c.oid)
+     , (CASE WHEN pr.prattrs IS NOT NULL THEN
+         (SELECT pg_catalog.string_agg(attname, ', ')
+           FROM pg_catalog.generate_series(0, pg_catalog.array_upper(pr.prattrs::pg_catalog.int2[], 1)) s,
+                pg_catalog.pg_attribute
+          WHERE attrelid = pr.prrelid AND attnum = prattrs[s])
+        ELSE NULL END) FROM pg_catalog.pg_publication p
+     JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
+     JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
+WHERE pr.prrelid = 'NN
+  AND NOT EXISTS (
+     SELECT 1
+     FROM pg_catalog.pg_publication_namespace pn
+     WHERE pn.pnpubid = p.oid
+       AND pn.pnnspid = c.relnamespace)
+ AND NOT pr.prexcept
+UNION
+SELECT pubname
+     , NULL
+     , NULL
+FROM pg_catalog.pg_publication p
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
+     AND NOT EXISTS (
+     SELECT 1
+     FROM pg_catalog.pg_publication_rel pr
+     WHERE pr.prpubid = p.oid AND
+     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
+ORDER BY 1;
+Unique  (cost=51.84..51.87 rows=3 width=128)
+  ->  Sort  (cost=51.84..51.84 rows=3 width=128)
+        Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
+        ->  Append  (cost=0.28..51.81 rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
+                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
+                          One-Time Filter: pg_relation_is_publishable('part_def'::regclass)
+                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
+                                Join Filter: (pn.pnnspid = pc.relnamespace)
+                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
+                                      Join Filter: (p.oid = pn.pnpubid)
+                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
+                                      Index Cond: (oid = 'NN'::oid)
+              ->  Nested Loop Anti Join  (cost=0.28..43.44 rows=1 width=128)
+                    Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
+                    ->  Nested Loop  (cost=0.28..8.31 rows=1 width=144)
+                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
+                                Join Filter: (p_1.oid = pr.prpubid)
+                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
+                                Index Cond: (oid = 'NN'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
+                    SubPlan expr_1
+                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
+                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
+                                  Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
+                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
+                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.28..22.11 rows=8 width=66)
+                                              Index Cond: (attrelid = pr.prrelid)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
+                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
+                          One-Time Filter: pg_relation_is_publishable('part_def'::regclass)
+                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
+                                Join Filter: (pr_1.prpubid = p_2.oid)
+                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
+                                      Filter: puballtables
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
+                                      Filter: ((prrelid = 'NN'::oid) OR (prrelid = 'NN'::oid))
+INFO:  duration: N ms  plan:
+Query Text: /* Get publications that exclude this table */
+SELECT pubname
+FROM pg_catalog.pg_publication p
+JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
+WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
+AND pr.prexcept
+ORDER BY 1;
+Sort  (cost=0.02..0.03 rows=1 width=64)
+  Sort Key: p.pubname
+  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
+        Join Filter: (p.oid = pr.prpubid)
+        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
+              Filter: (prexcept AND ((prrelid = 'NN'::oid) OR (prrelid = 'NN'::oid)))
+INFO:  duration: N ms  plan:
+Query Text: /* Get not-null constraints for this table */
+SELECT c.conname, a.attname, c.connoinherit,
+  c.conislocal, c.coninhcount <> N,
+  c.convalidated
+FROM pg_catalog.pg_constraint c JOIN
+  pg_catalog.pg_attribute a ON
+    (a.attrelid = c.conrelid AND a.attnum = c.conkey[1])
+WHERE c.contype = 'n' AND
+  c.conrelid = 'NN'::pg_catalog.regclass
+ORDER BY a.attnum
+Sort  (cost=19.82..19.82 rows=1 width=134)
+  Sort Key: a.attnum
+  ->  Nested Loop  (cost=0.55..19.81 rows=1 width=134)
+        ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint c  (cost=0.27..8.29 rows=1 width=96)
+              Index Cond: (conrelid = 'NN'::oid)
+              Filter: (contype = 'n'::"char")
+        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.28..8.30 rows=1 width=70)
+              Index Cond: ((attrelid = 'NN'::oid) AND (attnum = (c.conkey)[1]))
+INFO:  duration: N ms  plan:
+Query Text: /* Get inheritance parent tables */
+SELECT c.oid::pg_catalog.regclass
+FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
+WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
+  AND c.relkind != 'p' AND c.relkind != 'I'
+ORDER BY inhseqno;
+Sort  (cost=12.06..12.07 rows=1 width=8)
+  Sort Key: i.inhseqno
+  ->  Nested Loop  (cost=0.28..12.05 rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=8)
+              Filter: (inhrelid = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+              Index Cond: (oid = i.inhparent)
+              Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
+INFO:  duration: N ms  plan:
+Query Text: /* Get child tables */
+SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
+FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
+WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
+ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
+Sort  (cost=12.07..12.07 rows=1 width=71)
+  Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
+  ->  Nested Loop  (cost=0.28..12.06 rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=0.00..3.74 rows=1 width=5)
+              Filter: (inhparent = 'NN'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
+              Index Cond: (oid = i.inhrelid)
+                                       Table "public.part_def"
+ Column |       Type        | Collation | Nullable | Default | Storage  | Stats target | Description 
+--------+-------------------+-----------+----------+---------+----------+--------------+-------------
+ a      | text              |           |          |         | extended |              | 
+ b      | bigint            |           |          |         | plain    |              | 
+ c      | numeric           |           |          |         | main     |              | 
+ d      | integer           |           |          |         | plain    |              | 
+ e      | character varying |           |          |         | extended |              | 
+Partition of: range_parted DEFAULT
+Partition constraint: (NOT ((a IS NOT NULL) AND (b IS NOT NULL) AND (((a = 'a'::text) AND (b >= 'NN'::bigint) AND (b < '10'::bigint)) OR ((a = 'a'::text) AND (b >= 'NN'::bigint) AND (b < '20'::bigint)) OR ((a = 'b'::text) AND (b >= 'NN'::bigint) AND (b < '10'::bigint)) OR ((a = 'b'::text) AND (b >= 'NN'::bigint) AND (b < '20'::bigint)) OR ((a = 'b'::text) AND (b >= 'NN'::bigint) AND (b < '30'::bigint)))))
+
+insert into range_parted values ('c', 9);
+INFO:  duration: N ms  plan:
+Query Text: insert into range_parted values ('c', 9);
+Insert on range_parted  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=108)
+-- ok
+update part_def set a = 'd' where a = 'c';
+INFO:  duration: N ms  plan:
+Query Text: update part_def set a = 'd' where a = 'c';
+Update on part_def  (cost=0.00..17.50 rows=0 width=0)
+  ->  Seq Scan on part_def  (cost=0.00..17.50 rows=3 width=38)
+        Filter: (a = 'c'::text)
+-- fail
+update part_def set a = 'a' where a = 'd';
+ERROR:  new row for relation "part_def" violates partition constraint
+DETAIL:  Failing row contains (a, 9, null, null, null).
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=469.49..481.49 rows=4800 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..176.00 rows=4800 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_def range_parted_8  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_c_1_100   | b | 12 |  96 |  1 | 
+ part_c_1_100   | b | 13 |  97 |  2 | 
+ part_d_15_20   | b | 15 | 105 | 16 | 
+ part_d_15_20   | b | 17 | 105 | 19 | 
+ part_def       | d |  9 |     |    | 
+(7 rows)
+
+-- Update row movement from non-default to default partition.
+-- fail, default partition is not under part_a_10_a_20;
+UPDATE part_a_10_a_20 set a = 'ad' WHERE a = 'a';
+ERROR:  new row for relation "part_a_10_a_20" violates partition constraint
+DETAIL:  Failing row contains (ad, 10, 200, 1, null).
+-- ok
+UPDATE range_parted set a = 'ad' WHERE a = 'a';
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set a = 'ad' WHERE a = 'a';
+Update on range_parted  (cost=0.00..52.55 rows=0 width=0)
+  Update on part_a_1_a_10 range_parted_1
+  Update on part_a_10_a_20 range_parted_2
+  Update on part_def range_parted_3
+  ->  Append  (cost=0.00..52.55 rows=9 width=42)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'a'::text)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'a'::text)
+        ->  Seq Scan on part_def range_parted_3  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'a'::text)
+UPDATE range_parted set a = 'bd' WHERE a = 'b';
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set a = 'bd' WHERE a = 'b';
+Update on range_parted  (cost=0.00..105.09 rows=0 width=0)
+  Update on part_b_1_b_10 range_parted_1
+  Update on part_c_1_100 range_parted_2
+  Update on part_d_1_15 range_parted_3
+  Update on part_d_15_20 range_parted_4
+  Update on part_b_20_b_30 range_parted_5
+  Update on part_def range_parted_6
+  ->  Append  (cost=0.00..105.09 rows=18 width=42)
+        ->  Seq Scan on part_b_1_b_10 range_parted_1  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'b'::text)
+        ->  Seq Scan on part_c_1_100 range_parted_2  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'b'::text)
+        ->  Seq Scan on part_d_1_15 range_parted_3  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'b'::text)
+        ->  Seq Scan on part_d_15_20 range_parted_4  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'b'::text)
+        ->  Seq Scan on part_b_20_b_30 range_parted_5  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'b'::text)
+        ->  Seq Scan on part_def range_parted_6  (cost=0.00..17.50 rows=3 width=42)
+              Filter: (a = 'b'::text)
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=469.49..481.49 rows=4800 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..176.00 rows=4800 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_def range_parted_8  (cost=0.00..19.00 rows=600 width=140)
+ partname | a  | b  |  c  | d  | e 
+----------+----+----+-----+----+---
+ part_def | ad |  1 |   1 |  1 | 
+ part_def | ad | 10 | 200 |  1 | 
+ part_def | bd | 12 |  96 |  1 | 
+ part_def | bd | 13 |  97 |  2 | 
+ part_def | bd | 15 | 105 | 16 | 
+ part_def | bd | 17 | 105 | 19 | 
+ part_def | d  |  9 |     |    | 
+(7 rows)
+
+-- Update row movement from default to non-default partitions.
+-- ok
+UPDATE range_parted set a = 'a' WHERE a = 'ad';
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set a = 'a' WHERE a = 'ad';
+Update on range_parted  (cost=0.00..17.50 rows=0 width=0)
+  Update on part_def range_parted_1
+  ->  Seq Scan on part_def range_parted_1  (cost=0.00..17.50 rows=3 width=42)
+        Filter: (a = 'ad'::text)
+UPDATE range_parted set a = 'b' WHERE a = 'bd';
+INFO:  duration: N ms  plan:
+Query Text: UPDATE range_parted set a = 'b' WHERE a = 'bd';
+Update on range_parted  (cost=0.00..17.50 rows=0 width=0)
+  Update on part_def range_parted_1
+  ->  Seq Scan on part_def range_parted_1  (cost=0.00..17.50 rows=3 width=42)
+        Filter: (a = 'bd'::text)
+:show_data;
+INFO:  duration: N ms  plan:
+Query Text: select tableoid::regclass::text COLLATE "C" partname, * from range_parted ORDER BY 1, 2, 3, 4, 5, 6;
+Sort  (cost=469.49..481.49 rows=4800 width=140)
+  Sort Key: ((((range_parted.tableoid)::regclass)::text)::text) COLLATE "C", range_parted.a, range_parted.b, range_parted.c, range_parted.d, range_parted.e
+  ->  Append  (cost=0.00..176.00 rows=4800 width=140)
+        ->  Seq Scan on part_a_1_a_10 range_parted_1  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_a_10_a_20 range_parted_2  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_1_b_10 range_parted_3  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_c_1_100 range_parted_4  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_1_15 range_parted_5  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_d_15_20 range_parted_6  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_b_20_b_30 range_parted_7  (cost=0.00..19.00 rows=600 width=140)
+        ->  Seq Scan on part_def range_parted_8  (cost=0.00..19.00 rows=600 width=140)
+    partname    | a | b  |  c  | d  | e 
+----------------+---+----+-----+----+---
+ part_a_10_a_20 | a | 10 | 200 |  1 | 
+ part_a_1_a_10  | a |  1 |   1 |  1 | 
+ part_c_1_100   | b | 12 |  96 |  1 | 
+ part_c_1_100   | b | 13 |  97 |  2 | 
+ part_d_15_20   | b | 15 | 105 | 16 | 
+ part_d_15_20   | b | 17 | 105 | 19 | 
+ part_def       | d |  9 |     |    | 
+(7 rows)
+
+-- Cleanup: range_parted no longer needed.
+DROP TABLE range_parted;
+CREATE TABLE list_parted (
+	a text,
+	b int
+) PARTITION BY list (a);
+CREATE TABLE list_part1  PARTITION OF list_parted for VALUES in ('a', 'b');
+CREATE TABLE list_default PARTITION OF list_parted default;
+INSERT into list_part1 VALUES ('a', 1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into list_part1 VALUES ('a', 1);
+Insert on list_part1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+INSERT into list_default VALUES ('d', 10);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into list_default VALUES ('d', 10);
+Insert on list_default  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+-- fail
+UPDATE list_default set a = 'a' WHERE a = 'd';
+ERROR:  new row for relation "list_default" violates partition constraint
+DETAIL:  Failing row contains (a, 10).
+-- ok
+UPDATE list_default set a = 'x' WHERE a = 'd';
+INFO:  duration: N ms  plan:
+Query Text: UPDATE list_default set a = 'x' WHERE a = 'd';
+Update on list_default  (cost=0.00..25.88 rows=0 width=0)
+  ->  Seq Scan on list_default  (cost=0.00..25.88 rows=6 width=38)
+        Filter: (a = 'd'::text)
+DROP TABLE list_parted;
+-- Test retrieval of system columns with non-consistent partition row types.
+-- This is only partially supported, as seen in the results.
+create table utrtest (a int, b text) partition by list (a);
+create table utr1 (a int check (a in (1)), q text, b text);
+create table utr2 (a int check (a in (2)), b text);
+alter table utr1 drop column q;
+alter table utrtest attach partition utr1 for values in (1);
+alter table utrtest attach partition utr2 for values in (2);
+insert into utrtest values (1, 'foo')
+  returning *, tableoid::regclass, xmin = pg_current_xact_id()::xid as xmin_ok;
+INFO:  duration: N ms  plan:
+Query Text: insert into utrtest values (1, 'foo')
+  returning *, tableoid::regclass, xmin = pg_current_xact_id()::xid as xmin_ok;
+Insert on utrtest  (cost=0.00..0.01 rows=1 width=36)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+ a |  b  | tableoid | xmin_ok 
+---+-----+----------+---------
+ 1 | foo | utr1     | t
+(1 row)
+
+insert into utrtest values (2, 'bar')
+  returning *, tableoid::regclass, xmin = pg_current_xact_id()::xid as xmin_ok;  -- fails
+ERROR:  cannot retrieve a system column in this context
+insert into utrtest values (2, 'bar')
+  returning *, tableoid::regclass;
+INFO:  duration: N ms  plan:
+Query Text: insert into utrtest values (2, 'bar')
+  returning *, tableoid::regclass;
+Insert on utrtest  (cost=0.00..0.01 rows=1 width=36)
+  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+ a |  b  | tableoid 
+---+-----+----------
+ 2 | bar | utr2
+(1 row)
+
+update utrtest set b = b || b from (values (1), (2)) s(x) where a = s.x
+  returning *, tableoid::regclass, xmin = pg_current_xact_id()::xid as xmin_ok;
+INFO:  duration: N ms  plan:
+Query Text: update utrtest set b = b || b from (values (1), (2)) s(x) where a = s.x
+  returning *, tableoid::regclass, xmin = pg_current_xact_id()::xid as xmin_ok;
+Update on utrtest  (cost=0.05..67.99 rows=25 width=74)
+  Update on utr1 utrtest_1
+  Update on utr2 utrtest_2
+  ->  Hash Join  (cost=0.05..67.99 rows=25 width=74)
+        Hash Cond: (utrtest.a = "*VALUES*".column1)
+        ->  Append  (cost=0.00..58.10 rows=2540 width=46)
+              ->  Seq Scan on utr1 utrtest_1  (cost=0.00..22.70 rows=1270 width=46)
+              ->  Seq Scan on utr2 utrtest_2  (cost=0.00..22.70 rows=1270 width=46)
+        ->  Hash  (cost=0.03..0.03 rows=2 width=32)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+ a |   b    | x | tableoid | xmin_ok 
+---+--------+---+----------+---------
+ 1 | foofoo | 1 | utr1     | t
+ 2 | barbar | 2 | utr2     | t
+(2 rows)
+
+update utrtest set a = N - a from (values (1), (2)) s(x) where a = s.x
+  returning *, tableoid::regclass, xmin = pg_current_xact_id()::xid as xmin_ok;  -- fails
+ERROR:  cannot retrieve a system column in this context
+update utrtest set a = N - a from (values (1), (2)) s(x) where a = s.x
+  returning *, tableoid::regclass;
+INFO:  duration: N ms  plan:
+Query Text: update utrtest set a = N - a from (values (1), (2)) s(x) where a = s.x
+  returning *, tableoid::regclass;
+Update on utrtest  (cost=0.05..67.99 rows=25 width=46)
+  Update on utr1 utrtest_1
+  Update on utr2 utrtest_2
+  ->  Hash Join  (cost=0.05..67.99 rows=25 width=46)
+        Hash Cond: (utrtest.a = "*VALUES*".column1)
+        ->  Append  (cost=0.00..58.10 rows=2540 width=14)
+              ->  Seq Scan on utr1 utrtest_1  (cost=0.00..22.70 rows=1270 width=14)
+              ->  Seq Scan on utr2 utrtest_2  (cost=0.00..22.70 rows=1270 width=14)
+        ->  Hash  (cost=0.03..0.03 rows=2 width=32)
+              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+ a |   b    | x | tableoid 
+---+--------+---+----------
+ 2 | foofoo | 1 | utr2
+ 1 | barbar | 2 | utr1
+(2 rows)
+
+delete from utrtest
+  returning *, tableoid::regclass, xmax = pg_current_xact_id()::xid as xmax_ok;
+INFO:  duration: N ms  plan:
+Query Text: delete from utrtest
+  returning *, tableoid::regclass, xmax = pg_current_xact_id()::xid as xmax_ok;
+Delete on utrtest  (cost=0.00..58.10 rows=2540 width=10)
+  Delete on utr1 utrtest_1
+  Delete on utr2 utrtest_2
+  ->  Append  (cost=0.00..58.10 rows=2540 width=10)
+        ->  Seq Scan on utr1 utrtest_1  (cost=0.00..22.70 rows=1270 width=10)
+        ->  Seq Scan on utr2 utrtest_2  (cost=0.00..22.70 rows=1270 width=10)
+ a |   b    | tableoid | xmax_ok 
+---+--------+----------+---------
+ 1 | barbar | utr1     | t
+ 2 | foofoo | utr2     | t
+(2 rows)
+
+drop table utrtest;
+--------------
+-- Some more update-partition-key test scenarios below. This time use list
+-- partitions.
+--------------
+-- Setup for list partitions
+CREATE TABLE list_parted (a numeric, b int, c int8) PARTITION BY list (a);
+CREATE TABLE sub_parted PARTITION OF list_parted for VALUES in (1) PARTITION BY list (b);
+CREATE TABLE sub_part1(b int, c int8, a numeric);
+ALTER TABLE sub_parted ATTACH PARTITION sub_part1 for VALUES in (1);
+CREATE TABLE sub_part2(b int, c int8, a numeric);
+ALTER TABLE sub_parted ATTACH PARTITION sub_part2 for VALUES in (2);
+CREATE TABLE list_part1(a numeric, b int, c int8);
+ALTER TABLE list_parted ATTACH PARTITION list_part1 for VALUES in (2,3);
+INSERT into list_parted VALUES (2,5,50);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into list_parted VALUES (2,5,50);
+Insert on list_parted  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+INSERT into list_parted VALUES (3,6,60);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into list_parted VALUES (3,6,60);
+Insert on list_parted  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+INSERT into sub_parted VALUES (1,1,60);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into sub_parted VALUES (1,1,60);
+Insert on sub_parted  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+INSERT into sub_parted VALUES (1,2,10);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into sub_parted VALUES (1,2,10);
+Insert on sub_parted  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+-- Test partition constraint violation when intermediate ancestor is used and
+-- constraint is inherited from upper root.
+UPDATE sub_parted set a = N WHERE c = NN;
+ERROR:  new row for relation "sub_parted" violates partition constraint
+DETAIL:  Failing row contains (2, 2, 10).
+-- Test update-partition-key, where the unpruned partitions do not have their
+-- partition keys updated.
+SELECT tableoid::regclass::text, * FROM list_parted WHERE a = N ORDER BY 1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT tableoid::regclass::text, * FROM list_parted WHERE a = N ORDER BY 1;
+Sort  (cost=24.23..24.25 rows=6 width=76)
+  Sort Key: (((list_parted.tableoid)::regclass)::text)
+  ->  Seq Scan on list_part1 list_parted  (cost=0.00..24.16 rows=6 width=76)
+        Filter: (a = 'NN'::numeric)
+  tableoid  | a | b | c  
+------------+---+---+----
+ list_part1 | 2 | 5 | 50
+(1 row)
+
+UPDATE list_parted set b = c + a WHERE a = N;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE list_parted set b = c + a WHERE a = N;
+Update on list_parted  (cost=0.00..24.17 rows=0 width=0)
+  Update on list_part1 list_parted_1
+  ->  Seq Scan on list_part1 list_parted_1  (cost=0.00..24.17 rows=6 width=14)
+        Filter: (a = 'NN'::numeric)
+SELECT tableoid::regclass::text, * FROM list_parted WHERE a = N ORDER BY 1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT tableoid::regclass::text, * FROM list_parted WHERE a = N ORDER BY 1;
+Sort  (cost=24.23..24.25 rows=6 width=76)
+  Sort Key: (((list_parted.tableoid)::regclass)::text)
+  ->  Seq Scan on list_part1 list_parted  (cost=0.00..24.16 rows=6 width=76)
+        Filter: (a = 'NN'::numeric)
+  tableoid  | a | b  | c  
+------------+---+----+----
+ list_part1 | 2 | 52 | 50
+(1 row)
+
+-- Test the case where BR UPDATE triggers change the partition key.
+CREATE FUNCTION func_parted_mod_b() returns trigger as $$
+BEGIN
+   NEW.b = N; -- This is changing partition key column.
+   return NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER parted_mod_b before update on sub_part1
+   for each row execute procedure func_parted_mod_b();
+SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+Sort  (cost=296.57..305.05 rows=3390 width=76)
+  Sort Key: (((list_parted.tableoid)::regclass)::text), list_parted.a, list_parted.b, list_parted.c
+  ->  Append  (cost=0.00..97.80 rows=3390 width=76)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on sub_part2 list_parted_2  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on list_part1 list_parted_3  (cost=0.00..26.95 rows=1130 width=76)
+  tableoid  | a | b  | c  
+------------+---+----+----
+ list_part1 | 2 | 52 | 50
+ list_part1 | 3 |  6 | 60
+ sub_part1  | 1 |  1 | 60
+ sub_part2  | 1 |  2 | 10
+(4 rows)
+
+-- This should do the tuple routing even though there is no explicit
+-- partition-key update, because there is a trigger on sub_part1.
+UPDATE list_parted set c = NN WHERE b  = N;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE list_parted set c = NN WHERE b  = N;
+Update on list_parted  (cost=0.00..48.31 rows=0 width=0)
+  Update on sub_part1 list_parted_1
+  Update on list_part1 list_parted_2
+  ->  Append  (cost=0.00..48.31 rows=12 width=18)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..24.12 rows=6 width=18)
+              Filter: (b = N)
+        ->  Seq Scan on list_part1 list_parted_2  (cost=0.00..24.12 rows=6 width=18)
+              Filter: (b = N)
+SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+Sort  (cost=296.57..305.05 rows=3390 width=76)
+  Sort Key: (((list_parted.tableoid)::regclass)::text), list_parted.a, list_parted.b, list_parted.c
+  ->  Append  (cost=0.00..97.80 rows=3390 width=76)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on sub_part2 list_parted_2  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on list_part1 list_parted_3  (cost=0.00..26.95 rows=1130 width=76)
+  tableoid  | a | b  | c  
+------------+---+----+----
+ list_part1 | 2 | 52 | 50
+ list_part1 | 3 |  6 | 60
+ sub_part2  | 1 |  2 | 10
+ sub_part2  | 1 |  2 | 70
+(4 rows)
+
+DROP TRIGGER parted_mod_b ON sub_part1;
+-- If BR DELETE trigger prevented DELETE from happening, we should also skip
+-- the INSERT if that delete is part of UPDATE=>DELETE+INSERT.
+CREATE OR REPLACE FUNCTION func_parted_mod_b() returns trigger as $$
+BEGIN
+   raise notice 'Trigger: Got OLD row %, but returning NULL', OLD;
+   return NULL;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER trig_skip_delete before delete on sub_part2
+   for each row execute procedure func_parted_mod_b();
+UPDATE list_parted set b = N WHERE c = NN;
+NOTICE:  Trigger: Got OLD row (2,70,1), but returning NULL
+INFO:  duration: N ms  plan:
+Query Text: UPDATE list_parted set b = N WHERE c = NN;
+Update on list_parted  (cost=0.00..72.47 rows=0 width=0)
+  Update on sub_part1 list_parted_1
+  Update on sub_part2 list_parted_2
+  Update on list_part1 list_parted_3
+  ->  Append  (cost=0.00..72.47 rows=18 width=14)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..24.12 rows=6 width=14)
+              Filter: (c = NN)
+        ->  Seq Scan on sub_part2 list_parted_2  (cost=0.00..24.12 rows=6 width=14)
+              Filter: (c = NN)
+        ->  Seq Scan on list_part1 list_parted_3  (cost=0.00..24.12 rows=6 width=14)
+              Filter: (c = NN)
+SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+Sort  (cost=296.57..305.05 rows=3390 width=76)
+  Sort Key: (((list_parted.tableoid)::regclass)::text), list_parted.a, list_parted.b, list_parted.c
+  ->  Append  (cost=0.00..97.80 rows=3390 width=76)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on sub_part2 list_parted_2  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on list_part1 list_parted_3  (cost=0.00..26.95 rows=1130 width=76)
+  tableoid  | a | b  | c  
+------------+---+----+----
+ list_part1 | 2 | 52 | 50
+ list_part1 | 3 |  6 | 60
+ sub_part2  | 1 |  2 | 10
+ sub_part2  | 1 |  2 | 70
+(4 rows)
+
+-- Drop the trigger. Now the row should be moved.
+DROP TRIGGER trig_skip_delete ON sub_part2;
+UPDATE list_parted set b = N WHERE c = NN;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE list_parted set b = N WHERE c = NN;
+Update on list_parted  (cost=0.00..72.47 rows=0 width=0)
+  Update on sub_part1 list_parted_1
+  Update on sub_part2 list_parted_2
+  Update on list_part1 list_parted_3
+  ->  Append  (cost=0.00..72.47 rows=18 width=14)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..24.12 rows=6 width=14)
+              Filter: (c = NN)
+        ->  Seq Scan on sub_part2 list_parted_2  (cost=0.00..24.12 rows=6 width=14)
+              Filter: (c = NN)
+        ->  Seq Scan on list_part1 list_parted_3  (cost=0.00..24.12 rows=6 width=14)
+              Filter: (c = NN)
+SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+Sort  (cost=296.57..305.05 rows=3390 width=76)
+  Sort Key: (((list_parted.tableoid)::regclass)::text), list_parted.a, list_parted.b, list_parted.c
+  ->  Append  (cost=0.00..97.80 rows=3390 width=76)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on sub_part2 list_parted_2  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on list_part1 list_parted_3  (cost=0.00..26.95 rows=1130 width=76)
+  tableoid  | a | b  | c  
+------------+---+----+----
+ list_part1 | 2 | 52 | 50
+ list_part1 | 3 |  6 | 60
+ sub_part1  | 1 |  1 | 70
+ sub_part2  | 1 |  2 | 10
+(4 rows)
+
+DROP FUNCTION func_parted_mod_b();
+-- UPDATE partition-key with FROM clause. If join produces multiple output
+-- rows for the same row to be modified, we should tuple-route the row only
+-- once. There should not be any rows inserted.
+CREATE TABLE non_parted (id int);
+INSERT into non_parted VALUES (1), (1), (1), (2), (2), (2), (3), (3), (3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT into non_parted VALUES (1), (1), (1), (2), (2), (2), (3), (3), (3);
+Insert on non_parted  (cost=0.00..0.11 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.11 rows=9 width=4)
+UPDATE list_parted t1 set a = N FROM non_parted t2 WHERE t1.a = t2.id and a = N;
+INFO:  duration: N ms  plan:
+Query Text: UPDATE list_parted t1 set a = N FROM non_parted t2 WHERE t1.a = t2.id and a = N;
+Update on list_parted t1  (cost=0.00..98.54 rows=0 width=0)
+  Update on sub_part1 t1_1
+  Update on sub_part2 t1_2
+  ->  Nested Loop  (cost=0.00..98.54 rows=156 width=48)
+        ->  Seq Scan on non_parted t2  (cost=0.00..48.25 rows=13 width=10)
+              Filter: ((id)::numeric = 'NN'::numeric)
+        ->  Materialize  (cost=0.00..48.37 rows=12 width=42)
+              ->  Append  (cost=0.00..48.31 rows=12 width=42)
+                    ->  Seq Scan on sub_part1 t1_1  (cost=0.00..24.12 rows=6 width=42)
+                          Filter: (a = 'NN'::numeric)
+                    ->  Seq Scan on sub_part2 t1_2  (cost=0.00..24.12 rows=6 width=42)
+                          Filter: (a = 'NN'::numeric)
+SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT tableoid::regclass::text, * FROM list_parted ORDER BY 1, 2, 3, 4;
+Sort  (cost=296.57..305.05 rows=3390 width=76)
+  Sort Key: (((list_parted.tableoid)::regclass)::text), list_parted.a, list_parted.b, list_parted.c
+  ->  Append  (cost=0.00..97.80 rows=3390 width=76)
+        ->  Seq Scan on sub_part1 list_parted_1  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on sub_part2 list_parted_2  (cost=0.00..26.95 rows=1130 width=76)
+        ->  Seq Scan on list_part1 list_parted_3  (cost=0.00..26.95 rows=1130 width=76)
+  tableoid  | a | b  | c  
+------------+---+----+----
+ list_part1 | 2 |  1 | 70
+ list_part1 | 2 |  2 | 10
+ list_part1 | 2 | 52 | 50
+ list_part1 | 3 |  6 | 60
+(4 rows)
+
+DROP TABLE non_parted;
+-- Cleanup: list_parted no longer needed.
+DROP TABLE list_parted;
+-- create custom operator class and hash function, for the same reason
+-- explained in alter_table.sql
+create or replace function dummy_hashint4(a int4, seed int8) returns int8 as
+$$ begin return (a + seed); end; $$ language 'plpgsql' immutable;
+create operator class custom_opclass for type int4 using hash as
+operator N = , function 2 dummy_hashint4(int4, int8);
+create table hash_parted (
+	a int,
+	b int
+) partition by hash (a custom_opclass, b custom_opclass);
+create table hpart1 partition of hash_parted for values with (modulus 2, remainder 1);
+create table hpart2 partition of hash_parted for values with (modulus 4, remainder 2);
+create table hpart3 partition of hash_parted for values with (modulus 8, remainder 0);
+create table hpart4 partition of hash_parted for values with (modulus 8, remainder 4);
+insert into hpart1 values (1, 1);
+INFO:  duration: N ms  plan:
+Query Text: insert into hpart1 values (1, 1);
+Insert on hpart1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+insert into hpart2 values (2, 5);
+INFO:  duration: N ms  plan:
+Query Text: insert into hpart2 values (2, 5);
+Insert on hpart2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+insert into hpart4 values (3, 4);
+INFO:  duration: N ms  plan:
+Query Text: insert into hpart4 values (3, 4);
+Insert on hpart4  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+-- fail
+update hpart1 set a = N, b=4 where a = N;
+ERROR:  new row for relation "hpart1" violates partition constraint
+DETAIL:  Failing row contains (3, 4).
+-- ok, row movement
+update hash_parted set b = b - 1 where b = N;
+INFO:  duration: N ms  plan:
+Query Text: update hash_parted set b = b - 1 where b = N;
+Update on hash_parted  (cost=0.00..153.33 rows=0 width=0)
+  Update on hpart1 hash_parted_1
+  Update on hpart2 hash_parted_2
+  Update on hpart3 hash_parted_3
+  Update on hpart4 hash_parted_4
+  ->  Append  (cost=0.00..153.33 rows=44 width=14)
+        ->  Seq Scan on hpart1 hash_parted_1  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+        ->  Seq Scan on hpart2 hash_parted_2  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+        ->  Seq Scan on hpart3 hash_parted_3  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+        ->  Seq Scan on hpart4 hash_parted_4  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+-- ok
+update hash_parted set b = b + 8 where b = N;
+INFO:  duration: N ms  plan:
+Query Text: update hash_parted set b = b + 8 where b = N;
+Update on hash_parted  (cost=0.00..153.33 rows=0 width=0)
+  Update on hpart1 hash_parted_1
+  Update on hpart2 hash_parted_2
+  Update on hpart3 hash_parted_3
+  Update on hpart4 hash_parted_4
+  ->  Append  (cost=0.00..153.33 rows=44 width=14)
+        ->  Seq Scan on hpart1 hash_parted_1  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+        ->  Seq Scan on hpart2 hash_parted_2  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+        ->  Seq Scan on hpart3 hash_parted_3  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+        ->  Seq Scan on hpart4 hash_parted_4  (cost=0.00..38.28 rows=11 width=14)
+              Filter: (b = N)
+-- cleanup
+drop table hash_parted;
+drop operator class custom_opclass using hash;
+drop function dummy_hashint4(a int4, seed int8);

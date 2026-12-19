@@ -1,0 +1,915 @@
+--
+-- BOOLEAN
+--
+--
+-- sanity check - if this fails go insane!
+--
+SELECT 1 AS one;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 1 AS one;
+Result  (cost=0.00..0.01 rows=1 width=4)
+ one 
+-----
+   1
+(1 row)
+
+-- ******************testing built-in type bool********************
+-- check bool input syntax
+SELECT true AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT true AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT false AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT false AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 't' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 't' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool '   f           ' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool '   f           ' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 'true' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'true' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 'test' AS error;
+ERROR:  invalid input syntax for type boolean: "test"
+LINE 1: SELECT bool 'test' AS error;
+                    ^
+SELECT bool 'false' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'false' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 'foo' AS error;
+ERROR:  invalid input syntax for type boolean: "foo"
+LINE 1: SELECT bool 'foo' AS error;
+                    ^
+SELECT bool 'y' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'y' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 'yes' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'yes' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 'yeah' AS error;
+ERROR:  invalid input syntax for type boolean: "yeah"
+LINE 1: SELECT bool 'yeah' AS error;
+                    ^
+SELECT bool 'n' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'n' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 'no' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'no' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 'nay' AS error;
+ERROR:  invalid input syntax for type boolean: "nay"
+LINE 1: SELECT bool 'nay' AS error;
+                    ^
+SELECT bool 'on' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'on' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 'off' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'off' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 'of' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'of' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 'o' AS error;
+ERROR:  invalid input syntax for type boolean: "o"
+LINE 1: SELECT bool 'o' AS error;
+                    ^
+SELECT bool 'on_' AS error;
+ERROR:  invalid input syntax for type boolean: "on_"
+LINE 1: SELECT bool 'on_' AS error;
+                    ^
+SELECT bool 'off_' AS error;
+ERROR:  invalid input syntax for type boolean: "off_"
+LINE 1: SELECT bool 'off_' AS error;
+                    ^
+SELECT bool '1' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool '1' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool '11' AS error;
+ERROR:  invalid input syntax for type boolean: "11"
+LINE 1: SELECT bool '11' AS error;
+                    ^
+SELECT bool '0' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool '0' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool '000' AS error;
+ERROR:  invalid input syntax for type boolean: "000"
+LINE 1: SELECT bool '000' AS error;
+                    ^
+SELECT bool '' AS error;
+ERROR:  invalid input syntax for type boolean: ""
+LINE 1: SELECT bool '' AS error;
+                    ^
+-- Also try it with non-error-throwing API
+SELECT pg_input_is_valid('true', 'bool');
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_input_is_valid('true', 'bool');
+Result  (cost=0.00..0.01 rows=1 width=1)
+ pg_input_is_valid 
+-------------------
+ t
+(1 row)
+
+SELECT pg_input_is_valid('asdf', 'bool');
+INFO:  duration: N ms  plan:
+Query Text: SELECT pg_input_is_valid('asdf', 'bool');
+Result  (cost=0.00..0.01 rows=1 width=1)
+ pg_input_is_valid 
+-------------------
+ f
+(1 row)
+
+SELECT * FROM pg_input_error_info('junk', 'bool');
+INFO:  duration: N ms  plan:
+Query Text: SELECT * FROM pg_input_error_info('junk', 'bool');
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+                    message                    | detail | hint | sql_error_code 
+-----------------------------------------------+--------+------+----------------
+ invalid input syntax for type boolean: "junk" |        |      | 22P02
+(1 row)
+
+-- and, or, not in qualifications
+SELECT bool 't' or bool 'f' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 't' or bool 'f' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 't' and bool 'f' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 't' and bool 'f' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT not bool 'f' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT not bool 'f' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 't' = bool 'f' AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 't' = bool 'f' AS false;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ false 
+-------
+ f
+(1 row)
+
+SELECT bool 't' <> bool 'f' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 't' <> bool 'f' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 't' > bool 'f' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 't' > bool 'f' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 't' >= bool 'f' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 't' >= bool 'f' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 'f' < bool 't' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'f' < bool 't' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+SELECT bool 'f' <= bool 't' AS true;
+INFO:  duration: N ms  plan:
+Query Text: SELECT bool 'f' <= bool 't' AS true;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ true 
+------
+ t
+(1 row)
+
+-- explicit casts to/from text
+SELECT 'TrUe'::text::boolean AS true, 'fAlse'::text::boolean AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 'TrUe'::text::boolean AS true, 'fAlse'::text::boolean AS false;
+Result  (cost=0.00..0.01 rows=1 width=2)
+ true | false 
+------+-------
+ t    | f
+(1 row)
+
+SELECT '    true   '::text::boolean AS true,
+       '     FALSE'::text::boolean AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT '    true   '::text::boolean AS true,
+       '     FALSE'::text::boolean AS false;
+Result  (cost=0.00..0.01 rows=1 width=2)
+ true | false 
+------+-------
+ t    | f
+(1 row)
+
+SELECT true::boolean::text AS true, false::boolean::text AS false;
+INFO:  duration: N ms  plan:
+Query Text: SELECT true::boolean::text AS true, false::boolean::text AS false;
+Result  (cost=0.00..0.01 rows=1 width=64)
+ true | false 
+------+-------
+ true | false
+(1 row)
+
+SELECT '  tru e '::text::boolean AS invalid;    -- error
+ERROR:  invalid input syntax for type boolean: "  tru e "
+SELECT ''::text::boolean AS invalid;            -- error
+ERROR:  invalid input syntax for type boolean: ""
+CREATE TABLE BOOLTBL1 (f1 bool);
+INSERT INTO BOOLTBL1 (f1) VALUES (bool 't');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL1 (f1) VALUES (bool 't');
+Insert on booltbl1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+INSERT INTO BOOLTBL1 (f1) VALUES (bool 'True');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL1 (f1) VALUES (bool 'True');
+Insert on booltbl1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+INSERT INTO BOOLTBL1 (f1) VALUES (bool 'true');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL1 (f1) VALUES (bool 'true');
+Insert on booltbl1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+-- BOOLTBL1 should be full of true's at this point
+SELECT BOOLTBL1.* FROM BOOLTBL1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.* FROM BOOLTBL1;
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=2810 width=1)
+ f1 
+----
+ t
+ t
+ t
+(3 rows)
+
+SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE fN = bool 'true';
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE fN = bool 'true';
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: f1
+ f1 
+----
+ t
+ t
+ t
+(3 rows)
+
+SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE fN <> bool 'false';
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE fN <> bool 'false';
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: f1
+ f1 
+----
+ t
+ t
+ t
+(3 rows)
+
+SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE booleq(bool 'false', f1);
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE booleq(bool 'false', f1);
+Seq Scan on booltbl1  (cost=0.00..45.12 rows=937 width=1)
+  Filter: booleq(false, f1)
+ f1 
+----
+(0 rows)
+
+INSERT INTO BOOLTBL1 (f1) VALUES (bool 'f');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL1 (f1) VALUES (bool 'f');
+Insert on booltbl1  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE fN = bool 'false';
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*
+   FROM BOOLTBL1
+   WHERE fN = bool 'false';
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (NOT f1)
+ f1 
+----
+ f
+(1 row)
+
+CREATE TABLE BOOLTBL2 (f1 bool);
+INSERT INTO BOOLTBL2 (f1) VALUES (bool 'f');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL2 (f1) VALUES (bool 'f');
+Insert on booltbl2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+INSERT INTO BOOLTBL2 (f1) VALUES (bool 'false');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL2 (f1) VALUES (bool 'false');
+Insert on booltbl2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+INSERT INTO BOOLTBL2 (f1) VALUES (bool 'False');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL2 (f1) VALUES (bool 'False');
+Insert on booltbl2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+INSERT INTO BOOLTBL2 (f1) VALUES (bool 'FALSE');
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL2 (f1) VALUES (bool 'FALSE');
+Insert on booltbl2  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=1)
+-- This is now an invalid expression
+-- For pre-v6.3 this evaluated to false - thomas 1997-10-23
+INSERT INTO BOOLTBL2 (f1)
+   VALUES (bool 'XXX');
+ERROR:  invalid input syntax for type boolean: "XXX"
+LINE 2:    VALUES (bool 'XXX');
+                        ^
+-- BOOLTBL2 should be full of false's at this point
+SELECT BOOLTBL2.* FROM BOOLTBL2;
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL2.* FROM BOOLTBL2;
+Seq Scan on booltbl2  (cost=0.00..38.10 rows=2810 width=1)
+ f1 
+----
+ f
+ f
+ f
+ f
+(4 rows)
+
+SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE BOOLTBL2.fN <> BOOLTBL1.f1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE BOOLTBL2.fN <> BOOLTBL1.f1;
+Nested Loop  (cost=0.00..118524.73 rows=3948050 width=2)
+  Join Filter: (booltbl2.fN <> booltbl1.f1)
+  ->  Seq Scan on booltbl1  (cost=0.00..38.10 rows=2810 width=1)
+  ->  Materialize  (cost=0.00..52.15 rows=2810 width=1)
+        ->  Seq Scan on booltbl2  (cost=0.00..38.10 rows=2810 width=1)
+ f1 | f1 
+----+----
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+(12 rows)
+
+SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE boolne(BOOLTBL2.f1,BOOLTBL1.f1);
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE boolne(BOOLTBL2.f1,BOOLTBL1.f1);
+Nested Loop  (cost=0.00..118524.73 rows=2632033 width=2)
+  Join Filter: boolne(booltbl2.f1, booltbl1.f1)
+  ->  Seq Scan on booltbl1  (cost=0.00..38.10 rows=2810 width=1)
+  ->  Materialize  (cost=0.00..52.15 rows=2810 width=1)
+        ->  Seq Scan on booltbl2  (cost=0.00..38.10 rows=2810 width=1)
+ f1 | f1 
+----+----
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+(12 rows)
+
+SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE BOOLTBL2.fN = BOOLTBL1.f1 and BOOLTBL1.fN = bool 'false';
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE BOOLTBL2.fN = BOOLTBL1.f1 and BOOLTBL1.fN = bool 'false';
+Hash Join  (cost=73.22..22322.62 rows=1974025 width=2)
+  Hash Cond: (booltbl1.fN = booltbl2.f1)
+  ->  Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+        Filter: (NOT f1)
+  ->  Hash  (cost=38.10..38.10 rows=2810 width=1)
+        ->  Seq Scan on booltbl2  (cost=0.00..38.10 rows=2810 width=1)
+ f1 | f1 
+----+----
+ f  | f
+ f  | f
+ f  | f
+ f  | f
+(4 rows)
+
+SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE BOOLTBL2.fN = BOOLTBL1.f1 or BOOLTBL1.fN = bool 'true'
+   ORDER BY BOOLTBL1.f1, BOOLTBL2.f1;
+INFO:  duration: N ms  plan:
+Query Text: SELECT BOOLTBL1.*, BOOLTBL2.*
+   FROM BOOLTBL1, BOOLTBL2
+   WHERE BOOLTBL2.fN = BOOLTBL1.f1 or BOOLTBL1.fN = bool 'true'
+   ORDER BY BOOLTBL1.f1, BOOLTBL2.f1;
+Sort  (cost=946627.21..961432.40 rows=5922075 width=2)
+  Sort Key: booltbl1.f1, booltbl2.f1
+  ->  Nested Loop  (cost=0.00..118524.73 rows=5922075 width=2)
+        Join Filter: ((booltbl2.fN = booltbl1.f1) OR booltbl1.f1)
+        ->  Seq Scan on booltbl1  (cost=0.00..38.10 rows=2810 width=1)
+        ->  Materialize  (cost=0.00..52.15 rows=2810 width=1)
+              ->  Seq Scan on booltbl2  (cost=0.00..38.10 rows=2810 width=1)
+ f1 | f1 
+----+----
+ f  | f
+ f  | f
+ f  | f
+ f  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+ t  | f
+(16 rows)
+
+--
+-- SQL syntax
+-- Try all combinations to ensure that we get nothing when we expect nothing
+-- - thomas 2000-01-04
+--
+SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS TRUE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS TRUE;
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS TRUE)
+ f1 
+----
+ t
+ t
+ t
+(3 rows)
+
+SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS NOT FALSE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS NOT FALSE;
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS NOT FALSE)
+ f1 
+----
+ t
+ t
+ t
+(3 rows)
+
+SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS FALSE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS FALSE;
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS FALSE)
+ f1 
+----
+ f
+(1 row)
+
+SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS NOT TRUE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL1
+   WHERE f1 IS NOT TRUE;
+Seq Scan on booltbl1  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS NOT TRUE)
+ f1 
+----
+ f
+(1 row)
+
+SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS TRUE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS TRUE;
+Seq Scan on booltbl2  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS TRUE)
+ f1 
+----
+(0 rows)
+
+SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS NOT FALSE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS NOT FALSE;
+Seq Scan on booltbl2  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS NOT FALSE)
+ f1 
+----
+(0 rows)
+
+SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS FALSE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS FALSE;
+Seq Scan on booltbl2  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS FALSE)
+ f1 
+----
+ f
+ f
+ f
+ f
+(4 rows)
+
+SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS NOT TRUE;
+INFO:  duration: N ms  plan:
+Query Text: SELECT f1
+   FROM BOOLTBL2
+   WHERE f1 IS NOT TRUE;
+Seq Scan on booltbl2  (cost=0.00..38.10 rows=1405 width=1)
+  Filter: (f1 IS NOT TRUE)
+ f1 
+----
+ f
+ f
+ f
+ f
+(4 rows)
+
+--
+-- Tests for BooleanTest
+--
+CREATE TABLE BOOLTBL3 (d text, b bool, o int);
+INSERT INTO BOOLTBL3 (d, b, o) VALUES ('true', true, 1);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL3 (d, b, o) VALUES ('true', true, 1);
+Insert on booltbl3  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=37)
+INSERT INTO BOOLTBL3 (d, b, o) VALUES ('false', false, 2);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL3 (d, b, o) VALUES ('false', false, 2);
+Insert on booltbl3  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=37)
+INSERT INTO BOOLTBL3 (d, b, o) VALUES ('null', null, 3);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO BOOLTBL3 (d, b, o) VALUES ('null', null, 3);
+Insert on booltbl3  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=37)
+SELECT
+    d,
+    b IS TRUE AS istrue,
+    b IS NOT TRUE AS isnottrue,
+    b IS FALSE AS isfalse,
+    b IS NOT FALSE AS isnotfalse,
+    b IS UNKNOWN AS isunknown,
+    b IS NOT UNKNOWN AS isnotunknown
+FROM booltbl3 ORDER BY o;
+INFO:  duration: N ms  plan:
+Query Text: SELECT
+    d,
+    b IS TRUE AS istrue,
+    b IS NOT TRUE AS isnottrue,
+    b IS FALSE AS isfalse,
+    b IS NOT FALSE AS isnotfalse,
+    b IS UNKNOWN AS isunknown,
+    b IS NOT UNKNOWN AS isnotunknown
+FROM booltbl3 ORDER BY o;
+Sort  (cost=86.80..89.92 rows=1250 width=42)
+  Sort Key: o
+  ->  Seq Scan on booltbl3  (cost=0.00..22.50 rows=1250 width=42)
+   d   | istrue | isnottrue | isfalse | isnotfalse | isunknown | isnotunknown 
+-------+--------+-----------+---------+------------+-----------+--------------
+ true  | t      | f         | f       | t          | f         | t
+ false | f      | t         | t       | f          | f         | t
+ null  | f      | t         | f       | t          | t         | f
+(3 rows)
+
+-- Test to make sure short-circuiting and NULL handling is
+-- correct. Use a table as source to prevent constant simplification
+-- from interfering.
+CREATE TABLE booltbl4(isfalse bool, istrue bool, isnul bool);
+INSERT INTO booltbl4 VALUES (false, true, null);
+INFO:  duration: N ms  plan:
+Query Text: INSERT INTO booltbl4 VALUES (false, true, null);
+Insert on booltbl4  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=3)
+\pset null '(null)'
+-- AND expression need to return null if there's any nulls and not all
+-- of the value are true
+SELECT istrue AND isnul AND istrue FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT istrue AND isnul AND istrue FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ (null)
+(1 row)
+
+SELECT istrue AND istrue AND isnul FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT istrue AND istrue AND isnul FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ (null)
+(1 row)
+
+SELECT isnul AND istrue AND istrue FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isnul AND istrue AND istrue FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ (null)
+(1 row)
+
+SELECT isfalse AND isnul AND istrue FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isfalse AND isnul AND istrue FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT istrue AND isfalse AND isnul FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT istrue AND isfalse AND isnul FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+SELECT isnul AND istrue AND isfalse FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isnul AND istrue AND isfalse FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ f
+(1 row)
+
+-- OR expression need to return null if there's any nulls and none
+-- of the value is true
+SELECT isfalse OR isnul OR isfalse FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isfalse OR isnul OR isfalse FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ (null)
+(1 row)
+
+SELECT isfalse OR isfalse OR isnul FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isfalse OR isfalse OR isnul FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ (null)
+(1 row)
+
+SELECT isnul OR isfalse OR isfalse FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isnul OR isfalse OR isfalse FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ (null)
+(1 row)
+
+SELECT isfalse OR isnul OR istrue FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isfalse OR isnul OR istrue FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT istrue OR isfalse OR isnul FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT istrue OR isfalse OR isnul FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+SELECT isnul OR istrue OR isfalse FROM booltbl4;
+INFO:  duration: N ms  plan:
+Query Text: SELECT isnul OR istrue OR isfalse FROM booltbl4;
+Seq Scan on booltbl4  (cost=0.00..36.30 rows=2630 width=1)
+ ?column? 
+----------
+ t
+(1 row)
+
+-- Casts
+SELECT 0::boolean;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 0::boolean;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ bool 
+------
+ f
+(1 row)
+
+SELECT 1::boolean;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 1::boolean;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ bool 
+------
+ t
+(1 row)
+
+SELECT 2::boolean;
+INFO:  duration: N ms  plan:
+Query Text: SELECT 2::boolean;
+Result  (cost=0.00..0.01 rows=1 width=1)
+ bool 
+------
+ t
+(1 row)
+
+--
+-- Clean up
+-- Many tables are retained by the regression test, but these do not seem
+--  particularly useful so just get rid of them for now.
+--  - thomas 1997-11-30
+--
+DROP TABLE  BOOLTBL1;
+DROP TABLE  BOOLTBL2;
+DROP TABLE  BOOLTBL3;
+DROP TABLE  BOOLTBL4;

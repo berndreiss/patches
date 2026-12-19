@@ -5,11 +5,11 @@
 SELECT * FROM street;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM street;
-Nested Loop  (cost=N..N rows=NN width=91)
+Nested Loop  (cost=0.00..507.60 rows=12810 width=91)
   Join Filter: (c.outline ?# r.thepath)
-  ->  Seq Scan on road r  (cost=N..N rows=NN width=83)
-  ->  Materialize  (cost=N..N rows=NN width=88)
-        ->  Seq Scan on real_city c  (cost=N..N rows=NN width=88)
+  ->  Seq Scan on road r  (cost=0.00..122.24 rows=5124 width=83)
+  ->  Materialize  (cost=0.00..1.07 rows=5 width=88)
+        ->  Seq Scan on real_city c  (cost=0.00..1.05 rows=5 width=88)
                 name                |                                                                                                                                                                                                                   thepath                                                                                                                                                                                                                    |   cname   
 ------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------
  Access Rd 25                       | [(-121.9283,37.894),(-121.9283,37.9)]                                                                                                                                                                                                                                                                                                                                                                                                        | Oakland
@@ -350,14 +350,14 @@ Nested Loop  (cost=N..N rows=NN width=91)
 SELECT name, #thepath FROM iexit ORDER BY name COLLATE "C", 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT name, #thepath FROM iexit ORDER BY name COLLATE "C", 2;
-Sort  (cost=N..N rows=NN width=71)
+Sort  (cost=17334.15..17589.81 rows=102266 width=71)
   Sort Key: iexit.name COLLATE "C", ((# iexit.thepath))
-  ->  Subquery Scan on iexit  (cost=N..N rows=NN width=71)
-        ->  Nested Loop  (cost=N..N rows=NN width=124)
+  ->  Subquery Scan on iexit  (cost=0.00..4628.11 rows=102266 width=71)
+        ->  Nested Loop  (cost=0.00..3349.79 rows=102266 width=124)
               Join Filter: (ih.thepath ?# r.thepath)
-              ->  Seq Scan on ihighway ih  (cost=N..N rows=NN width=108)
-              ->  Materialize  (cost=N..N rows=NN width=32)
-                    ->  Seq Scan on ramp r  (cost=N..N rows=NN width=32)
+              ->  Seq Scan on ihighway ih  (cost=0.00..13.79 rows=479 width=108)
+              ->  Materialize  (cost=0.00..13.40 rows=427 width=32)
+                    ->  Seq Scan on ramp r  (cost=0.00..11.27 rows=427 width=32)
                 name                | ?column? 
 ------------------------------------+----------
  I- 580                             |        2
@@ -1261,11 +1261,11 @@ Sort  (cost=N..N rows=NN width=71)
 SELECT * FROM toyemp WHERE name = 'sharon';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM toyemp WHERE name = 'sharon';
-Result  (cost=N..N rows=NN width=29)
-  ->  Append  (cost=N..N rows=NN width=29)
-        ->  Seq Scan on emp emp_1  (cost=N..N rows=NN width=29)
+Result  (cost=0.00..2.11 rows=2 width=29)
+  ->  Append  (cost=0.00..2.08 rows=2 width=29)
+        ->  Seq Scan on emp emp_1  (cost=0.00..1.04 rows=1 width=29)
               Filter: (name = 'sharon'::text)
-        ->  Seq Scan on stud_emp emp_2  (cost=N..N rows=NN width=29)
+        ->  Seq Scan on stud_emp emp_2  (cost=0.00..1.04 rows=1 width=29)
               Filter: (name = 'sharon'::text)
   name  | age | location | annualsal 
 --------+-----+----------+-----------
@@ -1304,8 +1304,8 @@ Query Text: INSERT INTO customer
        VALUES (101, 'regress_alice', '+81-12-3456-7890', 'passwd123'),
               (102, 'regress_bob',   '+01-234-567-8901', 'beafsteak'),
               (103, 'regress_eve',   '+49-8765-43210',   'hamburger');
-Insert on customer  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=100)
+Insert on customer  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=100)
 INSERT INTO credit_card
        VALUES (101, '1111-2222-3333-4444', 4000),
               (102, '5555-6666-7777-8888', 3000),
@@ -1315,8 +1315,8 @@ Query Text: INSERT INTO credit_card
        VALUES (101, '1111-2222-3333-4444', 4000),
               (102, '5555-6666-7777-8888', 3000),
               (103, '9801-2345-6789-0123', 2000);
-Insert on credit_card  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=40)
+Insert on credit_card  (cost=0.00..0.04 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=40)
 INSERT INTO credit_usage
        VALUES (101, '2011-09-15', 120),
 	      (101, '2011-10-05',  90),
@@ -1338,8 +1338,8 @@ Query Text: INSERT INTO credit_usage
 	      (102, '2011-10-12', 120),
 	      (102, '2011-10-28', 200),
 	      (103, '2011-10-15', 480);
-Insert on credit_usage  (cost=N..N rows=NN width=0)
-  ->  Values Scan on "*VALUES*"  (cost=N..N rows=NN width=12)
+Insert on credit_usage  (cost=0.00..0.11 rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=0.00..0.11 rows=9 width=12)
 CREATE VIEW my_property_normal AS
        SELECT * FROM customer WHERE name = current_user;
 CREATE VIEW my_property_secure WITH (security_barrier) AS
@@ -1374,7 +1374,7 @@ NOTICE:  f_leak => beafsteak
 NOTICE:  f_leak => hamburger
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_property_normal WHERE f_leak(passwd);
-Seq Scan on customer  (cost=N..N rows=NN width=100)
+Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
   Filter: (f_leak(passwd) AND (name = CURRENT_USER))
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------
@@ -1384,7 +1384,7 @@ Seq Scan on customer  (cost=N..N rows=NN width=100)
 EXPLAIN (COSTS OFF) SELECT * FROM my_property_normal WHERE f_leak(passwd);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_property_normal WHERE f_leak(passwd);
-Seq Scan on customer  (cost=N..N rows=NN width=100)
+Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
   Filter: (f_leak(passwd) AND (name = CURRENT_USER))
                       QUERY PLAN                      
 ------------------------------------------------------
@@ -1396,9 +1396,9 @@ SELECT * FROM my_property_secure WHERE f_leak(passwd);
 NOTICE:  f_leak => passwd123
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_property_secure WHERE f_leak(passwd);
-Subquery Scan on my_property_secure  (cost=N..N rows=NN width=100)
+Subquery Scan on my_property_secure  (cost=0.00..19.48 rows=1 width=100)
   Filter: f_leak(my_property_secure.passwd)
-  ->  Seq Scan on customer  (cost=N..N rows=NN width=100)
+  ->  Seq Scan on customer  (cost=0.00..19.45 rows=3 width=100)
         Filter: (name = CURRENT_USER)
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------
@@ -1408,9 +1408,9 @@ Subquery Scan on my_property_secure  (cost=N..N rows=NN width=100)
 EXPLAIN (COSTS OFF) SELECT * FROM my_property_secure WHERE f_leak(passwd);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_property_secure WHERE f_leak(passwd);
-Subquery Scan on my_property_secure  (cost=N..N rows=NN width=100)
+Subquery Scan on my_property_secure  (cost=0.00..19.48 rows=1 width=100)
   Filter: f_leak(my_property_secure.passwd)
-  ->  Seq Scan on customer  (cost=N..N rows=NN width=100)
+  ->  Seq Scan on customer  (cost=0.00..19.45 rows=3 width=100)
         Filter: (name = CURRENT_USER)
                  QUERY PLAN                  
 ---------------------------------------------
@@ -1435,7 +1435,7 @@ NOTICE:  f_leak => hamburger
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_property_normal v
 		WHERE f_leak('passwd') AND f_leak(passwd);
-Seq Scan on customer  (cost=N..N rows=NN width=100)
+Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
   Filter: (f_leak('passwd'::text) AND f_leak(passwd) AND (name = CURRENT_USER))
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------
@@ -1447,7 +1447,7 @@ EXPLAIN (COSTS OFF) SELECT * FROM my_property_normal v
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_property_normal v
 		WHERE f_leak('passwd') AND f_leak(passwd);
-Seq Scan on customer  (cost=N..N rows=NN width=100)
+Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
   Filter: (f_leak('passwd'::text) AND f_leak(passwd) AND (name = CURRENT_USER))
                                    QUERY PLAN                                    
 ---------------------------------------------------------------------------------
@@ -1464,9 +1464,9 @@ NOTICE:  f_leak => passwd
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_property_secure v
 		WHERE f_leak('passwd') AND f_leak(passwd);
-Subquery Scan on v  (cost=N..N rows=NN width=100)
+Subquery Scan on v  (cost=0.00..19.46 rows=1 width=100)
   Filter: f_leak(v.passwd)
-  ->  Seq Scan on customer  (cost=N..N rows=NN width=100)
+  ->  Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
         Filter: (f_leak('passwd'::text) AND (name = CURRENT_USER))
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------
@@ -1478,9 +1478,9 @@ EXPLAIN (COSTS OFF) SELECT * FROM my_property_secure v
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_property_secure v
 		WHERE f_leak('passwd') AND f_leak(passwd);
-Subquery Scan on v  (cost=N..N rows=NN width=100)
+Subquery Scan on v  (cost=0.00..19.46 rows=1 width=100)
   Filter: f_leak(v.passwd)
-  ->  Seq Scan on customer  (cost=N..N rows=NN width=100)
+  ->  Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
         Filter: (f_leak('passwd'::text) AND (name = CURRENT_USER))
                              QUERY PLAN                             
 --------------------------------------------------------------------
@@ -1496,17 +1496,17 @@ Subquery Scan on v  (cost=N..N rows=NN width=100)
 --           possible as we can.
 --
 SELECT * FROM my_credit_card_normal WHERE f_leak(cnum);
-NOTICE:  f_leak => 1111-2222-3333-4444
-NOTICE:  f_leak => 5555-6666-7777-8888
-NOTICE:  f_leak => 9801-2345-6789-0123
+NOTICE:  f_leak => NNNN-2222-3333-4444
+NOTICE:  f_leak => NNNN-6666-7777-8888
+NOTICE:  f_leak => NNNN-2345-6789-0123
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_credit_card_normal WHERE f_leak(cnum);
-Hash Join  (cost=N..N rows=NN width=136)
+Hash Join  (cost=19.49..42.55 rows=2 width=136)
   Hash Cond: (r.cid = l.cid)
-  ->  Seq Scan on credit_card r  (cost=N..N rows=NN width=40)
+  ->  Seq Scan on credit_card r  (cost=0.00..22.00 rows=400 width=40)
         Filter: f_leak(cnum)
-  ->  Hash  (cost=N..N rows=NN width=100)
-        ->  Seq Scan on customer l  (cost=N..N rows=NN width=100)
+  ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+        ->  Seq Scan on customer l  (cost=0.00..19.45 rows=3 width=100)
               Filter: (name = CURRENT_USER)
  cid |     name      |       tel        |  passwd   |        cnum         | climit 
 -----+---------------+------------------+-----------+---------------------+--------
@@ -1516,12 +1516,12 @@ Hash Join  (cost=N..N rows=NN width=136)
 EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_normal WHERE f_leak(cnum);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_normal WHERE f_leak(cnum);
-Hash Join  (cost=N..N rows=NN width=136)
+Hash Join  (cost=19.49..42.55 rows=2 width=136)
   Hash Cond: (r.cid = l.cid)
-  ->  Seq Scan on credit_card r  (cost=N..N rows=NN width=40)
+  ->  Seq Scan on credit_card r  (cost=0.00..22.00 rows=400 width=40)
         Filter: f_leak(cnum)
-  ->  Hash  (cost=N..N rows=NN width=100)
-        ->  Seq Scan on customer l  (cost=N..N rows=NN width=100)
+  ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+        ->  Seq Scan on customer l  (cost=0.00..19.45 rows=3 width=100)
               Filter: (name = CURRENT_USER)
                  QUERY PLAN                  
 ---------------------------------------------
@@ -1535,16 +1535,16 @@ Hash Join  (cost=N..N rows=NN width=136)
 (7 rows)
 
 SELECT * FROM my_credit_card_secure WHERE f_leak(cnum);
-NOTICE:  f_leak => 1111-2222-3333-4444
+NOTICE:  f_leak => NNNN-2222-3333-4444
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_credit_card_secure WHERE f_leak(cnum);
-Subquery Scan on my_credit_card_secure  (cost=N..N rows=NN width=136)
+Subquery Scan on my_credit_card_secure  (cost=19.49..44.72 rows=2 width=136)
   Filter: f_leak(my_credit_card_secure.cnum)
-  ->  Hash Join  (cost=N..N rows=NN width=136)
+  ->  Hash Join  (cost=19.49..44.66 rows=6 width=136)
         Hash Cond: (r.cid = l.cid)
-        ->  Seq Scan on credit_card r  (cost=N..N rows=NN width=40)
-        ->  Hash  (cost=N..N rows=NN width=100)
-              ->  Seq Scan on customer l  (cost=N..N rows=NN width=100)
+        ->  Seq Scan on credit_card r  (cost=0.00..22.00 rows=1200 width=40)
+        ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+              ->  Seq Scan on customer l  (cost=0.00..19.45 rows=3 width=100)
                     Filter: (name = CURRENT_USER)
  cid |     name      |       tel        |  passwd   |        cnum         | climit 
 -----+---------------+------------------+-----------+---------------------+--------
@@ -1554,13 +1554,13 @@ Subquery Scan on my_credit_card_secure  (cost=N..N rows=NN width=136)
 EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_secure WHERE f_leak(cnum);
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_secure WHERE f_leak(cnum);
-Subquery Scan on my_credit_card_secure  (cost=N..N rows=NN width=136)
+Subquery Scan on my_credit_card_secure  (cost=19.49..44.72 rows=2 width=136)
   Filter: f_leak(my_credit_card_secure.cnum)
-  ->  Hash Join  (cost=N..N rows=NN width=136)
+  ->  Hash Join  (cost=19.49..44.66 rows=6 width=136)
         Hash Cond: (r.cid = l.cid)
-        ->  Seq Scan on credit_card r  (cost=N..N rows=NN width=40)
-        ->  Hash  (cost=N..N rows=NN width=100)
-              ->  Seq Scan on customer l  (cost=N..N rows=NN width=100)
+        ->  Seq Scan on credit_card r  (cost=0.00..22.00 rows=1200 width=40)
+        ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+              ->  Seq Scan on customer l  (cost=0.00..19.45 rows=3 width=100)
                     Filter: (name = CURRENT_USER)
                     QUERY PLAN                     
 ---------------------------------------------------
@@ -1581,22 +1581,22 @@ Subquery Scan on my_credit_card_secure  (cost=N..N rows=NN width=136)
 --
 SELECT * FROM my_credit_card_usage_normal
        WHERE f_leak(cnum) AND ymd >= '2011-10-01' AND ymd < '2011-11-01';
-NOTICE:  f_leak => 1111-2222-3333-4444
+NOTICE:  f_leak => NNNN-2222-3333-4444
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_credit_card_usage_normal
        WHERE f_leak(cnum) AND ymd >= '2011-10-01' AND ymd < '2011-11-01';
-Nested Loop  (cost=N..N rows=NN width=144)
+Nested Loop  (cost=19.49..85.62 rows=1 width=144)
   Join Filter: (l.cid = r.cid)
-  ->  Seq Scan on credit_usage r  (cost=N..N rows=NN width=12)
+  ->  Seq Scan on credit_usage r  (cost=0.00..40.60 rows=10 width=12)
         Filter: ((ymd >= '10-01-2011'::date) AND (ymd < '11-01-2011'::date))
-  ->  Materialize  (cost=N..N rows=NN width=136)
-        ->  Subquery Scan on l  (cost=N..N rows=NN width=136)
+  ->  Materialize  (cost=19.49..44.73 rows=2 width=136)
+        ->  Subquery Scan on l  (cost=19.49..44.72 rows=2 width=136)
               Filter: f_leak(l.cnum)
-              ->  Hash Join  (cost=N..N rows=NN width=136)
+              ->  Hash Join  (cost=19.49..44.66 rows=6 width=136)
                     Hash Cond: (r_1.cid = l_1.cid)
-                    ->  Seq Scan on credit_card r_1  (cost=N..N rows=NN width=40)
-                    ->  Hash  (cost=N..N rows=NN width=100)
-                          ->  Seq Scan on customer l_1  (cost=N..N rows=NN width=100)
+                    ->  Seq Scan on credit_card r_1  (cost=0.00..22.00 rows=1200 width=40)
+                    ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+                          ->  Seq Scan on customer l_1  (cost=0.00..19.45 rows=3 width=100)
                                 Filter: (name = CURRENT_USER)
  cid |     name      |       tel        |  passwd   |        cnum         | climit |    ymd     | usage 
 -----+---------------+------------------+-----------+---------------------+--------+------------+-------
@@ -1610,18 +1610,18 @@ EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_usage_normal
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_usage_normal
        WHERE f_leak(cnum) AND ymd >= '2011-10-01' AND ymd < '2011-11-01';
-Nested Loop  (cost=N..N rows=NN width=144)
+Nested Loop  (cost=19.49..85.62 rows=1 width=144)
   Join Filter: (l.cid = r.cid)
-  ->  Seq Scan on credit_usage r  (cost=N..N rows=NN width=12)
+  ->  Seq Scan on credit_usage r  (cost=0.00..40.60 rows=10 width=12)
         Filter: ((ymd >= '10-01-2011'::date) AND (ymd < '11-01-2011'::date))
-  ->  Materialize  (cost=N..N rows=NN width=136)
-        ->  Subquery Scan on l  (cost=N..N rows=NN width=136)
+  ->  Materialize  (cost=19.49..44.73 rows=2 width=136)
+        ->  Subquery Scan on l  (cost=19.49..44.72 rows=2 width=136)
               Filter: f_leak(l.cnum)
-              ->  Hash Join  (cost=N..N rows=NN width=136)
+              ->  Hash Join  (cost=19.49..44.66 rows=6 width=136)
                     Hash Cond: (r_1.cid = l_1.cid)
-                    ->  Seq Scan on credit_card r_1  (cost=N..N rows=NN width=40)
-                    ->  Hash  (cost=N..N rows=NN width=100)
-                          ->  Seq Scan on customer l_1  (cost=N..N rows=NN width=100)
+                    ->  Seq Scan on credit_card r_1  (cost=0.00..22.00 rows=1200 width=40)
+                    ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+                          ->  Seq Scan on customer l_1  (cost=0.00..19.45 rows=3 width=100)
                                 Filter: (name = CURRENT_USER)
                                   QUERY PLAN                                  
 ------------------------------------------------------------------------------
@@ -1642,24 +1642,24 @@ Nested Loop  (cost=N..N rows=NN width=144)
 
 SELECT * FROM my_credit_card_usage_secure
        WHERE f_leak(cnum) AND ymd >= '2011-10-01' AND ymd < '2011-11-01';
-NOTICE:  f_leak => 1111-2222-3333-4444
-NOTICE:  f_leak => 1111-2222-3333-4444
-NOTICE:  f_leak => 1111-2222-3333-4444
+NOTICE:  f_leak => NNNN-2222-3333-4444
+NOTICE:  f_leak => NNNN-2222-3333-4444
+NOTICE:  f_leak => NNNN-2222-3333-4444
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM my_credit_card_usage_secure
        WHERE f_leak(cnum) AND ymd >= '2011-10-01' AND ymd < '2011-11-01';
-Subquery Scan on my_credit_card_usage_secure  (cost=N..N rows=NN width=144)
+Subquery Scan on my_credit_card_usage_secure  (cost=19.49..86.18 rows=1 width=144)
   Filter: f_leak(my_credit_card_usage_secure.cnum)
-  ->  Nested Loop  (cost=N..N rows=NN width=144)
+  ->  Nested Loop  (cost=19.49..86.17 rows=1 width=144)
         Join Filter: (l.cid = r.cid)
-        ->  Seq Scan on credit_usage r  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on credit_usage r  (cost=0.00..40.60 rows=10 width=12)
               Filter: ((ymd >= '10-01-2011'::date) AND (ymd < '11-01-2011'::date))
-        ->  Materialize  (cost=N..N rows=NN width=136)
-              ->  Hash Join  (cost=N..N rows=NN width=136)
+        ->  Materialize  (cost=19.49..44.69 rows=6 width=136)
+              ->  Hash Join  (cost=19.49..44.66 rows=6 width=136)
                     Hash Cond: (r_1.cid = l.cid)
-                    ->  Seq Scan on credit_card r_1  (cost=N..N rows=NN width=40)
-                    ->  Hash  (cost=N..N rows=NN width=100)
-                          ->  Seq Scan on customer l  (cost=N..N rows=NN width=100)
+                    ->  Seq Scan on credit_card r_1  (cost=0.00..22.00 rows=1200 width=40)
+                    ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+                          ->  Seq Scan on customer l  (cost=0.00..19.45 rows=3 width=100)
                                 Filter: (name = CURRENT_USER)
  cid |     name      |       tel        |  passwd   |        cnum         | climit |    ymd     | usage 
 -----+---------------+------------------+-----------+---------------------+--------+------------+-------
@@ -1673,18 +1673,18 @@ EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_usage_secure
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM my_credit_card_usage_secure
        WHERE f_leak(cnum) AND ymd >= '2011-10-01' AND ymd < '2011-11-01';
-Subquery Scan on my_credit_card_usage_secure  (cost=N..N rows=NN width=144)
+Subquery Scan on my_credit_card_usage_secure  (cost=19.49..86.18 rows=1 width=144)
   Filter: f_leak(my_credit_card_usage_secure.cnum)
-  ->  Nested Loop  (cost=N..N rows=NN width=144)
+  ->  Nested Loop  (cost=19.49..86.17 rows=1 width=144)
         Join Filter: (l.cid = r.cid)
-        ->  Seq Scan on credit_usage r  (cost=N..N rows=NN width=12)
+        ->  Seq Scan on credit_usage r  (cost=0.00..40.60 rows=10 width=12)
               Filter: ((ymd >= '10-01-2011'::date) AND (ymd < '11-01-2011'::date))
-        ->  Materialize  (cost=N..N rows=NN width=136)
-              ->  Hash Join  (cost=N..N rows=NN width=136)
+        ->  Materialize  (cost=19.49..44.69 rows=6 width=136)
+              ->  Hash Join  (cost=19.49..44.66 rows=6 width=136)
                     Hash Cond: (r_1.cid = l.cid)
-                    ->  Seq Scan on credit_card r_1  (cost=N..N rows=NN width=40)
-                    ->  Hash  (cost=N..N rows=NN width=100)
-                          ->  Seq Scan on customer l  (cost=N..N rows=NN width=100)
+                    ->  Seq Scan on credit_card r_1  (cost=0.00..22.00 rows=1200 width=40)
+                    ->  Hash  (cost=19.45..19.45 rows=3 width=100)
+                          ->  Seq Scan on customer l  (cost=0.00..19.45 rows=3 width=100)
                                 Filter: (name = CURRENT_USER)
                                      QUERY PLAN                                     
 ------------------------------------------------------------------------------------
@@ -1715,7 +1715,7 @@ NOTICE:  f_leak => beafsteak
 NOTICE:  f_leak => hamburger
 INFO:  duration: N ms  plan:
 Query Text: PREPARE p1 AS SELECT * FROM my_property_normal WHERE f_leak(passwd);
-Seq Scan on customer  (cost=N..N rows=NN width=100)
+Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
   Filter: (f_leak(passwd) AND (name = CURRENT_USER))
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------
@@ -1726,9 +1726,9 @@ EXECUTE p2;
 NOTICE:  f_leak => passwd123
 INFO:  duration: N ms  plan:
 Query Text: PREPARE p2 AS SELECT * FROM my_property_secure WHERE f_leak(passwd);
-Subquery Scan on my_property_secure  (cost=N..N rows=NN width=100)
+Subquery Scan on my_property_secure  (cost=0.00..19.48 rows=1 width=100)
   Filter: f_leak(my_property_secure.passwd)
-  ->  Seq Scan on customer  (cost=N..N rows=NN width=100)
+  ->  Seq Scan on customer  (cost=0.00..19.45 rows=3 width=100)
         Filter: (name = CURRENT_USER)
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------
@@ -1743,9 +1743,9 @@ EXECUTE p1;		-- To be perform as a view with security-barrier
 NOTICE:  f_leak => passwd123
 INFO:  duration: N ms  plan:
 Query Text: PREPARE p1 AS SELECT * FROM my_property_normal WHERE f_leak(passwd);
-Subquery Scan on my_property_normal  (cost=N..N rows=NN width=100)
+Subquery Scan on my_property_normal  (cost=0.00..19.48 rows=1 width=100)
   Filter: f_leak(my_property_normal.passwd)
-  ->  Seq Scan on customer  (cost=N..N rows=NN width=100)
+  ->  Seq Scan on customer  (cost=0.00..19.45 rows=3 width=100)
         Filter: (name = CURRENT_USER)
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------
@@ -1758,7 +1758,7 @@ NOTICE:  f_leak => beafsteak
 NOTICE:  f_leak => hamburger
 INFO:  duration: N ms  plan:
 Query Text: PREPARE p2 AS SELECT * FROM my_property_secure WHERE f_leak(passwd);
-Seq Scan on customer  (cost=N..N rows=NN width=100)
+Seq Scan on customer  (cost=0.00..19.45 rows=1 width=100)
   Filter: (f_leak(passwd) AND (name = CURRENT_USER))
  cid |     name      |       tel        |  passwd   
 -----+---------------+------------------+-----------

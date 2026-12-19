@@ -5,44 +5,44 @@ CREATE TABLE OID_TBL(f1 oid);
 INSERT INTO OID_TBL(f1) VALUES ('1234');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('1234');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO OID_TBL(f1) VALUES ('1235');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('1235');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO OID_TBL(f1) VALUES ('987');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('987');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO OID_TBL(f1) VALUES ('-1040');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('-1040');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO OID_TBL(f1) VALUES ('99999999');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('99999999');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO OID_TBL(f1) VALUES ('5     ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('5     ');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 INSERT INTO OID_TBL(f1) VALUES ('   10  ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('   10  ');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 -- leading/trailing hard tab is also allowed
 INSERT INTO OID_TBL(f1) VALUES ('	  15 	  ');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO OID_TBL(f1) VALUES ('	  15 	  ');
-Insert on oid_tbl  (cost=N..N rows=NN width=0)
-  ->  Result  (cost=N..N rows=NN width=4)
+Insert on oid_tbl  (cost=0.00..0.01 rows=0 width=0)
+  ->  Result  (cost=0.00..0.01 rows=1 width=4)
 -- bad inputs
 INSERT INTO OID_TBL(f1) VALUES ('');
 ERROR:  invalid input syntax for type oid: ""
@@ -87,7 +87,7 @@ LINE 1: INSERT INTO OID_TBL(f1) VALUES ('-23582358720398502385');
 SELECT * FROM OID_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM OID_TBL;
-Seq Scan on oid_tbl  (cost=N..N rows=NN width=4)
+Seq Scan on oid_tbl  (cost=0.00..35.50 rows=2550 width=4)
      f1     
 ------------
        1234
@@ -104,7 +104,7 @@ Seq Scan on oid_tbl  (cost=N..N rows=NN width=4)
 SELECT pg_input_is_valid('1234', 'oid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('1234', 'oid');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -113,7 +113,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('01XYZ', 'oid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('01XYZ', 'oid');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -122,7 +122,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('01XYZ', 'oid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('01XYZ', 'oid');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                   message                   | detail | hint | sql_error_code 
 --------------------------------------------+--------+------+----------------
  invalid input syntax for type oid: "01XYZ" |        |      | 22P02
@@ -131,7 +131,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('9999999999', 'oid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('9999999999', 'oid');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -140,7 +140,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('9999999999', 'oid');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('9999999999', 'oid');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                      message                     | detail | hint | sql_error_code 
 -------------------------------------------------+--------+------+----------------
  value "9999999999" is out of range for type oid |        |      | 22003
@@ -150,7 +150,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid(' 1 2  4 ', 'oidvector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid(' 1 2  4 ', 'oidvector');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -159,7 +159,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT pg_input_is_valid('01 01XYZ', 'oidvector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('01 01XYZ', 'oidvector');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -168,7 +168,7 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('01 01XYZ', 'oidvector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('01 01XYZ', 'oidvector');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                  message                  | detail | hint | sql_error_code 
 ------------------------------------------+--------+------+----------------
  invalid input syntax for type oid: "XYZ" |        |      | 22P02
@@ -177,7 +177,7 @@ Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
 SELECT pg_input_is_valid('01 9999999999', 'oidvector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('01 9999999999', 'oidvector');
-Result  (cost=N..N rows=NN width=1)
+Result  (cost=0.00..0.01 rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -186,27 +186,27 @@ Result  (cost=N..N rows=NN width=1)
 SELECT * FROM pg_input_error_info('01 9999999999', 'oidvector');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('01 9999999999', 'oidvector');
-Function Scan on pg_input_error_info  (cost=N..N rows=NN width=128)
+Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
                      message                     | detail | hint | sql_error_code 
 -------------------------------------------------+--------+------+----------------
  value "9999999999" is out of range for type oid |        |      | 22003
 (1 row)
 
-SELECT o.* FROM OID_TBL o WHERE o.fNN = NN;
+SELECT o.* FROM OID_TBL o WHERE o.fN = NNNN;
 INFO:  duration: N ms  plan:
-Query Text: SELECT o.* FROM OID_TBL o WHERE o.fNN = NN;
-Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
-  Filter: (f1 = '1234'::oid)
+Query Text: SELECT o.* FROM OID_TBL o WHERE o.fN = NNNN;
+Seq Scan on oid_tbl o  (cost=0.00..41.88 rows=13 width=4)
+  Filter: (fN = 'NN'::oid)
   f1  
 ------
  1234
 (1 row)
 
-SELECT o.* FROM OID_TBL o WHERE o.f1 <> '1234';
+SELECT o.* FROM OID_TBL o WHERE o.fN <> '1234';
 INFO:  duration: N ms  plan:
-Query Text: SELECT o.* FROM OID_TBL o WHERE o.f1 <> '1234';
-Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
-  Filter: (f1 <> '1234'::oid)
+Query Text: SELECT o.* FROM OID_TBL o WHERE o.fN <> '1234';
+Seq Scan on oid_tbl o  (cost=0.00..41.88 rows=2537 width=4)
+  Filter: (fN <> 'NN'::oid)
      f1     
 ------------
        1235
@@ -218,11 +218,11 @@ Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
          15
 (7 rows)
 
-SELECT o.* FROM OID_TBL o WHERE o.f1 <= '1234';
+SELECT o.* FROM OID_TBL o WHERE o.fN <= 'NN';
 INFO:  duration: N ms  plan:
-Query Text: SELECT o.* FROM OID_TBL o WHERE o.f1 <= '1234';
-Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
-  Filter: (f1 <= '1234'::oid)
+Query Text: SELECT o.* FROM OID_TBL o WHERE o.fN <= 'NN';
+Seq Scan on oid_tbl o  (cost=0.00..41.88 rows=850 width=4)
+  Filter: (fN <= 'NN'::oid)
   f1  
 ------
  1234
@@ -232,11 +232,11 @@ Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
    15
 (5 rows)
 
-SELECT o.* FROM OID_TBL o WHERE o.f1 < '1234';
+SELECT o.* FROM OID_TBL o WHERE o.fN < '1234';
 INFO:  duration: N ms  plan:
-Query Text: SELECT o.* FROM OID_TBL o WHERE o.f1 < '1234';
-Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
-  Filter: (f1 < '1234'::oid)
+Query Text: SELECT o.* FROM OID_TBL o WHERE o.fN < '1234';
+Seq Scan on oid_tbl o  (cost=0.00..41.88 rows=850 width=4)
+  Filter: (fN < 'NN'::oid)
  f1  
 -----
  987
@@ -245,11 +245,11 @@ Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
   15
 (4 rows)
 
-SELECT o.* FROM OID_TBL o WHERE o.f1 >= '1234';
+SELECT o.* FROM OID_TBL o WHERE o.fN >= 'NN';
 INFO:  duration: N ms  plan:
-Query Text: SELECT o.* FROM OID_TBL o WHERE o.f1 >= '1234';
-Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
-  Filter: (f1 >= '1234'::oid)
+Query Text: SELECT o.* FROM OID_TBL o WHERE o.fN >= 'NN';
+Seq Scan on oid_tbl o  (cost=0.00..41.88 rows=850 width=4)
+  Filter: (fN >= 'NN'::oid)
      f1     
 ------------
        1234
@@ -258,11 +258,11 @@ Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
    99999999
 (4 rows)
 
-SELECT o.* FROM OID_TBL o WHERE o.f1 > '1234';
+SELECT o.* FROM OID_TBL o WHERE o.fN > '1234';
 INFO:  duration: N ms  plan:
-Query Text: SELECT o.* FROM OID_TBL o WHERE o.f1 > '1234';
-Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
-  Filter: (f1 > '1234'::oid)
+Query Text: SELECT o.* FROM OID_TBL o WHERE o.fN > '1234';
+Seq Scan on oid_tbl o  (cost=0.00..41.88 rows=850 width=4)
+  Filter: (fN > 'NN'::oid)
      f1     
 ------------
        1235
@@ -271,16 +271,16 @@ Seq Scan on oid_tbl o  (cost=N..N rows=NN width=4)
 (3 rows)
 
 -- sort support must order oids above 2^31 the way btoidcmp does
-SELECT f1 FROM (SELECT f1 FROM OID_TBL UNION ALL SELECT '4294967000'::oid) ss
+SELECT f1 FROM (SELECT f1 FROM OID_TBL UNION ALL SELECT 'NN'::oid) ss
   ORDER BY f1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT f1 FROM (SELECT f1 FROM OID_TBL UNION ALL SELECT '4294967000'::oid) ss
+Query Text: SELECT f1 FROM (SELECT f1 FROM OID_TBL UNION ALL SELECT 'NN'::oid) ss
   ORDER BY f1;
-Sort  (cost=N..N rows=NN width=4)
+Sort  (cost=192.61..198.99 rows=2551 width=4)
   Sort Key: oid_tbl.f1
-  ->  Append  (cost=N..N rows=NN width=4)
-        ->  Seq Scan on oid_tbl  (cost=N..N rows=NN width=4)
-        ->  Result  (cost=N..N rows=NN width=4)
+  ->  Append  (cost=0.00..48.27 rows=2551 width=4)
+        ->  Seq Scan on oid_tbl  (cost=0.00..35.50 rows=2550 width=4)
+        ->  Result  (cost=0.00..0.01 rows=1 width=4)
      f1     
 ------------
           5
