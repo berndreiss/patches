@@ -41,25 +41,25 @@ CREATE INDEX hash_txt_index ON hash_txt_heap USING hash (random text_ops);
 CREATE INDEX hash_f8_index ON hash_f8_heap USING hash (random float8_ops)
   WITH (fillfactor=60);
 CREATE INDEX hash_i4_partial_index ON hash_i4_heap USING hash (seqno)
-  WHERE seqno = NNNN;
+  WHERE seqno = 9999;
 --
 -- Also try building functional, expressional, and partial indexes on
 -- tables that already contain data.
 --
 create unique index hash_f8_index_1 on hash_f8_heap(abs(random));
 create unique index hash_f8_index_2 on hash_f8_heap((seqno + 1), random);
-create unique index hash_f8_index_3 on hash_f8_heap(random) where seqno > NNNN;
+create unique index hash_f8_index_3 on hash_f8_heap(random) where seqno > 1000;
 --
 -- hash index
 -- grep 843938989 hash.data
 --
 SELECT * FROM hash_i4_heap
-   WHERE hash_i4_heap.random = NNNNNNNNN;
+   WHERE hash_i4_heap.random = 843938989;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_i4_heap
-   WHERE hash_i4_heap.random = NNNNNNNNN;
-Index Scan using hash_i4_index on hash_i4_heap  (cost=0.00..8.02 rows=1 width=8)
-  Index Cond: (random = NNNNNNNNN)
+   WHERE hash_i4_heap.random = 843938989;
+Index Scan using hash_i4_index on hash_i4_heap  (cost=N.NN..N.NN rows=1 width=8)
+  Index Cond: (random = 843938989)
  seqno |  random   
 -------+-----------
     15 | 843938989
@@ -70,12 +70,12 @@ Index Scan using hash_i4_index on hash_i4_heap  (cost=0.00..8.02 rows=1 width=8)
 -- grep 66766766 hash.data
 --
 SELECT * FROM hash_i4_heap
-   WHERE hash_i4_heap.random = NNNNNNNN;
+   WHERE hash_i4_heap.random = 66766766;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_i4_heap
-   WHERE hash_i4_heap.random = NNNNNNNN;
-Index Scan using hash_i4_index on hash_i4_heap  (cost=0.00..8.02 rows=1 width=8)
-  Index Cond: (random = NNNNNNNN)
+   WHERE hash_i4_heap.random = 66766766;
+Index Scan using hash_i4_index on hash_i4_heap  (cost=N.NN..N.NN rows=1 width=8)
+  Index Cond: (random = 66766766)
  seqno | random 
 -------+--------
 (0 rows)
@@ -85,12 +85,12 @@ Index Scan using hash_i4_index on hash_i4_heap  (cost=0.00..8.02 rows=1 width=8)
 -- grep 1505703298 hash.data
 --
 SELECT * FROM hash_name_heap
-   WHERE hash_name_heap.random = 'NN'::name;
+   WHERE hash_name_heap.random = '1505703298'::name;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_name_heap
-   WHERE hash_name_heap.random = 'NN'::name;
-Index Scan using hash_name_index on hash_name_heap  (cost=0.00..8.02 rows=1 width=68)
-  Index Cond: (random = 'NN'::name)
+   WHERE hash_name_heap.random = '1505703298'::name;
+Index Scan using hash_name_index on hash_name_heap  (cost=N.NN..N.NN rows=1 width=68)
+  Index Cond: (random = '1505703298'::name)
  seqno |   random   
 -------+------------
   9838 | 1505703298
@@ -101,12 +101,12 @@ Index Scan using hash_name_index on hash_name_heap  (cost=0.00..8.02 rows=1 widt
 -- grep 7777777 hash.data
 --
 SELECT * FROM hash_name_heap
-   WHERE hash_name_heap.random = 'NN'::name;
+   WHERE hash_name_heap.random = '7777777'::name;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_name_heap
-   WHERE hash_name_heap.random = 'NN'::name;
-Index Scan using hash_name_index on hash_name_heap  (cost=0.00..8.02 rows=1 width=68)
-  Index Cond: (random = 'NN'::name)
+   WHERE hash_name_heap.random = '7777777'::name;
+Index Scan using hash_name_index on hash_name_heap  (cost=N.NN..N.NN rows=1 width=68)
+  Index Cond: (random = '7777777'::name)
  seqno | random 
 -------+--------
 (0 rows)
@@ -116,12 +116,12 @@ Index Scan using hash_name_index on hash_name_heap  (cost=0.00..8.02 rows=1 widt
 -- grep 1351610853 hash.data
 --
 SELECT * FROM hash_txt_heap
-   WHERE hash_txt_heap.random = 'NN'::text;
+   WHERE hash_txt_heap.random = '1351610853'::text;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_txt_heap
-   WHERE hash_txt_heap.random = 'NN'::text;
-Index Scan using hash_txt_index on hash_txt_heap  (cost=0.00..8.02 rows=1 width=14)
-  Index Cond: (random = 'NN'::text)
+   WHERE hash_txt_heap.random = '1351610853'::text;
+Index Scan using hash_txt_index on hash_txt_heap  (cost=N.NN..N.NN rows=1 width=14)
+  Index Cond: (random = '1351610853'::text)
  seqno |   random   
 -------+------------
   5677 | 1351610853
@@ -132,12 +132,12 @@ Index Scan using hash_txt_index on hash_txt_heap  (cost=0.00..8.02 rows=1 width=
 -- grep 111111112222222233333333 hash.data
 --
 SELECT * FROM hash_txt_heap
-   WHERE hash_txt_heap.random = 'NN'::text;
+   WHERE hash_txt_heap.random = '111111112222222233333333'::text;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_txt_heap
-   WHERE hash_txt_heap.random = 'NN'::text;
-Index Scan using hash_txt_index on hash_txt_heap  (cost=0.00..8.02 rows=1 width=14)
-  Index Cond: (random = 'NN'::text)
+   WHERE hash_txt_heap.random = '111111112222222233333333'::text;
+Index Scan using hash_txt_index on hash_txt_heap  (cost=N.NN..N.NN rows=1 width=14)
+  Index Cond: (random = '111111112222222233333333'::text)
  seqno | random 
 -------+--------
 (0 rows)
@@ -147,12 +147,12 @@ Index Scan using hash_txt_index on hash_txt_heap  (cost=0.00..8.02 rows=1 width=
 -- grep 444705537 hash.data
 --
 SELECT * FROM hash_f8_heap
-   WHERE hash_f8_heap.random = 'NN'::float8;
+   WHERE hash_f8_heap.random = '444705537'::float8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_f8_heap
-   WHERE hash_f8_heap.random = 'NN'::float8;
-Index Scan using hash_f8_index on hash_f8_heap  (cost=0.00..8.02 rows=1 width=12)
-  Index Cond: (random = 'NN'::double precision)
+   WHERE hash_f8_heap.random = '444705537'::float8;
+Index Scan using hash_f8_index on hash_f8_heap  (cost=N.NN..N.NN rows=1 width=12)
+  Index Cond: (random = '444705537'::double precision)
  seqno |  random   
 -------+-----------
   7853 | 444705537
@@ -163,12 +163,12 @@ Index Scan using hash_f8_index on hash_f8_heap  (cost=0.00..8.02 rows=1 width=12
 -- grep 88888888 hash.data
 --
 SELECT * FROM hash_f8_heap
-   WHERE hash_f8_heap.random = 'NN'::float8;
+   WHERE hash_f8_heap.random = '88888888'::float8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_f8_heap
-   WHERE hash_f8_heap.random = 'NN'::float8;
-Index Scan using hash_f8_index on hash_f8_heap  (cost=0.00..8.02 rows=1 width=12)
-  Index Cond: (random = 'NN'::double precision)
+   WHERE hash_f8_heap.random = '88888888'::float8;
+Index Scan using hash_f8_index on hash_f8_heap  (cost=N.NN..N.NN rows=1 width=12)
+  Index Cond: (random = '88888888'::double precision)
  seqno | random 
 -------+--------
 (0 rows)
@@ -178,26 +178,26 @@ Index Scan using hash_f8_index on hash_f8_heap  (cost=0.00..8.02 rows=1 width=12
 --
 EXPLAIN (COSTS OFF)
 SELECT * FROM hash_i4_heap
-   WHERE seqno = NNNN;
+   WHERE seqno = 9999;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM hash_i4_heap
-   WHERE seqno = NNNN;
-Index Scan using hash_i4_partial_index on hash_i4_heap  (cost=0.00..8.02 rows=1 width=8)
-  Index Cond: (seqno = NNNN)
+   WHERE seqno = 9999;
+Index Scan using hash_i4_partial_index on hash_i4_heap  (cost=N.NN..N.NN rows=1 width=8)
+  Index Cond: (seqno = 9999)
                        QUERY PLAN                       
 --------------------------------------------------------
  Index Scan using hash_i4_partial_index on hash_i4_heap
-   Index Cond: (seqno = NNNN)
+   Index Cond: (seqno = 9999)
 (2 rows)
 
 SELECT * FROM hash_i4_heap
-   WHERE seqno = NNNN;
+   WHERE seqno = 9999;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM hash_i4_heap
-   WHERE seqno = NNNN;
-Index Scan using hash_i4_partial_index on hash_i4_heap  (cost=0.00..8.02 rows=1 width=8)
-  Index Cond: (seqno = NNNN)
+   WHERE seqno = 9999;
+Index Scan using hash_i4_partial_index on hash_i4_heap  (cost=N.NN..N.NN rows=1 width=8)
+  Index Cond: (seqno = 9999)
  seqno |   random   
 -------+------------
   9999 | 1227676208
@@ -208,59 +208,59 @@ Index Scan using hash_i4_partial_index on hash_i4_heap  (cost=0.00..8.02 rows=1 
 -- grep '^90[^0-9]' hashovfl.data
 --
 -- SELECT count(*) AS i988 FROM hash_ovfl_heap
---    WHERE x = NN;
+--    WHERE x = 90;
 --
 -- hash index
 -- grep '^1000[^0-9]' hashovfl.data
 --
 -- SELECT count(*) AS i0 FROM hash_ovfl_heap
---    WHERE x = NNNN;
+--    WHERE x = 1000;
 --
 -- HASH
 --
 UPDATE hash_i4_heap
-   SET random = N
-   WHERE hash_i4_heap.seqno = NNNN;
+   SET random = 1
+   WHERE hash_i4_heap.seqno = 1492;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_i4_heap
-   SET random = N
-   WHERE hash_i4_heap.seqno = NNNN;
-Update on hash_i4_heap  (cost=0.00..205.00 rows=0 width=0)
-  ->  Seq Scan on hash_i4_heap  (cost=0.00..205.00 rows=1 width=10)
-        Filter: (seqno = NNNN)
+   SET random = 1
+   WHERE hash_i4_heap.seqno = 1492;
+Update on hash_i4_heap  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Seq Scan on hash_i4_heap  (cost=N.NN..NNN.NN rows=1 width=10)
+        Filter: (seqno = 1492)
 SELECT h.seqno AS i1492, h.random AS i1
    FROM hash_i4_heap h
-   WHERE h.random = N;
+   WHERE h.random = 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS i1492, h.random AS i1
    FROM hash_i4_heap h
-   WHERE h.random = N;
-Index Scan using hash_i4_index on hash_i4_heap h  (cost=0.00..8.02 rows=1 width=8)
-  Index Cond: (random = N)
+   WHERE h.random = 1;
+Index Scan using hash_i4_index on hash_i4_heap h  (cost=N.NN..N.NN rows=1 width=8)
+  Index Cond: (random = 1)
  i1492 | i1 
 -------+----
   1492 |  1
 (1 row)
 
 UPDATE hash_i4_heap
-   SET seqno = NNNNN
-   WHERE hash_i4_heap.random = NNNNNNNNNN;
+   SET seqno = 20000
+   WHERE hash_i4_heap.random = 1492795354;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_i4_heap
-   SET seqno = NNNNN
-   WHERE hash_i4_heap.random = NNNNNNNNNN;
-Update on hash_i4_heap  (cost=0.00..8.02 rows=0 width=0)
-  ->  Index Scan using hash_i4_index on hash_i4_heap  (cost=0.00..8.02 rows=1 width=10)
-        Index Cond: (random = NNNNNNNNNN)
+   SET seqno = 20000
+   WHERE hash_i4_heap.random = 1492795354;
+Update on hash_i4_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Index Scan using hash_i4_index on hash_i4_heap  (cost=N.NN..N.NN rows=1 width=10)
+        Index Cond: (random = 1492795354)
 SELECT h.seqno AS i20000
    FROM hash_i4_heap h
-   WHERE h.random = NNNNNNNNNN;
+   WHERE h.random = 1492795354;
 INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS i20000
    FROM hash_i4_heap h
-   WHERE h.random = NNNNNNNNNN;
-Index Scan using hash_i4_index on hash_i4_heap h  (cost=0.00..8.02 rows=1 width=4)
-  Index Cond: (random = NNNNNNNNNN)
+   WHERE h.random = 1492795354;
+Index Scan using hash_i4_index on hash_i4_heap h  (cost=N.NN..N.NN rows=1 width=4)
+  Index Cond: (random = 1492795354)
  i20000 
 --------
   20000
@@ -268,14 +268,14 @@ Index Scan using hash_i4_index on hash_i4_heap h  (cost=0.00..8.02 rows=1 width=
 
 UPDATE hash_name_heap
    SET random = '0123456789abcdef'::name
-   WHERE hash_name_heap.seqno = NNNN;
+   WHERE hash_name_heap.seqno = 6543;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_name_heap
    SET random = '0123456789abcdef'::name
-   WHERE hash_name_heap.seqno = NNNN;
-Update on hash_name_heap  (cost=0.00..293.00 rows=0 width=0)
-  ->  Seq Scan on hash_name_heap  (cost=0.00..293.00 rows=1 width=70)
-        Filter: (seqno = NNNN)
+   WHERE hash_name_heap.seqno = 6543;
+Update on hash_name_heap  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Seq Scan on hash_name_heap  (cost=N.NN..NNN.NN rows=1 width=70)
+        Filter: (seqno = 6543)
 SELECT h.seqno AS i6543, h.random AS c0_to_f
    FROM hash_name_heap h
    WHERE h.random = '0123456789abcdef'::name;
@@ -283,7 +283,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS i6543, h.random AS c0_to_f
    FROM hash_name_heap h
    WHERE h.random = '0123456789abcdef'::name;
-Index Scan using hash_name_index on hash_name_heap h  (cost=0.00..8.02 rows=1 width=68)
+Index Scan using hash_name_index on hash_name_heap h  (cost=N.NN..N.NN rows=1 width=68)
   Index Cond: (random = '0123456789abcdef'::name)
  i6543 |     c0_to_f      
 -------+------------------
@@ -291,41 +291,41 @@ Index Scan using hash_name_index on hash_name_heap h  (cost=0.00..8.02 rows=1 wi
 (1 row)
 
 UPDATE hash_name_heap
-   SET seqno = NNNNN
-   WHERE hash_name_heap.random = 'NN'::name;
+   SET seqno = 20000
+   WHERE hash_name_heap.random = '76652222'::name;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_name_heap
-   SET seqno = NNNNN
-   WHERE hash_name_heap.random = 'NN'::name;
-Update on hash_name_heap  (cost=0.00..8.02 rows=0 width=0)
-  ->  Index Scan using hash_name_index on hash_name_heap  (cost=0.00..8.02 rows=1 width=10)
-        Index Cond: (random = 'NN'::name)
+   SET seqno = 20000
+   WHERE hash_name_heap.random = '76652222'::name;
+Update on hash_name_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Index Scan using hash_name_index on hash_name_heap  (cost=N.NN..N.NN rows=1 width=10)
+        Index Cond: (random = '76652222'::name)
 --
 -- this is the row we just replaced; index scan should return zero rows
 --
 SELECT h.seqno AS emptyset
    FROM hash_name_heap h
-   WHERE h.random = 'NN'::name;
+   WHERE h.random = '76652222'::name;
 INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS emptyset
    FROM hash_name_heap h
-   WHERE h.random = 'NN'::name;
-Index Scan using hash_name_index on hash_name_heap h  (cost=0.00..8.02 rows=1 width=4)
-  Index Cond: (random = 'NN'::name)
+   WHERE h.random = '76652222'::name;
+Index Scan using hash_name_index on hash_name_heap h  (cost=N.NN..N.NN rows=1 width=4)
+  Index Cond: (random = '76652222'::name)
  emptyset 
 ----------
 (0 rows)
 
 UPDATE hash_txt_heap
    SET random = '0123456789abcdefghijklmnop'::text
-   WHERE hash_txt_heap.seqno = NNNN;
+   WHERE hash_txt_heap.seqno = 4002;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_txt_heap
    SET random = '0123456789abcdefghijklmnop'::text
-   WHERE hash_txt_heap.seqno = NNNN;
-Update on hash_txt_heap  (cost=0.00..221.00 rows=0 width=0)
-  ->  Seq Scan on hash_txt_heap  (cost=0.00..221.00 rows=1 width=38)
-        Filter: (seqno = NNNN)
+   WHERE hash_txt_heap.seqno = 4002;
+Update on hash_txt_heap  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Seq Scan on hash_txt_heap  (cost=N.NN..NNN.NN rows=1 width=38)
+        Filter: (seqno = 4002)
 SELECT h.seqno AS i4002, h.random AS c0_to_p
    FROM hash_txt_heap h
    WHERE h.random = '0123456789abcdefghijklmnop'::text;
@@ -333,7 +333,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS i4002, h.random AS c0_to_p
    FROM hash_txt_heap h
    WHERE h.random = '0123456789abcdefghijklmnop'::text;
-Index Scan using hash_txt_index on hash_txt_heap h  (cost=0.00..8.02 rows=1 width=14)
+Index Scan using hash_txt_index on hash_txt_heap h  (cost=N.NN..N.NN rows=1 width=14)
   Index Cond: (random = '0123456789abcdefghijklmnop'::text)
  i4002 |          c0_to_p           
 -------+----------------------------
@@ -341,24 +341,24 @@ Index Scan using hash_txt_index on hash_txt_heap h  (cost=0.00..8.02 rows=1 widt
 (1 row)
 
 UPDATE hash_txt_heap
-   SET seqno = NNNNN
-   WHERE hash_txt_heap.random = 'NN'::text;
+   SET seqno = 20000
+   WHERE hash_txt_heap.random = '959363399'::text;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_txt_heap
-   SET seqno = NNNNN
-   WHERE hash_txt_heap.random = 'NN'::text;
-Update on hash_txt_heap  (cost=0.00..8.02 rows=0 width=0)
-  ->  Index Scan using hash_txt_index on hash_txt_heap  (cost=0.00..8.02 rows=1 width=10)
-        Index Cond: (random = 'NN'::text)
+   SET seqno = 20000
+   WHERE hash_txt_heap.random = '959363399'::text;
+Update on hash_txt_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Index Scan using hash_txt_index on hash_txt_heap  (cost=N.NN..N.NN rows=1 width=10)
+        Index Cond: (random = '959363399'::text)
 SELECT h.seqno AS t20000
    FROM hash_txt_heap h
-   WHERE h.random = 'NN'::text;
+   WHERE h.random = '959363399'::text;
 INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS t20000
    FROM hash_txt_heap h
-   WHERE h.random = 'NN'::text;
-Index Scan using hash_txt_index on hash_txt_heap h  (cost=0.00..8.02 rows=1 width=4)
-  Index Cond: (random = 'NN'::text)
+   WHERE h.random = '959363399'::text;
+Index Scan using hash_txt_index on hash_txt_heap h  (cost=N.NN..N.NN rows=1 width=4)
+  Index Cond: (random = '959363399'::text)
  t20000 
 --------
   20000
@@ -366,14 +366,14 @@ Index Scan using hash_txt_index on hash_txt_heap h  (cost=0.00..8.02 rows=1 widt
 
 UPDATE hash_f8_heap
    SET random = '-1234.1234'::float8
-   WHERE hash_f8_heap.seqno = NNNN;
+   WHERE hash_f8_heap.seqno = 8906;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_f8_heap
    SET random = '-1234.1234'::float8
-   WHERE hash_f8_heap.seqno = NNNN;
-Update on hash_f8_heap  (cost=0.00..221.00 rows=0 width=0)
-  ->  Seq Scan on hash_f8_heap  (cost=0.00..221.00 rows=1 width=14)
-        Filter: (seqno = NNNN)
+   WHERE hash_f8_heap.seqno = 8906;
+Update on hash_f8_heap  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Seq Scan on hash_f8_heap  (cost=N.NN..NNN.NN rows=1 width=14)
+        Filter: (seqno = 8906)
 SELECT h.seqno AS i8096, h.random AS f1234_1234
    FROM hash_f8_heap h
    WHERE h.random = '-1234.1234'::float8;
@@ -381,7 +381,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS i8096, h.random AS f1234_1234
    FROM hash_f8_heap h
    WHERE h.random = '-1234.1234'::float8;
-Index Scan using hash_f8_index on hash_f8_heap h  (cost=0.00..8.02 rows=1 width=12)
+Index Scan using hash_f8_index on hash_f8_heap h  (cost=N.NN..N.NN rows=1 width=12)
   Index Cond: (random = '-1234.1234'::double precision)
  i8096 | f1234_1234 
 -------+------------
@@ -389,38 +389,38 @@ Index Scan using hash_f8_index on hash_f8_heap h  (cost=0.00..8.02 rows=1 width=
 (1 row)
 
 UPDATE hash_f8_heap
-   SET seqno = NNNNN
-   WHERE hash_f8_heap.random = 'NN'::float8;
+   SET seqno = 20000
+   WHERE hash_f8_heap.random = '488912369'::float8;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE hash_f8_heap
-   SET seqno = NNNNN
-   WHERE hash_f8_heap.random = 'NN'::float8;
-Update on hash_f8_heap  (cost=0.00..8.02 rows=0 width=0)
-  ->  Index Scan using hash_f8_index on hash_f8_heap  (cost=0.00..8.02 rows=1 width=10)
-        Index Cond: (random = 'NN'::double precision)
+   SET seqno = 20000
+   WHERE hash_f8_heap.random = '488912369'::float8;
+Update on hash_f8_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Index Scan using hash_f8_index on hash_f8_heap  (cost=N.NN..N.NN rows=1 width=10)
+        Index Cond: (random = '488912369'::double precision)
 SELECT h.seqno AS f20000
    FROM hash_f8_heap h
-   WHERE h.random = 'NN'::float8;
+   WHERE h.random = '488912369'::float8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT h.seqno AS f20000
    FROM hash_f8_heap h
-   WHERE h.random = 'NN'::float8;
-Index Scan using hash_f8_index on hash_f8_heap h  (cost=0.00..8.02 rows=1 width=4)
-  Index Cond: (random = 'NN'::double precision)
+   WHERE h.random = '488912369'::float8;
+Index Scan using hash_f8_index on hash_f8_heap h  (cost=N.NN..N.NN rows=1 width=4)
+  Index Cond: (random = '488912369'::double precision)
  f20000 
 --------
   20000
 (1 row)
 
 -- UPDATE hash_ovfl_heap
---    SET x = NNNN
---   WHERE x = NN;
+--    SET x = 1000
+--   WHERE x = 90;
 -- this vacuums the index as well
 -- VACUUM hash_ovfl_heap;
 -- SELECT count(*) AS i0 FROM hash_ovfl_heap
---   WHERE x = NN;
+--   WHERE x = 90;
 -- SELECT count(*) AS i988 FROM hash_ovfl_heap
---  WHERE x = NNNN;
+--  WHERE x = 1000;
 --
 -- Cause some overflow insert and splits.
 --
@@ -428,43 +428,43 @@ CREATE TABLE hash_split_heap (keycol INT);
 INSERT INTO hash_split_heap SELECT 1 FROM generate_series(1, 500) a;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_split_heap SELECT 1 FROM generate_series(1, 500) a;
-Insert on hash_split_heap  (cost=0.00..5.00 rows=0 width=0)
-  ->  Function Scan on generate_series a  (cost=0.00..5.00 rows=500 width=4)
+Insert on hash_split_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series a  (cost=N.NN..N.NN rows=500 width=4)
 CREATE INDEX hash_split_index on hash_split_heap USING HASH (keycol);
 INSERT INTO hash_split_heap SELECT 1 FROM generate_series(1, 5000) a;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_split_heap SELECT 1 FROM generate_series(1, 5000) a;
-Insert on hash_split_heap  (cost=0.00..50.00 rows=0 width=0)
-  ->  Function Scan on generate_series a  (cost=0.00..50.00 rows=5000 width=4)
+Insert on hash_split_heap  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series a  (cost=N.NN..NN.NN rows=5000 width=4)
 -- Let's do a backward scan.
 BEGIN;
 SET enable_seqscan = OFF;
 SET enable_bitmapscan = OFF;
-DECLARE c CURSOR FOR SELECT * from hash_split_heap WHERE keycol = N;
+DECLARE c CURSOR FOR SELECT * from hash_split_heap WHERE keycol = 1;
 MOVE FORWARD ALL FROM c;
 MOVE BACKWARD 10000 FROM c;
 MOVE BACKWARD ALL FROM c;
 CLOSE c;
 INFO:  duration: N ms  plan:
-Query Text: DECLARE c CURSOR FOR SELECT * from hash_split_heap WHERE keycol = N;
-Index Scan using hash_split_index on hash_split_heap  (cost=0.00..84.56 rows=32 width=4)
-  Index Cond: (keycol = N)
+Query Text: DECLARE c CURSOR FOR SELECT * from hash_split_heap WHERE keycol = 1;
+Index Scan using hash_split_index on hash_split_heap  (cost=N.NN..NN.NN rows=32 width=4)
+  Index Cond: (keycol = 1)
 END;
 -- DELETE, INSERT, VACUUM.
-DELETE FROM hash_split_heap WHERE keycol = N;
+DELETE FROM hash_split_heap WHERE keycol = 1;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM hash_split_heap WHERE keycol = N;
-Delete on hash_split_heap  (cost=0.00..84.56 rows=0 width=0)
-  ->  Index Scan using hash_split_index on hash_split_heap  (cost=0.00..84.56 rows=32 width=6)
-        Index Cond: (keycol = N)
+Query Text: DELETE FROM hash_split_heap WHERE keycol = 1;
+Delete on hash_split_heap  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Index Scan using hash_split_index on hash_split_heap  (cost=N.NN..NN.NN rows=32 width=6)
+        Index Cond: (keycol = 1)
 INSERT INTO hash_split_heap SELECT a/2 FROM generate_series(1, 25000) a;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_split_heap SELECT a/2 FROM generate_series(1, 25000) a;
-Insert on hash_split_heap  (cost=0.00..312.50 rows=0 width=0)
-  ->  Function Scan on generate_series a  (cost=0.00..312.50 rows=25000 width=4)
+Insert on hash_split_heap  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Function Scan on generate_series a  (cost=N.NN..NNN.NN rows=25000 width=4)
 VACUUM hash_split_heap;
 -- Rebuild the index using a different fillfactor
-ALTER INDEX hash_split_index SET (fillfactor = NN);
+ALTER INDEX hash_split_index SET (fillfactor = 10);
 REINDEX INDEX hash_split_index;
 -- Clean up.
 DROP TABLE hash_split_heap;
@@ -475,15 +475,15 @@ CREATE INDEX hash_cleanup_index on hash_cleanup_heap USING HASH (keycol);
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
-Insert on hash_cleanup_heap  (cost=0.00..5.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..5.00 rows=500 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=500 width=4)
 -- Fill overflow pages by "dead" tuples.
 BEGIN;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1000) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1000) as i;
-Insert on hash_cleanup_heap  (cost=0.00..10.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..10.00 rows=1000 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=4)
 ROLLBACK;
 -- Checkpoint will ensure that all hash buffers are cleaned before we try
 -- to remove overflow pages.
@@ -496,23 +496,23 @@ TRUNCATE hash_cleanup_heap;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 50) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 50) as i;
-Insert on hash_cleanup_heap  (cost=0.00..0.50 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..0.50 rows=50 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=50 width=4)
 -- Fill overflow pages by "dead" tuples.
 BEGIN;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1500) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1500) as i;
-Insert on hash_cleanup_heap  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..15.00 rows=1500 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1500 width=4)
 ROLLBACK;
 -- And insert some tuples again. During squeeze operation, these will be moved
 -- to the primary bucket allowing to test freeing intermediate overflow pages.
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
-Insert on hash_cleanup_heap  (cost=0.00..5.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..5.00 rows=500 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=500 width=4)
 CHECKPOINT;
 VACUUM hash_cleanup_heap;
 TRUNCATE hash_cleanup_heap;
@@ -520,15 +520,15 @@ TRUNCATE hash_cleanup_heap;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
-Insert on hash_cleanup_heap  (cost=0.00..5.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..5.00 rows=500 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=500 width=4)
 -- Fill overflow pages by "dead" tuples.
 BEGIN;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1500) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1500) as i;
-Insert on hash_cleanup_heap  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..15.00 rows=1500 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1500 width=4)
 ROLLBACK;
 -- And insert some tuples again. During squeeze operation, these will be moved
 -- to other overflow pages and also allow overflow pages filled by dead tuples
@@ -537,8 +537,8 @@ ROLLBACK;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 50) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 50) as i;
-Insert on hash_cleanup_heap  (cost=0.00..0.50 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..0.50 rows=50 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=50 width=4)
 CHECKPOINT;
 VACUUM hash_cleanup_heap;
 -- Test cleanup of dead index tuples on single page with INSERT.
@@ -546,25 +546,25 @@ TRUNCATE hash_cleanup_heap;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1000) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 1000) as i;
-Insert on hash_cleanup_heap  (cost=0.00..10.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..10.00 rows=1000 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=4)
 -- This relies on a rollbacked INSERT instead of a DELETE to make the creation
 -- of the dead tuples concurrent-safe.
 BEGIN;
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 500) as i;
-Insert on hash_cleanup_heap  (cost=0.00..5.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..5.00 rows=500 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=500 width=4)
 ROLLBACK;
 SET enable_seqscan = off;
 SET enable_bitmapscan = off;
-SELECT count(*) FROM hash_cleanup_heap WHERE keycol = N;
+SELECT count(*) FROM hash_cleanup_heap WHERE keycol = 1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM hash_cleanup_heap WHERE keycol = N;
-Aggregate  (cost=36.26..36.27 rows=1 width=8)
-  ->  Index Scan using hash_cleanup_index on hash_cleanup_heap  (cost=0.00..36.23 rows=13 width=0)
-        Index Cond: (keycol = N)
+Query Text: SELECT count(*) FROM hash_cleanup_heap WHERE keycol = 1;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Index Scan using hash_cleanup_index on hash_cleanup_heap  (cost=N.NN..NN.NN rows=13 width=0)
+        Index Cond: (keycol = 1)
  count 
 -------
   1000
@@ -575,8 +575,8 @@ Aggregate  (cost=36.26..36.27 rows=1 width=8)
 INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 200) as i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_cleanup_heap SELECT 1 FROM generate_series(1, 200) as i;
-Insert on hash_cleanup_heap  (cost=0.00..2.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..2.00 rows=200 width=4)
+Insert on hash_cleanup_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=200 width=4)
 RESET enable_seqscan;
 RESET enable_bitmapscan;
 -- Clean up.
@@ -586,8 +586,8 @@ CREATE TEMP TABLE hash_temp_heap (x int, y int);
 INSERT INTO hash_temp_heap VALUES (1,1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_temp_heap VALUES (1,1);
-Insert on hash_temp_heap  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on hash_temp_heap  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 CREATE INDEX hash_idx ON hash_temp_heap USING hash (x);
 DROP TABLE hash_temp_heap CASCADE;
 -- Float4 type.
@@ -595,8 +595,8 @@ CREATE TABLE hash_heap_float4 (x float4, y int);
 INSERT INTO hash_heap_float4 VALUES (1.1,1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hash_heap_float4 VALUES (1.1,1);
-Insert on hash_heap_float4  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on hash_heap_float4  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 CREATE INDEX hash_idx ON hash_heap_float4 USING hash (x);
 DROP TABLE hash_heap_float4 CASCADE;
 -- Test out-of-range fillfactor values

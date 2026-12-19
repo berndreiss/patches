@@ -36,10 +36,10 @@ select atref_func('(\\x4649584d45)');
 INFO:  duration: N ms  plan:
 Query Text: select p::public.attbl;
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: select atref_func('(\\x4649584d45)');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
     atref_func     
 -------------------
  ("\\x4649584d45")
@@ -56,10 +56,10 @@ select atref_func('(\\x4649584d45)');
 INFO:  duration: N ms  plan:
 Query Text: select p::text;
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: select atref_func('(\\x4649584d45)');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
     atref_func     
 -------------------
  ("\\x4649584d45")
@@ -89,10 +89,10 @@ select atref_func();
 INFO:  duration: N ms  plan:
 Query Text: select p::public.attbl ;
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: select atref_func();
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
     atref_func     
 -------------------
  ("\\x4649584d45")
@@ -165,27 +165,27 @@ INFO:  duration: N ms  plan:
 Query Text: 
   SELECT '(1)'::public.attbl;
 
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: 
   SELECT '(1)'::public.attbl;
 
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 alter table attbl alter column a type bigint;
 INFO:  duration: N ms  plan:
 Query Text: 
   SELECT '(1)'::public.attbl;
 
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: 
   SELECT '(1)'::public.attbl;
 
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 select pg_get_indexdef('atref_idx'::regclass);
 INFO:  duration: N ms  plan:
 Query Text: select pg_get_indexdef('atref_idx'::regclass);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                                pg_get_indexdef                                               
 -------------------------------------------------------------------------------------------------------------
  CREATE INDEX atref_idx ON public.atref USING btree (((((atconst()).a)::numeric + (length(data))::numeric)))
@@ -225,21 +225,21 @@ CREATE STATISTICS atstat (mcv) ON atfunc(c), d FROM atref;
 INSERT INTO atref SELECT 100+i, 100+i FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO atref SELECT 100+i, 100+i FROM generate_series(1, 1000) i;
-Insert on atref  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..15.00 rows=1000 width=8)
+Insert on atref  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=8)
 -- stores the composite datums in pg_statistic_ext_data.stdexpr
 ANALYZE atref;
 -- show that we can convert stxdexpr to text without showing the unreproducible
 -- result
-SELECT length(stxdexpr::text) > N FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
+SELECT length(stxdexpr::text) > 0 FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
 INFO:  duration: N ms  plan:
-Query Text: SELECT length(stxdexpr::text) > N FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
-Hash Join  (cost=7.45..14.00 rows=1 width=1)
+Query Text: SELECT length(stxdexpr::text) > 0 FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
+Hash Join  (cost=N.NN..NN.NN rows=1 width=1)
   Hash Cond: (psed.stxoid = pse.oid)
-  ->  Seq Scan on pg_statistic_ext_data psed  (cost=0.00..6.00 rows=200 width=36)
-  ->  Hash  (cost=7.44..7.44 rows=1 width=4)
-        ->  Seq Scan on pg_statistic_ext pse  (cost=0.00..7.44 rows=1 width=4)
-              Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext_data psed  (cost=N.NN..N.NN rows=200 width=36)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=4)
+        ->  Seq Scan on pg_statistic_ext pse  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (stxrelid = '41644'::oid)
  ?column? 
 ----------
  t
@@ -247,15 +247,15 @@ Hash Join  (cost=7.45..14.00 rows=1 width=1)
 
 ALTER TYPE atcomp ALTER ATTRIBUTE a TYPE text CASCADE; -- someday this should work
 ERROR:  cannot alter type "atcomp" because statistics object atstat uses it
-SELECT length(stxdexpr::text) > N FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
+SELECT length(stxdexpr::text) > 0 FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
 INFO:  duration: N ms  plan:
-Query Text: SELECT length(stxdexpr::text) > N FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
-Hash Join  (cost=7.45..14.00 rows=1 width=1)
+Query Text: SELECT length(stxdexpr::text) > 0 FROM pg_statistic_ext pse JOIN pg_statistic_ext_data psed ON (pse.oid = psed.stxoid) WHERE stxrelid = 'atref'::regclass;
+Hash Join  (cost=N.NN..NN.NN rows=1 width=1)
   Hash Cond: (psed.stxoid = pse.oid)
-  ->  Seq Scan on pg_statistic_ext_data psed  (cost=0.00..6.00 rows=200 width=36)
-  ->  Hash  (cost=7.44..7.44 rows=1 width=4)
-        ->  Seq Scan on pg_statistic_ext pse  (cost=0.00..7.44 rows=1 width=4)
-              Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext_data psed  (cost=N.NN..N.NN rows=200 width=36)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=4)
+        ->  Seq Scan on pg_statistic_ext pse  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (stxrelid = '41644'::oid)
  ?column? 
 ----------
  t
@@ -286,8 +286,8 @@ CREATE DOMAIN atdomain AS atcomp DEFAULT ROW(333)::atcomp;
 SELECT pg_get_expr(typdefaultbin, 0) FROM pg_type WHERE oid = 'atdomain'::regtype;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_expr(typdefaultbin, 0) FROM pg_type WHERE oid = 'atdomain'::regtype;
-Index Scan using pg_type_oid_index on pg_type  (cost=0.28..8.30 rows=1 width=32)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_type_oid_index on pg_type  (cost=N.NN..N.NN rows=1 width=32)
+  Index Cond: (oid = '41661'::oid)
    pg_get_expr    
 ------------------
  ROW(333)::atcomp
@@ -304,8 +304,8 @@ CREATE DOMAIN atdomain AS atcomp DEFAULT NULL;
 SELECT pg_get_expr(typdefaultbin, 0) FROM pg_type WHERE oid = 'atdomain'::regtype;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_expr(typdefaultbin, 0) FROM pg_type WHERE oid = 'atdomain'::regtype;
-Index Scan using pg_type_oid_index on pg_type  (cost=0.28..8.30 rows=1 width=32)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_type_oid_index on pg_type  (cost=N.NN..N.NN rows=1 width=32)
+  Index Cond: (oid = '41666'::oid)
  pg_get_expr 
 -------------
  
@@ -317,7 +317,7 @@ DROP TYPE atcomp;
 -- If the rowtype is used in a CHECK constraint, cannot allow it. The constraint
 -- expression would need to be rewritten.
 create table at_tab1 (a int, b numeric);
-create table at_tab2 (x int, y text, check((x,y)::at_tabN = (1,'42')::at_tab1));
+create table at_tab2 (x int, y text, check((x,y)::at_tab1 = (1,'42')::at_tab1));
 alter table at_tab1 alter column b type bigint; -- fails
 ERROR:  cannot alter table "at_tab1" because constraint at_tab2_check on table at_tab2 uses its row type
 drop table at_tab1, at_tab2;
@@ -366,7 +366,7 @@ alter table at_tab1 alter column b type text; -- allowed
 select * from at_view1;
 INFO:  duration: N ms  plan:
 Query Text: select * from at_view1;
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  at_tab1_const 
 ---------------
  (1,ok)
@@ -390,7 +390,7 @@ drop table attbl;
 create type at_ct1 as (a int, b int);
 create domain at_dom1 as at_ct1;
 create view at_domv1 as select '(1,2)'::at_dom1;
-alter domain at_dom1 add constraint at_dc1 check ((value).a >= N); -- allowed
+alter domain at_dom1 add constraint at_dc1 check ((value).a >= 0); -- allowed
 drop view at_domv1;
 drop domain at_dom1;
 drop type at_ct1;

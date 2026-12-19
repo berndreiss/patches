@@ -19,6 +19,7 @@ export PGPORT="${4:-54399}"
 
 #FLAG WHETHER TO RUN PG, IF NOT YES, ONLY NORMALIZE EXISTING OUTPUT
 RUN_PG="${RUN_PG:-YES}"
+KEEP_DATA="${KEEP_DATA:-NO}"
 
 if [[ "$RUN_PG" == YES ]]; then
 
@@ -50,22 +51,13 @@ for f in "$source_path"/src/test/regress/results/*.out; do
   sed -E \
     -e 's/^([[:space:]]*"Actual (Startup|Total) Time": )[0-9.]*/\1N/g' \
     -e 's/((duration|time|Time)[=:][[:space:]]?)[0-9.]+/\1N/g' \
-    -e ':temp' -e 's/^([[:space:]]*"Temp (Written|Read) Blocks": N*)[0-9]/\1N/' -e 't temp' \
-    -e ':bucket' -e 's/((Buckets|Memory Usage)"?: N*)[0-9]/\1N/' -e 't bucket' \
-    -e ':pgstat' -e 's/(pg_stat_get_backend_io\(N*)[0-9]/\1N/' -e 't pgstat' \
-    -e ':comppre' -e 's/[0-9](N*) ([<=>]+)/N\1 \2/' -e 't comppre' \
-    -e ':comppost' -e 's/([<=>]+) (N*)[0-9]/\1 \2N/' -e 't comppost' \
-    -e "s/'[0-9{},]+'::(oid|pg_[a-z])/'NN'::\1/g" \
     -e "s/'[a-zA-Z0-9.:+[:space:]-]+'(::(timestamptz|timestamp))/'NNNN'\1/g" \
     -e "s/'[a-zA-Z0-9.:+[:space:]-]+' ([<=>]+) (last_seq_scan|last_idx_scan|stats_reset)/'NNNN' \1 \2/g" \
-    -e 's/^([[:space:]]*Query Parameters: ).+$/\1$1 = .../' \
-    -e 's/pg_temp_[0-9]+/pg_temp_NN/g' \
-    -e "s/(pg_stat_have_stats\('index', )[0-9]+, [0-9]+/\1NN, NN/g" \
-    -e "s/(relid|oid) = ?'[0-9]+'/\1 = 'NN/g" \
-    -e "s/(pg[a-z_]+\.pg[a-z_]+\(')[0-9]+/\1NN/g" \
-    -e 's/(pg_stat_get_((xact_)?(function_calls|tuples_inserted)|live_tuples)\()[0-9]+/\1NN/g' \
-    -e "s/(= ?)'[0-9]+'/\1'NN'/g" \
     -e "s#(['"\""[:space:]])(/[a-zA-Z0-9_.]+)+#\1PATH#g" \
+    -e 's/^([[:space:]]*Query Parameters: ).+$/\1$1 = .../' \
+    -e ':temp' -e 's/^([[:space:]]*"Temp (Written|Read) Blocks": N*)[0-9]/\1N/' -e 't temp' \
+    -e ':memory' -e 's/((Memory( Usage)?)"?: N*)[0-9]/\1N/' -e 't memory' \
+    -e ':miscnum' -e "s/((cost)[=:][[:space:]]?[N.]*)[0-9]/\1N/" -e 't miscnum' \
     "$f" > "$out/$(basename "$f")"
 done
 

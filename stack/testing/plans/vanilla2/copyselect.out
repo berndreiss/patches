@@ -5,54 +5,54 @@ create table test1 (id serial, t text);
 insert into test1 (t) values ('a');
 INFO:  duration: N ms  plan:
 Query Text: insert into test1 (t) values ('a');
-Insert on test1  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test1  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test1 (t) values ('b');
 INFO:  duration: N ms  plan:
 Query Text: insert into test1 (t) values ('b');
-Insert on test1  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test1  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test1 (t) values ('c');
 INFO:  duration: N ms  plan:
 Query Text: insert into test1 (t) values ('c');
-Insert on test1  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test1  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test1 (t) values ('d');
 INFO:  duration: N ms  plan:
 Query Text: insert into test1 (t) values ('d');
-Insert on test1  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test1  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test1 (t) values ('e');
 INFO:  duration: N ms  plan:
 Query Text: insert into test1 (t) values ('e');
-Insert on test1  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test1  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 create table test2 (id serial, t text);
 insert into test2 (t) values ('A');
 INFO:  duration: N ms  plan:
 Query Text: insert into test2 (t) values ('A');
-Insert on test2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test2 (t) values ('B');
 INFO:  duration: N ms  plan:
 Query Text: insert into test2 (t) values ('B');
-Insert on test2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test2 (t) values ('C');
 INFO:  duration: N ms  plan:
 Query Text: insert into test2 (t) values ('C');
-Insert on test2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test2 (t) values ('D');
 INFO:  duration: N ms  plan:
 Query Text: insert into test2 (t) values ('D');
-Insert on test2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into test2 (t) values ('E');
 INFO:  duration: N ms  plan:
 Query Text: insert into test2 (t) values ('E');
-Insert on test2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on test2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 create view v_test1
 as select 'v_'||t from test1;
 --
@@ -77,8 +77,8 @@ copy (select t from test1 where id=1) to stdout;
 a
 INFO:  duration: N ms  plan:
 Query Text: copy (select t from test1 where id=1) to stdout;
-Seq Scan on test1  (cost=0.00..25.88 rows=6 width=32)
-  Filter: (id = N)
+Seq Scan on test1  (cost=N.NN..NN.NN rows=6 width=32)
+  Filter: (id = 1)
 --
 -- Test COPY (select for update) TO
 --
@@ -86,9 +86,9 @@ copy (select t from test1 where id=3 for update) to stdout;
 c
 INFO:  duration: N ms  plan:
 Query Text: copy (select t from test1 where id=3 for update) to stdout;
-LockRows  (cost=0.00..25.93 rows=6 width=38)
-  ->  Seq Scan on test1  (cost=0.00..25.88 rows=6 width=38)
-        Filter: (id = N)
+LockRows  (cost=N.NN..NN.NN rows=6 width=38)
+  ->  Seq Scan on test1  (cost=N.NN..NN.NN rows=6 width=38)
+        Filter: (id = 3)
 --
 -- This should fail
 --
@@ -119,18 +119,18 @@ copy (select * from test1 join test2 using (id)) to stdout;
 5	e	E
 INFO:  duration: N ms  plan:
 Query Text: copy (select * from test1 join test2 using (id)) to stdout;
-Merge Join  (cost=176.34..303.67 rows=8064 width=68)
+Merge Join  (cost=NNN.NN..NNN.NN rows=8064 width=68)
   Merge Cond: (test1.id = test2.id)
-  ->  Sort  (cost=88.17..91.35 rows=1270 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=1270 width=36)
         Sort Key: test1.id
-        ->  Seq Scan on test1  (cost=0.00..22.70 rows=1270 width=36)
-  ->  Sort  (cost=88.17..91.35 rows=1270 width=36)
+        ->  Seq Scan on test1  (cost=N.NN..NN.NN rows=1270 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=1270 width=36)
         Sort Key: test2.id
-        ->  Seq Scan on test2  (cost=0.00..22.70 rows=1270 width=36)
+        ->  Seq Scan on test2  (cost=N.NN..NN.NN rows=1270 width=36)
 --
 -- Test UNION SELECT
 --
-copy (select t from test1 where id = N UNION select * from v_test1 ORDER BY 1) to stdout;
+copy (select t from test1 where id = 1 UNION select * from v_test1 ORDER BY 1) to stdout;
 a
 v_a
 v_b
@@ -138,19 +138,19 @@ v_c
 v_d
 v_e
 INFO:  duration: N ms  plan:
-Query Text: copy (select t from test1 where id = N UNION select * from v_test1 ORDER BY 1) to stdout;
-Sort  (cost=71.30..71.81 rows=206 width=32)
+Query Text: copy (select t from test1 where id = 1 UNION select * from v_test1 ORDER BY 1) to stdout;
+Sort  (cost=NN.NN..NN.NN rows=206 width=32)
   Sort Key: test1.t
-  ->  HashAggregate  (cost=61.32..63.38 rows=206 width=32)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=206 width=32)
         Group Key: test1.t
-        ->  Append  (cost=0.00..58.13 rows=1276 width=32)
-              ->  Seq Scan on test1  (cost=0.00..25.88 rows=6 width=32)
-                    Filter: (id = N)
-              ->  Seq Scan on test1 test1_1  (cost=0.00..25.88 rows=1270 width=32)
+        ->  Append  (cost=N.NN..NN.NN rows=1276 width=32)
+              ->  Seq Scan on test1  (cost=N.NN..NN.NN rows=6 width=32)
+                    Filter: (id = 1)
+              ->  Seq Scan on test1 test1_1  (cost=N.NN..NN.NN rows=1270 width=32)
 --
 -- Test subselect
 --
-copy (select * from (select t from test1 where id = N UNION select * from v_test1 ORDER BY 1) t1) to stdout;
+copy (select * from (select t from test1 where id = 1 UNION select * from v_test1 ORDER BY 1) t1) to stdout;
 a
 v_a
 v_b
@@ -158,25 +158,25 @@ v_c
 v_d
 v_e
 INFO:  duration: N ms  plan:
-Query Text: copy (select * from (select t from test1 where id = N UNION select * from v_test1 ORDER BY 1) t1) to stdout;
-Sort  (cost=71.30..71.81 rows=206 width=32)
+Query Text: copy (select * from (select t from test1 where id = 1 UNION select * from v_test1 ORDER BY 1) t1) to stdout;
+Sort  (cost=NN.NN..NN.NN rows=206 width=32)
   Sort Key: test1.t
-  ->  HashAggregate  (cost=61.32..63.38 rows=206 width=32)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=206 width=32)
         Group Key: test1.t
-        ->  Append  (cost=0.00..58.13 rows=1276 width=32)
-              ->  Seq Scan on test1  (cost=0.00..25.88 rows=6 width=32)
-                    Filter: (id = N)
-              ->  Seq Scan on test1 test1_1  (cost=0.00..25.88 rows=1270 width=32)
+        ->  Append  (cost=N.NN..NN.NN rows=1276 width=32)
+              ->  Seq Scan on test1  (cost=N.NN..NN.NN rows=6 width=32)
+                    Filter: (id = 1)
+              ->  Seq Scan on test1 test1_1  (cost=N.NN..NN.NN rows=1270 width=32)
 --
 -- Test headers, CSV and quotes
 --
-copy (select t from test1 where id = N) to stdout csv header force quote t;
+copy (select t from test1 where id = 1) to stdout csv header force quote t;
 t
 "a"
 INFO:  duration: N ms  plan:
-Query Text: copy (select t from test1 where id = N) to stdout csv header force quote t;
-Seq Scan on test1  (cost=0.00..25.88 rows=6 width=32)
-  Filter: (id = N)
+Query Text: copy (select t from test1 where id = 1) to stdout csv header force quote t;
+Seq Scan on test1  (cost=N.NN..NN.NN rows=6 width=32)
+  Filter: (id = 1)
 --
 -- Test psql builtins, plain table
 --
@@ -199,8 +199,8 @@ HINT:  Try the COPY (SELECT ...) TO variant.
 3	id	id""c	12	c	c
 INFO:  duration: N ms  plan:
 Query Text: COPY  ( select "id" , 'id' , 'id""' ||t, ( id + 1 ) *id,t, "test1" . "t" from test1 where id=3 ) TO STDOUT 
-Seq Scan on test1  (cost=0.00..25.92 rows=6 width=136)
-  Filter: (id = N)
+Seq Scan on test1  (cost=N.NN..NN.NN rows=6 width=136)
+  Filter: (id = 3)
 --
 -- Drop everything
 --
@@ -212,7 +212,7 @@ copy (select 1) to stdout\; select 1/0;	-- row, then error
 1
 INFO:  duration: N ms  plan:
 Query Text: copy (select 1) to stdout; select 1/0;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 ERROR:  division by zero
 select 1/0\; copy (select 1) to stdout; -- error only
 ERROR:  division by zero
@@ -220,17 +220,17 @@ copy (select 1) to stdout\; copy (select 2) to stdout\; select 3\; select 4; -- 
 1
 INFO:  duration: N ms  plan:
 Query Text: copy (select 1) to stdout; copy (select 2) to stdout; select 3; select 4;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 2
 INFO:  duration: N ms  plan:
 Query Text: copy (select 1) to stdout; copy (select 2) to stdout; select 3; select 4;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: copy (select 1) to stdout; copy (select 2) to stdout; select 3; select 4;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: copy (select 1) to stdout; copy (select 2) to stdout; select 3; select 4;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  ?column? 
 ----------
         3
@@ -245,7 +245,7 @@ create table test3 (c int);
 select 0\; copy test3 from stdin\; copy test3 from stdin\; select 1; -- 0 1
 INFO:  duration: N ms  plan:
 Query Text: select 0; copy test3 from stdin; copy test3 from stdin; select 1;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  ?column? 
 ----------
         0
@@ -253,7 +253,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 
 INFO:  duration: N ms  plan:
 Query Text: select 0; copy test3 from stdin; copy test3 from stdin; select 1;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  ?column? 
 ----------
         1
@@ -262,7 +262,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 select * from test3;
 INFO:  duration: N ms  plan:
 Query Text: select * from test3;
-Seq Scan on test3  (cost=0.00..35.50 rows=2550 width=4)
+Seq Scan on test3  (cost=N.NN..NN.NN rows=2550 width=4)
  c 
 ---
  1

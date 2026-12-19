@@ -6,13 +6,13 @@ CREATE TABLE PG_LSN_TBL (f1 pg_lsn);
 INSERT INTO PG_LSN_TBL VALUES ('0/0');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO PG_LSN_TBL VALUES ('0/0');
-Insert on pg_lsn_tbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on pg_lsn_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 INSERT INTO PG_LSN_TBL VALUES ('FFFFFFFF/FFFFFFFF');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO PG_LSN_TBL VALUES ('FFFFFFFF/FFFFFFFF');
-Insert on pg_lsn_tbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on pg_lsn_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 -- Incorrect input
 INSERT INTO PG_LSN_TBL VALUES ('G/0');
 ERROR:  invalid input syntax for type pg_lsn: "G/0"
@@ -38,7 +38,7 @@ LINE 1: INSERT INTO PG_LSN_TBL VALUES ('PATH');
 SELECT pg_input_is_valid('16AE7F7', 'pg_lsn');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('16AE7F7', 'pg_lsn');
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -47,7 +47,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT * FROM pg_input_error_info('16AE7F7', 'pg_lsn');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('16AE7F7', 'pg_lsn');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                      message                     | detail | hint | sql_error_code 
 -------------------------------------------------+--------+------+----------------
  invalid input syntax for type pg_lsn: "16AE7F7" |        |      | 22P02
@@ -57,8 +57,8 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT MIN(f1), MAX(f1) FROM PG_LSN_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT MIN(f1), MAX(f1) FROM PG_LSN_TBL;
-Aggregate  (cost=43.90..43.91 rows=1 width=16)
-  ->  Seq Scan on pg_lsn_tbl  (cost=0.00..32.60 rows=2260 width=8)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=16)
+  ->  Seq Scan on pg_lsn_tbl  (cost=N.NN..NN.NN rows=2260 width=8)
     min     |        max        
 ------------+-------------------
  0/00000000 | FFFFFFFF/FFFFFFFF
@@ -69,7 +69,7 @@ DROP TABLE PG_LSN_TBL;
 SELECT '0/16AE7F8' = '0/16AE7F8'::pg_lsn;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F8' = '0/16AE7F8'::pg_lsn;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -78,7 +78,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '0/16AE7F8'::pg_lsn != '0/16AE7F7';
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F8'::pg_lsn != '0/16AE7F7';
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -87,7 +87,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '0/16AE7F7' < '0/16AE7F8'::pg_lsn;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F7' < '0/16AE7F8'::pg_lsn;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -96,7 +96,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '0/16AE7F8' > pg_lsn '0/16AE7F7';
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F8' > pg_lsn '0/16AE7F7';
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -105,7 +105,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '0/16AE7F7'::pg_lsn - '0/16AE7F8'::pg_lsn;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F7'::pg_lsn - '0/16AE7F8'::pg_lsn;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
        -1
@@ -114,7 +114,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '0/16AE7F8'::pg_lsn - '0/16AE7F7'::pg_lsn;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F8'::pg_lsn - '0/16AE7F7'::pg_lsn;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
         1
@@ -123,7 +123,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '0/16AE7F7'::pg_lsn + 16::numeric;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F7'::pg_lsn + 16::numeric;
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
   ?column?  
 ------------
  0/016AE807
@@ -133,10 +133,10 @@ SELECT 16::numeric + '0/16AE7F7'::pg_lsn;
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
 INFO:  duration: N ms  plan:
 Query Text: SELECT 16::numeric + '0/16AE7F7'::pg_lsn;
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
   ?column?  
 ------------
  0/016AE807
@@ -145,7 +145,7 @@ Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT '0/16AE7F7'::pg_lsn - 16::numeric;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/16AE7F7'::pg_lsn - 16::numeric;
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
   ?column?  
 ------------
  0/016AE7E7
@@ -154,7 +154,7 @@ Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT 'FFFFFFFF/FFFFFFFE'::pg_lsn + 1::numeric;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'FFFFFFFF/FFFFFFFE'::pg_lsn + 1::numeric;
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
      ?column?      
 -------------------
  FFFFFFFF/FFFFFFFF
@@ -165,7 +165,7 @@ ERROR:  pg_lsn out of range
 SELECT '0/1'::pg_lsn - 1::numeric;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/1'::pg_lsn - 1::numeric;
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
   ?column?  
 ------------
  0/00000000
@@ -176,7 +176,7 @@ ERROR:  pg_lsn out of range
 SELECT '0/0'::pg_lsn + ('FFFFFFFF/FFFFFFFF'::pg_lsn - '0/0'::pg_lsn);
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0/0'::pg_lsn + ('FFFFFFFF/FFFFFFFF'::pg_lsn - '0/0'::pg_lsn);
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
      ?column?      
 -------------------
  FFFFFFFF/FFFFFFFF
@@ -185,7 +185,7 @@ Result  (cost=0.00..0.01 rows=1 width=8)
 SELECT 'FFFFFFFF/FFFFFFFF'::pg_lsn - ('FFFFFFFF/FFFFFFFF'::pg_lsn - '0/0'::pg_lsn);
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'FFFFFFFF/FFFFFFFF'::pg_lsn - ('FFFFFFFF/FFFFFFFF'::pg_lsn - '0/0'::pg_lsn);
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
   ?column?  
 ------------
  0/00000000
@@ -201,7 +201,7 @@ SELECT DISTINCT (i || '/' || j)::pg_lsn f
   FROM generate_series(1, 10) i,
        generate_series(1, 10) j,
        generate_series(1, 5) k
-  WHERE i <= NN AND j > N AND j <= NN
+  WHERE i <= 10 AND j > 0 AND j <= 10
   ORDER BY f;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
@@ -209,20 +209,20 @@ SELECT DISTINCT (i || '/' || j)::pg_lsn f
   FROM generate_series(1, 10) i,
        generate_series(1, 10) j,
        generate_series(1, 5) k
-  WHERE i <= NN AND j > N AND j <= NN
+  WHERE i <= 10 AND j > 0 AND j <= 10
   ORDER BY f;
-Sort  (cost=1.01..1.02 rows=3 width=8)
+Sort  (cost=N.NN..N.NN rows=3 width=8)
   Sort Key: (((((i.i)::text || '/'::text) || (j.j)::text))::pg_lsn)
-  ->  HashAggregate  (cost=0.89..0.98 rows=3 width=8)
+  ->  HashAggregate  (cost=N.NN..N.NN rows=3 width=8)
         Group Key: ((((i.i)::text || '/'::text) || (j.j)::text))::pg_lsn
-        ->  Nested Loop  (cost=0.01..0.86 rows=15 width=8)
-              ->  Function Scan on generate_series k  (cost=0.00..0.05 rows=5 width=0)
-              ->  Materialize  (cost=0.01..0.33 rows=3 width=8)
-                    ->  Nested Loop  (cost=0.01..0.31 rows=3 width=8)
-                          ->  Function Scan on generate_series j  (cost=0.00..0.15 rows=1 width=4)
-                                Filter: ((j > N) AND (j <= NN))
-                          ->  Function Scan on generate_series i  (cost=0.00..0.13 rows=3 width=4)
-                                Filter: (i <= NN)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=15 width=8)
+              ->  Function Scan on generate_series k  (cost=N.NN..N.NN rows=5 width=0)
+              ->  Materialize  (cost=N.NN..N.NN rows=3 width=8)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=3 width=8)
+                          ->  Function Scan on generate_series j  (cost=N.NN..N.NN rows=1 width=4)
+                                Filter: ((j > 0) AND (j <= 10))
+                          ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=3 width=4)
+                                Filter: (i <= 10)
                                 QUERY PLAN                                
 --------------------------------------------------------------------------
  Sort
@@ -234,36 +234,36 @@ Sort  (cost=1.01..1.02 rows=3 width=8)
                ->  Materialize
                      ->  Nested Loop
                            ->  Function Scan on generate_series j
-                                 Filter: ((j > N) AND (j <= NN))
+                                 Filter: ((j > 0) AND (j <= 10))
                            ->  Function Scan on generate_series i
-                                 Filter: (i <= NN)
+                                 Filter: (i <= 10)
 (12 rows)
 
 SELECT DISTINCT (i || '/' || j)::pg_lsn f
   FROM generate_series(1, 10) i,
        generate_series(1, 10) j,
        generate_series(1, 5) k
-  WHERE i <= NN AND j > N AND j <= NN
+  WHERE i <= 10 AND j > 0 AND j <= 10
   ORDER BY f;
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT (i || '/' || j)::pg_lsn f
   FROM generate_series(1, 10) i,
        generate_series(1, 10) j,
        generate_series(1, 5) k
-  WHERE i <= NN AND j > N AND j <= NN
+  WHERE i <= 10 AND j > 0 AND j <= 10
   ORDER BY f;
-Sort  (cost=1.01..1.02 rows=3 width=8)
+Sort  (cost=N.NN..N.NN rows=3 width=8)
   Sort Key: (((((i.i)::text || '/'::text) || (j.j)::text))::pg_lsn)
-  ->  HashAggregate  (cost=0.89..0.98 rows=3 width=8)
+  ->  HashAggregate  (cost=N.NN..N.NN rows=3 width=8)
         Group Key: ((((i.i)::text || '/'::text) || (j.j)::text))::pg_lsn
-        ->  Nested Loop  (cost=0.01..0.86 rows=15 width=8)
-              ->  Function Scan on generate_series k  (cost=0.00..0.05 rows=5 width=0)
-              ->  Materialize  (cost=0.01..0.33 rows=3 width=8)
-                    ->  Nested Loop  (cost=0.01..0.31 rows=3 width=8)
-                          ->  Function Scan on generate_series j  (cost=0.00..0.15 rows=1 width=4)
-                                Filter: ((j > N) AND (j <= NN))
-                          ->  Function Scan on generate_series i  (cost=0.00..0.13 rows=3 width=4)
-                                Filter: (i <= NN)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=15 width=8)
+              ->  Function Scan on generate_series k  (cost=N.NN..N.NN rows=5 width=0)
+              ->  Materialize  (cost=N.NN..N.NN rows=3 width=8)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=3 width=8)
+                          ->  Function Scan on generate_series j  (cost=N.NN..N.NN rows=1 width=4)
+                                Filter: ((j > 0) AND (j <= 10))
+                          ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=3 width=4)
+                                Filter: (i <= 10)
       f      
 -------------
  1/00000001

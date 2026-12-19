@@ -18,7 +18,7 @@ SELECT * FROM pred_tab t WHERE t.a IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t WHERE t.a IS NOT NULL;
-Seq Scan on pred_tab t  (cost=0.00..30.40 rows=2040 width=12)
+Seq Scan on pred_tab t  (cost=N.NN..NN.NN rows=2040 width=12)
        QUERY PLAN       
 ------------------------
  Seq Scan on pred_tab t
@@ -30,7 +30,7 @@ SELECT * FROM pred_tab t WHERE t.b IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t WHERE t.b IS NOT NULL;
-Seq Scan on pred_tab t  (cost=0.00..30.40 rows=2030 width=12)
+Seq Scan on pred_tab t  (cost=N.NN..NN.NN rows=2030 width=12)
   Filter: (b IS NOT NULL)
         QUERY PLAN         
 ---------------------------
@@ -45,7 +45,7 @@ SELECT * FROM pred_tab t WHERE t.a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t WHERE t.a IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on t
   One-Time Filter: false
         QUERY PLAN        
@@ -62,7 +62,7 @@ SELECT * FROM pred_tab t WHERE t.b IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t WHERE t.b IS NULL;
-Seq Scan on pred_tab t  (cost=0.00..30.40 rows=10 width=12)
+Seq Scan on pred_tab t  (cost=N.NN..NN.NN rows=10 width=12)
   Filter: (b IS NULL)
        QUERY PLAN       
 ------------------------
@@ -75,11 +75,11 @@ Seq Scan on pred_tab t  (cost=0.00..30.40 rows=10 width=12)
 --
 -- Ensure the OR clause is ignored when an OR branch is always true
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab t WHERE t.a IS NOT NULL OR t.b = N;
+SELECT * FROM pred_tab t WHERE t.a IS NOT NULL OR t.b = 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab t WHERE t.a IS NOT NULL OR t.b = N;
-Seq Scan on pred_tab t  (cost=0.00..30.40 rows=2040 width=12)
+SELECT * FROM pred_tab t WHERE t.a IS NOT NULL OR t.b = 1;
+Seq Scan on pred_tab t  (cost=N.NN..NN.NN rows=2040 width=12)
        QUERY PLAN       
 ------------------------
  Seq Scan on pred_tab t
@@ -88,16 +88,16 @@ Seq Scan on pred_tab t  (cost=0.00..30.40 rows=2040 width=12)
 -- Ensure the OR clause is not ignored for NullTests that can't be proven
 -- always true
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab t WHERE t.b IS NOT NULL OR t.a = N;
+SELECT * FROM pred_tab t WHERE t.b IS NOT NULL OR t.a = 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab t WHERE t.b IS NOT NULL OR t.a = N;
-Seq Scan on pred_tab t  (cost=0.00..35.50 rows=2030 width=12)
-  Filter: ((b IS NOT NULL) OR (a = N))
+SELECT * FROM pred_tab t WHERE t.b IS NOT NULL OR t.a = 1;
+Seq Scan on pred_tab t  (cost=N.NN..NN.NN rows=2030 width=12)
+  Filter: ((b IS NOT NULL) OR (a = 1))
                QUERY PLAN               
 ----------------------------------------
  Seq Scan on pred_tab t
-   Filter: ((b IS NOT NULL) OR (a = N))
+   Filter: ((b IS NOT NULL) OR (a = 1))
 (2 rows)
 
 -- Ensure the OR clause is reduced to constant-FALSE when all branches are
@@ -107,7 +107,7 @@ SELECT * FROM pred_tab t WHERE t.a IS NULL OR t.c IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t WHERE t.a IS NULL OR t.c IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on t
   One-Time Filter: false
         QUERY PLAN        
@@ -124,7 +124,7 @@ SELECT * FROM pred_tab t WHERE t.b IS NULL OR t.c IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t WHERE t.b IS NULL OR t.c IS NULL;
-Seq Scan on pred_tab t  (cost=0.00..30.40 rows=10 width=12)
+Seq Scan on pred_tab t  (cost=N.NN..NN.NN rows=10 width=12)
   Filter: (b IS NULL)
        QUERY PLAN       
 ------------------------
@@ -144,10 +144,10 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON t1.a IS NOT NULL;
-Nested Loop Left Join  (cost=0.00..52085.90 rows=4161600 width=24)
-  ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
+Nested Loop Left Join  (cost=N.NN..NNNNN.NN rows=4161600 width=24)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
              QUERY PLAN              
 -------------------------------------
  Nested Loop Left Join
@@ -167,18 +167,18 @@ Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
     FULL JOIN pred_tab t2 ON t1.a = t2.a
     LEFT JOIN pred_tab t3 ON t2.a IS NOT NULL;
-Nested Loop Left Join  (cost=285.08..531246.90 rows=42236078 width=36)
+Nested Loop Left Join  (cost=NNN.NN..NNNNNN.NN rows=42236078 width=36)
   Join Filter: (t2.a IS NOT NULL)
-  ->  Merge Full Join  (cost=285.08..607.40 rows=20808 width=24)
+  ->  Merge Full Join  (cost=NNN.NN..NNN.NN rows=20808 width=24)
         Merge Cond: (t1.a = t2.a)
-        ->  Sort  (cost=142.54..147.64 rows=2040 width=12)
+        ->  Sort  (cost=NNN.NN..NNN.NN rows=2040 width=12)
               Sort Key: t1.a
-              ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-        ->  Sort  (cost=142.54..147.64 rows=2040 width=12)
+              ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Sort  (cost=NNN.NN..NNN.NN rows=2040 width=12)
               Sort Key: t2.a
-              ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t3  (cost=0.00..30.40 rows=2040 width=12)
+              ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t3  (cost=N.NN..NN.NN rows=2040 width=12)
                 QUERY PLAN                 
 -------------------------------------------
  Nested Loop Left Join
@@ -204,10 +204,10 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON t1.a IS NULL;
-Nested Loop Left Join  (cost=0.00..50.80 rows=2040 width=24)
+Nested Loop Left Join  (cost=N.NN..NN.NN rows=2040 width=24)
   Join Filter: false
-  ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Result  (cost=0.00..0.00 rows=0 width=12)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Result  (cost=N.NN..N.NN rows=0 width=12)
         Replaces: Scan on t2
         One-Time Filter: false
            QUERY PLAN           
@@ -224,28 +224,28 @@ Nested Loop Left Join  (cost=0.00..50.80 rows=2040 width=24)
 -- nullable by an outer join
 EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
-    LEFT JOIN pred_tab t2 ON t1.a = N
+    LEFT JOIN pred_tab t2 ON t1.a = 1
     LEFT JOIN pred_tab t3 ON t2.a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
-    LEFT JOIN pred_tab t2 ON t1.a = N
+    LEFT JOIN pred_tab t2 ON t1.a = 1
     LEFT JOIN pred_tab t3 ON t2.a IS NULL;
-Nested Loop Left Join  (cost=0.00..593129.40 rows=212242 width=36)
+Nested Loop Left Join  (cost=N.NN..NNNNNN.NN rows=212242 width=36)
   Join Filter: (t2.a IS NULL)
-  ->  Nested Loop Left Join  (cost=0.00..62489.90 rows=20808 width=24)
-        Join Filter: (t1.a = N)
-        ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-        ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-              ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t3  (cost=0.00..30.40 rows=2040 width=12)
+  ->  Nested Loop Left Join  (cost=N.NN..NNNNN.NN rows=20808 width=24)
+        Join Filter: (t1.a = 1)
+        ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+              ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t3  (cost=N.NN..NN.NN rows=2040 width=12)
                 QUERY PLAN                 
 -------------------------------------------
  Nested Loop Left Join
    Join Filter: (t2.a IS NULL)
    ->  Nested Loop Left Join
-         Join Filter: (t1.a = N)
+         Join Filter: (t1.a = 1)
          ->  Seq Scan on pred_tab t1
          ->  Materialize
                ->  Seq Scan on pred_tab t2
@@ -259,15 +259,15 @@ Nested Loop Left Join  (cost=0.00..593129.40 rows=212242 width=36)
 -- Ensure the OR clause is ignored when an OR branch is provably always true
 EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
-    LEFT JOIN pred_tab t2 ON t1.a IS NOT NULL OR t2.b = N;
+    LEFT JOIN pred_tab t2 ON t1.a IS NOT NULL OR t2.b = 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
-    LEFT JOIN pred_tab t2 ON t1.a IS NOT NULL OR t2.b = N;
-Nested Loop Left Join  (cost=0.00..52085.90 rows=4161600 width=24)
-  ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
+    LEFT JOIN pred_tab t2 ON t1.a IS NOT NULL OR t2.b = 1;
+Nested Loop Left Join  (cost=N.NN..NNNNN.NN rows=4161600 width=24)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
              QUERY PLAN              
 -------------------------------------
  Nested Loop Left Join
@@ -281,28 +281,28 @@ Nested Loop Left Join  (cost=0.00..52085.90 rows=4161600 width=24)
 EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
     FULL JOIN pred_tab t2 ON t1.a = t2.a
-    LEFT JOIN pred_tab t3 ON t2.a IS NOT NULL OR t2.b = N;
+    LEFT JOIN pred_tab t3 ON t2.a IS NOT NULL OR t2.b = 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
     FULL JOIN pred_tab t2 ON t1.a = t2.a
-    LEFT JOIN pred_tab t3 ON t2.a IS NOT NULL OR t2.b = N;
-Nested Loop Left Join  (cost=285.08..637367.70 rows=42237140 width=36)
-  Join Filter: ((t2.a IS NOT NULL) OR (t2.b = N))
-  ->  Merge Full Join  (cost=285.08..607.40 rows=20808 width=24)
+    LEFT JOIN pred_tab t3 ON t2.a IS NOT NULL OR t2.b = 1;
+Nested Loop Left Join  (cost=NNN.NN..NNNNNN.NN rows=42237140 width=36)
+  Join Filter: ((t2.a IS NOT NULL) OR (t2.b = 1))
+  ->  Merge Full Join  (cost=NNN.NN..NNN.NN rows=20808 width=24)
         Merge Cond: (t1.a = t2.a)
-        ->  Sort  (cost=142.54..147.64 rows=2040 width=12)
+        ->  Sort  (cost=NNN.NN..NNN.NN rows=2040 width=12)
               Sort Key: t1.a
-              ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-        ->  Sort  (cost=142.54..147.64 rows=2040 width=12)
+              ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Sort  (cost=NNN.NN..NNN.NN rows=2040 width=12)
               Sort Key: t2.a
-              ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t3  (cost=0.00..30.40 rows=2040 width=12)
+              ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t3  (cost=N.NN..NN.NN rows=2040 width=12)
                     QUERY PLAN                     
 ---------------------------------------------------
  Nested Loop Left Join
-   Join Filter: ((t2.a IS NOT NULL) OR (t2.b = N))
+   Join Filter: ((t2.a IS NOT NULL) OR (t2.b = 1))
    ->  Merge Full Join
          Merge Cond: (t1.a = t2.a)
          ->  Sort
@@ -324,10 +324,10 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON (t1.a IS NULL OR t1.c IS NULL);
-Nested Loop Left Join  (cost=0.00..50.80 rows=2040 width=24)
+Nested Loop Left Join  (cost=N.NN..NN.NN rows=2040 width=24)
   Join Filter: false
-  ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Result  (cost=0.00..0.00 rows=0 width=12)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Result  (cost=N.NN..N.NN rows=0 width=12)
         Replaces: Scan on t2
         One-Time Filter: false
            QUERY PLAN           
@@ -344,28 +344,28 @@ Nested Loop Left Join  (cost=0.00..50.80 rows=2040 width=24)
 -- made nullable from an outer join
 EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
-    LEFT JOIN pred_tab t2 ON t1.a = N
+    LEFT JOIN pred_tab t2 ON t1.a = 1
     LEFT JOIN pred_tab t3 ON t2.a IS NULL OR t2.c IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab t1
-    LEFT JOIN pred_tab t2 ON t1.a = N
+    LEFT JOIN pred_tab t2 ON t1.a = 1
     LEFT JOIN pred_tab t3 ON t2.a IS NULL OR t2.c IS NULL;
-Nested Loop Left Join  (cost=0.00..593129.40 rows=423422 width=36)
+Nested Loop Left Join  (cost=N.NN..NNNNNN.NN rows=423422 width=36)
   Join Filter: ((t2.a IS NULL) OR (t2.c IS NULL))
-  ->  Nested Loop Left Join  (cost=0.00..62489.90 rows=20808 width=24)
-        Join Filter: (t1.a = N)
-        ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-        ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-              ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t3  (cost=0.00..30.40 rows=2040 width=12)
+  ->  Nested Loop Left Join  (cost=N.NN..NNNNN.NN rows=20808 width=24)
+        Join Filter: (t1.a = 1)
+        ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+              ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t3  (cost=N.NN..NN.NN rows=2040 width=12)
                     QUERY PLAN                     
 ---------------------------------------------------
  Nested Loop Left Join
    Join Filter: ((t2.a IS NULL) OR (t2.c IS NULL))
    ->  Nested Loop Left Join
-         Join Filter: (t1.a = N)
+         Join Filter: (t1.a = 1)
          ->  Seq Scan on pred_tab t1
          ->  Materialize
                ->  Seq Scan on pred_tab t2
@@ -388,23 +388,23 @@ SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON EXISTS
         (SELECT 1 FROM pred_tab t3, pred_tab t4, pred_tab t5, pred_tab t6
          WHERE t1.a = t3.a AND t6.a IS NOT NULL);
-Nested Loop Left Join  (cost=0.00..104131.42 rows=2080800 width=24)
+Nested Loop Left Join  (cost=N.NN..NNNNNN.NN rows=2080800 width=24)
   Join Filter: EXISTS(SubPlan exists_1)
-  ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
   SubPlan exists_1
-    ->  Nested Loop  (cost=0.00..1061728591.93 rows=84896640000 width=0)
-          ->  Nested Loop  (cost=0.00..520556.42 rows=41616000 width=0)
-                ->  Nested Loop  (cost=0.00..320.93 rows=20400 width=0)
-                      ->  Seq Scan on pred_tab t4  (cost=0.00..30.40 rows=2040 width=0)
-                      ->  Materialize  (cost=0.00..35.55 rows=10 width=0)
-                            ->  Seq Scan on pred_tab t3  (cost=0.00..35.50 rows=10 width=0)
+    ->  Nested Loop  (cost=N.NN..NNNNNNNNNN.NN rows=84896640000 width=0)
+          ->  Nested Loop  (cost=N.NN..NNNNNN.NN rows=41616000 width=0)
+                ->  Nested Loop  (cost=N.NN..NNN.NN rows=20400 width=0)
+                      ->  Seq Scan on pred_tab t4  (cost=N.NN..NN.NN rows=2040 width=0)
+                      ->  Materialize  (cost=N.NN..NN.NN rows=10 width=0)
+                            ->  Seq Scan on pred_tab t3  (cost=N.NN..NN.NN rows=10 width=0)
                                   Filter: (t1.a = a)
-                ->  Materialize  (cost=0.00..40.60 rows=2040 width=0)
-                      ->  Seq Scan on pred_tab t5  (cost=0.00..30.40 rows=2040 width=0)
-          ->  Materialize  (cost=0.00..40.60 rows=2040 width=0)
-                ->  Seq Scan on pred_tab t6  (cost=0.00..30.40 rows=2040 width=0)
+                ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=0)
+                      ->  Seq Scan on pred_tab t5  (cost=N.NN..NN.NN rows=2040 width=0)
+          ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=0)
+                ->  Seq Scan on pred_tab t6  (cost=N.NN..NN.NN rows=2040 width=0)
                        QUERY PLAN                        
 ---------------------------------------------------------
  Nested Loop Left Join
@@ -438,15 +438,15 @@ SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON EXISTS
         (SELECT 1 FROM pred_tab t3, pred_tab t4, pred_tab t5, pred_tab t6
          WHERE t1.a = t3.a AND t6.a IS NULL);
-Nested Loop Left Join  (cost=0.00..52085.90 rows=2080800 width=24)
+Nested Loop Left Join  (cost=N.NN..NNNNN.NN rows=2080800 width=24)
   Join Filter: (InitPlan exists_1).col1
   InitPlan exists_1
-    ->  Result  (cost=0.00..0.00 rows=0 width=0)
+    ->  Result  (cost=N.NN..N.NN rows=0 width=0)
           Replaces: Join on t3, t4, t5, t6
           One-Time Filter: false
-  ->  Seq Scan on pred_tab t1  (cost=0.00..30.40 rows=2040 width=12)
-  ->  Materialize  (cost=0.00..40.60 rows=2040 width=12)
-        ->  Seq Scan on pred_tab t2  (cost=0.00..30.40 rows=2040 width=12)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..NN.NN rows=2040 width=12)
+  ->  Materialize  (cost=N.NN..NN.NN rows=2040 width=12)
+        ->  Seq Scan on pred_tab t2  (cost=N.NN..NN.NN rows=2040 width=12)
                  QUERY PLAN                 
 --------------------------------------------
  Nested Loop Left Join
@@ -472,9 +472,9 @@ SELECT * FROM pred_parent WHERE a IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_parent WHERE a IS NOT NULL;
-Append  (cost=0.00..48.19 rows=2538 width=4)
-  ->  Seq Scan on pred_parent pred_parent_1  (cost=0.00..0.00 rows=1 width=4)
-  ->  Seq Scan on pred_child pred_parent_2  (cost=0.00..35.50 rows=2537 width=4)
+Append  (cost=N.NN..NN.NN rows=2538 width=4)
+  ->  Seq Scan on pred_parent pred_parent_1  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Seq Scan on pred_child pred_parent_2  (cost=N.NN..NN.NN rows=2537 width=4)
         Filter: (a IS NOT NULL)
                  QUERY PLAN                  
 ---------------------------------------------
@@ -490,7 +490,7 @@ SELECT * FROM pred_parent WHERE a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_parent WHERE a IS NULL;
-Seq Scan on pred_child pred_parent  (cost=0.00..35.50 rows=13 width=4)
+Seq Scan on pred_child pred_parent  (cost=N.NN..NN.NN rows=13 width=4)
   Filter: (a IS NULL)
              QUERY PLAN             
 ------------------------------------
@@ -506,10 +506,10 @@ SELECT * FROM pred_parent WHERE a IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_parent WHERE a IS NOT NULL;
-Append  (cost=0.00..48.26 rows=2551 width=4)
-  ->  Seq Scan on pred_parent pred_parent_1  (cost=0.00..0.00 rows=1 width=4)
+Append  (cost=N.NN..NN.NN rows=2551 width=4)
+  ->  Seq Scan on pred_parent pred_parent_1  (cost=N.NN..N.NN rows=1 width=4)
         Filter: (a IS NOT NULL)
-  ->  Seq Scan on pred_child pred_parent_2  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on pred_child pred_parent_2  (cost=N.NN..NN.NN rows=2550 width=4)
                  QUERY PLAN                  
 ---------------------------------------------
  Append
@@ -524,7 +524,7 @@ SELECT * FROM pred_parent WHERE a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_parent WHERE a IS NULL;
-Seq Scan on pred_parent  (cost=0.00..0.00 rows=1 width=4)
+Seq Scan on pred_parent  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (a IS NULL)
        QUERY PLAN        
 -------------------------
@@ -539,23 +539,23 @@ CREATE TABLE pred_tab_notnull (a int, b int NOT NULL);
 INSERT INTO pred_tab VALUES (1, 1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO pred_tab VALUES (1, 1);
-Insert on pred_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on pred_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 INSERT INTO pred_tab VALUES (2, 2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO pred_tab VALUES (2, 2);
-Insert on pred_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on pred_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 INSERT INTO pred_tab_notnull VALUES (2, 2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO pred_tab_notnull VALUES (2, 2);
-Insert on pred_tab_notnull  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on pred_tab_notnull  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 INSERT INTO pred_tab_notnull VALUES (3, 3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO pred_tab_notnull VALUES (3, 3);
-Insert on pred_tab_notnull  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on pred_tab_notnull  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 ANALYZE pred_tab;
 ANALYZE pred_tab_notnull;
 -- Ensure the IS_NOT_NULL qual is not reduced to constant true and removed
@@ -570,18 +570,18 @@ SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON TRUE
     LEFT JOIN pred_tab_notnull t3 ON t2.a = t3.a
     LEFT JOIN pred_tab t4 ON t3.b IS NOT NULL;
-Nested Loop Left Join  (cost=0.00..4.31 rows=8 width=32)
-  ->  Seq Scan on pred_tab t1  (cost=0.00..1.02 rows=2 width=8)
-  ->  Materialize  (cost=0.00..3.20 rows=4 width=24)
-        ->  Nested Loop Left Join  (cost=0.00..3.18 rows=4 width=24)
+Nested Loop Left Join  (cost=N.NN..N.NN rows=8 width=32)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..N.NN rows=2 width=8)
+  ->  Materialize  (cost=N.NN..N.NN rows=4 width=24)
+        ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=4 width=24)
               Join Filter: (t3.b IS NOT NULL)
-              ->  Nested Loop Left Join  (cost=0.00..2.10 rows=2 width=16)
+              ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=2 width=16)
                     Join Filter: (t2.a = t3.a)
-                    ->  Seq Scan on pred_tab t2  (cost=0.00..1.02 rows=2 width=8)
-                    ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                          ->  Seq Scan on pred_tab_notnull t3  (cost=0.00..1.02 rows=2 width=8)
-              ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                    ->  Seq Scan on pred_tab t4  (cost=0.00..1.02 rows=2 width=8)
+                    ->  Seq Scan on pred_tab t2  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                          ->  Seq Scan on pred_tab_notnull t3  (cost=N.NN..N.NN rows=2 width=8)
+              ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Seq Scan on pred_tab t4  (cost=N.NN..N.NN rows=2 width=8)
                           QUERY PLAN                           
 ---------------------------------------------------------------
  Nested Loop Left Join
@@ -607,18 +607,18 @@ Query Text: SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON TRUE
     LEFT JOIN pred_tab_notnull t3 ON t2.a = t3.a
     LEFT JOIN pred_tab t4 ON t3.b IS NOT NULL;
-Nested Loop Left Join  (cost=0.00..4.31 rows=8 width=32)
-  ->  Seq Scan on pred_tab t1  (cost=0.00..1.02 rows=2 width=8)
-  ->  Materialize  (cost=0.00..3.20 rows=4 width=24)
-        ->  Nested Loop Left Join  (cost=0.00..3.18 rows=4 width=24)
+Nested Loop Left Join  (cost=N.NN..N.NN rows=8 width=32)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..N.NN rows=2 width=8)
+  ->  Materialize  (cost=N.NN..N.NN rows=4 width=24)
+        ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=4 width=24)
               Join Filter: (t3.b IS NOT NULL)
-              ->  Nested Loop Left Join  (cost=0.00..2.10 rows=2 width=16)
+              ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=2 width=16)
                     Join Filter: (t2.a = t3.a)
-                    ->  Seq Scan on pred_tab t2  (cost=0.00..1.02 rows=2 width=8)
-                    ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                          ->  Seq Scan on pred_tab_notnull t3  (cost=0.00..1.02 rows=2 width=8)
-              ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                    ->  Seq Scan on pred_tab t4  (cost=0.00..1.02 rows=2 width=8)
+                    ->  Seq Scan on pred_tab t2  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                          ->  Seq Scan on pred_tab_notnull t3  (cost=N.NN..N.NN rows=2 width=8)
+              ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Seq Scan on pred_tab t4  (cost=N.NN..N.NN rows=2 width=8)
  a | b | a | b | a | b | a | b 
 ---+---+---+---+---+---+---+---
  1 | 1 | 1 | 1 |   |   |   |  
@@ -641,18 +641,18 @@ SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON TRUE
     LEFT JOIN pred_tab_notnull t3 ON t2.a = t3.a
     LEFT JOIN pred_tab t4 ON t3.b IS NULL AND t3.a IS NOT NULL;
-Nested Loop Left Join  (cost=0.00..4.25 rows=4 width=32)
-  ->  Seq Scan on pred_tab t1  (cost=0.00..1.02 rows=2 width=8)
-  ->  Materialize  (cost=0.00..3.19 rows=2 width=24)
-        ->  Nested Loop Left Join  (cost=0.00..3.18 rows=2 width=24)
+Nested Loop Left Join  (cost=N.NN..N.NN rows=4 width=32)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..N.NN rows=2 width=8)
+  ->  Materialize  (cost=N.NN..N.NN rows=2 width=24)
+        ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=2 width=24)
               Join Filter: ((t3.b IS NULL) AND (t3.a IS NOT NULL))
-              ->  Nested Loop Left Join  (cost=0.00..2.10 rows=2 width=16)
+              ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=2 width=16)
                     Join Filter: (t2.a = t3.a)
-                    ->  Seq Scan on pred_tab t2  (cost=0.00..1.02 rows=2 width=8)
-                    ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                          ->  Seq Scan on pred_tab_notnull t3  (cost=0.00..1.02 rows=2 width=8)
-              ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                    ->  Seq Scan on pred_tab t4  (cost=0.00..1.02 rows=2 width=8)
+                    ->  Seq Scan on pred_tab t2  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                          ->  Seq Scan on pred_tab_notnull t3  (cost=N.NN..N.NN rows=2 width=8)
+              ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Seq Scan on pred_tab t4  (cost=N.NN..N.NN rows=2 width=8)
                              QUERY PLAN                             
 --------------------------------------------------------------------
  Nested Loop Left Join
@@ -678,18 +678,18 @@ Query Text: SELECT * FROM pred_tab t1
     LEFT JOIN pred_tab t2 ON TRUE
     LEFT JOIN pred_tab_notnull t3 ON t2.a = t3.a
     LEFT JOIN pred_tab t4 ON t3.b IS NULL AND t3.a IS NOT NULL;
-Nested Loop Left Join  (cost=0.00..4.25 rows=4 width=32)
-  ->  Seq Scan on pred_tab t1  (cost=0.00..1.02 rows=2 width=8)
-  ->  Materialize  (cost=0.00..3.19 rows=2 width=24)
-        ->  Nested Loop Left Join  (cost=0.00..3.18 rows=2 width=24)
+Nested Loop Left Join  (cost=N.NN..N.NN rows=4 width=32)
+  ->  Seq Scan on pred_tab t1  (cost=N.NN..N.NN rows=2 width=8)
+  ->  Materialize  (cost=N.NN..N.NN rows=2 width=24)
+        ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=2 width=24)
               Join Filter: ((t3.b IS NULL) AND (t3.a IS NOT NULL))
-              ->  Nested Loop Left Join  (cost=0.00..2.10 rows=2 width=16)
+              ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=2 width=16)
                     Join Filter: (t2.a = t3.a)
-                    ->  Seq Scan on pred_tab t2  (cost=0.00..1.02 rows=2 width=8)
-                    ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                          ->  Seq Scan on pred_tab_notnull t3  (cost=0.00..1.02 rows=2 width=8)
-              ->  Materialize  (cost=0.00..1.03 rows=2 width=8)
-                    ->  Seq Scan on pred_tab t4  (cost=0.00..1.02 rows=2 width=8)
+                    ->  Seq Scan on pred_tab t2  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                          ->  Seq Scan on pred_tab_notnull t3  (cost=N.NN..N.NN rows=2 width=8)
+              ->  Materialize  (cost=N.NN..N.NN rows=2 width=8)
+                    ->  Seq Scan on pred_tab t4  (cost=N.NN..N.NN rows=2 width=8)
  a | b | a | b | a | b | a | b 
 ---+---+---+---+---+---+---+---
  1 | 1 | 1 | 1 |   |   |   |  
@@ -702,7 +702,7 @@ DROP TABLE pred_tab;
 DROP TABLE pred_tab_notnull;
 -- Validate that NullTest quals in constraint expressions are reduced correctly
 CREATE TABLE pred_tab1 (a int NOT NULL, b int,
-	CONSTRAINT check_tab1 CHECK (a IS NULL OR b > N));
+	CONSTRAINT check_tab1 CHECK (a IS NULL OR b > 2));
 CREATE TABLE pred_tab2 (a int, b int,
 	CONSTRAINT check_a CHECK (a IS NOT NULL));
 SET constraint_exclusion TO ON;
@@ -712,7 +712,7 @@ SELECT * FROM pred_tab1, pred_tab2 WHERE pred_tab2.a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab1, pred_tab2 WHERE pred_tab2.a IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=16)
+Result  (cost=N.NN..N.NN rows=0 width=16)
   Replaces: Join on pred_tab1, pred_tab2
   One-Time Filter: false
                 QUERY PLAN                
@@ -724,11 +724,11 @@ Result  (cost=0.00..0.00 rows=0 width=16)
 
 -- Ensure that we get a dummy plan
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab2, pred_tab1 WHERE pred_tab1.a IS NULL OR pred_tab1.b < N;
+SELECT * FROM pred_tab2, pred_tab1 WHERE pred_tab1.a IS NULL OR pred_tab1.b < 2;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab2, pred_tab1 WHERE pred_tab1.a IS NULL OR pred_tab1.b < N;
-Result  (cost=0.00..0.00 rows=0 width=16)
+SELECT * FROM pred_tab2, pred_tab1 WHERE pred_tab1.a IS NULL OR pred_tab1.b < 2;
+Result  (cost=N.NN..N.NN rows=0 width=16)
   Replaces: Join on pred_tab2, pred_tab1
   One-Time Filter: false
                 QUERY PLAN                
@@ -746,30 +746,30 @@ CREATE TABLE pred_tab (a int, b int NOT NULL, c int NOT NULL);
 INSERT INTO pred_tab SELECT i, i, i FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO pred_tab SELECT i, i, i FROM generate_series(1, 1000) i;
-Insert on pred_tab  (cost=0.00..10.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..10.00 rows=1000 width=12)
-CREATE INDEX pred_tab_exprs_idx ON pred_tab ((a < N AND b IS NOT NULL AND c IS NOT NULL));
+Insert on pred_tab  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=12)
+CREATE INDEX pred_tab_exprs_idx ON pred_tab ((a < 5 AND b IS NOT NULL AND c IS NOT NULL));
 CREATE INDEX pred_tab_pred_idx ON pred_tab (a) WHERE b IS NOT NULL AND c IS NOT NULL;
 ANALYZE pred_tab;
 -- Ensure that index pred_tab_exprs_idx is used
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (a < N AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
+SELECT * FROM pred_tab WHERE (a < 5 AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (a < N AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
-Index Scan using pred_tab_exprs_idx on pred_tab  (cost=0.15..8.60 rows=4 width=12)
-  Index Cond: ((a < N) = true)
+SELECT * FROM pred_tab WHERE (a < 5 AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
+Index Scan using pred_tab_exprs_idx on pred_tab  (cost=N.NN..N.NN rows=4 width=12)
+  Index Cond: ((a < 5) = true)
                    QUERY PLAN                    
 -------------------------------------------------
  Index Scan using pred_tab_exprs_idx on pred_tab
-   Index Cond: ((a < N) = true)
+   Index Cond: ((a < 5) = true)
 (2 rows)
 
-SELECT * FROM pred_tab WHERE (a < N AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
+SELECT * FROM pred_tab WHERE (a < 5 AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM pred_tab WHERE (a < N AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
-Index Scan using pred_tab_exprs_idx on pred_tab  (cost=0.15..8.60 rows=4 width=12)
-  Index Cond: ((a < N) = true)
+Query Text: SELECT * FROM pred_tab WHERE (a < 5 AND b IS NOT NULL AND c IS NOT NULL) IS TRUE;
+Index Scan using pred_tab_exprs_idx on pred_tab  (cost=N.NN..N.NN rows=4 width=12)
+  Index Cond: ((a < 5) = true)
  a | b | c 
 ---+---+---
  1 | 1 | 1
@@ -780,23 +780,23 @@ Index Scan using pred_tab_exprs_idx on pred_tab  (cost=0.15..8.60 rows=4 width=1
 
 -- Ensure that index pred_tab_pred_idx is used
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE a < N AND b IS NOT NULL AND c IS NOT NULL;
+SELECT * FROM pred_tab WHERE a < 3 AND b IS NOT NULL AND c IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE a < N AND b IS NOT NULL AND c IS NOT NULL;
-Index Scan using pred_tab_pred_idx on pred_tab  (cost=0.28..8.31 rows=2 width=12)
-  Index Cond: (a < N)
+SELECT * FROM pred_tab WHERE a < 3 AND b IS NOT NULL AND c IS NOT NULL;
+Index Scan using pred_tab_pred_idx on pred_tab  (cost=N.NN..N.NN rows=2 width=12)
+  Index Cond: (a < 3)
                    QUERY PLAN                   
 ------------------------------------------------
  Index Scan using pred_tab_pred_idx on pred_tab
-   Index Cond: (a < N)
+   Index Cond: (a < 3)
 (2 rows)
 
-SELECT * FROM pred_tab WHERE a < N AND b IS NOT NULL AND c IS NOT NULL;
+SELECT * FROM pred_tab WHERE a < 3 AND b IS NOT NULL AND c IS NOT NULL;
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM pred_tab WHERE a < N AND b IS NOT NULL AND c IS NOT NULL;
-Index Scan using pred_tab_pred_idx on pred_tab  (cost=0.28..8.31 rows=2 width=12)
-  Index Cond: (a < N)
+Query Text: SELECT * FROM pred_tab WHERE a < 3 AND b IS NOT NULL AND c IS NOT NULL;
+Index Scan using pred_tab_pred_idx on pred_tab  (cost=N.NN..N.NN rows=2 width=12)
+  Index Cond: (a < 3)
  a | b | c 
 ---+---+---
  1 | 1 | 1
@@ -811,44 +811,44 @@ DROP TABLE pred_tab;
 CREATE TABLE pred_tab (a int NOT NULL, b int, c int);
 -- Ensure that constant NULL arguments are dropped
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE COALESCE(NULL, b, NULL, a) > N;
+SELECT * FROM pred_tab WHERE COALESCE(NULL, b, NULL, a) > 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE COALESCE(NULL, b, NULL, a) > N;
-Seq Scan on pred_tab  (cost=0.00..35.50 rows=680 width=12)
-  Filter: (COALESCE(b, a) > N)
+SELECT * FROM pred_tab WHERE COALESCE(NULL, b, NULL, a) > 1;
+Seq Scan on pred_tab  (cost=N.NN..NN.NN rows=680 width=12)
+  Filter: (COALESCE(b, a) > 1)
            QUERY PLAN           
 --------------------------------
  Seq Scan on pred_tab
-   Filter: (COALESCE(b, a) > N)
+   Filter: (COALESCE(b, a) > 1)
 (2 rows)
 
 -- Ensure that argument "b*a" is dropped
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE COALESCE(b, a, b*a) > N;
+SELECT * FROM pred_tab WHERE COALESCE(b, a, b*a) > 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE COALESCE(b, a, b*a) > N;
-Seq Scan on pred_tab  (cost=0.00..35.50 rows=680 width=12)
-  Filter: (COALESCE(b, a) > N)
+SELECT * FROM pred_tab WHERE COALESCE(b, a, b*a) > 1;
+Seq Scan on pred_tab  (cost=N.NN..NN.NN rows=680 width=12)
+  Filter: (COALESCE(b, a) > 1)
            QUERY PLAN           
 --------------------------------
  Seq Scan on pred_tab
-   Filter: (COALESCE(b, a) > N)
+   Filter: (COALESCE(b, a) > 1)
 (2 rows)
 
 -- Ensure that the entire COALESCE expression is replaced by "a"
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE COALESCE(a, b) > N;
+SELECT * FROM pred_tab WHERE COALESCE(a, b) > 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE COALESCE(a, b) > N;
-Seq Scan on pred_tab  (cost=0.00..35.50 rows=680 width=12)
-  Filter: (a > N)
+SELECT * FROM pred_tab WHERE COALESCE(a, b) > 1;
+Seq Scan on pred_tab  (cost=N.NN..NN.NN rows=680 width=12)
+  Filter: (a > 1)
       QUERY PLAN      
 ----------------------
  Seq Scan on pred_tab
-   Filter: (a > N)
+   Filter: (a > 1)
 (2 rows)
 
 --
@@ -860,7 +860,7 @@ SELECT * FROM pred_tab WHERE COALESCE(b, a) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab WHERE COALESCE(b, a) IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on pred_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -875,7 +875,7 @@ SELECT * FROM pred_tab WHERE COALESCE(b, c) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab WHERE COALESCE(b, c) IS NULL;
-Seq Scan on pred_tab  (cost=0.00..30.40 rows=10 width=12)
+Seq Scan on pred_tab  (cost=N.NN..NN.NN rows=10 width=12)
   Filter: (COALESCE(b, c) IS NULL)
              QUERY PLAN             
 ------------------------------------
@@ -889,7 +889,7 @@ SELECT * FROM pred_tab WHERE GREATEST(b, a) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab WHERE GREATEST(b, a) IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on pred_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -904,7 +904,7 @@ SELECT * FROM pred_tab WHERE GREATEST(b, c) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab WHERE GREATEST(b, c) IS NULL;
-Seq Scan on pred_tab  (cost=0.00..35.50 rows=10 width=12)
+Seq Scan on pred_tab  (cost=N.NN..NN.NN rows=10 width=12)
   Filter: (GREATEST(b, c) IS NULL)
              QUERY PLAN             
 ------------------------------------
@@ -914,11 +914,11 @@ Seq Scan on pred_tab  (cost=0.00..35.50 rows=10 width=12)
 
 -- CaseExpr
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (CASE WHEN c > N THEN a ELSE a END) IS NULL;
+SELECT * FROM pred_tab WHERE (CASE WHEN c > 0 THEN a ELSE a END) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (CASE WHEN c > N THEN a ELSE a END) IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+SELECT * FROM pred_tab WHERE (CASE WHEN c > 0 THEN a ELSE a END) IS NULL;
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on pred_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -929,29 +929,29 @@ Result  (cost=0.00..0.00 rows=0 width=0)
 (3 rows)
 
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (CASE WHEN c > N THEN b ELSE a END) IS NULL;
+SELECT * FROM pred_tab WHERE (CASE WHEN c > 0 THEN b ELSE a END) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (CASE WHEN c > N THEN b ELSE a END) IS NULL;
-Seq Scan on pred_tab  (cost=0.00..35.50 rows=10 width=12)
-  Filter: (CASE WHEN (c > N) THEN b ELSE a END IS NULL)
+SELECT * FROM pred_tab WHERE (CASE WHEN c > 0 THEN b ELSE a END) IS NULL;
+Seq Scan on pred_tab  (cost=N.NN..NN.NN rows=10 width=12)
+  Filter: (CASE WHEN (c > 0) THEN b ELSE a END IS NULL)
                        QUERY PLAN                        
 ---------------------------------------------------------
  Seq Scan on pred_tab
-   Filter: (CASE WHEN (c > N) THEN b ELSE a END IS NULL)
+   Filter: (CASE WHEN (c > 0) THEN b ELSE a END IS NULL)
 (2 rows)
 
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (CASE WHEN c > N THEN a END) IS NULL;
+SELECT * FROM pred_tab WHERE (CASE WHEN c > 0 THEN a END) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE (CASE WHEN c > N THEN a END) IS NULL;
-Seq Scan on pred_tab  (cost=0.00..35.50 rows=10 width=12)
-  Filter: (CASE WHEN (c > N) THEN a ELSE NULL::integer END IS NULL)
+SELECT * FROM pred_tab WHERE (CASE WHEN c > 0 THEN a END) IS NULL;
+Seq Scan on pred_tab  (cost=N.NN..NN.NN rows=10 width=12)
+  Filter: (CASE WHEN (c > 0) THEN a ELSE NULL::integer END IS NULL)
                              QUERY PLAN                              
 ---------------------------------------------------------------------
  Seq Scan on pred_tab
-   Filter: (CASE WHEN (c > N) THEN a ELSE NULL::integer END IS NULL)
+   Filter: (CASE WHEN (c > 0) THEN a ELSE NULL::integer END IS NULL)
 (2 rows)
 
 -- ArrayExpr
@@ -960,7 +960,7 @@ SELECT * FROM pred_tab WHERE ARRAY[b] IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab WHERE ARRAY[b] IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on pred_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -976,7 +976,7 @@ SELECT * FROM pred_tab WHERE (b IS NULL) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab WHERE (b IS NULL) IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on pred_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -988,11 +988,11 @@ Result  (cost=0.00..0.00 rows=0 width=0)
 
 -- BooleanTest
 EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE ((a > N) IS TRUE) IS NULL;
+SELECT * FROM pred_tab WHERE ((a > 1) IS TRUE) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT * FROM pred_tab WHERE ((a > N) IS TRUE) IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+SELECT * FROM pred_tab WHERE ((a > 1) IS TRUE) IS NULL;
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on pred_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -1008,7 +1008,7 @@ SELECT * FROM pred_tab WHERE (a::oid) IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM pred_tab WHERE (a::oid) IS NULL;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on pred_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -1027,18 +1027,18 @@ CREATE TABLE dist_tab (id int, val_nn int NOT NULL, val_null int, row_nn dist_ro
 INSERT INTO dist_tab VALUES (1, 10, 10, ROW(1, 1));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dist_tab VALUES (1, 10, 10, ROW(1, 1));
-Insert on dist_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+Insert on dist_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=44)
 INSERT INTO dist_tab VALUES (2, 20, NULL, ROW(2, 2));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dist_tab VALUES (2, 20, NULL, ROW(2, 2));
-Insert on dist_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+Insert on dist_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=44)
 INSERT INTO dist_tab VALUES (3, 30, 30, ROW(1, NULL));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO dist_tab VALUES (3, 30, 30, ROW(1, NULL));
-Insert on dist_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+Insert on dist_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=44)
 CREATE INDEX dist_tab_nn_idx ON dist_tab (val_nn);
 ANALYZE dist_tab;
 -- Ensure that the predicate folds to constant TRUE
@@ -1047,7 +1047,7 @@ SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN(COSTS OFF)
 SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM NULL::INT;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=3 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=3 width=4)
       QUERY PLAN      
 ----------------------
  Seq Scan on dist_tab
@@ -1056,7 +1056,7 @@ Seq Scan on dist_tab  (cost=0.00..1.03 rows=3 width=4)
 SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM NULL::INT;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=3 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=3 width=4)
  id 
 ----
   1
@@ -1070,7 +1070,7 @@ SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN(COSTS OFF)
 SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM NULL::INT;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on dist_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -1083,7 +1083,7 @@ Result  (cost=0.00..0.00 rows=0 width=0)
 SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM NULL::INT;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on dist_tab
   One-Time Filter: false
  id 
@@ -1096,19 +1096,19 @@ SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM 10;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM 10;
-Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
-  Filter: (val_nn <> NN)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
+  Filter: (val_nn <> 10)
         QUERY PLAN        
 --------------------------
  Seq Scan on dist_tab
-   Filter: (val_nn <> NN)
+   Filter: (val_nn <> 10)
 (2 rows)
 
 SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM 10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE val_nn IS DISTINCT FROM 10;
-Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
-  Filter: (val_nn <> NN)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
+  Filter: (val_nn <> 10)
  id 
 ----
   2
@@ -1123,19 +1123,19 @@ SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM 10;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM 10;
-Index Scan using dist_tab_nn_idx on dist_tab  (cost=0.13..8.15 rows=1 width=4)
-  Index Cond: (val_nn = NN)
+Index Scan using dist_tab_nn_idx on dist_tab  (cost=N.NN..N.NN rows=1 width=4)
+  Index Cond: (val_nn = 10)
                   QUERY PLAN                  
 ----------------------------------------------
  Index Scan using dist_tab_nn_idx on dist_tab
-   Index Cond: (val_nn = NN)
+   Index Cond: (val_nn = 10)
 (2 rows)
 
 SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM 10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE val_nn IS NOT DISTINCT FROM 10;
-Index Scan using dist_tab_nn_idx on dist_tab  (cost=0.13..8.15 rows=1 width=4)
-  Index Cond: (val_nn = NN)
+Index Scan using dist_tab_nn_idx on dist_tab  (cost=N.NN..N.NN rows=1 width=4)
+  Index Cond: (val_nn = 10)
  id 
 ----
   1
@@ -1148,7 +1148,7 @@ SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM 20;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM 20;
-Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
   Filter: (val_null IS DISTINCT FROM 20)
                 QUERY PLAN                
 ------------------------------------------
@@ -1159,7 +1159,7 @@ Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
 SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM 20;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM 20;
-Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
   Filter: (val_null IS DISTINCT FROM 20)
  id 
 ----
@@ -1175,7 +1175,7 @@ SELECT id FROM dist_tab WHERE row_nn IS DISTINCT FROM ROW(1, 5)::dist_row_t;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE row_nn IS DISTINCT FROM ROW(1, 5)::dist_row_t;
-Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
   Filter: (row_nn <> '(1,5)'::dist_row_t)
                 QUERY PLAN                 
 -------------------------------------------
@@ -1187,7 +1187,7 @@ Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
 SELECT id FROM dist_tab WHERE row_nn IS DISTINCT FROM ROW(1, 5)::dist_row_t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE row_nn IS DISTINCT FROM ROW(1, 5)::dist_row_t;
-Seq Scan on dist_tab  (cost=0.00..1.04 rows=2 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
   Filter: (row_nn <> '(1,5)'::dist_row_t)
  id 
 ----
@@ -1204,11 +1204,11 @@ SELECT * FROM dist_tab t1 JOIN dist_tab t2 ON t1.val_nn IS NOT DISTINCT FROM t2.
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM dist_tab t1 JOIN dist_tab t2 ON t1.val_nn IS NOT DISTINCT FROM t2.val_nn;
-Hash Join  (cost=1.07..2.14 rows=3 width=78)
+Hash Join  (cost=N.NN..N.NN rows=3 width=78)
   Hash Cond: (t1.val_nn = t2.val_nn)
-  ->  Seq Scan on dist_tab t1  (cost=0.00..1.03 rows=3 width=39)
-  ->  Hash  (cost=1.03..1.03 rows=3 width=39)
-        ->  Seq Scan on dist_tab t2  (cost=0.00..1.03 rows=3 width=39)
+  ->  Seq Scan on dist_tab t1  (cost=N.NN..N.NN rows=3 width=39)
+  ->  Hash  (cost=N.NN..N.NN rows=3 width=39)
+        ->  Seq Scan on dist_tab t2  (cost=N.NN..N.NN rows=3 width=39)
               QUERY PLAN              
 --------------------------------------
  Hash Join
@@ -1221,11 +1221,11 @@ Hash Join  (cost=1.07..2.14 rows=3 width=78)
 SELECT * FROM dist_tab t1 JOIN dist_tab t2 ON t1.val_nn IS NOT DISTINCT FROM t2.val_nn;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM dist_tab t1 JOIN dist_tab t2 ON t1.val_nn IS NOT DISTINCT FROM t2.val_nn;
-Hash Join  (cost=1.07..2.14 rows=3 width=78)
+Hash Join  (cost=N.NN..N.NN rows=3 width=78)
   Hash Cond: (t1.val_nn = t2.val_nn)
-  ->  Seq Scan on dist_tab t1  (cost=0.00..1.03 rows=3 width=39)
-  ->  Hash  (cost=1.03..1.03 rows=3 width=39)
-        ->  Seq Scan on dist_tab t2  (cost=0.00..1.03 rows=3 width=39)
+  ->  Seq Scan on dist_tab t1  (cost=N.NN..N.NN rows=3 width=39)
+  ->  Hash  (cost=N.NN..N.NN rows=3 width=39)
+        ->  Seq Scan on dist_tab t2  (cost=N.NN..N.NN rows=3 width=39)
  id | val_nn | val_null | row_nn | id | val_nn | val_null | row_nn 
 ----+--------+----------+--------+----+--------+----------+--------
   1 |     10 |       10 | (1,1)  |  1 |     10 |       10 | (1,1)
@@ -1240,7 +1240,7 @@ SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM NULL::INT;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=2 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
   Filter: (val_null IS NOT NULL)
             QUERY PLAN            
 ----------------------------------
@@ -1251,7 +1251,7 @@ Seq Scan on dist_tab  (cost=0.00..1.03 rows=2 width=4)
 SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE val_null IS DISTINCT FROM NULL::INT;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=2 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=2 width=4)
   Filter: (val_null IS NOT NULL)
  id 
 ----
@@ -1265,7 +1265,7 @@ SELECT id FROM dist_tab WHERE val_null IS NOT DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE val_null IS NOT DISTINCT FROM NULL::INT;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=1 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (val_null IS NULL)
           QUERY PLAN          
 ------------------------------
@@ -1276,7 +1276,7 @@ Seq Scan on dist_tab  (cost=0.00..1.03 rows=1 width=4)
 SELECT id FROM dist_tab WHERE val_null IS NOT DISTINCT FROM NULL::INT;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE val_null IS NOT DISTINCT FROM NULL::INT;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=1 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (val_null IS NULL)
  id 
 ----
@@ -1292,7 +1292,7 @@ SELECT id FROM dist_tab WHERE (val_null, val_null) IS DISTINCT FROM NULL::RECORD
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE (val_null, val_null) IS DISTINCT FROM NULL::RECORD;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=3 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=3 width=4)
   Filter: (ROW(val_null, val_null) IS DISTINCT FROM NULL)
                         QUERY PLAN                         
 -----------------------------------------------------------
@@ -1303,7 +1303,7 @@ Seq Scan on dist_tab  (cost=0.00..1.03 rows=3 width=4)
 SELECT id FROM dist_tab WHERE (val_null, val_null) IS DISTINCT FROM NULL::RECORD;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE (val_null, val_null) IS DISTINCT FROM NULL::RECORD;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=3 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=3 width=4)
   Filter: (ROW(val_null, val_null) IS DISTINCT FROM NULL)
  id 
 ----
@@ -1320,7 +1320,7 @@ SELECT id FROM dist_tab WHERE (val_null, val_null) IS NOT DISTINCT FROM NULL::RE
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM dist_tab WHERE (val_null, val_null) IS NOT DISTINCT FROM NULL::RECORD;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=1 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (ROW(val_null, val_null) IS NOT DISTINCT FROM NULL)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -1331,7 +1331,7 @@ Seq Scan on dist_tab  (cost=0.00..1.03 rows=1 width=4)
 SELECT id FROM dist_tab WHERE (val_null, val_null) IS NOT DISTINCT FROM NULL::RECORD;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM dist_tab WHERE (val_null, val_null) IS NOT DISTINCT FROM NULL::RECORD;
-Seq Scan on dist_tab  (cost=0.00..1.03 rows=1 width=4)
+Seq Scan on dist_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (ROW(val_null, val_null) IS NOT DISTINCT FROM NULL)
  id 
 ----
@@ -1347,13 +1347,13 @@ CREATE TABLE bool_tab (id int, flag_nn boolean NOT NULL, flag_null boolean);
 INSERT INTO bool_tab VALUES (1, true,  true);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO bool_tab VALUES (1, true,  true);
-Insert on bool_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=6)
+Insert on bool_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=6)
 INSERT INTO bool_tab VALUES (2, false, NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO bool_tab VALUES (2, false, NULL);
-Insert on bool_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=6)
+Insert on bool_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=6)
 CREATE INDEX bool_tab_nn_idx ON bool_tab (flag_nn);
 ANALYZE bool_tab;
 -- Ensure that the predicate folds to constant FALSE
@@ -1362,7 +1362,7 @@ SELECT id FROM bool_tab WHERE flag_nn IS UNKNOWN;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM bool_tab WHERE flag_nn IS UNKNOWN;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on bool_tab
   One-Time Filter: false
           QUERY PLAN          
@@ -1375,7 +1375,7 @@ Result  (cost=0.00..0.00 rows=0 width=0)
 SELECT id FROM bool_tab WHERE flag_nn IS UNKNOWN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM bool_tab WHERE flag_nn IS UNKNOWN;
-Result  (cost=0.00..0.00 rows=0 width=0)
+Result  (cost=N.NN..N.NN rows=0 width=0)
   Replaces: Scan on bool_tab
   One-Time Filter: false
  id 
@@ -1388,7 +1388,7 @@ SELECT id FROM bool_tab WHERE flag_nn IS NOT UNKNOWN;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM bool_tab WHERE flag_nn IS NOT UNKNOWN;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=2 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=2 width=4)
       QUERY PLAN      
 ----------------------
  Seq Scan on bool_tab
@@ -1397,7 +1397,7 @@ Seq Scan on bool_tab  (cost=0.00..1.02 rows=2 width=4)
 SELECT id FROM bool_tab WHERE flag_nn IS NOT UNKNOWN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM bool_tab WHERE flag_nn IS NOT UNKNOWN;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=2 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=2 width=4)
  id 
 ----
   1
@@ -1410,7 +1410,7 @@ SELECT id FROM bool_tab WHERE flag_nn IS TRUE;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM bool_tab WHERE flag_nn IS TRUE;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: flag_nn
       QUERY PLAN      
 ----------------------
@@ -1421,7 +1421,7 @@ Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
 SELECT id FROM bool_tab WHERE flag_nn IS TRUE;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM bool_tab WHERE flag_nn IS TRUE;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: flag_nn
  id 
 ----
@@ -1435,7 +1435,7 @@ SELECT id FROM bool_tab WHERE flag_nn IS NOT FALSE;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM bool_tab WHERE flag_nn IS NOT FALSE;
-Index Scan using bool_tab_nn_idx on bool_tab  (cost=0.13..8.14 rows=1 width=4)
+Index Scan using bool_tab_nn_idx on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (flag_nn = true)
                   QUERY PLAN                  
 ----------------------------------------------
@@ -1446,7 +1446,7 @@ Index Scan using bool_tab_nn_idx on bool_tab  (cost=0.13..8.14 rows=1 width=4)
 SELECT id FROM bool_tab WHERE flag_nn IS NOT FALSE;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM bool_tab WHERE flag_nn IS NOT FALSE;
-Index Scan using bool_tab_nn_idx on bool_tab  (cost=0.13..8.14 rows=1 width=4)
+Index Scan using bool_tab_nn_idx on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (flag_nn = true)
  id 
 ----
@@ -1460,7 +1460,7 @@ SELECT id FROM bool_tab WHERE flag_nn IS FALSE;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM bool_tab WHERE flag_nn IS FALSE;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (NOT flag_nn)
        QUERY PLAN        
 -------------------------
@@ -1471,7 +1471,7 @@ Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
 SELECT id FROM bool_tab WHERE flag_nn IS FALSE;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM bool_tab WHERE flag_nn IS FALSE;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (NOT flag_nn)
  id 
 ----
@@ -1485,7 +1485,7 @@ SELECT id FROM bool_tab WHERE flag_nn IS NOT TRUE;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM bool_tab WHERE flag_nn IS NOT TRUE;
-Index Scan using bool_tab_nn_idx on bool_tab  (cost=0.13..8.14 rows=1 width=4)
+Index Scan using bool_tab_nn_idx on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (flag_nn = false)
                   QUERY PLAN                  
 ----------------------------------------------
@@ -1496,7 +1496,7 @@ Index Scan using bool_tab_nn_idx on bool_tab  (cost=0.13..8.14 rows=1 width=4)
 SELECT id FROM bool_tab WHERE flag_nn IS NOT TRUE;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM bool_tab WHERE flag_nn IS NOT TRUE;
-Index Scan using bool_tab_nn_idx on bool_tab  (cost=0.13..8.14 rows=1 width=4)
+Index Scan using bool_tab_nn_idx on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (flag_nn = false)
  id 
 ----
@@ -1510,7 +1510,7 @@ SELECT id FROM bool_tab WHERE flag_null IS UNKNOWN;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id FROM bool_tab WHERE flag_null IS UNKNOWN;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (flag_null IS UNKNOWN)
             QUERY PLAN            
 ----------------------------------
@@ -1521,7 +1521,7 @@ Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
 SELECT id FROM bool_tab WHERE flag_null IS UNKNOWN;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id FROM bool_tab WHERE flag_null IS UNKNOWN;
-Seq Scan on bool_tab  (cost=0.00..1.02 rows=1 width=4)
+Seq Scan on bool_tab  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (flag_null IS UNKNOWN)
  id 
 ----

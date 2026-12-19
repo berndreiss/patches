@@ -9,8 +9,8 @@ CREATE TABLE tbl_include_reg (c1 int, c2 int, c3 int, c4 box);
 INSERT INTO tbl_include_reg SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl_include_reg SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl_include_reg  (cost=0.00..0.15 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.15 rows=10 width=44)
+Insert on tbl_include_reg  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 CREATE INDEX tbl_include_reg_idx ON tbl_include_reg (c1, c2) INCLUDE (c3, c4);
 -- duplicate column is pretty pointless, but we allow it anyway
 CREATE INDEX ON tbl_include_reg (c1, c2) INCLUDE (c1, c3);
@@ -21,12 +21,12 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_indexdef(i.indexrelid)
 FROM pg_index i JOIN pg_class c ON i.indexrelid = c.oid
 WHERE i.indrelid = 'tbl_include_reg'::regclass ORDER BY c.relname;
-Sort  (cost=16.49..16.49 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: c.relname
-  ->  Nested Loop  (cost=0.42..16.48 rows=1 width=96)
-        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=0.15..8.17 rows=1 width=4)
-              Index Cond: (indrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=N.NN..N.NN rows=1 width=4)
+              Index Cond: (indrelid = '20806'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = i.indexrelid)
                                                 pg_get_indexdef                                                
 ---------------------------------------------------------------------------------------------------------------
@@ -45,41 +45,41 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(tbl_include_reg_idx)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=9.44..9.45 rows=1 width=132)
+Sort  (cost=N.NN..N.NN rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop Left Join  (cost=0.28..9.43 rows=1 width=132)
+  ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=132)
         Join Filter: (n.oid = c.relnamespace)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = 'tbl_include_reg_idx'::text)
               Filter: ((relname ~ '^(tbl_include_reg_idx)$'::text) AND pg_table_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=5 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = 'NN;
-Nested Loop Left Join  (cost=0.28..9.46 rows=1 width=144)
+WHERE c.oid = '20809';
+Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=23)
+        Index Cond: (oid = '20809'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
   pg_catalog.format_type(a.atttypid, a.atttypmod),
-  CASE WHEN a.attnum <= (SELECT i.indnkeyatts FROM pg_catalog.pg_index i WHERE i.indexrelid = 'NN) THEN 'yes' ELSE 'no' END AS is_key,
+  CASE WHEN a.attnum <= (SELECT i.indnkeyatts FROM pg_catalog.pg_index i WHERE i.indexrelid = '20809') THEN 'yes' ELSE 'no' END AS is_key,
   pg_catalog.pg_get_indexdef(a.attrelid, a.attnum, TRUE) AS indexdef
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+WHERE a.attrelid = '20809' AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=8.58..20.57 rows=3 width=162)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=162)
+  Index Cond: ((attrelid = '20809'::oid) AND (attnum > 0))
   Filter: (NOT attisdropped)
   InitPlan expr_1
-    ->  Index Scan using pg_index_indexrelid_index on pg_index i  (cost=0.27..8.29 rows=1 width=2)
-          Index Cond: (indexrelid = 'NN'::oid)
+    ->  Index Scan using pg_index_indexrelid_index on pg_index i  (cost=N.NN..N.NN rows=1 width=2)
+          Index Cond: (indexrelid = '20809'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get index details */
 SELECT i.indisunique, i.indisprimary, i.indisclustered, i.indisvalid,
@@ -89,30 +89,30 @@ i.indisreplident,
 i.indnullsnotdistinct,
   a.amname, c2.relname, pg_catalog.pg_get_expr(i.indpred, i.indrelid, true)
 FROM pg_catalog.pg_index i, pg_catalog.pg_class c, pg_catalog.pg_class c2, pg_catalog.pg_am a
-WHERE i.indexrelid = c.oid AND c.oid = 'NN AND c.relam = a.oid
+WHERE i.indexrelid = c.oid AND c.oid = '20809' AND c.relam = a.oid
 AND i.indrelid = c2.oid;
-Nested Loop  (cost=0.82..46.98 rows=1 width=168)
+Nested Loop  (cost=N.NN..NN.NN rows=1 width=168)
   Join Filter: (a.oid = c.relam)
-  ->  Nested Loop  (cost=0.82..24.90 rows=1 width=115)
-        ->  Nested Loop  (cost=0.55..16.59 rows=1 width=51)
-              ->  Index Scan using pg_index_indexrelid_index on pg_index i  (cost=0.27..8.29 rows=1 width=47)
-                    Index Cond: (indexrelid = 'NN'::oid)
-              ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
-                    Index Cond: (oid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c2  (cost=0.28..8.29 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=115)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=51)
+              ->  Index Scan using pg_index_indexrelid_index on pg_index i  (cost=N.NN..N.NN rows=1 width=47)
+                    Index Cond: (indexrelid = '20809'::oid)
+              ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
+                    Index Cond: (oid = '20809'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c2  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = i.indrelid)
-  ->  Seq Scan on pg_am a  (cost=0.00..1.07 rows=7 width=68)
+  ->  Seq Scan on pg_am a  (cost=N.NN..N.NN rows=7 width=68)
   SubPlan exists_1
-    ->  Bitmap Heap Scan on pg_constraint  (cost=4.30..10.46 rows=1 width=0)
+    ->  Bitmap Heap Scan on pg_constraint  (cost=N.NN..NN.NN rows=1 width=0)
           Recheck Cond: (conrelid = i.indrelid)
           Filter: (condeferrable AND (conindid = i.indexrelid) AND (contype = ANY ('{p,u,x}'::"char"[])))
-          ->  Bitmap Index Scan on pg_constraint_conrelid_contypid_conname_index  (cost=0.00..4.29 rows=3 width=0)
+          ->  Bitmap Index Scan on pg_constraint_conrelid_contypid_conname_index  (cost=N.NN..N.NN rows=3 width=0)
                 Index Cond: (conrelid = i.indrelid)
   SubPlan exists_2
-    ->  Bitmap Heap Scan on pg_constraint pg_constraint_1  (cost=4.30..10.46 rows=1 width=0)
+    ->  Bitmap Heap Scan on pg_constraint pg_constraint_1  (cost=N.NN..NN.NN rows=1 width=0)
           Recheck Cond: (conrelid = i.indrelid)
           Filter: (condeferred AND (conindid = i.indexrelid) AND (contype = ANY ('{p,u,x}'::"char"[])))
-          ->  Bitmap Index Scan on pg_constraint_conrelid_contypid_conname_index  (cost=0.00..4.29 rows=3 width=0)
+          ->  Bitmap Index Scan on pg_constraint_conrelid_contypid_conname_index  (cost=N.NN..N.NN rows=3 width=0)
                 Index Cond: (conrelid = i.indrelid)
   Index "public.tbl_include_reg_idx"
  Column |  Type   | Key? | Definition 
@@ -128,8 +128,8 @@ CREATE TABLE tbl_include_unique1 (c1 int, c2 int, c3 int, c4 box);
 INSERT INTO tbl_include_unique1 SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl_include_unique1 SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl_include_unique1  (cost=0.00..0.15 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.15 rows=10 width=44)
+Insert on tbl_include_unique1  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 CREATE UNIQUE INDEX tbl_include_unique1_idx_unique ON tbl_include_unique1 using btree (c1, c2) INCLUDE (c3, c4);
 ALTER TABLE tbl_include_unique1 add UNIQUE USING INDEX tbl_include_unique1_idx_unique;
 ALTER TABLE tbl_include_unique1 add UNIQUE (c1, c2) INCLUDE (c3, c4);
@@ -140,12 +140,12 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_indexdef(i.indexrelid)
 FROM pg_index i JOIN pg_class c ON i.indexrelid = c.oid
 WHERE i.indrelid = 'tbl_include_unique1'::regclass ORDER BY c.relname;
-Sort  (cost=16.49..16.49 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: c.relname
-  ->  Nested Loop  (cost=0.42..16.48 rows=1 width=96)
-        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=0.15..8.17 rows=1 width=4)
-              Index Cond: (indrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=N.NN..N.NN rows=1 width=4)
+              Index Cond: (indrelid = '20811'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = i.indexrelid)
                                                        pg_get_indexdef                                                       
 -----------------------------------------------------------------------------------------------------------------------------
@@ -158,8 +158,8 @@ CREATE TABLE tbl_include_unique2 (c1 int, c2 int, c3 int, c4 box);
 INSERT INTO tbl_include_unique2 SELECT 1, 2, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl_include_unique2 SELECT 1, 2, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl_include_unique2  (cost=0.00..0.13 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.13 rows=10 width=44)
+Insert on tbl_include_unique2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 CREATE UNIQUE INDEX tbl_include_unique2_idx_unique ON tbl_include_unique2 using btree (c1, c2) INCLUDE (c3, c4);
 ERROR:  could not create unique index "tbl_include_unique2_idx_unique"
 DETAIL:  Key (c1, c2)=(1, 2) is duplicated.
@@ -171,8 +171,8 @@ CREATE TABLE tbl_include_pk (c1 int, c2 int, c3 int, c4 box);
 INSERT INTO tbl_include_pk SELECT 1, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl_include_pk SELECT 1, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl_include_pk  (cost=0.00..0.15 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.15 rows=10 width=44)
+Insert on tbl_include_pk  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 ALTER TABLE tbl_include_pk add PRIMARY KEY (c1, c2) INCLUDE (c3, c4);
 SELECT pg_get_indexdef(i.indexrelid)
 FROM pg_index i JOIN pg_class c ON i.indexrelid = c.oid
@@ -181,12 +181,12 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_indexdef(i.indexrelid)
 FROM pg_index i JOIN pg_class c ON i.indexrelid = c.oid
 WHERE i.indrelid = 'tbl_include_pk'::regclass ORDER BY c.relname;
-Sort  (cost=16.49..16.49 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: c.relname
-  ->  Nested Loop  (cost=0.42..16.48 rows=1 width=96)
-        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=0.15..8.17 rows=1 width=4)
-              Index Cond: (indrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=N.NN..N.NN rows=1 width=4)
+              Index Cond: (indrelid = '20824'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = i.indexrelid)
                                             pg_get_indexdef                                             
 --------------------------------------------------------------------------------------------------------
@@ -197,8 +197,8 @@ CREATE TABLE tbl_include_box (c1 int, c2 int, c3 int, c4 box);
 INSERT INTO tbl_include_box SELECT 1, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl_include_box SELECT 1, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl_include_box  (cost=0.00..0.15 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.15 rows=10 width=44)
+Insert on tbl_include_box  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 CREATE UNIQUE INDEX tbl_include_box_idx_unique ON tbl_include_box using btree (c1, c2) INCLUDE (c3, c4);
 ALTER TABLE tbl_include_box add PRIMARY KEY USING INDEX tbl_include_box_idx_unique;
 SELECT pg_get_indexdef(i.indexrelid)
@@ -208,12 +208,12 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_indexdef(i.indexrelid)
 FROM pg_index i JOIN pg_class c ON i.indexrelid = c.oid
 WHERE i.indrelid = 'tbl_include_box'::regclass ORDER BY c.relname;
-Sort  (cost=16.49..16.49 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: c.relname
-  ->  Nested Loop  (cost=0.42..16.48 rows=1 width=96)
-        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=0.15..8.17 rows=1 width=4)
-              Index Cond: (indrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=N.NN..N.NN rows=1 width=4)
+              Index Cond: (indrelid = '20831'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = i.indexrelid)
                                                 pg_get_indexdef                                                 
 ----------------------------------------------------------------------------------------------------------------
@@ -225,8 +225,8 @@ CREATE TABLE tbl_include_box_pk (c1 int, c2 int, c3 int, c4 box);
 INSERT INTO tbl_include_box_pk SELECT 1, 2, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl_include_box_pk SELECT 1, 2, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl_include_box_pk  (cost=0.00..0.13 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.13 rows=10 width=44)
+Insert on tbl_include_box_pk  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 ALTER TABLE tbl_include_box_pk add PRIMARY KEY (c1, c2) INCLUDE (c3, c4);
 ERROR:  could not create unique index "tbl_include_box_pk_pkey"
 DETAIL:  Key (c1, c2)=(1, 2) is duplicated.
@@ -238,8 +238,8 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box,
 SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
-Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 width=67)
-  Index Cond: (indrelid = 'NN'::oid)
+Index Scan using pg_index_indrelid_index on pg_index  (cost=N.NN..N.NN rows=1 width=67)
+  Index Cond: (indrelid = '20845'::oid)
  indexrelid | indnatts | indnkeyatts | indisunique | indisprimary | indkey  | indclass  
 ------------+----------+-------------+-------------+--------------+---------+-----------
  covering   |        4 |           2 | t           | f            | 1 2 3 4 | 1978 1978
@@ -248,8 +248,8 @@ Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 wi
 SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid;
-Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=0.27..8.29 rows=1 width=119)
-  Index Cond: (conrelid = 'NN'::oid)
+Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=N.NN..N.NN rows=1 width=119)
+  Index Cond: (conrelid = '20845'::oid)
        pg_get_constraintdef       | conname  | conkey 
 ----------------------------------+----------+--------
  UNIQUE (c1, c2) INCLUDE (c3, c4) | covering | {1,2}
@@ -265,8 +265,8 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box,
 SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
-Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 width=67)
-  Index Cond: (indrelid = 'NN'::oid)
+Index Scan using pg_index_indrelid_index on pg_index  (cost=N.NN..N.NN rows=1 width=67)
+  Index Cond: (indrelid = '20850'::oid)
  indexrelid | indnatts | indnkeyatts | indisunique | indisprimary | indkey  | indclass  
 ------------+----------+-------------+-------------+--------------+---------+-----------
  covering   |        4 |           2 | t           | t            | 1 2 3 4 | 1978 1978
@@ -275,8 +275,8 @@ Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 wi
 SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid AND contype = 'p';
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid AND contype = 'p';
-Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=0.27..8.29 rows=1 width=119)
-  Index Cond: (conrelid = 'NN'::oid)
+Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=N.NN..N.NN rows=1 width=119)
+  Index Cond: (conrelid = '20850'::oid)
   Filter: (contype = 'p'::"char")
          pg_get_constraintdef          | conname  | conkey 
 ---------------------------------------+----------+--------
@@ -293,16 +293,16 @@ DETAIL:  Failing row contains (1, null, 3, (4,4),(4,4)).
 INSERT INTO tbl SELECT x, 2*x, NULL, NULL FROM generate_series(1,300) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl SELECT x, 2*x, NULL, NULL FROM generate_series(1,300) AS x;
-Insert on tbl  (cost=0.00..3.75 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..3.75 rows=300 width=44)
+Insert on tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=300 width=44)
 explain (costs off)
 select * from tbl where (c1,c2,c3) < (2,5,1);
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select * from tbl where (c1,c2,c3) < (2,5,1);
-Bitmap Heap Scan on tbl  (cost=11.20..27.80 rows=377 width=44)
+Bitmap Heap Scan on tbl  (cost=NN.NN..NN.NN rows=377 width=44)
   Filter: (ROW(c1, c2, c3) < ROW(2, 5, 1))
-  ->  Bitmap Index Scan on covering  (cost=0.00..11.11 rows=377 width=0)
+  ->  Bitmap Index Scan on covering  (cost=N.NN..NN.NN rows=377 width=0)
         Index Cond: (ROW(c1, c2) <= ROW(2, 5))
                    QUERY PLAN                   
 ------------------------------------------------
@@ -315,9 +315,9 @@ Bitmap Heap Scan on tbl  (cost=11.20..27.80 rows=377 width=44)
 select * from tbl where (c1,c2,c3) < (2,5,1);
 INFO:  duration: N ms  plan:
 Query Text: select * from tbl where (c1,c2,c3) < (2,5,1);
-Bitmap Heap Scan on tbl  (cost=11.20..27.80 rows=377 width=44)
+Bitmap Heap Scan on tbl  (cost=NN.NN..NN.NN rows=377 width=44)
   Filter: (ROW(c1, c2, c3) < ROW(2, 5, 1))
-  ->  Bitmap Index Scan on covering  (cost=0.00..11.11 rows=377 width=0)
+  ->  Bitmap Index Scan on covering  (cost=N.NN..NN.NN rows=377 width=0)
         Index Cond: (ROW(c1, c2) <= ROW(2, 5))
  c1 | c2 | c3 | c4 
 ----+----+----+----
@@ -332,8 +332,8 @@ select * from tbl where (c1,c2,c3) < (262,1,1) limit 1;
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select * from tbl where (c1,c2,c3) < (262,1,1) limit 1;
-Limit  (cost=0.28..0.43 rows=1 width=44)
-  ->  Index Only Scan using covering on tbl  (cost=0.28..57.70 rows=377 width=44)
+Limit  (cost=N.NN..N.NN rows=1 width=44)
+  ->  Index Only Scan using covering on tbl  (cost=N.NN..NN.NN rows=377 width=44)
         Index Cond: (ROW(c1, c2) <= ROW(262, 1))
         Filter: (ROW(c1, c2, c3) < ROW(262, 1, 1))
                      QUERY PLAN                     
@@ -347,8 +347,8 @@ Limit  (cost=0.28..0.43 rows=1 width=44)
 select * from tbl where (c1,c2,c3) < (262,1,1) limit 1;
 INFO:  duration: N ms  plan:
 Query Text: select * from tbl where (c1,c2,c3) < (262,1,1) limit 1;
-Limit  (cost=0.28..0.43 rows=1 width=44)
-  ->  Index Only Scan using covering on tbl  (cost=0.28..57.70 rows=377 width=44)
+Limit  (cost=N.NN..N.NN rows=1 width=44)
+  ->  Index Only Scan using covering on tbl  (cost=N.NN..NN.NN rows=377 width=44)
         Index Cond: (ROW(c1, c2) <= ROW(262, 1))
         Filter: (ROW(c1, c2, c3) < ROW(262, 1, 1))
  c1 | c2 | c3 | c4 
@@ -363,8 +363,8 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box,
 SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
-Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 width=67)
-  Index Cond: (indrelid = 'NN'::oid)
+Index Scan using pg_index_indrelid_index on pg_index  (cost=N.NN..N.NN rows=1 width=67)
+  Index Cond: (indrelid = '20857'::oid)
      indexrelid      | indnatts | indnkeyatts | indisunique | indisprimary | indkey  | indclass  
 ---------------------+----------+-------------+-------------+--------------+---------+-----------
  tbl_c1_c2_c3_c4_key |        4 |           2 | t           | f            | 1 2 3 4 | 1978 1978
@@ -373,8 +373,8 @@ Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 wi
 SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid;
-Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=0.27..8.29 rows=1 width=119)
-  Index Cond: (conrelid = 'NN'::oid)
+Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=N.NN..N.NN rows=1 width=119)
+  Index Cond: (conrelid = '20857'::oid)
        pg_get_constraintdef       |       conname       | conkey 
 ----------------------------------+---------------------+--------
  UNIQUE (c1, c2) INCLUDE (c3, c4) | tbl_c1_c2_c3_c4_key | {1,2}
@@ -390,8 +390,8 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box,
 SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
-Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 width=67)
-  Index Cond: (indrelid = 'NN'::oid)
+Index Scan using pg_index_indrelid_index on pg_index  (cost=N.NN..N.NN rows=1 width=67)
+  Index Cond: (indrelid = '20862'::oid)
  indexrelid | indnatts | indnkeyatts | indisunique | indisprimary | indkey  | indclass  
 ------------+----------+-------------+-------------+--------------+---------+-----------
  tbl_pkey   |        4 |           2 | t           | t            | 1 2 3 4 | 1978 1978
@@ -400,8 +400,8 @@ Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 wi
 SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid AND contype = 'p';
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid AND contype = 'p';
-Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=0.27..8.29 rows=1 width=119)
-  Index Cond: (conrelid = 'NN'::oid)
+Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=N.NN..N.NN rows=1 width=119)
+  Index Cond: (conrelid = '20862'::oid)
   Filter: (contype = 'p'::"char")
          pg_get_constraintdef          | conname  | conkey 
 ---------------------------------------+----------+--------
@@ -418,16 +418,16 @@ DETAIL:  Failing row contains (1, null, 3, (4,4),(4,4)).
 INSERT INTO tbl SELECT x, 2*x, NULL, NULL FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl SELECT x, 2*x, NULL, NULL FROM generate_series(1,10) AS x;
-Insert on tbl  (cost=0.00..0.13 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.13 rows=10 width=44)
+Insert on tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 DROP TABLE tbl;
 CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box,
 				EXCLUDE USING btree (c1 WITH =) INCLUDE(c3,c4));
 SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexrelid::regclass, indnatts, indnkeyatts, indisunique, indisprimary, indkey, indclass FROM pg_index WHERE indrelid = 'tbl'::regclass::oid;
-Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 width=67)
-  Index Cond: (indrelid = 'NN'::oid)
+Index Scan using pg_index_indrelid_index on pg_index  (cost=N.NN..N.NN rows=1 width=67)
+  Index Cond: (indrelid = '20869'::oid)
     indexrelid     | indnatts | indnkeyatts | indisunique | indisprimary | indkey | indclass 
 -------------------+----------+-------------+-------------+--------------+--------+----------
  tbl_c1_c3_c4_excl |        3 |           1 | f           | f            | 1 3 4  | 1978
@@ -436,8 +436,8 @@ Index Scan using pg_index_indrelid_index on pg_index  (cost=0.15..8.17 rows=1 wi
 SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_get_constraintdef(oid), conname, conkey FROM pg_constraint WHERE conrelid = 'tbl'::regclass::oid;
-Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=0.27..8.29 rows=1 width=119)
-  Index Cond: (conrelid = 'NN'::oid)
+Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint  (cost=N.NN..N.NN rows=1 width=119)
+  Index Cond: (conrelid = '20869'::oid)
                pg_get_constraintdef               |      conname      | conkey 
 --------------------------------------------------+-------------------+--------
  EXCLUDE USING btree (c1 WITH =) INCLUDE (c3, c4) | tbl_c1_c3_c4_excl | {1}
@@ -450,8 +450,8 @@ DETAIL:  Key (c1)=(1) conflicts with existing key (c1)=(1).
 INSERT INTO tbl SELECT x, 2*x, NULL, NULL FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl SELECT x, 2*x, NULL, NULL FROM generate_series(1,10) AS x;
-Insert on tbl  (cost=0.00..0.13 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.13 rows=10 width=44)
+Insert on tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 DROP TABLE tbl;
 /*
  * 3.0 Test ALTER TABLE DROP COLUMN.
@@ -462,18 +462,18 @@ CREATE UNIQUE INDEX tbl_idx ON tbl using btree(c1, c2, c3, c4);
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
                                 indexdef                                
@@ -485,18 +485,18 @@ ALTER TABLE tbl DROP COLUMN c3;
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
  indexdef 
@@ -514,18 +514,18 @@ CREATE UNIQUE INDEX tbl_idx ON tbl using btree(c1, c2) INCLUDE(c3,c4);
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
                                     indexdef                                     
@@ -537,18 +537,18 @@ ALTER TABLE tbl DROP COLUMN c3;
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
  indexdef 
@@ -565,18 +565,18 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box, UNIQUE(c1, c2) INCLUDE(c3,c4));
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
                                           indexdef                                           
@@ -588,18 +588,18 @@ ALTER TABLE tbl DROP COLUMN c3;
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
  indexdef 
@@ -610,18 +610,18 @@ ALTER TABLE tbl DROP COLUMN c1;
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
  indexdef 
@@ -650,24 +650,24 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box, UNIQUE(c1, c2) INCLUDE(c3,c4));
 INSERT INTO tbl SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,1000) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,1000) AS x;
-Insert on tbl  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..15.00 rows=1000 width=44)
+Insert on tbl  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..NN.NN rows=1000 width=44)
 CREATE UNIQUE INDEX CONCURRENTLY on tbl (c1, c2) INCLUDE (c3, c4);
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
                                           indexdef                                           
@@ -684,18 +684,18 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box, UNIQUE(c1, c2) INCLUDE(c3,c4));
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
                                           indexdef                                           
@@ -707,18 +707,18 @@ ALTER TABLE tbl DROP COLUMN c3;
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
  indexdef 
@@ -730,18 +730,18 @@ ERROR:  relation "tbl_c1_c2_c3_c4_key" does not exist
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
  indexdef 
@@ -752,18 +752,18 @@ ALTER TABLE tbl DROP COLUMN c1;
 SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
 INFO:  duration: N ms  plan:
 Query Text: SELECT indexdef FROM pg_indexes WHERE tablename = 'tbl' ORDER BY indexname;
-Sort  (cost=18.40..18.40 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: i.relname
-  ->  Nested Loop  (cost=4.71..18.39 rows=1 width=96)
-        ->  Nested Loop  (cost=4.44..17.68 rows=1 width=4)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
                     Index Cond: (relname = 'tbl'::name)
                     Filter: (relkind = ANY ('{r,m,p}'::"char"[]))
-              ->  Bitmap Heap Scan on pg_index x  (cost=4.16..9.36 rows=2 width=8)
+              ->  Bitmap Heap Scan on pg_index x  (cost=N.NN..N.NN rows=2 width=8)
                     Recheck Cond: (indrelid = c.oid)
-                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=0.00..4.16 rows=2 width=0)
+                    ->  Bitmap Index Scan on pg_index_indrelid_index  (cost=N.NN..N.NN rows=2 width=0)
                           Index Cond: (indrelid = c.oid)
-        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=0.28..0.71 rows=1 width=68)
+        ->  Index Scan using pg_class_oid_index on pg_class i  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = x.indexrelid)
               Filter: (relkind = ANY ('{i,I}'::"char"[]))
  indexdef 
@@ -794,40 +794,40 @@ CREATE TABLE tbl (c1 int, c2 int, c3 int, c4 box);
 INSERT INTO tbl SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl  (cost=0.00..0.15 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.15 rows=10 width=44)
+Insert on tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 CREATE UNIQUE INDEX tbl_idx_unique ON tbl using btree(c1, c2) INCLUDE (c3,c4);
-UPDATE tbl SET cN = NNN WHERE cN = N;
+UPDATE tbl SET c1 = 100 WHERE c1 = 2;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE tbl SET cN = NNN WHERE cN = N;
-Update on tbl  (cost=4.20..13.67 rows=0 width=0)
-  ->  Bitmap Heap Scan on tbl  (cost=4.20..13.67 rows=6 width=10)
-        Recheck Cond: (cN = N)
-        ->  Bitmap Index Scan on tbl_idx_unique  (cost=0.00..4.20 rows=6 width=0)
-              Index Cond: (cN = N)
-UPDATE tbl SET cN = N WHERE cN = N;
+Query Text: UPDATE tbl SET c1 = 100 WHERE c1 = 2;
+Update on tbl  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Bitmap Heap Scan on tbl  (cost=N.NN..NN.NN rows=6 width=10)
+        Recheck Cond: (c1 = 2)
+        ->  Bitmap Index Scan on tbl_idx_unique  (cost=N.NN..N.NN rows=6 width=0)
+              Index Cond: (c1 = 2)
+UPDATE tbl SET c1 = 1 WHERE c1 = 3;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE tbl SET cN = N WHERE cN = N;
-Update on tbl  (cost=4.20..13.67 rows=0 width=0)
-  ->  Bitmap Heap Scan on tbl  (cost=4.20..13.67 rows=6 width=10)
-        Recheck Cond: (cN = N)
-        ->  Bitmap Index Scan on tbl_idx_unique  (cost=0.00..4.20 rows=6 width=0)
-              Index Cond: (cN = N)
+Query Text: UPDATE tbl SET c1 = 1 WHERE c1 = 3;
+Update on tbl  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Bitmap Heap Scan on tbl  (cost=N.NN..NN.NN rows=6 width=10)
+        Recheck Cond: (c1 = 3)
+        ->  Bitmap Index Scan on tbl_idx_unique  (cost=N.NN..N.NN rows=6 width=0)
+              Index Cond: (c1 = 3)
 -- should fail
-UPDATE tbl SET cN = N WHERE cN = N;
+UPDATE tbl SET c2 = 2 WHERE c1 = 1;
 ERROR:  duplicate key value violates unique constraint "tbl_idx_unique"
 DETAIL:  Key (c1, c2)=(1, 2) already exists.
-UPDATE tbl SET cN = N;
+UPDATE tbl SET c3 = 1;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE tbl SET cN = N;
-Update on tbl  (cost=0.00..21.30 rows=0 width=0)
-  ->  Seq Scan on tbl  (cost=0.00..21.30 rows=1130 width=10)
-DELETE FROM tbl WHERE cN = N OR cN = NN;
+Query Text: UPDATE tbl SET c3 = 1;
+Update on tbl  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on tbl  (cost=N.NN..NN.NN rows=1130 width=10)
+DELETE FROM tbl WHERE c1 = 5 OR c3 = 12;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM tbl WHERE cN = N OR cN = NN;
-Delete on tbl  (cost=0.00..26.95 rows=0 width=0)
-  ->  Seq Scan on tbl  (cost=0.00..26.95 rows=11 width=6)
-        Filter: ((cN = N) OR (cN = NN))
+Query Text: DELETE FROM tbl WHERE c1 = 5 OR c3 = 12;
+Delete on tbl  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on tbl  (cost=N.NN..NN.NN rows=11 width=6)
+        Filter: ((c1 = 5) OR (c3 = 12))
 DROP TABLE tbl;
 /*
  * 9. Alter column type.
@@ -836,8 +836,8 @@ CREATE TABLE tbl (c1 int,c2 int, c3 int, c4 box, UNIQUE(c1, c2) INCLUDE(c3,c4));
 INSERT INTO tbl SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tbl SELECT x, 2*x, 3*x, box('4,4,4,4') FROM generate_series(1,10) AS x;
-Insert on tbl  (cost=0.00..0.15 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..0.15 rows=10 width=44)
+Insert on tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=44)
 ALTER TABLE tbl ALTER c1 TYPE bigint;
 ALTER TABLE tbl ALTER c3 TYPE bigint;
 \d tbl
@@ -851,26 +851,26 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(tbl)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_table_is_visible(c.oid)
 ORDER BY 2, 3;
-Sort  (cost=9.44..9.45 rows=1 width=132)
+Sort  (cost=N.NN..N.NN rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop Left Join  (cost=0.28..9.43 rows=1 width=132)
+  ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=132)
         Join Filter: (n.oid = c.relnamespace)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.32 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = 'tbl'::text)
               Filter: ((relname ~ '^(tbl)$'::text) AND pg_table_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=5 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = 'NN;
-Nested Loop Left Join  (cost=0.28..9.46 rows=1 width=144)
+WHERE c.oid = '20913';
+Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=23)
+        Index Cond: (oid = '20913'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -884,21 +884,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+WHERE a.attrelid = '20913' AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..70.29 rows=3 width=197)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=197)
+  Index Cond: ((attrelid = '20913'::oid) AND (attnum > 0))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=0.00..2.74 rows=1 width=32)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.74 rows=1 width=36)
+          ->  Seq Scan on pg_attrdef d  (cost=N.NN..N.NN rows=1 width=36)
                 Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N.NN..N.NN rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..N.NN rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -907,22 +907,22 @@ SELECT c2.relname, i.indisprimary, i.indisunique, i.indisclustered, i.indisvalid
   pg_catalog.pg_get_constraintdef(con.oid, true), contype, condeferrable, condeferred, i.indisreplident, c2.reltablespace, con.conperiod
 FROM pg_catalog.pg_class c, pg_catalog.pg_class c2, pg_catalog.pg_index i
   LEFT JOIN pg_catalog.pg_constraint con ON (conrelid = i.indrelid AND conindid = i.indexrelid AND contype IN ('p','u','x'))
-WHERE c.oid = 'NN AND c.oid = i.indrelid AND i.indexrelid = c2.oid
+WHERE c.oid = '20913' AND c.oid = i.indrelid AND i.indexrelid = c2.oid
 ORDER BY i.indisprimary DESC, c2.relname;
-Sort  (cost=33.10..33.10 rows=1 width=141)
+Sort  (cost=NN.NN..NN.NN rows=1 width=141)
   Sort Key: i.indisprimary DESC, c2.relname
-  ->  Nested Loop Left Join  (cost=0.97..33.09 rows=1 width=141)
+  ->  Nested Loop Left Join  (cost=N.NN..NN.NN rows=1 width=141)
         Join Filter: (con.conindid = i.indexrelid)
-        ->  Nested Loop  (cost=0.70..24.78 rows=1 width=81)
-              ->  Nested Loop  (cost=0.42..16.47 rows=1 width=13)
-                    ->  Index Only Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
-                          Index Cond: (oid = 'NN'::oid)
-                    ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=0.15..8.17 rows=1 width=13)
-                          Index Cond: (indrelid = 'NN'::oid)
-              ->  Index Scan using pg_class_oid_index on pg_class c2  (cost=0.28..8.29 rows=1 width=72)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=81)
+              ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=13)
+                    ->  Index Only Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+                          Index Cond: (oid = '20913'::oid)
+                    ->  Index Scan using pg_index_indrelid_index on pg_index i  (cost=N.NN..N.NN rows=1 width=13)
+                          Index Cond: (indrelid = '20913'::oid)
+              ->  Index Scan using pg_class_oid_index on pg_class c2  (cost=N.NN..N.NN rows=1 width=72)
                     Index Cond: (oid = i.indexrelid)
-        ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint con  (cost=0.27..8.29 rows=1 width=16)
-              Index Cond: (conrelid = 'NN'::oid)
+        ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint con  (cost=N.NN..N.NN rows=1 width=16)
+              Index Cond: (conrelid = '20913'::oid)
               Filter: (contype = ANY ('{p,u,x}'::"char"[]))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign key constraints for this table */
@@ -930,33 +930,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = 'NN AND r.contype = 'f'
-     AND conparentid = N
+WHERE r.conrelid = '20913' AND r.contype = 'f'
+     AND conparentid = 0
 ORDER BY conname
-Sort  (cost=8.31..8.31 rows=1 width=101)
+Sort  (cost=N.NN..N.NN rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
-        Index Cond: (conrelid = 'NN'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N.NN..N.NN rows=1 width=101)
+        Index Cond: (conrelid = '20913'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
-                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = N
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('20913')
+                     UNION ALL VALUES ('20913'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = 0
 ORDER BY conname;
-Sort  (cost=11.36..11.37 rows=1 width=100)
+Sort  (cost=NN.NN..NN.NN rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=0.00..11.35 rows=1 width=100)
+  ->  Nested Loop Semi Join  (cost=N.NN..NN.NN rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('tbl'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=0.00..11.08 rows=1 width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
-        ->  Append  (cost=0.00..0.13 rows=11 width=4)
-              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
-                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
-              ->  Result  (cost=0.00..0.01 rows=1 width=4)
+        ->  Seq Scan on pg_constraint c  (cost=N.NN..NN.NN rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+        ->  Append  (cost=N.NN..N.NN rows=11 width=4)
+              ->  ProjectSet  (cost=N.NN..N.NN rows=10 width=4)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -970,15 +970,15 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = 'NN ORDER BY 1;
-Sort  (cost=1.55..1.56 rows=1 width=193)
+WHERE pol.polrelid = '20913' ORDER BY 1;
+Sort  (cost=N.NN..N.NN rows=1 width=193)
   Sort Key: pol.polname
-  ->  Seq Scan on pg_policy pol  (cost=0.00..1.54 rows=1 width=193)
-        Filter: (polrelid = 'NN'::oid)
+  ->  Seq Scan on pg_policy pol  (cost=N.NN..N.NN rows=1 width=193)
+        Filter: (polrelid = '20913'::oid)
         SubPlan array_1
-          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
+          ->  Sort  (cost=N.NN..N.NN rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
+                ->  Seq Scan on pg_authid  (cost=N.NN..N.NN rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -989,12 +989,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = 'NN
+WHERE stxrelid = '20913'
 ORDER BY nsp, stxname;
-Sort  (cost=3.03..3.03 rows=1 width=141)
+Sort  (cost=N.NN..N.NN rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=0.00..3.02 rows=1 width=141)
-        Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=N.NN..N.NN rows=1 width=141)
+        Filter: (stxrelid = '20913'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -1003,7 +1003,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
+WHERE pc.oid ='20913' and pg_catalog.pg_relation_is_publishable('20913')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -1015,7 +1015,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = 'NN
+WHERE pr.prrelid = '20913'
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -1027,98 +1027,98 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('20913')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
+     (pr.prrelid = '20913' OR pr.prrelid = pg_catalog.pg_partition_root('20913')))
 ORDER BY 1;
-Unique  (cost=51.84..51.87 rows=3 width=128)
-  ->  Sort  (cost=51.84..51.85 rows=3 width=128)
+Unique  (cost=NN.NN..NN.NN rows=3 width=128)
+  ->  Sort  (cost=NN.NN..NN.NN rows=3 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=0.28..51.82 rows=3 width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
-                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
+        ->  Append  (cost=N.NN..NN.NN rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('tbl'::regclass)
-                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pn.pnnspid = pc.relnamespace)
-                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
+                                ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=68)
                                       Join Filter: (p.oid = pn.pnpubid)
-                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
-                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
-                                      Index Cond: (oid = 'NN'::oid)
-              ->  Nested Loop Anti Join  (cost=0.28..43.45 rows=1 width=128)
+                                      ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N.NN..N.NN rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N.NN..N.NN rows=1 width=4)
+                                      Index Cond: (oid = '20913'::oid)
+              ->  Nested Loop Anti Join  (cost=N.NN..NN.NN rows=1 width=128)
                     Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
-                    ->  Nested Loop  (cost=0.28..8.31 rows=1 width=144)
-                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=144)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=136)
                                 Join Filter: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
-                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
-                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
-                                Index Cond: (oid = 'NN'::oid)
-                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=N.NN..N.NN rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = '20913'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
+                                Index Cond: (oid = '20913'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=N.NN..N.NN rows=1 width=8)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
-                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
+                      ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+                            ->  Hash Join  (cost=NN.NN..NN.NN rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
-                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
+                                  ->  Function Scan on generate_series s  (cost=N.NN..NN.NN rows=1000 width=4)
+                                  ->  Hash  (cost=NN.NN..NN.NN rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
-                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('tbl'::regclass)
-                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
+                          ->  Nested Loop Anti Join  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pr_1.prpubid = p_2.oid)
-                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=N.NN..N.NN rows=1 width=68)
                                       Filter: puballtables
-                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
-                                      Filter: (prrelid = 'NN'::oid)
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=N.NN..N.NN rows=1 width=4)
+                                      Filter: (prrelid = '20913'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
+WHERE (pr.prrelid = '20913' OR pr.prrelid = pg_catalog.pg_partition_root('20913'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=0.02..0.03 rows=1 width=64)
+Sort  (cost=N.NN..N.NN rows=1 width=64)
   Sort Key: p.pubname
-  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
         Join Filter: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
-              Filter: (prexcept AND (prrelid = 'NN'::oid))
+        ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (prexcept AND (prrelid = '20913'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
+WHERE c.oid = i.inhparent AND i.inhrelid = '20913'
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=11.81..11.82 rows=1 width=8)
+Sort  (cost=NN.NN..NN.NN rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=0.28..11.80 rows=1 width=8)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=8)
-              Filter: (inhrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=8)
+              Filter: (inhrelid = '20913'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
+WHERE c.oid = i.inhrelid AND i.inhparent = '20913'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=11.82..11.82 rows=1 width=71)
+Sort  (cost=NN.NN..NN.NN rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=71)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=5)
-              Filter: (inhparent = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=5)
+              Filter: (inhparent = '20913'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
                 Table "public.tbl"
  Column |  Type   | Collation | Nullable | Default 
@@ -1139,28 +1139,28 @@ CREATE INDEX nametbl_c1_c2_idx ON nametbl (c2, c1) INCLUDE (c3);
 INSERT INTO nametbl VALUES(1, 'two', 3.0);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO nametbl VALUES(1, 'two', 3.0);
-Insert on nametbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=76)
+Insert on nametbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=76)
 VACUUM nametbl;
-SET enable_seqscan = N;
+SET enable_seqscan = 0;
 -- Ensure we get an index only scan plan
-EXPLAIN (COSTS OFF) SELECT c2, c1, c3 FROM nametbl WHERE cN = 'two' AND cN = N;
+EXPLAIN (COSTS OFF) SELECT c2, c1, c3 FROM nametbl WHERE c2 = 'two' AND c1 = 1;
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN (COSTS OFF) SELECT c2, c1, c3 FROM nametbl WHERE cN = 'two' AND cN = N;
-Index Only Scan using nametbl_c1_c2_idx on nametbl  (cost=0.12..4.14 rows=1 width=76)
-  Index Cond: ((cN = 'two'::name) AND (cN = N))
+Query Text: EXPLAIN (COSTS OFF) SELECT c2, c1, c3 FROM nametbl WHERE c2 = 'two' AND c1 = 1;
+Index Only Scan using nametbl_c1_c2_idx on nametbl  (cost=N.NN..N.NN rows=1 width=76)
+  Index Cond: ((c2 = 'two'::name) AND (c1 = 1))
                      QUERY PLAN                     
 ----------------------------------------------------
  Index Only Scan using nametbl_c1_c2_idx on nametbl
-   Index Cond: ((cN = 'two'::name) AND (cN = N))
+   Index Cond: ((c2 = 'two'::name) AND (c1 = 1))
 (2 rows)
 
 -- Validate the results look sane
-SELECT c2, c1, c3 FROM nametbl WHERE cN = 'two' AND cN = N;
+SELECT c2, c1, c3 FROM nametbl WHERE c2 = 'two' AND c1 = 1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT c2, c1, c3 FROM nametbl WHERE cN = 'two' AND cN = N;
-Index Only Scan using nametbl_c1_c2_idx on nametbl  (cost=0.12..4.14 rows=1 width=76)
-  Index Cond: ((cN = 'two'::name) AND (cN = N))
+Query Text: SELECT c2, c1, c3 FROM nametbl WHERE c2 = 'two' AND c1 = 1;
+Index Only Scan using nametbl_c1_c2_idx on nametbl  (cost=N.NN..N.NN rows=1 width=76)
+  Index Cond: ((c2 = 'two'::name) AND (c1 = 1))
  c2  | c1 | c3 
 -----+----+----
  two |  1 |  3

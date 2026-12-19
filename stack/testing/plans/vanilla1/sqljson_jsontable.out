@@ -18,7 +18,7 @@ DETAIL:  Only EMPTY [ ARRAY ] or ERROR is allowed in the top-level ON ERROR clau
 SELECT * FROM JSON_TABLE('[]', 'strict $.a' COLUMNS (js2 int PATH '$') EMPTY ON ERROR);
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE('[]', 'strict $.a' COLUMNS (js2 int PATH '$') EMPTY ON ERROR);
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=4)
  js2 
 -----
 (0 rows)
@@ -47,7 +47,7 @@ create type comp as (a int, b int);
 SELECT * FROM JSON_TABLE(jsonb '{"rec": "(1,2)"}', '$' COLUMNS (id FOR ORDINALITY, comp comp path '$.rec' omit quotes)) jt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{"rec": "(1,2)"}', '$' COLUMNS (id FOR ORDINALITY, comp comp path '$.rec' omit quotes)) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=36)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=36)
  id | comp  
 ----+-------
   1 | (1,2)
@@ -58,7 +58,7 @@ drop type comp;
 SELECT * FROM JSON_TABLE(NULL::jsonb, '$' COLUMNS (foo int)) bar;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(NULL::jsonb, '$' COLUMNS (foo int)) bar;
-Table Function Scan on "json_table" bar  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" bar  (cost=N.NN..N.NN rows=100 width=4)
  foo 
 -----
 (0 rows)
@@ -66,7 +66,7 @@ Table Function Scan on "json_table" bar  (cost=0.01..1.00 rows=100 width=4)
 SELECT * FROM JSON_TABLE(jsonb'"1.23"', 'strict $.a' COLUMNS (js2 int PATH '$'));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb'"1.23"', 'strict $.a' COLUMNS (js2 int PATH '$'));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=4)
  js2 
 -----
 (0 rows)
@@ -77,7 +77,7 @@ SELECT * FROM JSON_TABLE(jsonb '123', '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '123', '$'
 	COLUMNS (item int PATH '$', foo int)) bar;
-Table Function Scan on "json_table" bar  (cost=0.01..1.01 rows=100 width=8)
+Table Function Scan on "json_table" bar  (cost=N.NN..N.NN rows=100 width=8)
  item | foo 
 ------+-----
   123 |    
@@ -100,7 +100,7 @@ Query Text: CREATE TEMP TABLE json_table_test (js) AS
 		('{}'),
 		('[1, 1.23, "2", "aaaaaaa", "foo", null, false, true, {"aaa": 123}, "[1,2]", "\"str\""]')
 	);
-Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=32)
+Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=4 width=32)
 -- Regular "unformatted" columns
 SELECT *
 FROM json_table_test vals
@@ -139,9 +139,9 @@ FROM json_table_test vals
 		)
 	) jt
 	ON true;
-Nested Loop Left Join  (cost=0.03..2781.00 rows=136000 width=221)
-  ->  Seq Scan on json_table_test vals  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.03..1.03 rows=100 width=189)
+Nested Loop Left Join  (cost=N.NN..NNNN.NN rows=136000 width=221)
+  ->  Seq Scan on json_table_test vals  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=189)
                                           js                                           | id | int |  text   | char(4) | bool | numeric | domain  |      js      |      jb      
 ---------------------------------------------------------------------------------------+----+-----+---------+---------+------+---------+---------+--------------+--------------
  1                                                                                     |  1 |   1 | 1       | 1       | t    |       1 | 1       | 1            | 1
@@ -192,9 +192,9 @@ FROM json_table_test vals
 		)
 	) jt
 	ON true;
-Nested Loop Left Join  (cost=0.02..2770.80 rows=136000 width=172)
-  ->  Seq Scan on json_table_test vals  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.02..1.02 rows=100 width=140)
+Nested Loop Left Join  (cost=N.NN..NNNN.NN rows=136000 width=172)
+  ->  Seq Scan on json_table_test vals  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=140)
                                           js                                           | id |     jst      | jsc  | jsv  |     jsb      |     jsbq     
 ---------------------------------------------------------------------------------------+----+--------------+------+------+--------------+--------------
  1                                                                                     |  1 | 1            | 1    | 1    | 1            | 1
@@ -243,9 +243,9 @@ FROM json_table_test vals
 		)
 	) jt
 	ON true;
-Nested Loop Left Join  (cost=0.02..2767.40 rows=136000 width=77)
-  ->  Seq Scan on json_table_test vals  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.02..1.02 rows=100 width=45)
+Nested Loop Left Join  (cost=N.NN..NNNN.NN rows=136000 width=77)
+  ->  Seq Scan on json_table_test vals  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=45)
                                           js                                           | id | exists1 | exists2 | exists3 | exists4 
 ---------------------------------------------------------------------------------------+----+---------+---------+---------+---------
  1                                                                                     |  1 | f       |       0 |         | false
@@ -302,9 +302,9 @@ FROM json_table_test vals
 		)
 	) jt
 	ON true;
-Nested Loop Left Join  (cost=0.03..2781.00 rows=136000 width=236)
-  ->  Seq Scan on json_table_test vals  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.03..1.03 rows=100 width=204)
+Nested Loop Left Join  (cost=N.NN..NNNN.NN rows=136000 width=236)
+  ->  Seq Scan on json_table_test vals  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=204)
                                           js                                           | id | aaa | aaa1 |     js2      |     jsb2w      |    jsb2q     | ia | ta | jba 
 ---------------------------------------------------------------------------------------+----+-----+------+--------------+----------------+--------------+----+----+-----
  1                                                                                     |  1 |     |      | 1            | [1]            | 1            |    |    | 
@@ -329,7 +329,7 @@ SELECT * FROM JSON_TABLE(jsonb '{"d1": "H"}', '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{"d1": "H"}', '$'
     COLUMNS (js1 jsonb_test_domain PATH '$.a2' DEFAULT '"foo1"'::jsonb::text ON EMPTY));
-Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
   js1   
 --------
  "foo1"
@@ -344,7 +344,7 @@ SELECT * FROM JSON_TABLE(jsonb '{"d1": "H"}', '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{"d1": "H"}', '$'
     COLUMNS (js1 jsonb_test_domain PATH '$.a2' DEFAULT 'foo1'::jsonb_test_domain ON EMPTY));
-Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
  js1  
 ------
  foo1
@@ -355,7 +355,7 @@ SELECT * FROM JSON_TABLE(jsonb '{"d1": "foo"}', '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{"d1": "foo"}', '$'
     COLUMNS (js1 jsonb_test_domain PATH '$.d1' DEFAULT 'foo2'::jsonb_test_domain ON ERROR));
-Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
  js1  
 ------
  foo2
@@ -366,7 +366,7 @@ SELECT * FROM JSON_TABLE(jsonb '{"d1": "foo"}', '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{"d1": "foo"}', '$'
     COLUMNS (js1 oid[] PATH '$.d2' DEFAULT '{1}'::int[]::oid[] ON EMPTY));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
  js1 
 -----
  {1}
@@ -386,7 +386,7 @@ SELECT * FROM JSON_TABLE(jsonb '{}', '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{}', '$'
     COLUMNS (c numeric(4,1) PATH '$.x' DEFAULT abs(NULL::numeric) ON EMPTY));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=12)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=12)
  c 
 ---
   
@@ -446,21 +446,21 @@ SELECT * FROM
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view2'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
-  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
+  Index Cond: ((ev_class = '42159'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42159
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42159'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view2 AS
  SELECT "int",
     text,
@@ -486,21 +486,21 @@ CREATE OR REPLACE VIEW public.jsonb_table_view2 AS
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view3'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
-  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
+  Index Cond: ((ev_class = '42164'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42164
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42164'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view3 AS
  SELECT js,
     jb,
@@ -524,21 +524,21 @@ CREATE OR REPLACE VIEW public.jsonb_table_view3 AS
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view4'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
-  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
+  Index Cond: ((ev_class = '42169'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42169
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42169'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view4 AS
  SELECT jsb,
     jsbq,
@@ -560,21 +560,21 @@ CREATE OR REPLACE VIEW public.jsonb_table_view4 AS
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view5'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
-  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
+  Index Cond: ((ev_class = '42174'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42174
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42174'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view5 AS
  SELECT exists1,
     exists2,
@@ -594,21 +594,21 @@ CREATE OR REPLACE VIEW public.jsonb_table_view5 AS
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view6'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
-  Index Cond: ((ev_class = 'NN'::oid) AND (rulename = '_RETURN'::name))
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
+  Index Cond: ((ev_class = '42179'::oid) AND (rulename = '_RETURN'::name))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42179
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42179'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view6 AS
  SELECT js2,
     jsb2w,
@@ -633,7 +633,7 @@ CREATE OR REPLACE VIEW public.jsonb_table_view6 AS
 EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view2;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view2;
-Table Function Scan on "json_table"  (cost=0.02..1.02 rows=100 width=121)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=121)
                                                                                                                                             QUERY PLAN                                                                                                                                             
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Table Function Scan on "json_table"
@@ -644,7 +644,7 @@ Table Function Scan on "json_table"  (cost=0.02..1.02 rows=100 width=121)
 EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view3;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view3;
-Table Function Scan on "json_table"  (cost=0.02..1.01 rows=100 width=136)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=136)
                                                                                                                                                                                                               QUERY PLAN                                                                                                                                                                                                              
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Table Function Scan on "json_table"
@@ -655,7 +655,7 @@ Table Function Scan on "json_table"  (cost=0.02..1.01 rows=100 width=136)
 EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view4;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view4;
-Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=72)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=72)
                                                                                                                                         QUERY PLAN                                                                                                                                        
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Table Function Scan on "json_table"
@@ -666,7 +666,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=72)
 EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view5;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view5;
-Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=37)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=37)
                                                                                                                                        QUERY PLAN                                                                                                                                       
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Table Function Scan on "json_table"
@@ -677,7 +677,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=37)
 EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view6;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view6;
-Table Function Scan on "json_table"  (cost=0.02..1.02 rows=100 width=192)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=192)
                                                                                                                                                                                                                     QUERY PLAN                                                                                                                                                                                                                     
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Table Function Scan on "json_table"
@@ -705,7 +705,7 @@ SELECT * FROM
 			"int" int PATH '$',
 			"text" text PATH '$'
 	)) json_table_func;
-Table Function Scan on "json_table" json_table_func  (cost=0.01..1.01 rows=100 width=40)
+Table Function Scan on "json_table" json_table_func  (cost=N.NN..N.NN rows=100 width=40)
                                                                                           QUERY PLAN                                                                                           
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Table Function Scan on "json_table" json_table_func
@@ -732,7 +732,7 @@ SELECT * FROM
 			"int" int PATH '$',
 			"text" text PATH '$'
 	)) json_table_func;
-Table Function Scan on "json_table" json_table_func  (cost=0.01..1.01 rows=100 width=40)
+Table Function Scan on "json_table" json_table_func  (cost=N.NN..N.NN rows=100 width=40)
                                                                                                  QUERY PLAN                                                                                                  
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  [                                                                                                                                                                                                          +
@@ -773,21 +773,21 @@ SELECT * FROM JSON_TABLE(
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view_plan'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42184
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42184'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view_plan AS
  SELECT b
    FROM JSON_TABLE(
@@ -812,7 +812,7 @@ LINE 1: ..._TABLE(jsonb '1', '$' COLUMNS (id FOR ORDINALITY, id2 FOR OR...
 SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (id FOR ORDINALITY, a int PATH '$' ERROR ON EMPTY)) jt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (id FOR ORDINALITY, a int PATH '$' ERROR ON EMPTY)) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=8)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=8)
  id | a 
 ----+---
   1 | 1
@@ -828,9 +828,9 @@ Query Text: SELECT *
 FROM
 	(VALUES ('1'), ('"err"')) vals(js),
 	JSON_TABLE(vals.js::jsonb, '$' COLUMNS (a int PATH '$')) jt;
-Nested Loop  (cost=0.01..4.04 rows=200 width=36)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=200 width=36)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
   js   | a 
 -------+---
  1     | 1
@@ -864,7 +864,7 @@ ERROR:  no SQL/JSON item found for specified path of column "a"
 SELECT * FROM JSON_TABLE(jsonb '"err"', '$' COLUMNS (a int PATH '$') ERROR ON ERROR) jt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"err"', '$' COLUMNS (a int PATH '$') ERROR ON ERROR) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
  a 
 ---
   
@@ -873,7 +873,7 @@ Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int PATH '$'   DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)) jt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int PATH '$'   DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
  a 
 ---
  2
@@ -882,7 +882,7 @@ Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int PATH 'strict $.a' DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)) jt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int PATH 'strict $.a' DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
  a 
 ---
  2
@@ -891,7 +891,7 @@ Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int PATH 'lax $.a' DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)) jt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int PATH 'lax $.a' DEFAULT 1 ON EMPTY DEFAULT 2 ON ERROR)) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
  a 
 ---
  1
@@ -901,7 +901,7 @@ Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int4 EXISTS PATH '$.a' ERROR ON ERROR));	-- ok; can cast to int4
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int4 EXISTS PATH '$.a' ERROR ON ERROR));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=4)
  a 
 ---
  0
@@ -910,7 +910,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=4)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int4 EXISTS PATH '$' ERROR ON ERROR));	-- ok; can cast to int4
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a int4 EXISTS PATH '$' ERROR ON ERROR));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=4)
  a 
 ---
  1
@@ -934,7 +934,7 @@ ERROR:  value too long for type character(3)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a char(5) EXISTS PATH '$.a' ERROR ON ERROR));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a char(5) EXISTS PATH '$.a' ERROR ON ERROR));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=24)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=24)
    a   
 -------
  false
@@ -943,7 +943,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=24)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a json EXISTS PATH '$.a'));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a json EXISTS PATH '$.a'));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
    a   
 -------
  false
@@ -952,7 +952,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a jsonb EXISTS PATH '$.a'));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a jsonb EXISTS PATH '$.a'));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
    a   
 -------
  false
@@ -960,11 +960,11 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 
 -- EXISTS PATH domain over int
 CREATE DOMAIN dint4 AS int;
-CREATE DOMAIN dint4_0 AS int CHECK (VALUE <> N );
+CREATE DOMAIN dint4_0 AS int CHECK (VALUE <> 0 );
 SELECT a, a::bool FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a dint4 EXISTS PATH '$.a' ));
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, a::bool FROM JSON_TABLE(jsonb '"a"', '$' COLUMNS (a dint4 EXISTS PATH '$.a' ));
-Table Function Scan on "json_table"  (cost=0.01..1.25 rows=100 width=5)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=5)
  a | a 
 ---+---
  0 | f
@@ -981,7 +981,7 @@ DETAIL:  value for domain dint4_0 violates check constraint "dint4_0_check"
 SELECT a, a::bool FROM JSON_TABLE(jsonb '{"a":1}', '$' COLUMNS (a dint4_0 EXISTS PATH '$.b' TRUE ON ERROR));
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, a::bool FROM JSON_TABLE(jsonb '{"a":1}', '$' COLUMNS (a dint4_0 EXISTS PATH '$.b' TRUE ON ERROR));
-Table Function Scan on "json_table"  (cost=0.01..1.26 rows=100 width=5)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=5)
  a | a 
 ---+---
  1 | t
@@ -1005,7 +1005,7 @@ DROP DOMAIN dint4, dint4_0;
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text PATH '$' KEEP QUOTES ON SCALAR STRING));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text PATH '$' KEEP QUOTES ON SCALAR STRING));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
   item   
 ---------
  "world"
@@ -1014,7 +1014,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text PATH '$' OMIT QUOTES ON SCALAR STRING));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text PATH '$' OMIT QUOTES ON SCALAR STRING));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
  item  
 -------
  world
@@ -1023,7 +1023,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' KEEP QUOTES));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' KEEP QUOTES));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
   item   
 ---------
  "world"
@@ -1032,7 +1032,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' OMIT QUOTES));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' OMIT QUOTES));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
  item  
 -------
  world
@@ -1041,7 +1041,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' WITHOUT WRAPPER KEEP QUOTES));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' WITHOUT WRAPPER KEEP QUOTES));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
   item   
 ---------
  "world"
@@ -1050,7 +1050,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text PATH '$' WITHOUT WRAPPER OMIT QUOTES));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text PATH '$' WITHOUT WRAPPER OMIT QUOTES));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
  item  
 -------
  world
@@ -1059,7 +1059,7 @@ Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' WITH WRAPPER));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' WITH WRAPPER));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
    item    
 -----------
  ["world"]
@@ -1074,7 +1074,7 @@ LINE 1: ...T * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text ...
 SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' WITH WRAPPER KEEP QUOTES));
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '"world"', '$' COLUMNS (item text FORMAT JSON PATH '$' WITH WRAPPER KEEP QUOTES));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=32)
    item    
 -----------
  ["world"]
@@ -1096,7 +1096,7 @@ FROM JSON_TABLE(
 		PASSING 3 AS x
 		COLUMNS (y text FORMAT JSON PATH '$')
 	) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=32)
  y 
 ---
  1
@@ -1119,7 +1119,7 @@ FROM JSON_TABLE(
 		PASSING 10 AS x, 3 AS y
 		COLUMNS (a text FORMAT JSON PATH '$ ? (@ < $y)')
 	) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=32)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=32)
  a 
 ---
  1
@@ -1152,27 +1152,27 @@ FROM JSON_TABLE(
 			c bool EXISTS PATH '$ ? (@ >= $y)'
 		)
 	) jt;
-Table Function Scan on "json_table" jt  (cost=0.12..1.12 rows=100 width=37)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=37)
   InitPlan expr_1
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_2
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_3
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_4
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_5
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_6
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_7
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_8
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_9
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_10
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
  a | b | c 
 ---+---+---
  1 |   | f
@@ -1187,7 +1187,7 @@ FROM
 		jsonb '[[1,2,3]]',
 		'$[*]'
 		PASSING (SELECT x) AS x,
-				EXISTS (SELECT 1 WHERE x > N) AS e,
+				EXISTS (SELECT 1 WHERE x > 1) AS e,
 				x IN (SELECT 2) AS i,
 				to_jsonb(ARRAY(SELECT x)) AS arr
 		COLUMNS (
@@ -1208,7 +1208,7 @@ FROM
 		jsonb '[[1,2,3]]',
 		'$[*]'
 		PASSING (SELECT x) AS x,
-				EXISTS (SELECT 1 WHERE x > N) AS e,
+				EXISTS (SELECT 1 WHERE x > 1) AS e,
 				x IN (SELECT 2) AS i,
 				to_jsonb(ARRAY(SELECT x)) AS arr
 		COLUMNS (
@@ -1221,54 +1221,54 @@ FROM
 			)
 		)
 	) jt;
-Nested Loop  (cost=0.32..6.97 rows=300 width=42)
-  ->  Function Scan on generate_series x  (cost=0.00..0.03 rows=3 width=4)
-  ->  Table Function Scan on "json_table" jt  (cost=0.31..1.31 rows=100 width=38)
+Nested Loop  (cost=N.NN..N.NN rows=300 width=42)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=38)
         SubPlan expr_2
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan exists_2
-          ->  Result  (cost=0.00..0.01 rows=1 width=0)
-                One-Time Filter: (x.x > N)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+                One-Time Filter: (x.x > 1)
         SubPlan any_2
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan array_2
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan expr_3
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan exists_3
-          ->  Result  (cost=0.00..0.01 rows=1 width=0)
-                One-Time Filter: (x.x > N)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+                One-Time Filter: (x.x > 1)
         SubPlan any_3
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan array_3
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan expr_4
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan exists_4
-          ->  Result  (cost=0.00..0.01 rows=1 width=0)
-                One-Time Filter: (x.x > N)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+                One-Time Filter: (x.x > 1)
         SubPlan any_4
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan array_4
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan expr_5
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan exists_5
-          ->  Result  (cost=0.00..0.01 rows=1 width=0)
-                One-Time Filter: (x.x > N)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+                One-Time Filter: (x.x > 1)
         SubPlan any_5
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan array_5
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan expr_6
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan exists_6
-          ->  Result  (cost=0.00..0.01 rows=1 width=0)
-                One-Time Filter: (x.x > N)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+                One-Time Filter: (x.x > 1)
         SubPlan any_6
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
         SubPlan array_6
-          ->  Result  (cost=0.00..0.01 rows=1 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=4)
  x | z | e | i | arr 
 ---+---+---+---+-----
  1 | 1 | f | f | [1]
@@ -1292,21 +1292,21 @@ FROM JSON_TABLE(
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view_passing_sublink'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42193
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42193'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view_passing_sublink AS
  SELECT a,
     b
@@ -1322,15 +1322,15 @@ CREATE OR REPLACE VIEW public.jsonb_table_view_passing_sublink AS
 SELECT * FROM jsonb_table_view_passing_sublink;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM jsonb_table_view_passing_sublink;
-Table Function Scan on "json_table" jt  (cost=0.05..1.05 rows=100 width=5)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=5)
   InitPlan expr_1
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_2
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_3
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
   InitPlan expr_4
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
  a | b 
 ---+---
  1 | f
@@ -1383,7 +1383,7 @@ Query Text: SELECT * FROM JSON_TABLE(
 		)
 	)
 ) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=8)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=8)
  b | c 
 ---+---
    |  
@@ -1441,7 +1441,7 @@ Query Text: SELECT * FROM JSON_TABLE(
        )
        PLAN DEFAULT (UNION)
 ) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
  foo 
 -----
     
@@ -1467,7 +1467,7 @@ Query Text: SELECT * FROM JSON_TABLE(
        )
        PLAN DEFAULT (UNION)
 ) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
  foo 
 -----
     
@@ -1670,7 +1670,7 @@ Query Text: SELECT * FROM JSON_TABLE(
        )
        PLAN (p0 OUTER ((p1 INNER (p12 CROSS p11)) CROSS (p2 INNER p21)))
 ) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=12)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=12)
  bar | foo | baz 
 -----+-----+-----
 (0 rows)
@@ -1716,7 +1716,7 @@ DETAIL:  PLAN clause for nested path json_table_path_1 was not found.
 SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (json_table_path_0 int PATH '$')) jt;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '1', '$' COLUMNS (json_table_path_0 int PATH '$')) jt;
-Table Function Scan on "json_table" jt  (cost=0.01..1.00 rows=100 width=4)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=4)
  json_table_path_0 
 -------------------
                  1
@@ -1743,8 +1743,8 @@ VALUES (
 		{"x": "4", "b": [1, 2], "c": 123}
 	 ]'
 );
-Insert on jsonb_table_test  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on jsonb_table_test  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 select
 	jt.*
 from
@@ -1772,9 +1772,9 @@ from
 			nested path 'strict $.c[*]' as pc columns (c_id for ordinality, c int path '$' )
 		)
 	) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=24)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=24)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=24)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=24)
  n | a  | b_id | b | c_id | c  
 ---+----+------+---+------+----
  1 |  1 |      |   |      |   
@@ -1820,9 +1820,9 @@ from
                )
                plan default (outer, union)
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a  | b | c  
 ---+----+---+----
  1 |  1 |   |   
@@ -1868,9 +1868,9 @@ from
                )
                plan (p outer (pb union pc))
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a  | b | c  
 ---+----+---+----
  1 |  1 |   |   
@@ -1916,9 +1916,9 @@ from
                )
                plan (p outer (pc union pb))
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a  | c  | b 
 ---+----+----+---
  1 |  1 |    |  
@@ -1964,9 +1964,9 @@ from
                )
                plan default (inner)
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a  | b | c  
 ---+----+---+----
  2 |  2 | 1 |   
@@ -2011,9 +2011,9 @@ from
                )
                plan (p inner (pb union pc))
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a  | b | c  
 ---+----+---+----
  2 |  2 | 1 |   
@@ -2058,9 +2058,9 @@ from
                )
                plan default (cross, inner)
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a | b | c  
 ---+---+---+----
  2 | 2 | 1 | 10
@@ -2104,9 +2104,9 @@ from
                )
                plan (p inner (pb cross pc))
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a | b | c  
 ---+---+---+----
  2 | 2 | 1 | 10
@@ -2150,9 +2150,9 @@ from
                )
                plan default (outer, cross)
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a  | b | c  
 ---+----+---+----
  1 |  1 |   |   
@@ -2199,9 +2199,9 @@ from
                )
                plan (p outer (pb cross pc))
        ) jt;
-Nested Loop  (cost=0.01..2757.20 rows=136000 width=16)
-  ->  Seq Scan on jsonb_table_test jtt  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Seq Scan on jsonb_table_test jtt  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=16)
  n | a  | b | c  
 ---+----+---+----
  1 |  1 |   |   
@@ -2277,7 +2277,7 @@ from
                --plan default(outer, cross)
                plan(p outer ((pb inner pb1) cross (pc outer pc1)))
        ) jt;
-Table Function Scan on "json_table" jt  (cost=0.02..1.26 rows=100 width=84)
+Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=84)
  n | a |      b       | b1  |  c   | c1 |  b  
 ---+---+--------------+-----+------+----+-----
  1 | 1 | [1, 10]      |   1 | 1    |    | 101
@@ -2336,11 +2336,11 @@ FROM
 			)
 		)
 	) jt;
-Nested Loop  (cost=0.01..27.20 rows=900 width=44)
-  ->  Function Scan on generate_series y  (cost=0.00..0.03 rows=3 width=4)
-  ->  Nested Loop  (cost=0.01..6.05 rows=300 width=40)
-        ->  Function Scan on generate_series x  (cost=0.00..0.03 rows=3 width=4)
-        ->  Table Function Scan on "json_table" jt  (cost=0.01..1.01 rows=100 width=36)
+Nested Loop  (cost=N.NN..NN.NN rows=900 width=44)
+  ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=300 width=40)
+        ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=3 width=4)
+        ->  Table Function Scan on "json_table" jt  (cost=N.NN..N.NN rows=100 width=36)
  x | y |      y       | z 
 ---+---+--------------+---
  1 | 1 | [1, 2, 3]    | 1
@@ -2392,21 +2392,21 @@ CREATE DOMAIN jsonb_test_domain AS text CHECK (value <> 'foo');
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view_nested'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42202
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42202'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view_nested AS
  SELECT id,
     a1,
@@ -2531,7 +2531,7 @@ CREATE OR REPLACE VIEW public.jsonb_table_view AS
 EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF, VERBOSE) SELECT * FROM jsonb_table_view;
-Table Function Scan on "json_table"  (cost=0.08..1.07 rows=100 width=694)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=694)
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       QUERY PLAN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Table Function Scan on "json_table"
@@ -2550,8 +2550,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO s VALUES
 	('{"a":{"za":[{"z1": [11,2222]},{"z21": [22, 234,2345]},{"z22": [32, 204,145]}]},"c": 3}'),
 	('{"a":{"za":[{"z1": [21,4222]},{"z21": [32, 134,1345]}]},"c": 10}');
-Insert on s  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+Insert on s  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=32)
 -- error
 SELECT sub.* FROM s,
 	JSON_TABLE(js, '$' PASSING 32 AS x, 13 AS y COLUMNS (
@@ -2564,9 +2564,9 @@ Query Text: SELECT sub.* FROM s,
 		xx int path '$.c',
 		NESTED PATH '$.a.za[1]' columns (NESTED PATH '$.z21[*]' COLUMNS (z21 int path '$?(@ >= $"x")' ERROR ON ERROR))
 	)) sub;
-Nested Loop  (cost=0.01..2753.80 rows=136000 width=8)
-  ->  Seq Scan on s  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Table Function Scan on "json_table" sub  (cost=0.01..1.01 rows=100 width=8)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=8)
+  ->  Seq Scan on s  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Table Function Scan on "json_table" sub  (cost=N.NN..N.NN rows=100 width=8)
  xx | z21  
 ----+------
   3 |     
@@ -2601,11 +2601,11 @@ Query Text: SELECT sub.* FROM s,
 			NESTED PATH '$.a.za[1]'  columns (NESTED PATH '$.z21[*]' as z21 COLUMNS (b int PATH '$')),
 			xx int PATH '$.c'
 	)) sub;
-Nested Loop  (cost=0.02..4127.41 rows=136000 width=52)
-  ->  Function Scan on generate_series y  (cost=0.00..0.01 rows=1 width=4)
-  ->  Nested Loop  (cost=0.02..2767.40 rows=136000 width=52)
-        ->  Seq Scan on s  (cost=0.00..23.60 rows=1360 width=32)
-        ->  Table Function Scan on "json_table" sub  (cost=0.02..1.02 rows=100 width=52)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=52)
+  ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=52)
+        ->  Seq Scan on s  (cost=N.NN..NN.NN rows=1360 width=32)
+        ->  Table Function Scan on "json_table" sub  (cost=N.NN..N.NN rows=100 width=52)
  xx1 | xx |  c  |       d       |  a   |  b   
 -----+----+-----+---------------+------+------
    3 |  3 |  32 |               |      |     
@@ -2641,11 +2641,11 @@ Query Text: SELECT sub.* FROM s,
 		NESTED PATH '$.a.za[0].z1[*]' COLUMNS (NESTED PATH '$ ?(@ >= ($"x" -2))' COLUMNS (a int PATH '$')),
 		NESTED PATH '$.a.za[0]' COLUMNS (NESTED PATH '$.z1[*] ? (@ >= ($"x" -2))' COLUMNS (b int PATH '$'))
 	)) sub;
-Nested Loop  (cost=0.01..4117.21 rows=136000 width=12)
-  ->  Function Scan on generate_series y  (cost=0.00..0.01 rows=1 width=4)
-  ->  Nested Loop  (cost=0.01..2757.20 rows=136000 width=12)
-        ->  Seq Scan on s  (cost=0.00..23.60 rows=1360 width=32)
-        ->  Table Function Scan on "json_table" sub  (cost=0.01..1.01 rows=100 width=12)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=12)
+  ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=12)
+        ->  Seq Scan on s  (cost=N.NN..NN.NN rows=1360 width=32)
+        ->  Table Function Scan on "json_table" sub  (cost=N.NN..N.NN rows=100 width=12)
  xx1 |  a   |  b   
 -----+------+------
    3 |      |     
@@ -2685,11 +2685,11 @@ Query Text: SELECT sub.* FROM s,
 		NESTED PATH '$.a.za[1]' COLUMNS
 			(NESTED PATH '$.z21[*] ? (@ >= ($"y" +121))' as z21 COLUMNS (c int PATH '$ ? (@ > ($"x" +111))'))
 	)) sub;
-Nested Loop  (cost=0.02..4120.61 rows=136000 width=16)
-  ->  Function Scan on generate_series y  (cost=0.00..0.01 rows=1 width=4)
-  ->  Nested Loop  (cost=0.01..2760.60 rows=136000 width=16)
-        ->  Seq Scan on s  (cost=0.00..23.60 rows=1360 width=32)
-        ->  Table Function Scan on "json_table" sub  (cost=0.01..1.01 rows=100 width=16)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+  ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=16)
+        ->  Seq Scan on s  (cost=N.NN..NN.NN rows=1360 width=32)
+        ->  Table Function Scan on "json_table" sub  (cost=N.NN..N.NN rows=100 width=16)
  xx1 |  b   |  a   |  c   
 -----+------+------+------
    3 |   22 |      |     
@@ -2736,11 +2736,11 @@ Query Text: SELECT sub.* FROM s,
 		NESTED PATH '$.a.za[1]' COLUMNS
 			(NESTED PATH '$.z21[*] ? (@ >= ($"y" +121))' as z21 COLUMNS (b int PATH '$ ? (@ > ($"x" +111))' DEFAULT 0 ON EMPTY))
 	)) sub;
-Nested Loop  (cost=0.02..4124.01 rows=136000 width=48)
-  ->  Function Scan on generate_series y  (cost=0.00..0.01 rows=1 width=4)
-  ->  Nested Loop  (cost=0.02..2764.00 rows=136000 width=48)
-        ->  Seq Scan on s  (cost=0.00..23.60 rows=1360 width=32)
-        ->  Table Function Scan on "json_table" sub  (cost=0.02..1.01 rows=100 width=48)
+Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=48)
+  ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NNNN.NN rows=136000 width=48)
+        ->  Seq Scan on s  (cost=N.NN..NN.NN rows=1360 width=32)
+        ->  Table Function Scan on "json_table" sub  (cost=N.NN..N.NN rows=100 width=48)
  xx1 |  c  |            d             |  a   |  b   
 -----+-----+--------------------------+------+------
    3 |  32 |                          |      |     
@@ -2774,21 +2774,21 @@ SELECT sub.* FROM s,
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'jsonb_table_view7'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42220
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42220'::oid)
 CREATE OR REPLACE VIEW public.jsonb_table_view7 AS
  SELECT sub.xx1,
     sub.c,
@@ -2868,21 +2868,21 @@ CREATE VIEW json_table_view8 AS SELECT * from JSON_TABLE('"a"', '$' COLUMNS (a t
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'json_table_view8'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42225
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42225'::oid)
 CREATE OR REPLACE VIEW public.json_table_view8 AS
  SELECT a
    FROM JSON_TABLE(
@@ -2896,21 +2896,21 @@ CREATE VIEW json_table_view9 AS SELECT * from JSON_TABLE('"a"', '$' COLUMNS (a t
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'json_table_view9'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42229
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42229'::oid)
 CREATE OR REPLACE VIEW public.json_table_view9 AS
  SELECT a
    FROM JSON_TABLE(
@@ -2926,21 +2926,21 @@ CREATE VIEW json_table_view8 AS SELECT * from JSON_TABLE('"a"', '$' COLUMNS (a t
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'json_table_view8'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42233
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42233'::oid)
 CREATE OR REPLACE VIEW public.json_table_view8 AS
  SELECT a
    FROM JSON_TABLE(
@@ -2954,21 +2954,21 @@ CREATE VIEW json_table_view9 AS SELECT * from JSON_TABLE('"a"', '$' COLUMNS (a t
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'json_table_view9'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42237
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42237'::oid)
 CREATE OR REPLACE VIEW public.json_table_view9 AS
  SELECT a
    FROM JSON_TABLE(
@@ -2988,21 +2988,21 @@ SELECT * FROM JSON_TABLE(jsonb '{}', '$' AS p0
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's OID */
 SELECT 'json_table_view_on_empty'::pg_catalog.regclass::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_catalog.pg_rewrite WHERE ev_class = $1 AND rulename = $2
 Query Parameters: $1 = ...
-Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=0.27..8.29 rows=1 width=734)
+Index Scan using pg_rewrite_rel_rulename_index on pg_rewrite  (cost=N.NN..N.NN rows=1 width=734)
   Index Cond: ((ev_class = $1) AND (rulename = $2))
 INFO:  duration: N ms  plan:
 Query Text: /* Get view's definition and details */
-SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = NNNNN
-Hash Right Join  (cost=8.31..11.72 rows=1 width=225)
+SELECT nspname, relname, relkind, pg_catalog.pg_get_viewdef(c.oid, true), pg_catalog.array_remove(pg_catalog.array_remove(c.reloptions,'check_option=local'),'check_option=cascaded') AS reloptions, CASE WHEN 'check_option=local' = ANY (c.reloptions) THEN 'LOCAL'::text WHEN 'check_option=cascaded' = ANY (c.reloptions) THEN 'CASCADED'::text ELSE NULL END AS checkoption FROM pg_catalog.pg_class c LEFT JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid WHERE c.oid = 42241
+Hash Right Join  (cost=N.NN..NN.NN rows=1 width=225)
   Hash Cond: (n.oid = c.relnamespace)
-  ->  Seq Scan on pg_namespace n  (cost=0.00..3.10 rows=110 width=68)
-  ->  Hash  (cost=8.30..8.30 rows=1 width=122)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=122)
-              Index Cond: (oid = 'NN'::oid)
+  ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=110 width=68)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=122)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=122)
+              Index Cond: (oid = '42241'::oid)
 CREATE OR REPLACE VIEW public.json_table_view_on_empty AS
  SELECT a
    FROM JSON_TABLE(
@@ -3019,7 +3019,7 @@ SELECT * FROM JSON_TABLE(jsonb_build_object('k', ROW(1, 2) < ROW(3, 4)), '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb_build_object('k', ROW(1, 2) < ROW(3, 4)), '$'
 	COLUMNS (a bool PATH '$.k'));
-Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=1)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=1)
  a 
 ---
  t
@@ -3030,7 +3030,7 @@ SELECT * FROM JSON_TABLE(jsonb_build_object('k', 'a' < 'b' COLLATE "C"), '$'
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb_build_object('k', 'a' < 'b' COLLATE "C"), '$'
 	COLUMNS (a bool PATH '$.k'));
-Table Function Scan on "json_table"  (cost=0.01..1.01 rows=100 width=1)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=1)
  a 
 ---
  t
@@ -3041,7 +3041,7 @@ SELECT * FROM JSON_TABLE(jsonb '{}', '$' PASSING 'a' < 'b' COLLATE "C" AS x
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{}', '$' PASSING 'a' < 'b' COLLATE "C" AS x
 	COLUMNS (a bool PATH '$x'));
-Table Function Scan on "json_table"  (cost=0.01..1.00 rows=100 width=1)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=1)
  a 
 ---
  t
@@ -3052,7 +3052,7 @@ SELECT * FROM JSON_TABLE(jsonb '{}', '$' PASSING ROW(1, 2) < ROW(3, 4) AS x
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM JSON_TABLE(jsonb '{}', '$' PASSING ROW(1, 2) < ROW(3, 4) AS x
 	COLUMNS (a bool PATH '$x'));
-Table Function Scan on "json_table"  (cost=0.02..1.02 rows=100 width=1)
+Table Function Scan on "json_table"  (cost=N.NN..N.NN rows=100 width=1)
  a 
 ---
  t

@@ -46,12 +46,12 @@ CREATE TABLE rta_tab (id int, r rta_ref);
 INSERT INTO rta_tab VALUES (1, ROW('\x4649584d45'));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_tab VALUES (1, ROW('\x4649584d45'));
-Insert on rta_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on rta_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 DECLARE rta_cur CURSOR WITH HOLD FOR SELECT * FROM rta_tab;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE rta_cur CURSOR WITH HOLD FOR SELECT * FROM rta_tab;
-Seq Scan on rta_tab  (cost=0.00..22.70 rows=1270 width=36)
+Seq Scan on rta_tab  (cost=N.NN..NN.NN rows=1270 width=36)
 DROP TABLE rta_tab;
 ALTER TABLE rta_ref ALTER COLUMN b TYPE text;
 DO $$
@@ -115,11 +115,11 @@ COMMIT;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE rta_cur_const CURSOR WITH HOLD FOR
   SELECT '(1,\\x4649584d45)'::rta_tab FROM generate_series(1, 3);
-Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 INFO:  duration: N ms  plan:
 Query Text: DECLARE rta_cur_row CURSOR WITH HOLD FOR
   SELECT ROW(g, '\x4649584d45'::bytea)::rta_tab FROM generate_series(1, 3) g;
-Function Scan on generate_series g  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series g  (cost=N.NN..N.NN rows=3 width=32)
 FETCH NEXT FROM rta_cur_const;
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
@@ -137,7 +137,7 @@ DECLARE rta_cur CURSOR WITH HOLD FOR
 INFO:  duration: N ms  plan:
 Query Text: DECLARE rta_cur CURSOR WITH HOLD FOR
   SELECT '(1,\\x4649584d45)'::rta_dom FROM generate_series(1, 3);
-Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 ALTER TABLE rta_tab ALTER COLUMN b TYPE text;
 FETCH NEXT FROM rta_cur;
 ERROR:  row type of datum tuple was altered after the datum's creation
@@ -155,7 +155,7 @@ INFO:  duration: N ms  plan:
 Query Text: DECLARE rta_cur CURSOR WITH HOLD FOR
   SELECT rta_range('(aaa,\\x4649584d45)', '(bbb,\\x4649584d45)')
   FROM generate_series(1, 3);
-Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 ALTER TABLE rta_tab ALTER COLUMN b TYPE text;
 FETCH NEXT FROM rta_cur;
 ERROR:  row type of datum tuple was altered after the datum's creation
@@ -167,9 +167,9 @@ DROP TABLE rta_tab;
 -- Cached plans
 --
 -- These depend on the cached plan surviving the ALTER. To allow for that,
--- disable debug_discard_caches, which would lead to always replanning if > N.
+-- disable debug_discard_caches, which would lead to always replanning if > 0.
 --
-SET debug_discard_caches = N;
+SET debug_discard_caches = 0;
 -- Prepared statements embedding constants of the row type.  The first ALTER
 -- keeps the column's type.  With more than one VALUES row, the field access
 -- is not folded into a constant at plan time.
@@ -181,7 +181,7 @@ PREPARE rta_field AS
 EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS SELECT '(1,\\x4649584d45)'::rta_tab;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
        rta_tab       
 ---------------------
  (1,"\\x4649584d45")
@@ -192,7 +192,7 @@ INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_field AS
   SELECT (r).b FROM (VALUES ('(1,\\x4649584d45)'::rta_tab),
                             ('(2,\\x464958544f4f)'::rta_tab)) v(r);
-Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=32)
        b        
 ----------------
  \x4649584d45
@@ -203,7 +203,7 @@ ALTER TABLE rta_tab ALTER COLUMN b TYPE bytea;
 EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS SELECT '(1,\\x4649584d45)'::rta_tab;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 EXECUTE rta_field;
@@ -213,7 +213,7 @@ ALTER TABLE rta_tab ALTER COLUMN b TYPE text;
 EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS SELECT '(1,\\x4649584d45)'::rta_tab;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 EXECUTE rta_field;
@@ -231,7 +231,7 @@ PREPARE rta_field AS
 EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       rta_type       
 ---------------------
  (1,"\\x4649584d45")
@@ -242,7 +242,7 @@ INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_field AS
   SELECT (r).b FROM (VALUES ('(1,\\x4649584d45)'::rta_type),
                             ('(2,\\x464958544f4f)'::rta_type)) v(r);
-Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=32)
        b        
 ----------------
  \x4649584d45
@@ -253,7 +253,7 @@ ALTER TYPE rta_type ALTER ATTRIBUTE b TYPE bytea;
 EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 EXECUTE rta_field;
@@ -263,7 +263,7 @@ ALTER TYPE rta_type ALTER ATTRIBUTE b TYPE text;
 EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 EXECUTE rta_field;
@@ -281,7 +281,7 @@ EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS
   SELECT rta_range('(aaa,\\x4649584d45)', '(bbb,\\x4649584d45)');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                          rta_range                         
 -----------------------------------------------------------
  ["(aaa,""\\\\x4649584d45"")","(bbb,""\\\\x4649584d45"")")
@@ -292,7 +292,7 @@ EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS
   SELECT rta_range('(aaa,\\x4649584d45)', '(bbb,\\x4649584d45)');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 DEALLOCATE rta_const;
@@ -309,7 +309,7 @@ PREPARE rta_const AS SELECT rta_func('(1,\\x4649584d45)'::rta_type);
 EXECUTE rta_const;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_const AS SELECT rta_func('(1,\\x4649584d45)'::rta_type);
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       rta_func       
 ---------------------
  (1,"\\x4649584d45")
@@ -346,9 +346,9 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: SELECT NULL UNION ALL SELECT '(1,\\x4649584d45)'::rta_type::text
-Append  (cost=0.00..0.03 rows=2 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Append  (cost=N.NN..N.NN rows=2 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 NOTICE:  1: ()
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
@@ -363,7 +363,7 @@ BEGIN
   FOR i IN 1..2 LOOP
     SELECT '(1,\\x4649584d45)'::rta_tab INTO t;
     RAISE NOTICE '%: %', i, t;
-    IF i = N THEN
+    IF i = 1 THEN
       ALTER TABLE rta_tab ALTER COLUMN b TYPE text;
     END IF;
   END LOOP;
@@ -385,10 +385,10 @@ CREATE FUNCTION rta_func() RETURNS text LANGUAGE sql
 SELECT rta_func();
 INFO:  duration: N ms  plan:
 Query Text: SELECT '(1,\\x4649584d45)'::rta_type::text
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 INFO:  duration: N ms  plan:
 Query Text: SELECT rta_func();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       rta_func       
 ---------------------
  (1,"\\x4649584d45")
@@ -414,7 +414,7 @@ $$;
 SELECT b FROM rta_func();
 INFO:  duration: N ms  plan:
 Query Text: SELECT b FROM rta_func();
-Function Scan on rta_func  (cost=0.25..10.25 rows=1000 width=32)
+Function Scan on rta_func  (cost=N.NN..NN.NN rows=1000 width=32)
       b       
 --------------
  \x4649584d45
@@ -437,7 +437,7 @@ $$;
 SELECT b FROM rta_func();
 INFO:  duration: N ms  plan:
 Query Text: SELECT b FROM rta_func();
-Function Scan on rta_func  (cost=0.25..10.25 rows=1000 width=32)
+Function Scan on rta_func  (cost=N.NN..NN.NN rows=1000 width=32)
       b       
 --------------
  \x4649584d45
@@ -463,7 +463,7 @@ $$;
 SELECT rta_func();
 INFO:  duration: N ms  plan:
 Query Text: SELECT rta_func();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       rta_func       
 ---------------------
  (1,"\\x4649584d45")
@@ -489,8 +489,8 @@ CREATE TRIGGER rta_trig BEFORE INSERT ON rta_tab
 INSERT INTO rta_tab VALUES (0, NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_tab VALUES (0, NULL);
-Insert on rta_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on rta_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 ALTER TABLE rta_tab ALTER COLUMN b TYPE text;
 INSERT INTO rta_tab VALUES (0, NULL);
 ERROR:  row type of datum tuple was altered after the datum's creation
@@ -499,7 +499,7 @@ CONTEXT:  PL/pgSQL function rta_trig() during function exit
 SELECT * FROM rta_tab;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM rta_tab;
-Seq Scan on rta_tab  (cost=0.00..22.70 rows=1270 width=36)
+Seq Scan on rta_tab  (cost=N.NN..NN.NN rows=1270 width=36)
  a |      b       
 ---+--------------
  1 | \x4649584d45
@@ -522,8 +522,8 @@ CREATE TRIGGER rta_trig BEFORE INSERT ON rta_tab
 INSERT INTO rta_tab VALUES (0, NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_tab VALUES (0, NULL);
-Insert on rta_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on rta_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 ALTER TABLE rta_tab ALTER COLUMN b TYPE text;
 INSERT INTO rta_tab VALUES (0, NULL);
 ERROR:  row type of datum tuple was altered after the datum's creation
@@ -532,7 +532,7 @@ CONTEXT:  PL/pgSQL function rta_trig() line 5 at assignment
 SELECT * FROM rta_tab;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM rta_tab;
-Seq Scan on rta_tab  (cost=0.00..22.70 rows=1270 width=36)
+Seq Scan on rta_tab  (cost=N.NN..NN.NN rows=1270 width=36)
  a |      b       
 ---+--------------
  1 | \x4649584d45
@@ -550,8 +550,8 @@ CREATE TABLE rta_tab (a bytea, b bytea);
 INSERT INTO rta_tab VALUES ('\x4649584d45', '\x464958544f4f');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_tab VALUES ('\x4649584d45', '\x464958544f4f');
-Insert on rta_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=64)
+Insert on rta_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=64)
 DO $$
 DECLARE
   r record;
@@ -568,7 +568,7 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: r := rta_tab FROM rta_tab
-Seq Scan on rta_tab  (cost=0.00..18.80 rows=880 width=88)
+Seq Scan on rta_tab  (cost=N.NN..NN.NN rows=880 width=88)
 NOTICE:  r before rollback: ("\\x4649584d45","\\x464958544f4f")
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
@@ -580,8 +580,8 @@ CREATE TABLE rta_tab (a int, b bytea);
 INSERT INTO rta_tab VALUES (1, '\x4649584d45');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_tab VALUES (1, '\x4649584d45');
-Insert on rta_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on rta_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 DO $$
 DECLARE
   r rta_tab;
@@ -596,11 +596,11 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: r := rta_tab FROM rta_tab
-Seq Scan on rta_tab  (cost=0.00..22.70 rows=1270 width=60)
+Seq Scan on rta_tab  (cost=N.NN..NN.NN rows=1270 width=60)
 NOTICE:  r before: (1,"\\x4649584d45")
 INFO:  duration: N ms  plan:
 Query Text: r := rta_tab FROM rta_tab
-Seq Scan on rta_tab  (cost=0.00..22.70 rows=1270 width=60)
+Seq Scan on rta_tab  (cost=N.NN..NN.NN rows=1270 width=60)
 ERROR:  using outdated tuple descriptor when deforming row type
 HINT:  See server log for additional details.
 CONTEXT:  PL/pgSQL function inline_code_block line 9 at assignment
@@ -642,7 +642,7 @@ HINT:  See server log for additional details.
 SELECT * FROM rta_tab;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM rta_tab;
-Seq Scan on rta_tab  (cost=0.00..22.70 rows=1270 width=36)
+Seq Scan on rta_tab  (cost=N.NN..NN.NN rows=1270 width=36)
  a | b 
 ---+---
 (0 rows)
@@ -896,11 +896,11 @@ INFO:  duration: N ms  plan:
 Query Text: 
   SELECT '(1,\\x4649584d45)'::rta_tab FROM generate_series(1, 3);
 
-Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 INFO:  duration: N ms  plan:
 Query Text: SELECT rta_rows() AS c
-ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 CONTEXT:  PL/pgSQL function inline_code_block line 8 at RAISE
@@ -924,7 +924,7 @@ $$;
 NOTICE:  v: (1,"\\x4649584d45")
 INFO:  duration: N ms  plan:
 Query Text: SELECT '(1,\\x4649584d45)'::rta_tab AS c FROM generate_series(1, 3)
-Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 CONTEXT:  PL/pgSQL function inline_code_block line 8 at RAISE
@@ -1015,7 +1015,7 @@ $$;
 CALL rta_proc();
 INFO:  duration: N ms  plan:
 Query Text: SELECT *        FROM json_populate_recordset(v, '[{}]'::json)
-Function Scan on json_populate_recordset  (cost=0.00..1.00 rows=100 width=36)
+Function Scan on json_populate_recordset  (cost=N.NN..N.NN rows=100 width=36)
 NOTICE:  before alter: (1,"\\x4649584d45")
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
@@ -1057,8 +1057,8 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_sink VALUES (r)
-Insert on rta_sink  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on rta_sink  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 SELECT c FROM rta_sink;
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
@@ -1066,12 +1066,12 @@ HINT:  See server log for additional details.
 UPDATE rta_sink SET c = NULL;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE rta_sink SET c = NULL;
-Update on rta_sink  (cost=0.00..23.60 rows=0 width=0)
-  ->  Seq Scan on rta_sink  (cost=0.00..23.60 rows=1360 width=38)
+Update on rta_sink  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on rta_sink  (cost=N.NN..NN.NN rows=1360 width=38)
 SELECT c IS NULL FROM rta_sink;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c IS NULL FROM rta_sink;
-Seq Scan on rta_sink  (cost=0.00..23.60 rows=1360 width=1)
+Seq Scan on rta_sink  (cost=N.NN..NN.NN rows=1360 width=1)
  ?column? 
 ----------
  t
@@ -1095,20 +1095,20 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_sink VALUES (r)
-Insert on rta_sink  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on rta_sink  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 SELECT c FROM rta_sink;
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 UPDATE rta_sink SET c = NULL;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE rta_sink SET c = NULL;
-Update on rta_sink  (cost=0.00..23.60 rows=0 width=0)
-  ->  Seq Scan on rta_sink  (cost=0.00..23.60 rows=1360 width=38)
+Update on rta_sink  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on rta_sink  (cost=N.NN..NN.NN rows=1360 width=38)
 SELECT c IS NULL FROM rta_sink;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c IS NULL FROM rta_sink;
-Seq Scan on rta_sink  (cost=0.00..23.60 rows=1360 width=1)
+Seq Scan on rta_sink  (cost=N.NN..NN.NN rows=1360 width=1)
  ?column? 
 ----------
  t
@@ -1126,8 +1126,8 @@ CREATE TABLE rta_src (b bytea);
 INSERT INTO rta_src VALUES ('\x4649584d45');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_src VALUES ('\x4649584d45');
-Insert on rta_src  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on rta_src  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 DO $$
 DECLARE
   r1 rta_type;
@@ -1142,7 +1142,7 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: SELECT *         FROM rta_src
-Seq Scan on rta_src  (cost=0.00..23.60 rows=1360 width=32)
+Seq Scan on rta_src  (cost=N.NN..NN.NN rows=1360 width=32)
 ERROR:  assigned value is incompatible with the variable's type
 DETAIL:  A variable can retain the type definition established when it was first used.
 CONTEXT:  PL/pgSQL function inline_code_block line 9 at assignment
@@ -1154,8 +1154,8 @@ CREATE TABLE rta_src (b bytea);
 INSERT INTO rta_src VALUES ('\x4649584d45');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_src VALUES ('\x4649584d45');
-Insert on rta_src  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on rta_src  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 DO $$
 DECLARE
   r1 rta_type;
@@ -1176,12 +1176,12 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: SELECT *         FROM rta_src
-Seq Scan on rta_src  (cost=0.00..23.60 rows=1360 width=32)
+Seq Scan on rta_src  (cost=N.NN..NN.NN rows=1360 width=32)
 NOTICE:  insert or assign failed: assigned value is incompatible with the variable's type
 SELECT (c).b FROM rta_sink;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (c).b FROM rta_sink;
-Seq Scan on rta_sink  (cost=0.00..23.60 rows=1360 width=32)
+Seq Scan on rta_sink  (cost=N.NN..NN.NN rows=1360 width=32)
  b 
 ---
 (0 rows)
@@ -1196,8 +1196,8 @@ CREATE TABLE rta_src (b bytea);
 INSERT INTO rta_src VALUES ('\x4649584d45');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_src VALUES ('\x4649584d45');
-Insert on rta_src  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on rta_src  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 DO $$
 DECLARE
   r1 rta_dom;
@@ -1211,7 +1211,7 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: SELECT *         FROM rta_src
-Seq Scan on rta_src  (cost=0.00..23.60 rows=1360 width=32)
+Seq Scan on rta_src  (cost=N.NN..NN.NN rows=1360 width=32)
 ERROR:  assigned value is incompatible with the variable's type
 DETAIL:  A variable can retain the type definition established when it was first used.
 CONTEXT:  PL/pgSQL function inline_code_block line 8 at assignment
@@ -1334,7 +1334,7 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '(1,\\x4649584d45)'::rta_type
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 CONTEXT:  PL/pgSQL function inline_code_block line 9 at RAISE
@@ -1375,7 +1375,7 @@ $$;
 NOTICE:  r: ("(1,""\\\\x4649584d45"")")
 INFO:  duration: N ms  plan:
 Query Text: SELECT ROW(1, '\x4649584d45'::bytea)::rta_tab FROM generate_series(1, 3)
-Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
@@ -1397,14 +1397,14 @@ $$;
 NOTICE:  r: ("(1,""\\\\x4649584d45"")")
 INFO:  duration: N ms  plan:
 Query Text: SELECT ROW(1, '\x4649584d45'::bytea)::rta_tab FROM generate_series(1, 3)
-Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 CONTEXT:  PL/pgSQL function inline_code_block line 7 at RAISE
 DROP TABLE rta_tab;
 -- Prepared statement, prepared in a rolled back transaction.  See earlier
 -- comment about debug_discard_caches.
-SET debug_discard_caches = N;
+SET debug_discard_caches = 0;
 CREATE TYPE rta_type AS (a int);
 BEGIN;
 ALTER TYPE rta_type ADD ATTRIBUTE b bytea;
@@ -1412,7 +1412,7 @@ PREPARE rta_stmt AS SELECT '(1,\\x4649584d45)'::rta_type;
 EXECUTE rta_stmt;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_stmt AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       rta_type       
 ---------------------
  (1,"\\x4649584d45")
@@ -1422,14 +1422,14 @@ ROLLBACK;
 EXECUTE rta_stmt;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_stmt AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  using outdated tuple descriptor when deforming row type
 HINT:  See server log for additional details.
 ALTER TYPE rta_type ADD ATTRIBUTE b text;
 EXECUTE rta_stmt;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_stmt AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 DEALLOCATE rta_stmt;
@@ -1443,7 +1443,7 @@ PREPARE rta_stmt AS SELECT '(1,\\x4649584d45)'::rta_type;
 EXECUTE rta_stmt;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_stmt AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       rta_type       
 ---------------------
  (1,"\\x4649584d45")
@@ -1454,7 +1454,7 @@ ALTER TYPE rta_type ADD ATTRIBUTE b text;
 EXECUTE rta_stmt;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_stmt AS SELECT '(1,\\x4649584d45)'::rta_type;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 COMMIT;
@@ -1516,7 +1516,7 @@ CREATE TABLE rta_tab (c rta_type);
 CREATE FUNCTION rta_func() RETURNS TABLE (a int, c rta_tab)
 LANGUAGE plpgsql AS $$
 BEGIN
-  a := N;
+  a := 1;
   BEGIN
     ALTER TYPE rta_type ADD ATTRIBUTE b bytea;
     c := ROW(ROW(1, '\x4649584d45'::bytea));
@@ -1608,8 +1608,8 @@ Query Text: SELECT expanded_record_field_text(
          expanded_record_identity(x),
          2 + length(rta_exec('ALTER TYPE rta_type ALTER ATTRIBUTE b TYPE text')::text))
   FROM (SELECT '(aaa,\\x4649584d45)'::rta_type AS x OFFSET 0) s;
-Subquery Scan on s  (cost=0.00..0.28 rows=1 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Subquery Scan on s  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
  expanded_record_field_text 
 ----------------------------
  \x4649584d45
@@ -1641,7 +1641,7 @@ DROP TYPE rta_type;
 CREATE TYPE rta_type AS (b bytea);
 CREATE FUNCTION rta_func(n int) RETURNS json LANGUAGE plpgsql AS $$
 BEGIN
-  IF n = N THEN
+  IF n = 2 THEN
     ALTER TYPE rta_type ALTER ATTRIBUTE b TYPE text;
   END IF;
   RETURN '{"b": "\\x4649584d45"}'::json;
@@ -1715,7 +1715,7 @@ Query Text:
   SELECT '\x4649584d45'::bytea AS b;
 
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 DROP FUNCTION rta_func(anyelement);
@@ -1741,8 +1741,8 @@ CREATE INDEX ON rta_tab (k, gate);
 INSERT INTO rta_tab VALUES (ROW(convert_from('\x4649584d45', 'UTF8')), 1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_tab VALUES (ROW(convert_from('\x4649584d45', 'UTF8')), 1);
-Insert on rta_tab  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on rta_tab  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 PREPARE rta_stmt(text, integer) AS
   SELECT 1 FROM rta_tab WHERE k = $1::rta_type AND gate = $2::rta_dom;
 EXPLAIN (COSTS OFF) EXECUTE rta_stmt('(\\x4649584d45)', 1);
@@ -1750,7 +1750,7 @@ INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_stmt(text, integer) AS
   SELECT 1 FROM rta_tab WHERE k = $1::rta_type AND gate = $2::rta_dom;
 Query Parameters: $1 = ...
-Index Only Scan using rta_tab_k_gate_idx on rta_tab  (cost=0.16..8.18 rows=1 width=4)
+Index Only Scan using rta_tab_k_gate_idx on rta_tab  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: ((k = ('(\\x4649584d45)'::cstring)::rta_type) AND (gate = ((1)::rta_dom)::integer))
                                             QUERY PLAN                                             
 ---------------------------------------------------------------------------------------------------
@@ -1781,13 +1781,13 @@ RESET debug_parallel_query;
 CREATE TABLE rta_toast (id int, b bytea, comp text, ext text);
 ALTER TABLE rta_toast ALTER COLUMN comp SET STORAGE MAIN,
   ALTER COLUMN ext SET STORAGE EXTERNAL;
-SELECT pg_relation_size(reltoastrelid) = N AS toast_empty
+SELECT pg_relation_size(reltoastrelid) = 0 AS toast_empty
   FROM pg_class WHERE oid = 'rta_toast'::regclass;
 INFO:  duration: N ms  plan:
-Query Text: SELECT pg_relation_size(reltoastrelid) = N AS toast_empty
+Query Text: SELECT pg_relation_size(reltoastrelid) = 0 AS toast_empty
   FROM pg_class WHERE oid = 'rta_toast'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=1)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=1)
+  Index Cond: (oid = '47434'::oid)
  toast_empty 
 -------------
  t
@@ -1796,21 +1796,21 @@ Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=1
 INSERT INTO rta_toast VALUES (1, '\x4649584d45', repeat('c', 3000), repeat('e', 3000));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_toast VALUES (1, '\x4649584d45', repeat('c', 3000), repeat('e', 3000));
-Insert on rta_toast  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=100)
+Insert on rta_toast  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=100)
 SELECT pg_column_compression(comp) IS NOT NULL AS comp_compressed,
-       (SELECT pg_relation_size(reltoastrelid) > N FROM pg_class
+       (SELECT pg_relation_size(reltoastrelid) > 0 FROM pg_class
          WHERE oid = 'rta_toast'::regclass) AS ext_out_of_line
   FROM rta_toast;
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_column_compression(comp) IS NOT NULL AS comp_compressed,
-       (SELECT pg_relation_size(reltoastrelid) > N FROM pg_class
+       (SELECT pg_relation_size(reltoastrelid) > 0 FROM pg_class
          WHERE oid = 'rta_toast'::regclass) AS ext_out_of_line
   FROM rta_toast;
-Seq Scan on rta_toast  (cost=8.30..26.18 rows=630 width=2)
+Seq Scan on rta_toast  (cost=N.NN..NN.NN rows=630 width=2)
   InitPlan expr_1
-    ->  Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=1)
-          Index Cond: (oid = 'NN'::oid)
+    ->  Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=1)
+          Index Cond: (oid = '47434'::oid)
  comp_compressed | ext_out_of_line 
 -----------------+-----------------
  t               | t
@@ -1825,12 +1825,12 @@ SELECT (r).id, (r).b, length((r).comp), length((r).ext)
   FROM (SELECT rta_toast_row() AS r OFFSET 0) s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM rta_toast
-Seq Scan on rta_toast  (cost=0.00..16.30 rows=630 width=100)
+Seq Scan on rta_toast  (cost=N.NN..NN.NN rows=630 width=100)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (r).id, (r).b, length((r).comp), length((r).ext)
   FROM (SELECT rta_toast_row() AS r OFFSET 0) s;
-Subquery Scan on s  (cost=0.00..0.27 rows=1 width=44)
-  ->  Result  (cost=0.00..0.26 rows=1 width=32)
+Subquery Scan on s  (cost=N.NN..N.NN rows=1 width=44)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
  id |      b       | length | length 
 ----+--------------+--------+--------
   1 | \x4649584d45 |   3000 |   3000
@@ -1842,7 +1842,7 @@ SELECT split_part(r::text, ',', 2),
   FROM (SELECT rta_toast_row() AS r OFFSET 0) s;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM rta_toast
-Seq Scan on rta_toast  (cost=0.00..16.30 rows=630 width=100)
+Seq Scan on rta_toast  (cost=N.NN..NN.NN rows=630 width=100)
 ERROR:  row type of datum tuple was altered after the datum's creation
 HINT:  See server log for additional details.
 DROP FUNCTION rta_toast_row();
@@ -1862,8 +1862,8 @@ SELECT (r).b, length((r).ext)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (r).b, length((r).ext)
   FROM (SELECT ROW(0, b, ext)::rta_type AS r FROM rta_toast OFFSET 0) s;
-Subquery Scan on s  (cost=0.00..17.88 rows=630 width=36)
-  ->  Seq Scan on rta_toast  (cost=0.00..16.30 rows=630 width=32)
+Subquery Scan on s  (cost=N.NN..NN.NN rows=630 width=36)
+  ->  Seq Scan on rta_toast  (cost=N.NN..NN.NN rows=630 width=32)
       b       | length 
 --------------+--------
  \x4649584d45 |   3000
@@ -1889,7 +1889,7 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id + 0, b, comp, ext        FROM rta_toast
-Seq Scan on rta_toast  (cost=0.00..17.88 rows=630 width=100)
+Seq Scan on rta_toast  (cost=N.NN..NN.NN rows=630 width=100)
 NOTICE:  r.b: \x4649584d45, length(r.ext): 3000
 DROP TABLE rta_toast;
 --
@@ -1899,10 +1899,10 @@ DROP TABLE rta_toast;
 -- ALTER below runs in this session, before the parallel query, so a datum
 -- formed before it reaches the workers as a parameter.
 --
-SET parallel_setup_cost = N;
-SET parallel_tuple_cost = N;
-SET min_parallel_table_scan_size = N;
-SET max_parallel_workers_per_gather = N;
+SET parallel_setup_cost = 0;
+SET parallel_tuple_cost = 0;
+SET min_parallel_table_scan_size = 0;
+SET max_parallel_workers_per_gather = 2;
 SET parallel_leader_participation = off;
 -- the leader runs the plan itself if no worker can be started, so don't
 -- show which process reports an error
@@ -1911,9 +1911,9 @@ CREATE TABLE rta_par (id int);
 INSERT INTO rta_par SELECT generate_series(1, 10);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO rta_par SELECT generate_series(1, 10);
-Insert on rta_par  (cost=0.00..0.07 rows=0 width=0)
-  ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Insert on rta_par  (cost=N.NN..N.NN rows=0 width=0)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=10 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 -- A variable formed before the ALTER, passed to the workers as a parameter.
 -- Unlike SELECT INTO, RETURN QUERY can use parallel workers.  Its query is
 -- planned like this prepared statement.
@@ -1924,11 +1924,11 @@ EXPLAIN (COSTS OFF) EXECUTE rta_stmt(NULL);
 INFO:  duration: N ms  plan:
 Query Text: PREPARE rta_stmt(rta_type) AS SELECT min($1::text || id) FROM rta_par;
 Query Parameters: $1 = ...
-Finalize Aggregate  (cost=41.89..41.90 rows=1 width=32)
-  ->  Gather  (cost=41.88..41.88 rows=2 width=32)
+Finalize Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Gather  (cost=NN.NN..NN.NN rows=2 width=32)
         Workers Planned: 2
-        ->  Partial Aggregate  (cost=41.88..41.88 rows=1 width=32)
-              ->  Parallel Seq Scan on rta_par  (cost=0.00..22.75 rows=1275 width=4)
+        ->  Partial Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+              ->  Parallel Seq Scan on rta_par  (cost=N.NN..NN.NN rows=1275 width=4)
                    QUERY PLAN                   
 ------------------------------------------------
  Finalize Aggregate

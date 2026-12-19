@@ -4,7 +4,7 @@
 SELECT oid AS datoid FROM pg_database WHERE datname = current_database() \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT oid AS datoid FROM pg_database WHERE datname = current_database() 
-Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (datname = current_database())
 BEGIN;
 SELECT
@@ -14,7 +14,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT
 	pg_advisory_xact_lock(1), pg_advisory_xact_lock_shared(2),
 	pg_advisory_xact_lock(1, 1), pg_advisory_xact_lock_shared(2, 2);
-Result  (cost=0.00..0.02 rows=1 width=16)
+Result  (cost=N.NN..N.NN rows=1 width=16)
  pg_advisory_xact_lock | pg_advisory_xact_lock_shared | pg_advisory_xact_lock | pg_advisory_xact_lock_shared 
 -----------------------+------------------------------+-----------------------+------------------------------
                        |                              |                       | 
@@ -25,12 +25,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -43,7 +43,7 @@ Sort  (cost=15.01..15.02 rows=1 width=75)
 SELECT pg_advisory_unlock_all();
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_advisory_unlock_all();
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  pg_advisory_unlock_all 
 ------------------------
  
@@ -51,10 +51,10 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = :datoid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN;
-Aggregate  (cost=15.00..15.01 rows=1 width=8)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=0)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = 16384;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=0)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  count 
 -------
      4
@@ -72,7 +72,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT
 	pg_advisory_unlock(1), pg_advisory_unlock_shared(2),
 	pg_advisory_unlock(1, 1), pg_advisory_unlock_shared(2, 2);
-Result  (cost=0.00..0.02 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  pg_advisory_unlock | pg_advisory_unlock_shared | pg_advisory_unlock | pg_advisory_unlock_shared 
 --------------------+---------------------------+--------------------+---------------------------
  f                  | f                         | f                  | f
@@ -82,10 +82,10 @@ Result  (cost=0.00..0.02 rows=1 width=4)
 COMMIT;
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = :datoid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN;
-Aggregate  (cost=15.00..15.01 rows=1 width=8)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=0)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = 16384;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=0)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  count 
 -------
      0
@@ -100,7 +100,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT
 	pg_advisory_xact_lock(1), pg_advisory_xact_lock_shared(2),
 	pg_advisory_xact_lock(1, 1), pg_advisory_xact_lock_shared(2, 2);
-Result  (cost=0.00..0.02 rows=1 width=16)
+Result  (cost=N.NN..N.NN rows=1 width=16)
  pg_advisory_xact_lock | pg_advisory_xact_lock_shared | pg_advisory_xact_lock | pg_advisory_xact_lock_shared 
 -----------------------+------------------------------+-----------------------+------------------------------
                        |                              |                       | 
@@ -111,12 +111,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -132,7 +132,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT
 	pg_advisory_lock(1), pg_advisory_lock_shared(2),
 	pg_advisory_lock(1, 1), pg_advisory_lock_shared(2, 2);
-Result  (cost=0.00..0.02 rows=1 width=16)
+Result  (cost=N.NN..N.NN rows=1 width=16)
  pg_advisory_lock | pg_advisory_lock_shared | pg_advisory_lock | pg_advisory_lock_shared 
 ------------------+-------------------------+------------------+-------------------------
                   |                         |                  | 
@@ -144,12 +144,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -174,7 +174,7 @@ Query Text: SELECT
 	pg_advisory_unlock_shared(2), pg_advisory_unlock_shared(2),
 	pg_advisory_unlock(1, 1), pg_advisory_unlock(1, 1),
 	pg_advisory_unlock_shared(2, 2), pg_advisory_unlock_shared(2, 2);
-Result  (cost=0.00..0.03 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
  pg_advisory_unlock | pg_advisory_unlock | pg_advisory_unlock_shared | pg_advisory_unlock_shared | pg_advisory_unlock | pg_advisory_unlock | pg_advisory_unlock_shared | pg_advisory_unlock_shared 
 --------------------+--------------------+---------------------------+---------------------------+--------------------+--------------------+---------------------------+---------------------------
  t                  | f                  | t                         | f                         | t                  | f                  | t                         | f
@@ -182,10 +182,10 @@ Result  (cost=0.00..0.03 rows=1 width=8)
 
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = :datoid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN;
-Aggregate  (cost=15.00..15.01 rows=1 width=8)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=0)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = 16384;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=0)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  count 
 -------
      0
@@ -200,7 +200,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT
 	pg_advisory_lock(1), pg_advisory_lock_shared(2),
 	pg_advisory_lock(1, 1), pg_advisory_lock_shared(2, 2);
-Result  (cost=0.00..0.02 rows=1 width=16)
+Result  (cost=N.NN..N.NN rows=1 width=16)
  pg_advisory_lock | pg_advisory_lock_shared | pg_advisory_lock | pg_advisory_lock_shared 
 ------------------+-------------------------+------------------+-------------------------
                   |                         |                  | 
@@ -211,12 +211,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -232,7 +232,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT
 	pg_advisory_xact_lock(1), pg_advisory_xact_lock_shared(2),
 	pg_advisory_xact_lock(1, 1), pg_advisory_xact_lock_shared(2, 2);
-Result  (cost=0.00..0.02 rows=1 width=16)
+Result  (cost=N.NN..N.NN rows=1 width=16)
  pg_advisory_xact_lock | pg_advisory_xact_lock_shared | pg_advisory_xact_lock | pg_advisory_xact_lock_shared 
 -----------------------+------------------------------+-----------------------+------------------------------
                        |                              |                       | 
@@ -244,12 +244,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -262,7 +262,7 @@ Sort  (cost=15.01..15.02 rows=1 width=75)
 SELECT pg_advisory_unlock_all();
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_advisory_unlock_all();
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  pg_advisory_unlock_all 
 ------------------------
  
@@ -270,10 +270,10 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = :datoid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN;
-Aggregate  (cost=15.00..15.01 rows=1 width=8)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=0)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = 16384;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=0)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  count 
 -------
      0
@@ -292,7 +292,7 @@ Query Text: SELECT
 	pg_advisory_xact_lock_shared(2), pg_advisory_xact_lock_shared(2),
 	pg_advisory_xact_lock(1, 1), pg_advisory_xact_lock(1, 1),
 	pg_advisory_xact_lock_shared(2, 2), pg_advisory_xact_lock_shared(2, 2);
-Result  (cost=0.00..0.03 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  pg_advisory_xact_lock | pg_advisory_xact_lock | pg_advisory_xact_lock_shared | pg_advisory_xact_lock_shared | pg_advisory_xact_lock | pg_advisory_xact_lock | pg_advisory_xact_lock_shared | pg_advisory_xact_lock_shared 
 -----------------------+-----------------------+------------------------------+------------------------------+-----------------------+-----------------------+------------------------------+------------------------------
                        |                       |                              |                              |                       |                       |                              | 
@@ -303,12 +303,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -320,10 +320,10 @@ Sort  (cost=15.01..15.02 rows=1 width=75)
 COMMIT;
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = :datoid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN;
-Aggregate  (cost=15.00..15.01 rows=1 width=8)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=0)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = 16384;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=0)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  count 
 -------
      0
@@ -341,7 +341,7 @@ Query Text: SELECT
 	pg_advisory_lock_shared(2), pg_advisory_lock_shared(2),
 	pg_advisory_lock(1, 1), pg_advisory_lock(1, 1),
 	pg_advisory_lock_shared(2, 2), pg_advisory_lock_shared(2, 2);
-Result  (cost=0.00..0.03 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  pg_advisory_lock | pg_advisory_lock | pg_advisory_lock_shared | pg_advisory_lock_shared | pg_advisory_lock | pg_advisory_lock | pg_advisory_lock_shared | pg_advisory_lock_shared 
 ------------------+------------------+-------------------------+-------------------------+------------------+------------------+-------------------------+-------------------------
                   |                  |                         |                         |                  |                  |                         | 
@@ -352,12 +352,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -377,7 +377,7 @@ Query Text: SELECT
 	pg_advisory_unlock_shared(2), pg_advisory_unlock_shared(2),
 	pg_advisory_unlock(1, 1), pg_advisory_unlock(1, 1),
 	pg_advisory_unlock_shared(2, 2), pg_advisory_unlock_shared(2, 2);
-Result  (cost=0.00..0.03 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
  pg_advisory_unlock | pg_advisory_unlock | pg_advisory_unlock_shared | pg_advisory_unlock_shared | pg_advisory_unlock | pg_advisory_unlock | pg_advisory_unlock_shared | pg_advisory_unlock_shared 
 --------------------+--------------------+---------------------------+---------------------------+--------------------+--------------------+---------------------------+---------------------------
  t                  | t                  | t                         | t                         | t                  | t                  | t                         | t
@@ -385,10 +385,10 @@ Result  (cost=0.00..0.03 rows=1 width=8)
 
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = :datoid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN;
-Aggregate  (cost=15.00..15.01 rows=1 width=8)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=0)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = 16384;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=0)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  count 
 -------
      0
@@ -406,7 +406,7 @@ Query Text: SELECT
 	pg_advisory_lock_shared(2), pg_advisory_lock_shared(2),
 	pg_advisory_lock(1, 1), pg_advisory_lock(1, 1),
 	pg_advisory_lock_shared(2, 2), pg_advisory_lock_shared(2, 2);
-Result  (cost=0.00..0.03 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  pg_advisory_lock | pg_advisory_lock | pg_advisory_lock_shared | pg_advisory_lock_shared | pg_advisory_lock | pg_advisory_lock | pg_advisory_lock_shared | pg_advisory_lock_shared 
 ------------------+------------------+-------------------------+-------------------------+------------------+------------------+-------------------------+-------------------------
                   |                  |                         |                         |                  |                  |                         | 
@@ -417,12 +417,12 @@ SELECT locktype, classid, objid, objsubid, mode, granted
 	ORDER BY classid, objid, objsubid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT locktype, classid, objid, objsubid, mode, granted
-	FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN
+	FROM pg_locks WHERE locktype = 'advisory' AND database = 16384
 	ORDER BY classid, objid, objsubid;
-Sort  (cost=15.01..15.02 rows=1 width=75)
+Sort  (cost=NN.NN..NN.NN rows=1 width=75)
   Sort Key: l.classid, l.objid, l.objsubid
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=75)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=75)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  locktype | classid | objid | objsubid |     mode      | granted 
 ----------+---------+-------+----------+---------------+---------
  advisory |       0 |     1 |        1 | ExclusiveLock | t
@@ -434,7 +434,7 @@ Sort  (cost=15.01..15.02 rows=1 width=75)
 SELECT pg_advisory_unlock_all();
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_advisory_unlock_all();
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  pg_advisory_unlock_all 
 ------------------------
  
@@ -442,10 +442,10 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = :datoid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = NNNNN;
-Aggregate  (cost=15.00..15.01 rows=1 width=8)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..15.00 rows=1 width=0)
-        Filter: ((locktype = 'advisory'::text) AND (database = 'NN'::oid))
+Query Text: SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = 16384;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1 width=0)
+        Filter: ((locktype = 'advisory'::text) AND (database = '16384'::oid))
  count 
 -------
      0

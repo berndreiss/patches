@@ -15,9 +15,9 @@ ERROR:  malformed pg_dependencies: "[]"
 LINE 1: SELECT '[]'::pg_dependencies;
                ^
 DETAIL:  Item array cannot be empty.
-SELECT 'NN'::pg_dependencies;
+SELECT '{}'::pg_dependencies;
 ERROR:  malformed pg_dependencies: "{}"
-LINE 1: SELECT 'NN'::pg_dependencies;
+LINE 1: SELECT '{}'::pg_dependencies;
                ^
 DETAIL:  Initial element must be an array.
 SELECT '[null]'::pg_dependencies;
@@ -28,7 +28,7 @@ DETAIL:  Item list elements cannot be null.
 SELECT * FROM pg_input_error_info('null', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('null', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
               message              |              detail               | hint | sql_error_code 
 -----------------------------------+-----------------------------------+------+----------------
  malformed pg_dependencies: "null" | Unexpected scalar has been found. |      | 22P02
@@ -37,7 +37,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('{"a": 1}', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('{"a": 1}', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                 message                |              detail               | hint | sql_error_code 
 ---------------------------------------+-----------------------------------+------+----------------
  malformed pg_dependencies: "{"a": 1}" | Initial element must be an array. |      | 22P02
@@ -46,7 +46,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
              message             |           detail            | hint | sql_error_code 
 ---------------------------------+-----------------------------+------+----------------
  malformed pg_dependencies: "[]" | Item array cannot be empty. |      | 22P02
@@ -55,7 +55,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('{}', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('{}', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
              message             |              detail               | hint | sql_error_code 
 ---------------------------------+-----------------------------------+------+----------------
  malformed pg_dependencies: "{}" | Initial element must be an array. |      | 22P02
@@ -64,7 +64,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[null]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[null]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                message               |               detail               | hint | sql_error_code 
 -------------------------------------+------------------------------------+------+----------------
  malformed pg_dependencies: "[null]" | Item list elements cannot be null. |      | 22P02
@@ -84,7 +84,7 @@ DETAIL:  Only allowed keys are "attributes", "dependency", and "degree".
 SELECT * FROM pg_input_error_info('[{"attributes_invalid" : [2,3], "dependency" : 4}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes_invalid" : [2,3], "dependency" : 4}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                      message                                     |                             detail                              | hint | sql_error_code 
 ---------------------------------------------------------------------------------+-----------------------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes_invalid" : [2,3], "dependency" : 4}]" | Only allowed keys are "attributes", "dependency", and "degree". |      | 22P02
@@ -93,7 +93,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "invalid" : 3, "dependency" : 4}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "invalid" : 3, "dependency" : 4}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                         message                                         |                             detail                              | hint | sql_error_code 
 ----------------------------------------------------------------------------------------+-----------------------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "invalid" : 3, "dependency" : 4}]" | Only allowed keys are "attributes", "dependency", and "degree". |      | 22P02
@@ -118,7 +118,7 @@ DETAIL:  Item must contain "degree" key.
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                  message                                 |             detail              | hint | sql_error_code 
 -------------------------------------------------------------------------+---------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : 4}]" | Item must contain "degree" key. |      | 22P02
@@ -127,7 +127,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "degree" : 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "degree" : 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                  message                                 |               detail                | hint | sql_error_code 
 -------------------------------------------------------------------------+-------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "degree" : 1.000}]" | Item must contain "dependency" key. |      | 22P02
@@ -136,7 +136,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                  message                                 |             detail              | hint | sql_error_code 
 -------------------------------------------------------------------------+---------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : 4}]" | Item must contain "degree" key. |      | 22P02
@@ -151,7 +151,7 @@ DETAIL:  The "attributes" key must contain an array of at least 1 and no more th
 SELECT * FROM pg_input_error_info('[{"attributes" : [1,2,3,4,5,6,7,8], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [1,2,3,4,5,6,7,8], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                                message                                                |                                        detail                                         | hint | sql_error_code 
 ------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [1,2,3,4,5,6,7,8], "dependency" : 4, "degree": 1.000}]" | The "attributes" key must contain an array of at least 1 and no more than 7 elements. |      | 22P02
@@ -181,7 +181,7 @@ DETAIL:  Input data must be valid JSON.
 SELECT * FROM pg_input_error_info('[{"attributes" : ["\ud83d",3], "dependency" : 4, "degree": 0.250}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : ["\ud83d",3], "dependency" : 4, "degree": 0.250}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                              message                                             |             detail             | hint | sql_error_code 
 -------------------------------------------------------------------------------------------------+--------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : ["\ud83d",3], "dependency" : 4, "degree": 0.250}]" | Input data must be valid JSON. |      | 22P02
@@ -190,7 +190,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : "\ud83d", "degree": 0.250}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : "\ud83d", "degree": 0.250}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                              message                                             |             detail             | hint | sql_error_code 
 -------------------------------------------------------------------------------------------------+--------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : "\ud83d", "degree": 0.250}]" | Input data must be valid JSON. |      | 22P02
@@ -199,7 +199,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "degree": "\ud83d"}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "degree": "\ud83d"}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                            message                                           |             detail             | hint | sql_error_code 
 ---------------------------------------------------------------------------------------------+--------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : 4, "degree": "\ud83d"}]" | Input data must be valid JSON. |      | 22P02
@@ -208,7 +208,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"\ud83d" : [2,3], "dependency" : 4, "degree": 0.250}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"\ud83d" : [2,3], "dependency" : 4, "degree": 0.250}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                        message                                        |             detail             | hint | sql_error_code 
 --------------------------------------------------------------------------------------+--------------------------------+------+----------------
  malformed pg_dependencies: "[{"\ud83d" : [2,3], "dependency" : 4, "degree": 0.250}]" | Input data must be valid JSON. |      | 22P02
@@ -273,7 +273,7 @@ DETAIL:  Input data must be valid JSON.
 SELECT * FROM pg_input_error_info('[{"attributes" : null, "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : null, "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                          message                                         |              detail               | hint | sql_error_code 
 -----------------------------------------------------------------------------------------+-----------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : null, "dependency" : 4, "degree": 1.000}]" | Unexpected scalar has been found. |      | 22P02
@@ -282,7 +282,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,null], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,null], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                            message                                           |                 detail                 | hint | sql_error_code 
 ---------------------------------------------------------------------------------------------+----------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,null], "dependency" : 4, "degree": 1.000}]" | Attribute number array cannot be null. |      | 22P02
@@ -291,7 +291,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : null, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : null, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                            message                                           |                  detail                  | hint | sql_error_code 
 ---------------------------------------------------------------------------------------------+------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : null, "degree": 1.000}]" | Key "dependency" has an incorrect value. |      | 22P02
@@ -300,7 +300,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,"a"], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,"a"], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                           message                                           |                  detail                  | hint | sql_error_code 
 --------------------------------------------------------------------------------------------+------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,"a"], "dependency" : 4, "degree": 1.000}]" | Key "attributes" has an incorrect value. |      | 22P02
@@ -309,7 +309,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : "a", "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : "a", "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                           message                                           |                  detail                  | hint | sql_error_code 
 --------------------------------------------------------------------------------------------+------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : "a", "degree": 1.000}]" | Key "dependency" has an incorrect value. |      | 22P02
@@ -318,7 +318,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : [], "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : [], "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                           message                                          |                     detail                      | hint | sql_error_code 
 -------------------------------------------------------------------------------------------+-------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : [], "degree": 1.000}]" | Array has been found at an unexpected location. |      | 22P02
@@ -327,7 +327,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : [null], "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : [null], "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                             message                                            |                     detail                      | hint | sql_error_code 
 -----------------------------------------------------------------------------------------------+-------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : [null], "degree": 1.000}]" | Array has been found at an unexpected location. |      | 22P02
@@ -336,7 +336,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : [1,null], "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : [1,null], "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                              message                                             |                     detail                      | hint | sql_error_code 
 -------------------------------------------------------------------------------------------------+-------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : [1,null], "degree": 1.000}]" | Array has been found at an unexpected location. |      | 22P02
@@ -345,7 +345,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : 1, "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : 1, "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                        message                                        |              detail               | hint | sql_error_code 
 --------------------------------------------------------------------------------------+-----------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : 1, "dependency" : 4, "degree": 1.000}]" | Unexpected scalar has been found. |      | 22P02
@@ -354,7 +354,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : "a", "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : "a", "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                         message                                         |              detail               | hint | sql_error_code 
 ----------------------------------------------------------------------------------------+-----------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : "a", "dependency" : 4, "degree": 1.000}]" | Unexpected scalar has been found. |      | 22P02
@@ -363,7 +363,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "degree": NaN}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "degree": NaN}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                         message                                         |             detail             | hint | sql_error_code 
 ----------------------------------------------------------------------------------------+--------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : 4, "degree": NaN}]" | Input data must be valid JSON. |      | 22P02
@@ -382,7 +382,7 @@ DETAIL:  Value of "attributes" must be an array of attribute numbers.
 SELECT * FROM pg_input_error_info('[{"attributes": [], "dependency": 2, "degree": 1}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes": [], "dependency": 2, "degree": 1}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                      message                                     |                     detail                      | hint | sql_error_code 
 ---------------------------------------------------------------------------------+-------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes": [], "dependency": 2, "degree": 1}]" | The "attributes" key must be a non-empty array. |      | 22P02
@@ -391,7 +391,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : {"a": 1}, "dependency" : 4, "degree": "1.2"}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : {"a": 1}, "dependency" : 4, "degree": "1.2"}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                            message                                           |                            detail                            | hint | sql_error_code 
 ---------------------------------------------------------------------------------------------+--------------------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : {"a": 1}, "dependency" : 4, "degree": "1.2"}]" | Value of "attributes" must be an array of attribute numbers. |      | 22P02
@@ -440,7 +440,7 @@ DETAIL:  Key "degree" has an incorrect value.
 SELECT * FROM pg_input_error_info('[{"dependency" : 4, "degree": "1.2"}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"dependency" : 4, "degree": "1.2"}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                               message                               |               detail                | hint | sql_error_code 
 --------------------------------------------------------------------+-------------------------------------+------+----------------
  malformed pg_dependencies: "[{"dependency" : 4, "degree": "1.2"}]" | Item must contain "attributes" key. |      | 22P02
@@ -449,7 +449,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [1,2,3,4,5,6,7], "dependency" : 0, "degree": "1.2"}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [1,2,3,4,5,6,7], "dependency" : 0, "degree": "1.2"}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                               message                                               |                   detail                    | hint | sql_error_code 
 ----------------------------------------------------------------------------------------------------+---------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [1,2,3,4,5,6,7], "dependency" : 0, "degree": "1.2"}]" | Key "dependency" has an incorrect value: 0. |      | 22P02
@@ -458,7 +458,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [1,2,3,4,5,6,7], "dependency" : -9, "degree": "1.2"}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [1,2,3,4,5,6,7], "dependency" : -9, "degree": "1.2"}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                                message                                               |                    detail                    | hint | sql_error_code 
 -----------------------------------------------------------------------------------------------------+----------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [1,2,3,4,5,6,7], "dependency" : -9, "degree": "1.2"}]" | Key "dependency" has an incorrect value: -9. |      | 22P02
@@ -467,7 +467,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes": [1,2], "dependency": 2, "degree": 1}]' , 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes": [1,2], "dependency": 2, "degree": 1}]' , 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                       message                                       |                                 detail                                  | hint | sql_error_code 
 ------------------------------------------------------------------------------------+-------------------------------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes": [1,2], "dependency": 2, "degree": 1}]" | Item "dependency" with value 2 has been found in the "attributes" list. |      | 22P02
@@ -476,7 +476,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [1, {}], "dependency" : 1, "degree": "1.2"}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [1, {}], "dependency" : 1, "degree": "1.2"}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                           message                                           |                       detail                        | hint | sql_error_code 
 --------------------------------------------------------------------------------------------+-----------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [1, {}], "dependency" : 1, "degree": "1.2"}]" | Attribute lists can only contain attribute numbers. |      | 22P02
@@ -485,7 +485,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [1,2], "dependency" : {}, "degree": 1.0}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [1,2], "dependency" : {}, "degree": 1.0}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                          message                                         |                  detail                   | hint | sql_error_code 
 -----------------------------------------------------------------------------------------+-------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [1,2], "dependency" : {}, "degree": 1.0}]" | Value of "dependency" must be an integer. |      | 22P02
@@ -494,7 +494,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [1,2], "dependency" : 3, "degree": {}}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [1,2], "dependency" : 3, "degree": {}}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                         message                                        |                detail                 | hint | sql_error_code 
 ---------------------------------------------------------------------------------------+---------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [1,2], "dependency" : 3, "degree": {}}]" | Value of "degree" must be an integer. |      | 22P02
@@ -503,7 +503,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [1,2], "dependency" : 1, "degree": "a"}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [1,2], "dependency" : 1, "degree": "a"}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                         message                                         |                detail                | hint | sql_error_code 
 ----------------------------------------------------------------------------------------+--------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [1,2], "dependency" : 1, "degree": "a"}]" | Key "degree" has an incorrect value. |      | 22P02
@@ -513,7 +513,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT '[{"attributes" : [2], "dependency" : 4, "degree": "NaN"}]'::pg_dependencies;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '[{"attributes" : [2], "dependency" : 4, "degree": "NaN"}]'::pg_dependencies;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                     pg_dependencies                    
 -------------------------------------------------------
  [{"attributes": [2], "dependency": 4, "degree": NaN}]
@@ -522,7 +522,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '[{"attributes" : [2], "dependency" : 4, "degree": "-inf"}]'::pg_dependencies;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '[{"attributes" : [2], "dependency" : 4, "degree": "-inf"}]'::pg_dependencies;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                        pg_dependencies                       
 -------------------------------------------------------------
  [{"attributes": [2], "dependency": 4, "degree": -Infinity}]
@@ -531,7 +531,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '[{"attributes" : [2], "dependency" : 4, "degree": "inf"}]'::pg_dependencies;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '[{"attributes" : [2], "dependency" : 4, "degree": "inf"}]'::pg_dependencies;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                       pg_dependencies                       
 ------------------------------------------------------------
  [{"attributes": [2], "dependency": 4, "degree": Infinity}]
@@ -559,7 +559,7 @@ DETAIL:  Multiple "degree" keys are not allowed.
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "attributes": [1,2], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "attributes": [1,2], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                                     message                                                    |                   detail                    | hint | sql_error_code 
 ---------------------------------------------------------------------------------------------------------------+---------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "attributes": [1,2], "dependency" : 4, "degree": 1.000}]" | Multiple "attributes" keys are not allowed. |      | 22P02
@@ -568,7 +568,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "dependency": 4, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "dependency": 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                                   message                                                  |                   detail                    | hint | sql_error_code 
 -----------------------------------------------------------------------------------------------------------+---------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : 4, "dependency": 4, "degree": 1.000}]" | Multiple "dependency" keys are not allowed. |      | 22P02
@@ -577,7 +577,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency": 4, "degree": 1.000, "degree": 1.000}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency": 4, "degree": 1.000, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                                  message                                                  |                 detail                  | hint | sql_error_code 
 ----------------------------------------------------------------------------------------------------------+-----------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency": 4, "degree": 1.000, "degree": 1.000}]" | Multiple "degree" keys are not allowed. |      | 22P02
@@ -597,7 +597,7 @@ DETAIL:  Invalid "attributes" element has been found: -9.
 SELECT * FROM pg_input_error_info('[{"attributes" : [0,2], "dependency" : 4, "degree": 0.500}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [0,2], "dependency" : 4, "degree": 0.500}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                          message                                          |                     detail                      | hint | sql_error_code 
 ------------------------------------------------------------------------------------------+-------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [0,2], "dependency" : 4, "degree": 0.500}]" | Invalid "attributes" element has been found: 0. |      | 22P02
@@ -606,7 +606,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT * FROM pg_input_error_info('[{"attributes" : [-7,-9], "dependency" : 4, "degree": 0.500}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [-7,-9], "dependency" : 4, "degree": 0.500}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                           message                                           |                      detail                      | hint | sql_error_code 
 --------------------------------------------------------------------------------------------+--------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [-7,-9], "dependency" : 4, "degree": 0.500}]" | Invalid "attributes" element has been found: -9. |      | 22P02
@@ -621,7 +621,7 @@ DETAIL:  Invalid "attributes" element has been found: 2 cannot follow 2.
 SELECT * FROM pg_input_error_info('[{"attributes" : [2,2], "dependency" : 4, "degree": 0.500}]', 'pg_dependencies');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,2], "dependency" : 4, "degree": 0.500}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                          message                                          |                             detail                              | hint | sql_error_code 
 ------------------------------------------------------------------------------------------+-----------------------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,2], "dependency" : 4, "degree": 0.500}]" | Invalid "attributes" element has been found: 2 cannot follow 2. |      | 22P02
@@ -640,7 +640,7 @@ SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "de
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependency" : 4, "degree": 1.000},
          {"attributes" : [2,3], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                                          message                                         |                                         detail                                         | hint | sql_error_code 
 -----------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------+------+----------------
  malformed pg_dependencies: "[{"attributes" : [2,3], "dependency" : 4, "degree": 1.000},+| Duplicated "attributes" array has been found: [2, 3] for key "dependency" and value 4. |      | 22P02
@@ -657,7 +657,7 @@ Query Text: SELECT '[{"attributes" : [2,3], "dependency" : 4, "degree": 0.250},
          {"attributes" : [2,-1], "dependency" : 4, "degree": 0.500},
          {"attributes" : [2,3,-1], "dependency" : 4, "degree": 0.750},
          {"attributes" : [2,3,-1,-2], "dependency" : 4, "degree": 1.000}]'::pg_dependencies;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                                                                                                           pg_dependencies                                                                                                                          
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  [{"attributes": [2, 3], "dependency": 4, "degree": 0.250000}, {"attributes": [2, -1], "dependency": 4, "degree": 0.500000}, {"attributes": [2, 3, -1], "dependency": 4, "degree": 0.750000}, {"attributes": [2, 3, -1, -2], "dependency": 4, "degree": 1.000000}]
@@ -672,7 +672,7 @@ Query Text: SELECT * FROM pg_input_error_info('[{"attributes" : [2,3], "dependen
          {"attributes" : [2,-1], "dependency" : 4, "degree": 0.500},
          {"attributes" : [2,3,-1], "dependency" : 4, "degree": 0.750},
          {"attributes" : [2,3,-1,-2], "dependency" : 4, "degree": 1.000}]', 'pg_dependencies');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
  message | detail | hint | sql_error_code 
 ---------+--------+------+----------------
          |        |      | 
@@ -689,7 +689,7 @@ Query Text: SELECT '[{"attributes" : [2,3], "dependency" : 4, "degree": 1.000},
          {"attributes" : [1,-1], "dependency" : 4, "degree": 1.000},
          {"attributes" : [2,3,-1], "dependency" : 4, "degree": 1.000},
          {"attributes" : [2,3,-1,-2], "dependency" : 4, "degree": 1.000}]'::pg_dependencies;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                                                                                                           pg_dependencies                                                                                                                          
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  [{"attributes": [2, 3], "dependency": 4, "degree": 1.000000}, {"attributes": [1, -1], "dependency": 4, "degree": 1.000000}, {"attributes": [2, 3, -1], "dependency": 4, "degree": 1.000000}, {"attributes": [2, 3, -1, -2], "dependency": 4, "degree": 1.000000}]

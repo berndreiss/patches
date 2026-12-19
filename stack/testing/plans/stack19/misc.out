@@ -19,26 +19,26 @@ CREATE FUNCTION reverse_name(name)
 -- BTREE
 --
 UPDATE onek
-   SET uniqueN = onek.unique1 + 1;
+   SET unique1 = onek.unique1 + 1;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE onek
-   SET uniqueN = onek.unique1 + 1;
-Update on onek  (cost=0.00..47.50 rows=0 width=0)
-  ->  Seq Scan on onek  (cost=0.00..47.50 rows=1000 width=10)
+   SET unique1 = onek.unique1 + 1;
+Update on onek  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on onek  (cost=N.NN..NN.NN rows=1000 width=10)
 UPDATE onek
-   SET uniqueN = onek.unique1 - 1;
+   SET unique1 = onek.unique1 - 1;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE onek
-   SET uniqueN = onek.unique1 - 1;
-Update on onek  (cost=0.00..93.64 rows=0 width=0)
-  ->  Seq Scan on onek  (cost=0.00..93.64 rows=1971 width=10)
+   SET unique1 = onek.unique1 - 1;
+Update on onek  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on onek  (cost=N.NN..NN.NN rows=1971 width=10)
 --
 -- BTREE partial
 --
 -- UPDATE onek2
---   SET uniqueN = onek2.unique1 + 1;
+--   SET unique1 = onek2.unique1 + 1;
 --UPDATE onek2
---   SET uniqueN = onek2.unique1 - 1;
+--   SET unique1 = onek2.unique1 - 1;
 --
 -- BTREE shutting out non-functional updates
 --
@@ -53,41 +53,41 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT two, stringu1, ten, string4
    INTO TABLE tmp
    FROM onek;
-Seq Scan on onek  (cost=0.00..132.43 rows=2943 width=136)
+Seq Scan on onek  (cost=N.NN..NNN.NN rows=2943 width=136)
 UPDATE tmp
-   SET stringuN = reverse_name(onek.stringu1)
+   SET stringu1 = reverse_name(onek.stringu1)
    FROM onek
-   WHERE onek.stringuN = 'JBAAAA' and
-	  onek.stringuN = tmp.stringu1;
+   WHERE onek.stringu1 = 'JBAAAA' and
+	  onek.stringu1 = tmp.stringu1;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE tmp
-   SET stringuN = reverse_name(onek.stringu1)
+   SET stringu1 = reverse_name(onek.stringu1)
    FROM onek
-   WHERE onek.stringuN = 'JBAAAA' and
-	  onek.stringuN = tmp.stringu1;
-Update on tmp  (cost=0.28..60.00 rows=0 width=0)
-  ->  Nested Loop  (cost=0.28..60.00 rows=8 width=76)
-        ->  Index Scan using onek_stringu1 on onek  (cost=0.28..8.30 rows=1 width=70)
-              Index Cond: (stringuN = 'JBAAAA'::name)
-        ->  Seq Scan on tmp  (cost=0.00..51.60 rows=8 width=70)
-              Filter: (stringuN = 'JBAAAA'::name)
+   WHERE onek.stringu1 = 'JBAAAA' and
+	  onek.stringu1 = tmp.stringu1;
+Update on tmp  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=8 width=76)
+        ->  Index Scan using onek_stringu1 on onek  (cost=N.NN..N.NN rows=1 width=70)
+              Index Cond: (stringu1 = 'JBAAAA'::name)
+        ->  Seq Scan on tmp  (cost=N.NN..NN.NN rows=8 width=70)
+              Filter: (stringu1 = 'JBAAAA'::name)
 UPDATE tmp
-   SET stringuN = reverse_name(onek2.stringu1)
+   SET stringu1 = reverse_name(onek2.stringu1)
    FROM onek2
-   WHERE onek2.stringuN = 'JCAAAA' and
-	  onek2.stringuN = tmp.stringu1;
+   WHERE onek2.stringu1 = 'JCAAAA' and
+	  onek2.stringu1 = tmp.stringu1;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE tmp
-   SET stringuN = reverse_name(onek2.stringu1)
+   SET stringu1 = reverse_name(onek2.stringu1)
    FROM onek2
-   WHERE onek2.stringuN = 'JCAAAA' and
-	  onek2.stringuN = tmp.stringu1;
-Update on tmp  (cost=0.14..59.86 rows=0 width=0)
-  ->  Nested Loop  (cost=0.14..59.86 rows=8 width=76)
-        ->  Index Scan using onek2_stu1_prtl on onek2  (cost=0.14..8.16 rows=1 width=70)
-              Index Cond: (stringuN = 'JCAAAA'::name)
-        ->  Seq Scan on tmp  (cost=0.00..51.60 rows=8 width=70)
-              Filter: (stringuN = 'JCAAAA'::name)
+   WHERE onek2.stringu1 = 'JCAAAA' and
+	  onek2.stringu1 = tmp.stringu1;
+Update on tmp  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=8 width=76)
+        ->  Index Scan using onek2_stu1_prtl on onek2  (cost=N.NN..N.NN rows=1 width=70)
+              Index Cond: (stringu1 = 'JCAAAA'::name)
+        ->  Seq Scan on tmp  (cost=N.NN..NN.NN rows=8 width=70)
+              Filter: (stringu1 = 'JCAAAA'::name)
 DROP TABLE tmp;
 --UPDATE person*
 --   SET age = age + 1;
@@ -104,9 +104,9 @@ COPY onek_copy FROM :'filename';
 SELECT * FROM onek EXCEPT ALL SELECT * FROM onek_copy;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM onek EXCEPT ALL SELECT * FROM onek_copy;
-HashSetOp Except All  (cost=337.65..345.01 rows=2943 width=244)
-  ->  Seq Scan on onek  (cost=0.00..132.43 rows=2943 width=244)
-  ->  Seq Scan on onek_copy  (cost=0.00..45.50 rows=1050 width=244)
+HashSetOp Except All  (cost=NNN.NN..NNN.NN rows=2943 width=244)
+  ->  Seq Scan on onek  (cost=N.NN..NNN.NN rows=2943 width=244)
+  ->  Seq Scan on onek_copy  (cost=N.NN..NN.NN rows=1050 width=244)
  unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 
 ---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------
 (0 rows)
@@ -114,9 +114,9 @@ HashSetOp Except All  (cost=337.65..345.01 rows=2943 width=244)
 SELECT * FROM onek_copy EXCEPT ALL SELECT * FROM onek;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM onek_copy EXCEPT ALL SELECT * FROM onek;
-HashSetOp Except All  (cost=337.65..340.27 rows=1050 width=244)
-  ->  Seq Scan on onek_copy  (cost=0.00..45.50 rows=1050 width=244)
-  ->  Seq Scan on onek  (cost=0.00..132.43 rows=2943 width=244)
+HashSetOp Except All  (cost=NNN.NN..NNN.NN rows=1050 width=244)
+  ->  Seq Scan on onek_copy  (cost=N.NN..NN.NN rows=1050 width=244)
+  ->  Seq Scan on onek  (cost=N.NN..NNN.NN rows=2943 width=244)
  unique1 | unique2 | two | four | ten | twenty | hundred | thousand | twothousand | fivethous | tenthous | odd | even | stringu1 | stringu2 | string4 
 ---------+---------+-----+------+-----+--------+---------+----------+-------------+-----------+----------+-----+------+----------+----------+---------
 (0 rows)
@@ -128,7 +128,7 @@ COPY BINARY stud_emp_copy FROM :'filename';
 SELECT * FROM stud_emp_copy;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM stud_emp_copy;
-Seq Scan on stud_emp_copy  (cost=0.00..15.10 rows=510 width=132)
+Seq Scan on stud_emp_copy  (cost=N.NN..NN.NN rows=510 width=132)
  name  | age |  location  | salary | manager | gpa | percent 
 -------+-----+------------+--------+---------+-----+---------
  jeff  |  23 | (8,7.7)    |    600 | sharon  | 3.5 |        
@@ -156,16 +156,16 @@ Query Text: INSERT INTO hobbies_r (name, person)
    SELECT 'posthacking', p.name
    FROM person* p
    WHERE p.name = 'mike' or p.name = 'jeff';
-Insert on hobbies_r  (cost=0.00..4.99 rows=0 width=0)
-  ->  Result  (cost=0.00..4.99 rows=8 width=37)
-        ->  Append  (cost=0.00..4.91 rows=8 width=5)
-              ->  Seq Scan on person p_1  (cost=0.00..1.75 rows=2 width=5)
+Insert on hobbies_r  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=8 width=37)
+        ->  Append  (cost=N.NN..N.NN rows=8 width=5)
+              ->  Seq Scan on person p_1  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'mike'::text) OR (name = 'jeff'::text))
-              ->  Seq Scan on emp p_2  (cost=0.00..1.04 rows=2 width=5)
+              ->  Seq Scan on emp p_2  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'mike'::text) OR (name = 'jeff'::text))
-              ->  Seq Scan on student p_3  (cost=0.00..1.03 rows=2 width=5)
+              ->  Seq Scan on student p_3  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'mike'::text) OR (name = 'jeff'::text))
-              ->  Seq Scan on stud_emp p_4  (cost=0.00..1.04 rows=2 width=5)
+              ->  Seq Scan on stud_emp p_4  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'mike'::text) OR (name = 'jeff'::text))
 INSERT INTO hobbies_r (name, person)
    SELECT 'basketball', p.name
@@ -176,42 +176,42 @@ Query Text: INSERT INTO hobbies_r (name, person)
    SELECT 'basketball', p.name
    FROM person p
    WHERE p.name = 'joe' or p.name = 'sally';
-Insert on hobbies_r  (cost=0.00..4.99 rows=0 width=0)
-  ->  Result  (cost=0.00..4.99 rows=8 width=37)
-        ->  Append  (cost=0.00..4.91 rows=8 width=5)
-              ->  Seq Scan on person p_1  (cost=0.00..1.75 rows=2 width=5)
+Insert on hobbies_r  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=8 width=37)
+        ->  Append  (cost=N.NN..N.NN rows=8 width=5)
+              ->  Seq Scan on person p_1  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'joe'::text) OR (name = 'sally'::text))
-              ->  Seq Scan on emp p_2  (cost=0.00..1.04 rows=2 width=5)
+              ->  Seq Scan on emp p_2  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'joe'::text) OR (name = 'sally'::text))
-              ->  Seq Scan on student p_3  (cost=0.00..1.03 rows=2 width=5)
+              ->  Seq Scan on student p_3  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'joe'::text) OR (name = 'sally'::text))
-              ->  Seq Scan on stud_emp p_4  (cost=0.00..1.04 rows=2 width=5)
+              ->  Seq Scan on stud_emp p_4  (cost=N.NN..N.NN rows=2 width=5)
                     Filter: ((name = 'joe'::text) OR (name = 'sally'::text))
 INSERT INTO hobbies_r (name) VALUES ('skywalking');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO hobbies_r (name) VALUES ('skywalking');
-Insert on hobbies_r  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=64)
+Insert on hobbies_r  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=64)
 INSERT INTO equipment_r (name, hobby) VALUES ('advil', 'posthacking');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO equipment_r (name, hobby) VALUES ('advil', 'posthacking');
-Insert on equipment_r  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=64)
+Insert on equipment_r  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=64)
 INSERT INTO equipment_r (name, hobby) VALUES ('peet''s coffee', 'posthacking');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO equipment_r (name, hobby) VALUES ('peet''s coffee', 'posthacking');
-Insert on equipment_r  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=64)
+Insert on equipment_r  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=64)
 INSERT INTO equipment_r (name, hobby) VALUES ('hightops', 'basketball');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO equipment_r (name, hobby) VALUES ('hightops', 'basketball');
-Insert on equipment_r  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=64)
+Insert on equipment_r  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=64)
 INSERT INTO equipment_r (name, hobby) VALUES ('guts', 'skywalking');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO equipment_r (name, hobby) VALUES ('guts', 'skywalking');
-Insert on equipment_r  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=64)
+Insert on equipment_r  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=64)
 --
 -- postquel functions
 --
@@ -270,258 +270,258 @@ SELECT p.name, name(p.hobbies) FROM ONLY person p;
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = 'mike'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = 'joe'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = 'sally'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = 'sandra'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = 'alex'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.name, name(p.hobbies) FROM ONLY person p;
-Result  (cost=0.00..13264.25 rows=50000 width=37)
-  ->  ProjectSet  (cost=0.00..264.25 rows=50000 width=37)
-        ->  Seq Scan on person p  (cost=0.00..1.50 rows=50 width=54)
+Result  (cost=N.NN..NNNNN.NN rows=50000 width=37)
+  ->  ProjectSet  (cost=N.NN..NNN.NN rows=50000 width=37)
+        ->  Seq Scan on person p  (cost=N.NN..N.NN rows=50 width=54)
  name  |    name     
 -------+-------------
  mike  | posthacking
@@ -536,303 +536,303 @@ SELECT p.name, name(p.hobbies) FROM person* p;
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.name, name(p.hobbies) FROM person* p;
-Result  (cost=0.00..15390.24 rows=58000 width=37)
-  ->  ProjectSet  (cost=0.00..310.24 rows=58000 width=37)
-        ->  Result  (cost=0.00..5.45 rows=58 width=52)
-              ->  Append  (cost=0.00..4.87 rows=58 width=52)
-                    ->  Seq Scan on person p_1  (cost=0.00..1.50 rows=50 width=54)
-                    ->  Seq Scan on emp p_2  (cost=0.00..1.03 rows=3 width=37)
-                    ->  Seq Scan on student p_3  (cost=0.00..1.02 rows=2 width=37)
-                    ->  Seq Scan on stud_emp p_4  (cost=0.00..1.03 rows=3 width=37)
+Result  (cost=N.NN..NNNNN.NN rows=58000 width=37)
+  ->  ProjectSet  (cost=N.NN..NNN.NN rows=58000 width=37)
+        ->  Result  (cost=N.NN..N.NN rows=58 width=52)
+              ->  Append  (cost=N.NN..N.NN rows=58 width=52)
+                    ->  Seq Scan on person p_1  (cost=N.NN..N.NN rows=50 width=54)
+                    ->  Seq Scan on emp p_2  (cost=N.NN..N.NN rows=3 width=37)
+                    ->  Seq Scan on student p_3  (cost=N.NN..N.NN rows=2 width=37)
+                    ->  Seq Scan on stud_emp p_4  (cost=N.NN..N.NN rows=3 width=37)
  name  |    name     
 -------+-------------
  mike  | posthacking
@@ -850,38 +850,38 @@ SELECT DISTINCT hobbies_r.name, name(hobbies_r.equipment) FROM hobbies_r
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'posthacking'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'posthacking'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'basketball'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'basketball'::text)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'skywalking'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT hobbies_r.name, name(hobbies_r.equipment) FROM hobbies_r
   ORDER BY 1,2;
-Sort  (cost=237902.84..237903.34 rows=200 width=64)
+Sort  (cost=NNNNNN.NN..NNNNNN.NN rows=200 width=64)
   Sort Key: name, (((equipment(hobbies_r.*))).name)
-  ->  HashAggregate  (cost=237843.20..237895.20 rows=200 width=64)
+  ->  HashAggregate  (cost=NNNNNN.NN..NNNNNN.NN rows=200 width=64)
         Group Key: name, ((equipment(hobbies_r.*))).name
-        ->  Result  (cost=0.00..233443.20 rows=880000 width=64)
-              ->  ProjectSet  (cost=0.00..4643.20 rows=880000 width=64)
-                    ->  Seq Scan on hobbies_r  (cost=0.00..18.80 rows=880 width=120)
+        ->  Result  (cost=N.NN..NNNNNN.NN rows=880000 width=64)
+              ->  ProjectSet  (cost=N.NN..NNNN.NN rows=880000 width=64)
+                    ->  Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=880 width=120)
     name     |     name      
 -------------+---------------
  basketball  | hightops
@@ -894,33 +894,33 @@ SELECT hobbies_r.name, (hobbies_r.equipment).name FROM hobbies_r;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT hobbies_r.name, (hobbies_r.equipment).name FROM hobbies_r;
-Result  (cost=0.00..233443.20 rows=880000 width=64)
-  ->  ProjectSet  (cost=0.00..4643.20 rows=880000 width=64)
-        ->  Seq Scan on hobbies_r  (cost=0.00..18.80 rows=880 width=120)
+Result  (cost=N.NN..NNNNNN.NN rows=880000 width=64)
+  ->  ProjectSet  (cost=N.NN..NNNN.NN rows=880000 width=64)
+        ->  Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=880 width=120)
     name     |     name      
 -------------+---------------
  posthacking | advil
@@ -941,274 +941,274 @@ SELECT p.name, name(p.hobbies), name(equipment(p.hobbies)) FROM ONLY person p;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.name, name(p.hobbies), name(equipment(p.hobbies)) FROM ONLY person p;
-Result  (cost=0.00..38288014.25 rows=50000000 width=69)
-  ->  ProjectSet  (cost=0.00..288014.25 rows=50000000 width=69)
-        ->  ProjectSet  (cost=0.00..264.25 rows=50000 width=37)
-              ->  Seq Scan on person p  (cost=0.00..1.50 rows=50 width=54)
+Result  (cost=N.NN..NNNNNNNN.NN rows=50000000 width=69)
+  ->  ProjectSet  (cost=N.NN..NNNNNN.NN rows=50000000 width=69)
+        ->  ProjectSet  (cost=N.NN..NNN.NN rows=50000 width=37)
+              ->  Seq Scan on person p  (cost=N.NN..N.NN rows=50 width=54)
  name  |    name     |     name      
 -------+-------------+---------------
  mike  | posthacking | advil
@@ -1224,324 +1224,324 @@ SELECT p.name, name(p.hobbies), name(equipment(p.hobbies)) FROM person* p;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT p.name, name(p.hobbies), name(equipment(p.hobbies)) FROM person* p;
-Result  (cost=0.00..44414100.24 rows=58000000 width=69)
-  ->  ProjectSet  (cost=0.00..334100.24 rows=58000000 width=69)
-        ->  ProjectSet  (cost=0.00..310.24 rows=58000 width=37)
-              ->  Result  (cost=0.00..5.45 rows=58 width=52)
-                    ->  Append  (cost=0.00..4.87 rows=58 width=52)
-                          ->  Seq Scan on person p_1  (cost=0.00..1.50 rows=50 width=54)
-                          ->  Seq Scan on emp p_2  (cost=0.00..1.03 rows=3 width=37)
-                          ->  Seq Scan on student p_3  (cost=0.00..1.02 rows=2 width=37)
-                          ->  Seq Scan on stud_emp p_4  (cost=0.00..1.03 rows=3 width=37)
+Result  (cost=N.NN..NNNNNNNN.NN rows=58000000 width=69)
+  ->  ProjectSet  (cost=N.NN..NNNNNN.NN rows=58000000 width=69)
+        ->  ProjectSet  (cost=N.NN..NNN.NN rows=58000 width=37)
+              ->  Result  (cost=N.NN..N.NN rows=58 width=52)
+                    ->  Append  (cost=N.NN..N.NN rows=58 width=52)
+                          ->  Seq Scan on person p_1  (cost=N.NN..N.NN rows=50 width=54)
+                          ->  Seq Scan on emp p_2  (cost=N.NN..N.NN rows=3 width=37)
+                          ->  Seq Scan on student p_3  (cost=N.NN..N.NN rows=2 width=37)
+                          ->  Seq Scan on stud_emp p_4  (cost=N.NN..N.NN rows=3 width=37)
  name  |    name     |     name      
 -------+-------------+---------------
  mike  | posthacking | advil
@@ -1560,274 +1560,274 @@ SELECT name(equipment(p.hobbies)), p.name, name(p.hobbies) FROM ONLY person p;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment(p.hobbies)), p.name, name(p.hobbies) FROM ONLY person p;
-Result  (cost=0.00..38288014.25 rows=50000000 width=69)
-  ->  ProjectSet  (cost=0.00..288014.25 rows=50000000 width=69)
-        ->  ProjectSet  (cost=0.00..264.25 rows=50000 width=37)
-              ->  Seq Scan on person p  (cost=0.00..1.50 rows=50 width=54)
+Result  (cost=N.NN..NNNNNNNN.NN rows=50000000 width=69)
+  ->  ProjectSet  (cost=N.NN..NNNNNN.NN rows=50000000 width=69)
+        ->  ProjectSet  (cost=N.NN..NNN.NN rows=50000 width=37)
+              ->  Seq Scan on person p  (cost=N.NN..N.NN rows=50 width=54)
      name      | name  |    name     
 ---------------+-------+-------------
  advil         | mike  | posthacking
@@ -1840,323 +1840,323 @@ SELECT (p.hobbies).equipment.name, p.name, name(p.hobbies) FROM person* p;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (p.hobbies).equipment.name, p.name, name(p.hobbies) FROM person* p;
-Result  (cost=0.00..44414099.66 rows=58000000 width=69)
-  ->  ProjectSet  (cost=0.00..334099.66 rows=58000000 width=69)
-        ->  ProjectSet  (cost=0.00..309.66 rows=58000 width=37)
-              ->  Append  (cost=0.00..4.87 rows=58 width=52)
-                    ->  Seq Scan on person p_1  (cost=0.00..1.50 rows=50 width=54)
-                    ->  Seq Scan on emp p_2  (cost=0.00..1.03 rows=3 width=37)
-                    ->  Seq Scan on student p_3  (cost=0.00..1.02 rows=2 width=37)
-                    ->  Seq Scan on stud_emp p_4  (cost=0.00..1.03 rows=3 width=37)
+Result  (cost=N.NN..NNNNNNNN.NN rows=58000000 width=69)
+  ->  ProjectSet  (cost=N.NN..NNNNNN.NN rows=58000000 width=69)
+        ->  ProjectSet  (cost=N.NN..NNN.NN rows=58000 width=37)
+              ->  Append  (cost=N.NN..N.NN rows=58 width=52)
+                    ->  Seq Scan on person p_1  (cost=N.NN..N.NN rows=50 width=54)
+                    ->  Seq Scan on emp p_2  (cost=N.NN..N.NN rows=3 width=37)
+                    ->  Seq Scan on student p_3  (cost=N.NN..N.NN rows=2 width=37)
+                    ->  Seq Scan on stud_emp p_4  (cost=N.NN..N.NN rows=3 width=37)
      name      | name  |    name     
 ---------------+-------+-------------
  advil         | mike  | posthacking
@@ -2171,274 +2171,274 @@ SELECT (p.hobbies).equipment.name, name(p.hobbies), p.name FROM ONLY person p;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT (p.hobbies).equipment.name, name(p.hobbies), p.name FROM ONLY person p;
-Result  (cost=0.00..38288014.25 rows=50000000 width=69)
-  ->  ProjectSet  (cost=0.00..288014.25 rows=50000000 width=69)
-        ->  ProjectSet  (cost=0.00..264.25 rows=50000 width=37)
-              ->  Seq Scan on person p  (cost=0.00..1.50 rows=50 width=54)
+Result  (cost=N.NN..NNNNNNNN.NN rows=50000000 width=69)
+  ->  ProjectSet  (cost=N.NN..NNNNNN.NN rows=50000000 width=69)
+        ->  ProjectSet  (cost=N.NN..NNN.NN rows=50000 width=37)
+              ->  Seq Scan on person p  (cost=N.NN..N.NN rows=50 width=54)
      name      |    name     | name  
 ---------------+-------------+-------
  advil         | posthacking | mike
@@ -2451,323 +2451,323 @@ SELECT name(equipment(p.hobbies)), name(p.hobbies), p.name FROM person* p;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from hobbies_r where person = $1.name
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (person = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment(p.hobbies)), name(p.hobbies), p.name FROM person* p;
-Result  (cost=0.00..44414099.66 rows=58000000 width=69)
-  ->  ProjectSet  (cost=0.00..334099.66 rows=58000000 width=69)
-        ->  ProjectSet  (cost=0.00..309.66 rows=58000 width=37)
-              ->  Append  (cost=0.00..4.87 rows=58 width=52)
-                    ->  Seq Scan on person p_1  (cost=0.00..1.50 rows=50 width=54)
-                    ->  Seq Scan on emp p_2  (cost=0.00..1.03 rows=3 width=37)
-                    ->  Seq Scan on student p_3  (cost=0.00..1.02 rows=2 width=37)
-                    ->  Seq Scan on stud_emp p_4  (cost=0.00..1.03 rows=3 width=37)
+Result  (cost=N.NN..NNNNNNNN.NN rows=58000000 width=69)
+  ->  ProjectSet  (cost=N.NN..NNNNNN.NN rows=58000000 width=69)
+        ->  ProjectSet  (cost=N.NN..NNN.NN rows=58000 width=37)
+              ->  Append  (cost=N.NN..N.NN rows=58 width=52)
+                    ->  Seq Scan on person p_1  (cost=N.NN..N.NN rows=50 width=54)
+                    ->  Seq Scan on emp p_2  (cost=N.NN..N.NN rows=3 width=37)
+                    ->  Seq Scan on student p_3  (cost=N.NN..N.NN rows=2 width=37)
+                    ->  Seq Scan on stud_emp p_4  (cost=N.NN..N.NN rows=3 width=37)
      name      |    name     | name  
 ---------------+-------------+-------
  advil         | posthacking | mike
@@ -2782,17 +2782,17 @@ SELECT name(equipment(hobby_construct(text 'skywalking', text 'mer')));
 INFO:  duration: N ms  plan:
 Query Text: select $1 as name, $2 as hobby
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=64)
+Result  (cost=N.NN..N.NN rows=1 width=64)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment(hobby_construct(text 'skywalking', text 'mer')));
-Result  (cost=0.00..515.51 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.52 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -2802,17 +2802,17 @@ SELECT name(equipment(hobby_construct_named(text 'skywalking', text 'mer')));
 INFO:  duration: N ms  plan:
 Query Text: select name, hobby
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=64)
+Result  (cost=N.NN..N.NN rows=1 width=64)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment(hobby_construct_named(text 'skywalking', text 'mer')));
-Result  (cost=0.00..515.51 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.52 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -2822,17 +2822,17 @@ SELECT name(equipment_named(hobby_construct_named(text 'skywalking', text 'mer')
 INFO:  duration: N ms  plan:
 Query Text: select name, hobby
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=64)
+Result  (cost=N.NN..N.NN rows=1 width=64)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where equipment_r.hobby = equipment_named.hobby.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'skywalking'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment_named(hobby_construct_named(text 'skywalking', text 'mer')));
-Result  (cost=0.00..515.51 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.52 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -2842,17 +2842,17 @@ SELECT name(equipment_named_ambiguous_1a(hobby_construct_named(text 'skywalking'
 INFO:  duration: N ms  plan:
 Query Text: select name, hobby
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=64)
+Result  (cost=N.NN..N.NN rows=1 width=64)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = equipment_named_ambiguous_1a.hobby.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'skywalking'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment_named_ambiguous_1a(hobby_construct_named(text 'skywalking', text 'mer')));
-Result  (cost=0.00..515.51 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.52 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -2862,17 +2862,17 @@ SELECT name(equipment_named_ambiguous_1b(hobby_construct_named(text 'skywalking'
 INFO:  duration: N ms  plan:
 Query Text: select name, hobby
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=64)
+Result  (cost=N.NN..N.NN rows=1 width=64)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where equipment_r.hobby = hobby.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'skywalking'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment_named_ambiguous_1b(hobby_construct_named(text 'skywalking', text 'mer')));
-Result  (cost=0.00..515.51 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.52 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -2882,17 +2882,17 @@ SELECT name(equipment_named_ambiguous_1c(hobby_construct_named(text 'skywalking'
 INFO:  duration: N ms  plan:
 Query Text: select name, hobby
 Query Parameters: $1 = ...
-Result  (cost=0.00..0.01 rows=1 width=64)
+Result  (cost=N.NN..N.NN rows=1 width=64)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = hobby.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'skywalking'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment_named_ambiguous_1c(hobby_construct_named(text 'skywalking', text 'mer')));
-Result  (cost=0.00..515.51 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.52 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -2902,13 +2902,13 @@ SELECT name(equipment_named_ambiguous_2a(text 'skywalking'));
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = equipment_named_ambiguous_2a.hobby
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = 'skywalking'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment_named_ambiguous_2a(text 'skywalking'));
-Result  (cost=0.00..265.26 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -2918,13 +2918,13 @@ SELECT name(equipment_named_ambiguous_2b(text 'skywalking'));
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where equipment_r.hobby = hobby
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..18.80 rows=876 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=876 width=64)
   Filter: (hobby IS NOT NULL)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment_named_ambiguous_2b(text 'skywalking'));
-Result  (cost=0.00..265.26 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
      name      
 ---------------
  advil
@@ -2937,11 +2937,11 @@ SELECT hobbies_by_name('basketball');
 INFO:  duration: N ms  plan:
 Query Text: select person from hobbies_r where name = $1
 Query Parameters: $1 = ...
-Seq Scan on hobbies_r  (cost=0.00..21.00 rows=4 width=32)
+Seq Scan on hobbies_r  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (name = 'basketball'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT hobbies_by_name('basketball');
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  hobbies_by_name 
 -----------------
  joe
@@ -2950,10 +2950,10 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 SELECT name, overpaid(emp.*) FROM emp;
 INFO:  duration: N ms  plan:
 Query Text: SELECT name, overpaid(emp.*) FROM emp;
-Result  (cost=0.00..2.17 rows=6 width=6)
-  ->  Append  (cost=0.00..2.09 rows=6 width=80)
-        ->  Seq Scan on emp emp_1  (cost=0.00..1.03 rows=3 width=122)
-        ->  Seq Scan on stud_emp emp_2  (cost=0.00..1.03 rows=3 width=37)
+Result  (cost=N.NN..N.NN rows=6 width=6)
+  ->  Append  (cost=N.NN..N.NN rows=6 width=80)
+        ->  Seq Scan on emp emp_1  (cost=N.NN..N.NN rows=3 width=122)
+        ->  Seq Scan on stud_emp emp_2  (cost=N.NN..N.NN rows=3 width=37)
   name  | overpaid 
 --------+----------
  sharon | t
@@ -2971,11 +2971,11 @@ SELECT * FROM equipment(ROW('skywalking', 'mer'));
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM equipment(ROW('skywalking', 'mer'));
-Function Scan on equipment  (cost=0.25..10.25 rows=1000 width=64)
+Function Scan on equipment  (cost=N.NN..NN.NN rows=1000 width=64)
  name |   hobby    
 ------+------------
  guts | skywalking
@@ -2985,13 +2985,13 @@ SELECT name(equipment(ROW('skywalking', 'mer')));
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT name(equipment(ROW('skywalking', 'mer')));
-Result  (cost=0.00..265.26 rows=1000 width=32)
-  ->  ProjectSet  (cost=0.00..5.27 rows=1000 width=32)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..NNN.NN rows=1000 width=32)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=1000 width=32)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  name 
 ------
  guts
@@ -3001,33 +3001,33 @@ SELECT *, name(equipment(h.*)) FROM hobbies_r h;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT *, name(equipment(h.*)) FROM hobbies_r h;
-Result  (cost=0.00..233443.20 rows=880000 width=96)
-  ->  ProjectSet  (cost=0.00..4643.20 rows=880000 width=96)
-        ->  Seq Scan on hobbies_r h  (cost=0.00..18.80 rows=880 width=152)
+Result  (cost=N.NN..NNNNNN.NN rows=880000 width=96)
+  ->  ProjectSet  (cost=N.NN..NNNN.NN rows=880000 width=96)
+        ->  Seq Scan on hobbies_r h  (cost=N.NN..NN.NN rows=880 width=152)
     name     | person |     name      
 -------------+--------+---------------
  posthacking | mike   | advil
@@ -3043,33 +3043,33 @@ SELECT *, (equipment(CAST((h.*) AS hobbies_r))).name FROM hobbies_r h;
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: select * from equipment_r where hobby = $1.name
 Query Parameters: $1 = ...
-Seq Scan on equipment_r  (cost=0.00..21.00 rows=4 width=64)
+Seq Scan on equipment_r  (cost=N.NN..NN.NN rows=4 width=64)
   Filter: (hobby = ($1).name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT *, (equipment(CAST((h.*) AS hobbies_r))).name FROM hobbies_r h;
-Result  (cost=0.00..233443.20 rows=880000 width=96)
-  ->  ProjectSet  (cost=0.00..4643.20 rows=880000 width=96)
-        ->  Seq Scan on hobbies_r h  (cost=0.00..18.80 rows=880 width=152)
+Result  (cost=N.NN..NNNNNN.NN rows=880000 width=96)
+  ->  ProjectSet  (cost=N.NN..NNNN.NN rows=880000 width=96)
+        ->  Seq Scan on hobbies_r h  (cost=N.NN..NN.NN rows=880 width=152)
     name     | person |     name      
 -------------+--------+---------------
  posthacking | mike   | advil

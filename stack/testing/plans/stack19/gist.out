@@ -26,32 +26,32 @@ select g,        point(g*10, g*10) from generate_series(1, 10000) g;
 INFO:  duration: N ms  plan:
 Query Text: insert into gist_point_tbl (id, p)
 select g,        point(g*10, g*10) from generate_series(1, 10000) g;
-Insert on gist_point_tbl  (cost=0.00..225.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..225.00 rows=10000 width=20)
+Insert on gist_point_tbl  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..NNN.NN rows=10000 width=20)
 insert into gist_point_tbl (id, p)
 select g+100000, point(g*10+1, g*10+1) from generate_series(1, 10000) g;
 INFO:  duration: N ms  plan:
 Query Text: insert into gist_point_tbl (id, p)
 select g+100000, point(g*10+1, g*10+1) from generate_series(1, 10000) g;
-Insert on gist_point_tbl  (cost=0.00..300.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..300.00 rows=10000 width=20)
+Insert on gist_point_tbl  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..NNN.NN rows=10000 width=20)
 -- To test vacuum, delete some entries from all over the index.
-delete from gist_point_tbl where id % N = N;
+delete from gist_point_tbl where id % 2 = 1;
 INFO:  duration: N ms  plan:
-Query Text: delete from gist_point_tbl where id % N = N;
-Delete on gist_point_tbl  (cost=0.00..454.40 rows=0 width=0)
-  ->  Seq Scan on gist_point_tbl  (cost=0.00..454.40 rows=109 width=6)
-        Filter: ((id % 2) = N)
+Query Text: delete from gist_point_tbl where id % 2 = 1;
+Delete on gist_point_tbl  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Seq Scan on gist_point_tbl  (cost=N.NN..NNN.NN rows=109 width=6)
+        Filter: ((id % 2) = 1)
 -- And also delete some concentration of values.
-delete from gist_point_tbl where id > NNNN;
+delete from gist_point_tbl where id > 5000;
 INFO:  duration: N ms  plan:
-Query Text: delete from gist_point_tbl where id > NNNN;
-Delete on gist_point_tbl  (cost=0.00..400.00 rows=0 width=0)
-  ->  Seq Scan on gist_point_tbl  (cost=0.00..400.00 rows=7253 width=6)
-        Filter: (id > NNNN)
+Query Text: delete from gist_point_tbl where id > 5000;
+Delete on gist_point_tbl  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Seq Scan on gist_point_tbl  (cost=N.NN..NNN.NN rows=7253 width=6)
+        Filter: (id > 5000)
 vacuum analyze gist_point_tbl;
 -- rebuild the index with a different fillfactor
-alter index gist_pointidx SET (fillfactor = NN);
+alter index gist_pointidx SET (fillfactor = 40);
 reindex index gist_pointidx;
 --
 -- Test Index-only plans on GiST indexes
@@ -68,8 +68,8 @@ select box(point(0.05*i, 0.05*i), point(0.05*i, 0.05*i)),
        point(0.05*i, 0.05*i),
        circle(point(0.05*i, 0.05*i), 1.0)
 from generate_series(0,10000) as i;
-Insert on gist_tbl  (cost=0.00..850.09 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..850.09 rows=10001 width=72)
+Insert on gist_tbl  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NNN.NN rows=10001 width=72)
 vacuum analyze gist_tbl;
 set enable_seqscan=off;
 set enable_bitmapscan=off;
@@ -82,7 +82,7 @@ select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5));
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5));
-Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.33 rows=10 width=16)
+Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=16)
   Index Cond: (p <@ '(0.5,0.5),(0,0)'::box)
                        QUERY PLAN                       
 --------------------------------------------------------
@@ -94,7 +94,7 @@ Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.33 rows=10
 select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5));
 INFO:  duration: N ms  plan:
 Query Text: select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5));
-Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.33 rows=10 width=16)
+Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=16)
   Index Cond: (p <@ '(0.5,0.5),(0,0)'::box)
       p      
 -------------
@@ -119,7 +119,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5))
 order by p <-> point(0.201, 0.201);
-Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.38 rows=10 width=24)
+Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
   Index Cond: (p <@ '(0.5,0.5),(0,0)'::box)
   Order By: (p <-> '(0.201,0.201)'::point)
                        QUERY PLAN                       
@@ -134,7 +134,7 @@ order by p <-> point(0.201, 0.201);
 INFO:  duration: N ms  plan:
 Query Text: select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5))
 order by p <-> point(0.201, 0.201);
-Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.38 rows=10 width=24)
+Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
   Index Cond: (p <@ '(0.5,0.5),(0,0)'::box)
   Order By: (p <-> '(0.201,0.201)'::point)
       p      
@@ -160,7 +160,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5))
 order by point(0.101, 0.101) <-> p;
-Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.38 rows=10 width=24)
+Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
   Index Cond: (p <@ '(0.5,0.5),(0,0)'::box)
   Order By: (p <-> '(0.101,0.101)'::point)
                        QUERY PLAN                       
@@ -175,7 +175,7 @@ order by point(0.101, 0.101) <-> p;
 INFO:  duration: N ms  plan:
 Query Text: select p from gist_tbl where p <@ box(point(0,0), point(0.5, 0.5))
 order by point(0.101, 0.101) <-> p;
-Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.38 rows=10 width=24)
+Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
   Index Cond: (p <@ '(0.5,0.5),(0,0)'::box)
   Order By: (p <-> '(0.101,0.101)'::point)
       p      
@@ -209,10 +209,10 @@ select p from
           (box(point(0.8,0.8), point(1.0,1.0)))) as v(bb)
 cross join lateral
   (select p from gist_tbl where p <@ bb order by p <-> bb[0] limit 2) ss;
-Nested Loop  (cost=0.15..3.14 rows=6 width=16)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
-  ->  Limit  (cost=0.15..0.99 rows=2 width=24)
-        ->  Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.38 rows=10 width=24)
+Nested Loop  (cost=N.NN..N.NN rows=6 width=16)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=32)
+  ->  Limit  (cost=N.NN..N.NN rows=2 width=24)
+        ->  Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
               Index Cond: (p <@ "*VALUES*".column1)
               Order By: (p <-> ("*VALUES*".column1)[0])
                              QUERY PLAN                             
@@ -238,10 +238,10 @@ Query Text: select p from
           (box(point(0.8,0.8), point(1.0,1.0)))) as v(bb)
 cross join lateral
   (select p from gist_tbl where p <@ bb order by p <-> bb[0] limit 2) ss;
-Nested Loop  (cost=0.15..3.14 rows=6 width=16)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=32)
-  ->  Limit  (cost=0.15..0.99 rows=2 width=24)
-        ->  Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=0.15..4.38 rows=10 width=24)
+Nested Loop  (cost=N.NN..N.NN rows=6 width=16)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=32)
+  ->  Limit  (cost=N.NN..N.NN rows=2 width=24)
+        ->  Index Only Scan using gist_tbl_point_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
               Index Cond: (p <@ "*VALUES*".column1)
               Order By: (p <-> ("*VALUES*".column1)[0])
       p      
@@ -263,7 +263,7 @@ select b from gist_tbl where b <@ box(point(5,5), point(6,6));
 INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select b from gist_tbl where b <@ box(point(5,5), point(6,6));
-Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=0.28..4.45 rows=10 width=32)
+Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=32)
   Index Cond: (b <@ '(6,6),(5,5)'::box)
                       QUERY PLAN                      
 ------------------------------------------------------
@@ -275,7 +275,7 @@ Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=0.28..4.45 rows=10 w
 select b from gist_tbl where b <@ box(point(5,5), point(6,6));
 INFO:  duration: N ms  plan:
 Query Text: select b from gist_tbl where b <@ box(point(5,5), point(6,6));
-Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=0.28..4.45 rows=10 width=32)
+Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=32)
   Index Cond: (b <@ '(6,6),(5,5)'::box)
             b            
 -------------------------
@@ -310,7 +310,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select b from gist_tbl where b <@ box(point(5,5), point(6,6))
 order by b <-> point(5.2, 5.91);
-Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=0.28..4.50 rows=10 width=40)
+Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=40)
   Index Cond: (b <@ '(6,6),(5,5)'::box)
   Order By: (b <-> '(5.2,5.91)'::point)
                       QUERY PLAN                      
@@ -325,7 +325,7 @@ order by b <-> point(5.2, 5.91);
 INFO:  duration: N ms  plan:
 Query Text: select b from gist_tbl where b <@ box(point(5,5), point(6,6))
 order by b <-> point(5.2, 5.91);
-Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=0.28..4.50 rows=10 width=40)
+Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=40)
   Index Cond: (b <@ '(6,6),(5,5)'::box)
   Order By: (b <-> '(5.2,5.91)'::point)
             b            
@@ -361,7 +361,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select b from gist_tbl where b <@ box(point(5,5), point(6,6))
 order by point(5.2, 5.91) <-> b;
-Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=0.28..4.50 rows=10 width=40)
+Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=40)
   Index Cond: (b <@ '(6,6),(5,5)'::box)
   Order By: (b <-> '(5.2,5.91)'::point)
                       QUERY PLAN                      
@@ -376,7 +376,7 @@ order by point(5.2, 5.91) <-> b;
 INFO:  duration: N ms  plan:
 Query Text: select b from gist_tbl where b <@ box(point(5,5), point(6,6))
 order by point(5.2, 5.91) <-> b;
-Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=0.28..4.50 rows=10 width=40)
+Index Only Scan using gist_tbl_box_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=40)
   Index Cond: (b <@ '(6,6),(5,5)'::box)
   Order By: (b <-> '(5.2,5.91)'::point)
             b            
@@ -415,7 +415,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (costs off)
 select p, c from gist_tbl
 where p <@ box(point(5,5), point(6, 6));
-Index Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..44.45 rows=10 width=40)
+Index Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..NN.NN rows=10 width=40)
   Index Cond: (p <@ '(6,6),(5,5)'::box)
                     QUERY PLAN                     
 ---------------------------------------------------
@@ -431,7 +431,7 @@ INFO:  duration: N ms  plan:
 Query Text: select b, p from gist_tbl
 where b <@ box(point(4.5, 4.5), point(5.5, 5.5))
 and p <@ box(point(5,5), point(6, 6));
-Index Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..44.48 rows=1 width=48)
+Index Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..NN.NN rows=1 width=48)
   Index Cond: (p <@ '(6,6),(5,5)'::box)
   Filter: (b <@ '(5.5,5.5),(4.5,4.5)'::box)
             b            |      p      
@@ -462,7 +462,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select circle(p,1) from gist_tbl
 where p <@ box(point(5, 5), point(5.3, 5.3));
-Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..4.48 rows=10 width=24)
+Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
   Index Cond: (p <@ '(5.3,5.3),(5,5)'::box)
                           QUERY PLAN                           
 ---------------------------------------------------------------
@@ -476,7 +476,7 @@ where p <@ box(point(5, 5), point(5.3, 5.3));
 INFO:  duration: N ms  plan:
 Query Text: select circle(p,1) from gist_tbl
 where p <@ box(point(5, 5), point(5.3, 5.3));
-Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..4.48 rows=10 width=24)
+Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=24)
   Index Cond: (p <@ '(5.3,5.3),(5,5)'::box)
      circle      
 -----------------
@@ -496,7 +496,7 @@ select p from gist_tbl where circle(p,1) @> circle(point(0,0),0.95);
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select p from gist_tbl where circle(p,1) @> circle(point(0,0),0.95);
-Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..4.45 rows=10 width=16)
+Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=16)
   Index Cond: ((circle(p, '1'::double precision)) @> '<(0,0),0.95>'::circle)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
@@ -508,7 +508,7 @@ Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..4.45 rows=10
 select p from gist_tbl where circle(p,1) @> circle(point(0,0),0.95);
 INFO:  duration: N ms  plan:
 Query Text: select p from gist_tbl where circle(p,1) @> circle(point(0,0),0.95);
-Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..4.45 rows=10 width=16)
+Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..N.NN rows=10 width=16)
   Index Cond: ((circle(p, '1'::double precision)) @> '<(0,0),0.95>'::circle)
    p   
 -------
@@ -521,8 +521,8 @@ select count(*) from gist_tbl;
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select count(*) from gist_tbl;
-Aggregate  (cost=1027.29..1027.30 rows=1 width=8)
-  ->  Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..1002.29 rows=10001 width=0)
+Aggregate  (cost=NNNN.NN..NNNN.NN rows=1 width=8)
+  ->  Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..NNNN.NN rows=10001 width=0)
                              QUERY PLAN                              
 ---------------------------------------------------------------------
  Aggregate
@@ -533,8 +533,8 @@ Aggregate  (cost=1027.29..1027.30 rows=1 width=8)
 select count(*) from gist_tbl;
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from gist_tbl;
-Aggregate  (cost=1027.29..1027.30 rows=1 width=8)
-  ->  Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..1002.29 rows=10001 width=0)
+Aggregate  (cost=NNNN.NN..NNNN.NN rows=1 width=8)
+  ->  Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..NNNN.NN rows=10001 width=0)
  count 
 -------
  10001
@@ -546,8 +546,8 @@ select p from gist_tbl order by circle(p,1) <-> point(0,0) limit 1;
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select p from gist_tbl order by circle(p,1) <-> point(0,0) limit 1;
-Limit  (cost=0.28..0.38 rows=1 width=24)
-  ->  Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=0.28..1077.30 rows=10001 width=24)
+Limit  (cost=N.NN..N.NN rows=1 width=24)
+  ->  Index Only Scan using gist_tbl_multi_index on gist_tbl  (cost=N.NN..NNNN.NN rows=10001 width=24)
         Order By: ((circle(p, '1'::double precision)) <-> '(0,0)'::point)
                                      QUERY PLAN                                     
 ------------------------------------------------------------------------------------
@@ -580,8 +580,8 @@ Query Text: insert into gist_ios_tupdesc
 values (
         '::1', -- shifts "r" datum value to differing offset
         numrange(repeat('7', 200)::numeric, repeat('8', 200)::numeric));
-Insert on gist_ios_tupdesc  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=64)
+Insert on gist_ios_tupdesc  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=64)
 create index on gist_ios_tupdesc using gist (a inet_ops, r);
 vacuum analyze gist_ios_tupdesc;
 explain (costs off)
@@ -593,7 +593,7 @@ Query Text: explain (costs off)
 select lower(r) = repeat('7', 200)::numeric as lower_ok,
        upper(r) = repeat('8', 200)::numeric as upper_ok
   from gist_ios_tupdesc where r && numrange(null, null);
-Index Only Scan using gist_ios_tupdesc_a_r_idx on gist_ios_tupdesc  (cost=0.12..4.15 rows=1 width=2)
+Index Only Scan using gist_ios_tupdesc_a_r_idx on gist_ios_tupdesc  (cost=N.NN..N.NN rows=1 width=2)
   Index Cond: (r && '(,)'::numrange)
                              QUERY PLAN                             
 --------------------------------------------------------------------
@@ -608,7 +608,7 @@ INFO:  duration: N ms  plan:
 Query Text: select lower(r) = repeat('7', 200)::numeric as lower_ok,
        upper(r) = repeat('8', 200)::numeric as upper_ok
   from gist_ios_tupdesc where r && numrange(null, null);
-Index Only Scan using gist_ios_tupdesc_a_r_idx on gist_ios_tupdesc  (cost=0.12..4.15 rows=1 width=2)
+Index Only Scan using gist_ios_tupdesc_a_r_idx on gist_ios_tupdesc  (cost=N.NN..N.NN rows=1 width=2)
   Index Cond: (r && '(,)'::numrange)
  lower_ok | upper_ok 
 ----------+----------
@@ -623,8 +623,8 @@ begin;
 insert into gist_prune_tbl select i, point(1, i) from generate_series(1, 600) i;
 INFO:  duration: N ms  plan:
 Query Text: insert into gist_prune_tbl select i, point(1, i) from generate_series(1, 600) i;
-Insert on gist_prune_tbl  (cost=0.00..9.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..9.00 rows=600 width=20)
+Insert on gist_prune_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=600 width=20)
 rollback;
 set enable_bitmapscan = off;
 set enable_indexonlyscan = off;
@@ -632,8 +632,8 @@ set enable_seqscan = off;
 select count(*) from gist_prune_tbl where p <@ box(point(0,0), point(2,1000));
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from gist_prune_tbl where p <@ box(point(0,0), point(2,1000));
-Aggregate  (cost=12.19..12.20 rows=1 width=8)
-  ->  Index Scan using gist_prune_tbl_p_index on gist_prune_tbl  (cost=0.14..12.18 rows=2 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Index Scan using gist_prune_tbl_p_index on gist_prune_tbl  (cost=N.NN..NN.NN rows=2 width=0)
         Index Cond: (p <@ '(2,1000),(0,0)'::box)
  count 
 -------
@@ -643,13 +643,13 @@ Aggregate  (cost=12.19..12.20 rows=1 width=8)
 insert into gist_prune_tbl select i, point(1, i) from generate_series(1, 600) i;
 INFO:  duration: N ms  plan:
 Query Text: insert into gist_prune_tbl select i, point(1, i) from generate_series(1, 600) i;
-Insert on gist_prune_tbl  (cost=0.00..9.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..9.00 rows=600 width=20)
+Insert on gist_prune_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=600 width=20)
 select count(*) from gist_prune_tbl where p <@ box(point(0,0), point(2,1000));
 INFO:  duration: N ms  plan:
 Query Text: select count(*) from gist_prune_tbl where p <@ box(point(0,0), point(2,1000));
-Aggregate  (cost=12.19..12.20 rows=1 width=8)
-  ->  Index Scan using gist_prune_tbl_p_index on gist_prune_tbl  (cost=0.14..12.18 rows=2 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Index Scan using gist_prune_tbl_p_index on gist_prune_tbl  (cost=N.NN..NN.NN rows=2 width=0)
         Index Cond: (p <@ '(2,1000),(0,0)'::box)
  count 
 -------
@@ -676,6 +676,6 @@ insert into gist_tbl
 INFO:  duration: N ms  plan:
 Query Text: insert into gist_tbl
   select box(point(0.05*i, 0.05*i)) from generate_series(0,10) as i;
-Insert on gist_tbl  (cost=0.00..0.33 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..0.33 rows=11 width=32)
+Insert on gist_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=11 width=32)
 drop table gist_tbl;

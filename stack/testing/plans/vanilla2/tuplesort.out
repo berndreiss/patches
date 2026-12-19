@@ -1,6 +1,6 @@
 -- only use parallelism when explicitly intending to do so
-SET max_parallel_maintenance_workers = N;
-SET max_parallel_workers = N;
+SET max_parallel_maintenance_workers = 0;
+SET max_parallel_workers = 0;
 -- A table with contents that, when sorted, triggers abbreviated
 -- key aborts. One easy way to achieve that is to use uuids that all
 -- have the same prefix, as abbreviated keys for uuids just use the
@@ -26,37 +26,37 @@ Query Text: INSERT INTO abbrev_abort_uuids (abort_increasing, abort_decreasing, 
         (to_char(g.i % 10009, '00000000FM')||'-0000-0000-0000-'||to_char(g.i, '000000000000FM'))::uuid noabort_increasing,
         (to_char(((20000 - g.i) % 10009), '00000000FM')||'-0000-0000-0000-'||to_char(20000 - g.i, '000000000000FM'))::uuid noabort_decreasing
     FROM generate_series(0, 20000, 1) g(i);
-Insert on abbrev_abort_uuids  (cost=0.00..1550.08 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1550.08 rows=20001 width=68)
+Insert on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..NNNN.NN rows=20001 width=68)
 -- and a few NULLs
 INSERT INTO abbrev_abort_uuids(id) VALUES(0);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO abbrev_abort_uuids(id) VALUES(0);
-Insert on abbrev_abort_uuids  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+Insert on abbrev_abort_uuids  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=68)
 INSERT INTO abbrev_abort_uuids DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO abbrev_abort_uuids DEFAULT VALUES;
-Insert on abbrev_abort_uuids  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+Insert on abbrev_abort_uuids  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=68)
 INSERT INTO abbrev_abort_uuids DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO abbrev_abort_uuids DEFAULT VALUES;
-Insert on abbrev_abort_uuids  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+Insert on abbrev_abort_uuids  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=68)
 -- add just a few duplicates
 INSERT INTO abbrev_abort_uuids (abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing)
     SELECT abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
     FROM abbrev_abort_uuids
-    WHERE (id < NN OR id > NNNNN) AND id % N = N AND abort_increasing is not null;
+    WHERE (id < 10 OR id > 19990) AND id % 3 = 0 AND abort_increasing is not null;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO abbrev_abort_uuids (abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing)
     SELECT abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
     FROM abbrev_abort_uuids
-    WHERE (id < NN OR id > NNNNN) AND id % N = N AND abort_increasing is not null;
-Insert on abbrev_abort_uuids  (cost=0.00..667.19 rows=0 width=0)
-  ->  Seq Scan on abbrev_abort_uuids abbrev_abort_uuids_1  (cost=0.00..667.19 rows=58 width=68)
-        Filter: ((abort_increasing IS NOT NULL) AND ((id < NN) OR (id > NNNNN)) AND ((id % 3) = N))
+    WHERE (id < 10 OR id > 19990) AND id % 3 = 0 AND abort_increasing is not null;
+Insert on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Seq Scan on abbrev_abort_uuids abbrev_abort_uuids_1  (cost=N.NN..NNN.NN rows=58 width=68)
+        Filter: ((abort_increasing IS NOT NULL) AND ((id < 10) OR (id > 19990)) AND ((id % 3) = 0))
 ----
 -- Check sort node uses of tuplesort wrt. abbreviated keys
 ----
@@ -64,10 +64,10 @@ Insert on abbrev_abort_uuids  (cost=0.00..667.19 rows=0 width=0)
 SELECT abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_increasing OFFSET 20000 - 4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_increasing OFFSET 20000 - 4;
-Limit  (cost=2022.71..2025.42 rows=1084 width=32)
-  ->  Sort  (cost=1972.72..2025.42 rows=21080 width=32)
+Limit  (cost=NNNN.NN..NNNN.NN rows=1084 width=32)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=32)
         Sort Key: abort_increasing
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=32)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=32)
            abort_increasing           |           abort_decreasing           
 --------------------------------------+--------------------------------------
  00000000-0000-0000-0000-000000019992 | 00000000-0000-0000-0000-000000000008
@@ -90,10 +90,10 @@ Limit  (cost=2022.71..2025.42 rows=1084 width=32)
 SELECT abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_decreasing NULLS FIRST OFFSET 20000 - 4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_decreasing NULLS FIRST OFFSET 20000 - 4;
-Limit  (cost=2022.71..2025.42 rows=1084 width=32)
-  ->  Sort  (cost=1972.72..2025.42 rows=21080 width=32)
+Limit  (cost=NNNN.NN..NNNN.NN rows=1084 width=32)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=32)
         Sort Key: abort_decreasing NULLS FIRST
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=32)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=32)
            abort_increasing           |           abort_decreasing           
 --------------------------------------+--------------------------------------
  00000000-0000-0000-0000-000000000011 | 00000000-0000-0000-0000-000000019989
@@ -117,10 +117,10 @@ Limit  (cost=2022.71..2025.42 rows=1084 width=32)
 SELECT noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_increasing OFFSET 20000 - 4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_increasing OFFSET 20000 - 4;
-Limit  (cost=2022.71..2025.42 rows=1084 width=32)
-  ->  Sort  (cost=1972.72..2025.42 rows=21080 width=32)
+Limit  (cost=NNNN.NN..NNNN.NN rows=1084 width=32)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=32)
         Sort Key: noabort_increasing
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=32)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=32)
           noabort_increasing          |          noabort_decreasing          
 --------------------------------------+--------------------------------------
  00009997-0000-0000-0000-000000009997 | 00010003-0000-0000-0000-000000010003
@@ -143,10 +143,10 @@ Limit  (cost=2022.71..2025.42 rows=1084 width=32)
 SELECT noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing NULLS FIRST OFFSET 20000 - 4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing NULLS FIRST OFFSET 20000 - 4;
-Limit  (cost=2022.71..2025.42 rows=1084 width=32)
-  ->  Sort  (cost=1972.72..2025.42 rows=21080 width=32)
+Limit  (cost=NNNN.NN..NNNN.NN rows=1084 width=32)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=32)
         Sort Key: noabort_decreasing NULLS FIRST
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=32)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=32)
           noabort_increasing          |          noabort_decreasing          
 --------------------------------------+--------------------------------------
  00010006-0000-0000-0000-000000010006 | 00009994-0000-0000-0000-000000009994
@@ -170,10 +170,10 @@ Limit  (cost=2022.71..2025.42 rows=1084 width=32)
 SELECT abort_increasing, noabort_increasing FROM abbrev_abort_uuids ORDER BY abort_increasing LIMIT 5;
 INFO:  duration: N ms  plan:
 Query Text: SELECT abort_increasing, noabort_increasing FROM abbrev_abort_uuids ORDER BY abort_increasing LIMIT 5;
-Limit  (cost=808.93..808.94 rows=5 width=32)
-  ->  Sort  (cost=808.93..861.63 rows=21080 width=32)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=32)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=21080 width=32)
         Sort Key: abort_increasing
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=32)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=32)
            abort_increasing           |          noabort_increasing          
 --------------------------------------+--------------------------------------
  00000000-0000-0000-0000-000000000000 | 00000000-0000-0000-0000-000000000000
@@ -186,10 +186,10 @@ Limit  (cost=808.93..808.94 rows=5 width=32)
 SELECT abort_increasing, noabort_increasing FROM abbrev_abort_uuids ORDER BY noabort_increasing NULLS FIRST LIMIT 5;
 INFO:  duration: N ms  plan:
 Query Text: SELECT abort_increasing, noabort_increasing FROM abbrev_abort_uuids ORDER BY noabort_increasing NULLS FIRST LIMIT 5;
-Limit  (cost=808.93..808.94 rows=5 width=32)
-  ->  Sort  (cost=808.93..861.63 rows=21080 width=32)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=32)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=21080 width=32)
         Sort Key: noabort_increasing NULLS FIRST
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=32)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=32)
            abort_increasing           |          noabort_increasing          
 --------------------------------------+--------------------------------------
                                       | 
@@ -211,8 +211,8 @@ SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER 
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_increasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__noabort_increasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__noabort_increasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
                                        QUERY PLAN                                        
 -----------------------------------------------------------------------------------------
  Limit
@@ -222,8 +222,8 @@ Limit  (cost=0.29..0.67 rows=5 width=36)
 SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_increasing LIMIT 5;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_increasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__noabort_increasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__noabort_increasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
   id   |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------
      1 | 00000000-0000-0000-0000-000000000000 | 00009991-0000-0000-0000-000000020000
@@ -238,8 +238,8 @@ SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER 
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__noabort_decreasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__noabort_decreasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
                                        QUERY PLAN                                        
 -----------------------------------------------------------------------------------------
  Limit
@@ -249,8 +249,8 @@ Limit  (cost=0.29..0.67 rows=5 width=36)
 SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing LIMIT 5;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id, noabort_increasing, noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__noabort_decreasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__noabort_decreasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
   id   |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------
  20001 | 00009991-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000
@@ -269,8 +269,8 @@ SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY a
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_increasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__abort_increasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__abort_increasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Limit
@@ -280,8 +280,8 @@ Limit  (cost=0.29..0.67 rows=5 width=36)
 SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_increasing LIMIT 5;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_increasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__abort_increasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__abort_increasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
   id   |           abort_increasing           |           abort_decreasing           
 -------+--------------------------------------+--------------------------------------
      1 | 00000000-0000-0000-0000-000000000000 | 00000000-0000-0000-0000-000000020000
@@ -296,8 +296,8 @@ SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY a
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_decreasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__abort_decreasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__abort_decreasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Limit
@@ -307,8 +307,8 @@ Limit  (cost=0.29..0.67 rows=5 width=36)
 SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_decreasing LIMIT 5;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing FROM abbrev_abort_uuids ORDER BY abort_decreasing LIMIT 5;
-Limit  (cost=0.29..0.67 rows=5 width=36)
-  ->  Index Scan using abbrev_abort_uuids__abort_decreasing_idx on abbrev_abort_uuids  (cost=0.29..1620.49 rows=21080 width=36)
+Limit  (cost=N.NN..N.NN rows=5 width=36)
+  ->  Index Scan using abbrev_abort_uuids__abort_decreasing_idx on abbrev_abort_uuids  (cost=N.NN..NNNN.NN rows=21080 width=36)
   id   |           abort_increasing           |           abort_decreasing           
 -------+--------------------------------------+--------------------------------------
  20001 | 00000000-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000
@@ -333,10 +333,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
      1 | 00000000-0000-0000-0000-000000000000 | 00000000-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000 | 00009991-0000-0000-0000-000000020000
@@ -354,10 +354,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid DESC LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid DESC
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
      0 |                                      |                                      |                                      | 
@@ -380,10 +380,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
  20010 | 00000000-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000 | 00009991-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000
@@ -401,10 +401,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid DESC LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid DESC
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
      0 |                                      |                                      |                                      | 
@@ -427,10 +427,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
      1 | 00000000-0000-0000-0000-000000000000 | 00000000-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000 | 00009991-0000-0000-0000-000000020000
@@ -448,10 +448,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid DESC LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid DESC
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
  20002 |                                      |                                      |                                      | 
@@ -474,10 +474,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
  20010 | 00000000-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000 | 00009991-0000-0000-0000-000000020000 | 00000000-0000-0000-0000-000000000000
@@ -495,10 +495,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT id, abort_increasing, abort_decreasing, noabort_increasing, noabort_decreasing
 FROM abbrev_abort_uuids
 ORDER BY ctid DESC LIMIT 5;
-Limit  (cost=780.49..780.50 rows=5 width=74)
-  ->  Sort  (cost=780.49..830.51 rows=20011 width=74)
+Limit  (cost=NNN.NN..NNN.NN rows=5 width=74)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=20011 width=74)
         Sort Key: ctid DESC
-        ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..448.11 rows=20011 width=74)
+        ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=20011 width=74)
   id   |           abort_increasing           |           abort_decreasing           |          noabort_increasing          |          noabort_decreasing          
 -------+--------------------------------------+--------------------------------------+--------------------------------------+--------------------------------------
  20002 |                                      |                                      |                                      | 
@@ -520,9 +520,9 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT LEFT(a,10),b FROM
     (VALUES(REPEAT('a', 512 * 1024),1),(REPEAT('b', 512 * 1024),2)) v(a,b)
 ORDER BY v.a DESC;
-Sort  (cost=0.04..0.05 rows=2 width=68)
+Sort  (cost=N.NN..N.NN rows=2 width=68)
   Sort Key: "*VALUES*".column1 DESC
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=68)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=68)
     left    | b 
 ------------+---
  bbbbbbbbbb | 2
@@ -540,9 +540,9 @@ SET LOCAL enable_indexscan = false;
 EXPLAIN (COSTS OFF) DECLARE c SCROLL CURSOR FOR SELECT noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) DECLARE c SCROLL CURSOR FOR SELECT noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing;
-Sort  (cost=1972.72..2025.42 rows=21080 width=16)
+Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=16)
   Sort Key: noabort_decreasing
-  ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=16)
+  ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=16)
               QUERY PLAN              
 --------------------------------------
  Sort
@@ -635,9 +635,9 @@ FETCH NEXT FROM c;
 COMMIT;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c SCROLL CURSOR FOR SELECT noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing;
-Sort  (cost=1972.72..2025.42 rows=21080 width=16)
+Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=16)
   Sort Key: noabort_decreasing
-  ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=16)
+  ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=16)
 -- disk based
 BEGIN;
 SET LOCAL enable_indexscan = false;
@@ -647,9 +647,9 @@ SET LOCAL work_mem = '100kB';
 EXPLAIN (COSTS OFF) DECLARE c SCROLL CURSOR FOR SELECT noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) DECLARE c SCROLL CURSOR FOR SELECT noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing;
-Sort  (cost=2693.72..2746.42 rows=21080 width=16)
+Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=16)
   Sort Key: noabort_decreasing
-  ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=16)
+  ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=16)
               QUERY PLAN              
 --------------------------------------
  Sort
@@ -742,9 +742,9 @@ FETCH NEXT FROM c;
 COMMIT;
 INFO:  duration: N ms  plan:
 Query Text: DECLARE c SCROLL CURSOR FOR SELECT noabort_decreasing FROM abbrev_abort_uuids ORDER BY noabort_decreasing;
-Sort  (cost=2693.72..2746.42 rows=21080 width=16)
+Sort  (cost=NNNN.NN..NNNN.NN rows=21080 width=16)
   Sort Key: noabort_decreasing
-  ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=16)
+  ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=16)
 ----
 -- test tuplesort using both in-memory and disk sort
 ---
@@ -792,12 +792,12 @@ FROM (
     SELECT * FROM abbrev_abort_uuids
     UNION ALL
     SELECT NULL, NULL, NULL, NULL, NULL) s;
-Aggregate  (cost=2816.07..2816.08 rows=1 width=160)
-  ->  Sort  (cost=2078.22..2130.92 rows=21081 width=36)
+Aggregate  (cost=NNNN.NN..NNNN.NN rows=1 width=160)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=21081 width=36)
         Sort Key: abbrev_abort_uuids.id DESC
-        ->  Append  (cost=0.00..564.22 rows=21081 width=36)
-              ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=36)
-              ->  Result  (cost=0.00..0.01 rows=1 width=36)
+        ->  Append  (cost=N.NN..NNN.NN rows=21081 width=36)
+              ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=36)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=36)
            array_agg            |                                                                                         array_agg                                                                                          |         array_agg          | percentile_disc | percentile_disc |           percentile_disc            | percentile_disc | rank 
 --------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+-----------------+-----------------+--------------------------------------+-----------------+------
  {NULL,20010,20009,20008,20007} | {00000000-0000-0000-0000-000000020000,00000000-0000-0000-0000-000000020000,00000000-0000-0000-0000-000000019999,00000000-0000-0000-0000-000000019998,00000000-0000-0000-0000-000000019997} | {9999,9998,9997,9996,9995} |           19810 |             200 | 00000000-0000-0000-0000-000000016003 | 136             |    2
@@ -833,12 +833,12 @@ FROM (
     SELECT * FROM abbrev_abort_uuids
     UNION ALL
     SELECT NULL, NULL, NULL, NULL, NULL) s;
-Aggregate  (cost=3971.07..3971.08 rows=1 width=160)
-  ->  Sort  (cost=3233.22..3285.92 rows=21081 width=36)
+Aggregate  (cost=NNNN.NN..NNNN.NN rows=1 width=160)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=21081 width=36)
         Sort Key: abbrev_abort_uuids.id DESC
-        ->  Append  (cost=0.00..564.22 rows=21081 width=36)
-              ->  Seq Scan on abbrev_abort_uuids  (cost=0.00..458.80 rows=21080 width=36)
-              ->  Result  (cost=0.00..0.01 rows=1 width=36)
+        ->  Append  (cost=N.NN..NNN.NN rows=21081 width=36)
+              ->  Seq Scan on abbrev_abort_uuids  (cost=N.NN..NNN.NN rows=21080 width=36)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=36)
            array_agg            |                                                                                         array_agg                                                                                          |         array_agg          | percentile_disc | percentile_disc |           percentile_disc            | percentile_disc | rank 
 --------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------+-----------------+-----------------+--------------------------------------+-----------------+------
  {NULL,20010,20009,20008,20007} | {00000000-0000-0000-0000-000000020000,00000000-0000-0000-0000-000000020000,00000000-0000-0000-0000-000000019999,00000000-0000-0000-0000-000000019998,00000000-0000-0000-0000-000000019997} | {9999,9998,9997,9996,9995} |           19810 |             200 | 00000000-0000-0000-0000-000000016003 | 136             |    2
@@ -855,10 +855,10 @@ INSERT INTO test_mark_restore(col1, col2, col12)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO test_mark_restore(col1, col2, col12)
    SELECT a.i, b.i, a.i * b.i FROM generate_series(1, 500) a(i), generate_series(1, 5) b(i);
-Insert on test_mark_restore  (cost=0.01..56.30 rows=0 width=0)
-  ->  Nested Loop  (cost=0.01..56.30 rows=2500 width=12)
-        ->  Function Scan on generate_series b  (cost=0.00..0.05 rows=5 width=4)
-        ->  Function Scan on generate_series a  (cost=0.00..5.00 rows=500 width=4)
+Insert on test_mark_restore  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=2500 width=12)
+        ->  Function Scan on generate_series b  (cost=N.NN..N.NN rows=5 width=4)
+        ->  Function Scan on generate_series a  (cost=N.NN..N.NN rows=500 width=4)
 BEGIN;
 SET LOCAL enable_nestloop = off;
 SET LOCAL enable_hashjoin = off;
@@ -869,7 +869,7 @@ SELECT $$
     FROM test_mark_restore a
         JOIN test_mark_restore b USING(col12)
     GROUP BY 1
-    HAVING count(*) > N
+    HAVING count(*) > 1
     ORDER BY 2 DESC, 1 DESC, 3 DESC, 4 DESC, 5 DESC, 6 DESC
     LIMIT 10
 $$ AS qry \gset
@@ -879,11 +879,11 @@ Query Text: SELECT $$
     FROM test_mark_restore a
         JOIN test_mark_restore b USING(col12)
     GROUP BY 1
-    HAVING count(*) > N
+    HAVING count(*) > 1
     ORDER BY 2 DESC, 1 DESC, 3 DESC, 4 DESC, 5 DESC, 6 DESC
     LIMIT 10
 $$ AS qry 
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 -- test mark/restore with in-memory sorts
 EXPLAIN (COSTS OFF) :qry;
 INFO:  duration: N ms  plan:
@@ -892,28 +892,28 @@ Query Text: EXPLAIN (COSTS OFF)
     FROM test_mark_restore a
         JOIN test_mark_restore b USING(col12)
     GROUP BY 1
-    HAVING count(*) > N
+    HAVING count(*) > 1
     ORDER BY 2 DESC, 1 DESC, 3 DESC, 4 DESC, 5 DESC, 6 DESC
     LIMIT 10
 ;
-Limit  (cost=3732.98..3733.00 rows=10 width=44)
-  ->  Sort  (cost=3732.98..3733.14 rows=67 width=44)
+Limit  (cost=NNNN.NN..NNNN.NN rows=10 width=44)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=67 width=44)
         Sort Key: (count(DISTINCT a.col1)) DESC, a.col12 DESC, (count(DISTINCT a.col2)) DESC, (count(DISTINCT b.col1)) DESC, (count(DISTINCT b.col2)) DESC, (count(*)) DESC
-        ->  GroupAggregate  (cost=423.93..3731.53 rows=67 width=44)
+        ->  GroupAggregate  (cost=NNN.NN..NNNN.NN rows=67 width=44)
               Group Key: a.col12
-              Filter: (count(*) > N)
-              ->  Incremental Sort  (cost=423.93..3117.27 rows=40784 width=20)
+              Filter: (count(*) > 1)
+              ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
                     Sort Key: a.col12 DESC, a.col1
                     Presorted Key: a.col12
                     Estimated Groups: 200
-                    ->  Merge Join  (cost=412.98..1039.02 rows=40784 width=20)
-                          Merge Cond: (a.colNN = b.col12)
-                          ->  Sort  (cost=206.49..213.63 rows=2856 width=12)
+                    ->  Merge Join  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
+                          Merge Cond: (a.col12 = b.col12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: a.col12 DESC
-                                ->  Seq Scan on test_mark_restore a  (cost=0.00..42.56 rows=2856 width=12)
-                          ->  Sort  (cost=206.49..213.63 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore a  (cost=N.NN..NN.NN rows=2856 width=12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: b.col12 DESC
-                                ->  Seq Scan on test_mark_restore b  (cost=0.00..42.56 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore b  (cost=N.NN..NN.NN rows=2856 width=12)
                                                                                  QUERY PLAN                                                                                  
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Limit
@@ -921,12 +921,12 @@ Limit  (cost=3732.98..3733.00 rows=10 width=44)
          Sort Key: (count(DISTINCT a.col1)) DESC, a.col12 DESC, (count(DISTINCT a.col2)) DESC, (count(DISTINCT b.col1)) DESC, (count(DISTINCT b.col2)) DESC, (count(*)) DESC
          ->  GroupAggregate
                Group Key: a.col12
-               Filter: (count(*) > N)
+               Filter: (count(*) > 1)
                ->  Incremental Sort
                      Sort Key: a.col12 DESC, a.col1
                      Presorted Key: a.col12
                      ->  Merge Join
-                           Merge Cond: (a.colNN = b.col12)
+                           Merge Cond: (a.col12 = b.col12)
                            ->  Sort
                                  Sort Key: a.col12 DESC
                                  ->  Seq Scan on test_mark_restore a
@@ -941,28 +941,28 @@ Query Text: SELECT col12, count(distinct a.col1), count(distinct a.col2), count(
     FROM test_mark_restore a
         JOIN test_mark_restore b USING(col12)
     GROUP BY 1
-    HAVING count(*) > N
+    HAVING count(*) > 1
     ORDER BY 2 DESC, 1 DESC, 3 DESC, 4 DESC, 5 DESC, 6 DESC
     LIMIT 10
 ;
-Limit  (cost=3732.98..3733.00 rows=10 width=44)
-  ->  Sort  (cost=3732.98..3733.14 rows=67 width=44)
+Limit  (cost=NNNN.NN..NNNN.NN rows=10 width=44)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=67 width=44)
         Sort Key: (count(DISTINCT a.col1)) DESC, a.col12 DESC, (count(DISTINCT a.col2)) DESC, (count(DISTINCT b.col1)) DESC, (count(DISTINCT b.col2)) DESC, (count(*)) DESC
-        ->  GroupAggregate  (cost=423.93..3731.53 rows=67 width=44)
+        ->  GroupAggregate  (cost=NNN.NN..NNNN.NN rows=67 width=44)
               Group Key: a.col12
-              Filter: (count(*) > N)
-              ->  Incremental Sort  (cost=423.93..3117.27 rows=40784 width=20)
+              Filter: (count(*) > 1)
+              ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
                     Sort Key: a.col12 DESC, a.col1
                     Presorted Key: a.col12
                     Estimated Groups: 200
-                    ->  Merge Join  (cost=412.98..1039.02 rows=40784 width=20)
-                          Merge Cond: (a.colNN = b.col12)
-                          ->  Sort  (cost=206.49..213.63 rows=2856 width=12)
+                    ->  Merge Join  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
+                          Merge Cond: (a.col12 = b.col12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: a.col12 DESC
-                                ->  Seq Scan on test_mark_restore a  (cost=0.00..42.56 rows=2856 width=12)
-                          ->  Sort  (cost=206.49..213.63 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore a  (cost=N.NN..NN.NN rows=2856 width=12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: b.col12 DESC
-                                ->  Seq Scan on test_mark_restore b  (cost=0.00..42.56 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore b  (cost=N.NN..NN.NN rows=2856 width=12)
  col12 | count | count | count | count | count 
 -------+-------+-------+-------+-------+-------
    480 |     5 |     5 |     5 |     5 |    25
@@ -986,28 +986,28 @@ Query Text: EXPLAIN (COSTS OFF)
     FROM test_mark_restore a
         JOIN test_mark_restore b USING(col12)
     GROUP BY 1
-    HAVING count(*) > N
+    HAVING count(*) > 1
     ORDER BY 2 DESC, 1 DESC, 3 DESC, 4 DESC, 5 DESC, 6 DESC
     LIMIT 10
 ;
-Limit  (cost=3830.98..3831.00 rows=10 width=44)
-  ->  Sort  (cost=3830.98..3831.14 rows=67 width=44)
+Limit  (cost=NNNN.NN..NNNN.NN rows=10 width=44)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=67 width=44)
         Sort Key: (count(DISTINCT a.col1)) DESC, a.col12 DESC, (count(DISTINCT a.col2)) DESC, (count(DISTINCT b.col1)) DESC, (count(DISTINCT b.col2)) DESC, (count(*)) DESC
-        ->  GroupAggregate  (cost=521.93..3829.53 rows=67 width=44)
+        ->  GroupAggregate  (cost=NNN.NN..NNNN.NN rows=67 width=44)
               Group Key: a.col12
-              Filter: (count(*) > N)
-              ->  Incremental Sort  (cost=521.93..3215.27 rows=40784 width=20)
+              Filter: (count(*) > 1)
+              ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
                     Sort Key: a.col12 DESC, a.col1
                     Presorted Key: a.col12
                     Estimated Groups: 200
-                    ->  Merge Join  (cost=510.98..1137.02 rows=40784 width=20)
-                          Merge Cond: (a.colNN = b.col12)
-                          ->  Sort  (cost=255.49..262.63 rows=2856 width=12)
+                    ->  Merge Join  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
+                          Merge Cond: (a.col12 = b.col12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: a.col12 DESC
-                                ->  Seq Scan on test_mark_restore a  (cost=0.00..42.56 rows=2856 width=12)
-                          ->  Sort  (cost=255.49..262.63 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore a  (cost=N.NN..NN.NN rows=2856 width=12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: b.col12 DESC
-                                ->  Seq Scan on test_mark_restore b  (cost=0.00..42.56 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore b  (cost=N.NN..NN.NN rows=2856 width=12)
                                                                                  QUERY PLAN                                                                                  
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Limit
@@ -1015,12 +1015,12 @@ Limit  (cost=3830.98..3831.00 rows=10 width=44)
          Sort Key: (count(DISTINCT a.col1)) DESC, a.col12 DESC, (count(DISTINCT a.col2)) DESC, (count(DISTINCT b.col1)) DESC, (count(DISTINCT b.col2)) DESC, (count(*)) DESC
          ->  GroupAggregate
                Group Key: a.col12
-               Filter: (count(*) > N)
+               Filter: (count(*) > 1)
                ->  Incremental Sort
                      Sort Key: a.col12 DESC, a.col1
                      Presorted Key: a.col12
                      ->  Merge Join
-                           Merge Cond: (a.colNN = b.col12)
+                           Merge Cond: (a.col12 = b.col12)
                            ->  Sort
                                  Sort Key: a.col12 DESC
                                  ->  Seq Scan on test_mark_restore a
@@ -1035,28 +1035,28 @@ Query Text: SELECT col12, count(distinct a.col1), count(distinct a.col2), count(
     FROM test_mark_restore a
         JOIN test_mark_restore b USING(col12)
     GROUP BY 1
-    HAVING count(*) > N
+    HAVING count(*) > 1
     ORDER BY 2 DESC, 1 DESC, 3 DESC, 4 DESC, 5 DESC, 6 DESC
     LIMIT 10
 ;
-Limit  (cost=3830.98..3831.00 rows=10 width=44)
-  ->  Sort  (cost=3830.98..3831.14 rows=67 width=44)
+Limit  (cost=NNNN.NN..NNNN.NN rows=10 width=44)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=67 width=44)
         Sort Key: (count(DISTINCT a.col1)) DESC, a.col12 DESC, (count(DISTINCT a.col2)) DESC, (count(DISTINCT b.col1)) DESC, (count(DISTINCT b.col2)) DESC, (count(*)) DESC
-        ->  GroupAggregate  (cost=521.93..3829.53 rows=67 width=44)
+        ->  GroupAggregate  (cost=NNN.NN..NNNN.NN rows=67 width=44)
               Group Key: a.col12
-              Filter: (count(*) > N)
-              ->  Incremental Sort  (cost=521.93..3215.27 rows=40784 width=20)
+              Filter: (count(*) > 1)
+              ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
                     Sort Key: a.col12 DESC, a.col1
                     Presorted Key: a.col12
                     Estimated Groups: 200
-                    ->  Merge Join  (cost=510.98..1137.02 rows=40784 width=20)
-                          Merge Cond: (a.colNN = b.col12)
-                          ->  Sort  (cost=255.49..262.63 rows=2856 width=12)
+                    ->  Merge Join  (cost=NNN.NN..NNNN.NN rows=40784 width=20)
+                          Merge Cond: (a.col12 = b.col12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: a.col12 DESC
-                                ->  Seq Scan on test_mark_restore a  (cost=0.00..42.56 rows=2856 width=12)
-                          ->  Sort  (cost=255.49..262.63 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore a  (cost=N.NN..NN.NN rows=2856 width=12)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=2856 width=12)
                                 Sort Key: b.col12 DESC
-                                ->  Seq Scan on test_mark_restore b  (cost=0.00..42.56 rows=2856 width=12)
+                                ->  Seq Scan on test_mark_restore b  (cost=N.NN..NN.NN rows=2856 width=12)
  col12 | count | count | count | count | count 
 -------+-------+-------+-------+-------+-------
    480 |     5 |     5 |     5 |     5 |    25

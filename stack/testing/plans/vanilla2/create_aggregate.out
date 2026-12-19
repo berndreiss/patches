@@ -5,7 +5,7 @@
 CREATE AGGREGATE newavg (
    sfunc = int4_avg_accum, basetype = int4, stype = _int8,
    finalfunc = int8_avg,
-   initcondN = '{0,0}'
+   initcond1 = '{0,0}'
 );
 -- test comments
 COMMENT ON AGGREGATE newavg_wrong (int4) IS 'an agg comment';
@@ -14,24 +14,24 @@ COMMENT ON AGGREGATE newavg (int4) IS 'an agg comment';
 COMMENT ON AGGREGATE newavg (int4) IS NULL;
 -- without finalfunc; test obsolete spellings 'sfunc1' etc
 CREATE AGGREGATE newsum (
-   sfuncN = int4pl, basetype = int4, stypeN = int4,
-   initcondN = 'NN'
+   sfunc1 = int4pl, basetype = int4, stype1 = int4,
+   initcond1 = '0'
 );
 -- zero-argument aggregate
 CREATE AGGREGATE newcnt (*) (
    sfunc = int8inc, stype = int8,
-   initcond = 'NN', parallel = safe
+   initcond = '0', parallel = safe
 );
 -- old-style spelling of same (except without parallel-safe; that's too new)
 CREATE AGGREGATE oldcnt (
    sfunc = int8inc, basetype = 'ANY', stype = int8,
-   initcond = 'NN'
+   initcond = '0'
 );
 -- aggregate that only cares about null/nonnull input
 CREATE AGGREGATE newcnt ("any") (
    sfunc = int8inc_any, stype = int8,
    support = int8inc_support,
-   initcond = 'NN'
+   initcond = '0'
 );
 COMMENT ON AGGREGATE nosuchagg (*) IS 'should fail';
 ERROR:  aggregate nosuchagg(*) does not exist
@@ -42,22 +42,22 @@ EXPLAIN (COSTS OFF)
 SELECT * FROM
   (SELECT newcnt(ten) OVER (RANGE BETWEEN CURRENT ROW AND CURRENT ROW) c
    FROM tenk1) t
-WHERE c = N;
+WHERE c = 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM
   (SELECT newcnt(ten) OVER (RANGE BETWEEN CURRENT ROW AND CURRENT ROW) c
    FROM tenk1) t
-WHERE c = N;
-WindowAgg  (cost=569.94..570.00 rows=10000 width=8)
+WHERE c = 1;
+WindowAgg  (cost=NNN.NN..NNN.NN rows=10000 width=8)
   Window: w1 AS (RANGE BETWEEN CURRENT ROW AND CURRENT ROW)
-  Run Condition: (newcnt(tenk1.ten) OVER wN = N)
-  ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=4)
+  Run Condition: (newcnt(tenk1.ten) OVER w1 = 1)
+  ->  Seq Scan on tenk1  (cost=N.NN..NNN.NN rows=10000 width=4)
                          QUERY PLAN                          
 -------------------------------------------------------------
  WindowAgg
    Window: w1 AS (RANGE BETWEEN CURRENT ROW AND CURRENT ROW)
-   Run Condition: (newcnt(tenk1.ten) OVER wN = N)
+   Run Condition: (newcnt(tenk1.ten) OVER w1 = 1)
    ->  Seq Scan on tenk1
 (4 rows)
 
@@ -66,7 +66,7 @@ create function sum3(int8,int8,int8) returns int8 as
 'select $1 + $2 + $3' language sql strict immutable;
 create aggregate sum2(int8,int8) (
    sfunc = sum3, stype = int8,
-   initcond = 'NN'
+   initcond = '0'
 );
 -- multi-argument aggregates sensitive to distinct/order, strict/nonstrict
 create type aggtype as (a integer, b integer, c text);
@@ -81,7 +81,7 @@ create aggregate aggfstr(integer,integer,text) (
    initcond = '{}'
 );
 create aggregate aggfns(integer,integer,text) (
-   sfunc = aggfns_trans, stype = aggtype[], sspace = NNNNN,
+   sfunc = aggfns_trans, stype = aggtype[], sspace = 10000,
    initcond = '{}'
 );
 -- check error cases that would require run-time type coercion
@@ -140,25 +140,25 @@ alter aggregate my_rank(VARIADIC "any" ORDER BY VARIADIC "any")
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = '20998'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1 width=4)
-          Index Cond: ((relname = 'pg_proc'::name) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = 'pg_proc'::name) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = '20999'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1 width=4)
-          Index Cond: ((relname = 'pg_proc'::name) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = 'pg_proc'::name) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching aggregates */
 SELECT n.nspname as "Schema",
   p.proname AS "Name",
   pg_catalog.format_type(p.prorettype, NULL) AS "Result data type",
-  CASE WHEN p.pronargs = N
+  CASE WHEN p.pronargs = 0
     THEN CAST('*' AS pg_catalog.text)
     ELSE pg_catalog.pg_get_function_arguments(p.oid)
   END AS "Argument data types",
@@ -169,14 +169,14 @@ WHERE p.prokind = 'a'
   AND p.proname OPERATOR(pg_catalog.~) '^(test_.*)$' COLLATE pg_catalog.default
   AND pg_catalog.pg_function_is_visible(p.oid)
 ORDER BY 1, 2, 4;
-Sort  (cost=9.71..9.71 rows=1 width=224)
-  Sort Key: n.nspname, p.proname, (CASE WHEN (p.pronargs = N) THEN '*'::text ELSE pg_get_function_arguments(p.oid) END)
-  ->  Nested Loop Left Join  (cost=0.28..9.70 rows=1 width=224)
+Sort  (cost=N.NN..N.NN rows=1 width=224)
+  Sort Key: n.nspname, p.proname, (CASE WHEN (p.pronargs = 0) THEN '*'::text ELSE pg_get_function_arguments(p.oid) END)
+  ->  Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=224)
         Join Filter: (n.oid = p.pronamespace)
-        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=0.28..8.33 rows=1 width=78)
+        ->  Index Scan using pg_proc_proname_args_nsp_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=78)
               Index Cond: ((proname >= 'test_'::text) AND (proname < 'test`'::text))
               Filter: ((proname ~ '^(test_.*)$'::text) AND (prokind = 'a'::"char") AND pg_function_is_visible(oid))
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.05 rows=5 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=5 width=68)
                                        List of aggregate functions
  Schema |         Name         | Result data type |          Argument data types           | Description 
 --------+----------------------+------------------+----------------------------------------+-------------
@@ -251,8 +251,8 @@ Query Text: SELECT aggfnoid, aggtransfn, aggcombinefn, aggtranstype::regtype,
        aggserialfn, aggdeserialfn, aggfinalmodify
 FROM pg_aggregate
 WHERE aggfnoid = 'myavg'::REGPROC;
-Seq Scan on pg_aggregate  (cost=0.00..5.06 rows=1 width=25)
-  Filter: ((aggfnoid)::oid = 'NN'::oid)
+Seq Scan on pg_aggregate  (cost=N.NN..N.NN rows=1 width=25)
+  Filter: ((aggfnoid)::oid = '21001'::oid)
  aggfnoid |    aggtransfn     |    aggcombinefn     | aggtranstype |      aggserialfn      |      aggdeserialfn      | aggfinalmodify 
 ----------+-------------------+---------------------+--------------+-----------------------+-------------------------+----------------
  myavg    | numeric_avg_accum | numeric_avg_combine | internal     | numeric_avg_serialize | numeric_avg_deserialize | s
@@ -286,8 +286,8 @@ Query Text: SELECT aggfnoid, aggtransfn, aggcombinefn, aggtranstype::regtype,
        aggserialfn, aggdeserialfn, aggfinalmodify
 FROM pg_aggregate
 WHERE aggfnoid = 'myavg'::REGPROC;
-Seq Scan on pg_aggregate  (cost=0.00..5.06 rows=1 width=25)
-  Filter: ((aggfnoid)::oid = 'NN'::oid)
+Seq Scan on pg_aggregate  (cost=N.NN..N.NN rows=1 width=25)
+  Filter: ((aggfnoid)::oid = '21002'::oid)
  aggfnoid |    aggtransfn     |    aggcombinefn     | aggtranstype |      aggserialfn      |      aggdeserialfn      | aggfinalmodify 
 ----------+-------------------+---------------------+--------------+-----------------------+-------------------------+----------------
  myavg    | numeric_avg_accum | numeric_avg_combine | internal     | numeric_avg_serialize | numeric_avg_deserialize | s
@@ -308,8 +308,8 @@ Query Text: SELECT aggfnoid, aggtransfn, aggcombinefn, aggtranstype::regtype,
        aggserialfn, aggdeserialfn, aggfinalmodify
 FROM pg_aggregate
 WHERE aggfnoid = 'myavg'::REGPROC;
-Seq Scan on pg_aggregate  (cost=0.00..5.06 rows=1 width=25)
-  Filter: ((aggfnoid)::oid = 'NN'::oid)
+Seq Scan on pg_aggregate  (cost=N.NN..N.NN rows=1 width=25)
+  Filter: ((aggfnoid)::oid = '21002'::oid)
  aggfnoid | aggtransfn  | aggcombinefn | aggtranstype | aggserialfn | aggdeserialfn | aggfinalmodify 
 ----------+-------------+--------------+--------------+-------------+---------------+----------------
  myavg    | numeric_add | -            | numeric      | -           | -             | r
@@ -383,7 +383,7 @@ CREATE AGGREGATE case_agg ( -- old syntax
 	"Sfunc1" = int4pl,
 	"Basetype" = int4,
 	"Stype1" = int4,
-	"Initcond1" = 'NN',
+	"Initcond1" = '0',
 	"Parallel" = safe
 );
 WARNING:  aggregate attribute "Sfunc1" not recognized

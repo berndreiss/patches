@@ -103,27 +103,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(tab)$' COLLATE pg_catalog.default
   AND n.nspname OPERATOR(pg_catalog.~) '^(regress_create_schema_role)$' COLLATE pg_catalog.default
 ORDER BY 2, 3;
-Sort  (cost=9.38..9.38 rows=1 width=132)
+Sort  (cost=N.NN..N.NN rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop  (cost=0.28..9.37 rows=1 width=132)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=132)
         Join Filter: (c.relnamespace = n.oid)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = 'tab'::text)
               Filter: (relname ~ '^(tab)$'::text)
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.06 rows=1 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
               Filter: (nspname ~ '^(regress_create_schema_role)$'::text)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = 'NN;
-Nested Loop Left Join  (cost=0.28..9.46 rows=1 width=144)
+WHERE c.oid = '19706';
+Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=23)
+        Index Cond: (oid = '19706'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -137,21 +137,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+WHERE a.attrelid = '19706' AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..70.29 rows=3 width=197)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=197)
+  Index Cond: ((attrelid = '19706'::oid) AND (attnum > 0))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=0.00..2.74 rows=1 width=32)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.74 rows=1 width=36)
+          ->  Seq Scan on pg_attrdef d  (cost=N.NN..N.NN rows=1 width=36)
                 Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N.NN..N.NN rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..N.NN rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -160,33 +160,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = 'NN AND r.contype = 'f'
-     AND conparentid = N
+WHERE r.conrelid = '19706' AND r.contype = 'f'
+     AND conparentid = 0
 ORDER BY conname
-Sort  (cost=8.31..8.31 rows=1 width=101)
+Sort  (cost=N.NN..N.NN rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
-        Index Cond: (conrelid = 'NN'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N.NN..N.NN rows=1 width=101)
+        Index Cond: (conrelid = '19706'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
-                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = N
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('19706')
+                     UNION ALL VALUES ('19706'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = 0
 ORDER BY conname;
-Sort  (cost=11.36..11.37 rows=1 width=100)
+Sort  (cost=NN.NN..NN.NN rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=0.00..11.35 rows=1 width=100)
+  ->  Nested Loop Semi Join  (cost=N.NN..NN.NN rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('regress_create_schema_role.tab'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=0.00..11.08 rows=1 width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
-        ->  Append  (cost=0.00..0.13 rows=11 width=4)
-              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
-                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
-              ->  Result  (cost=0.00..0.01 rows=1 width=4)
+        ->  Seq Scan on pg_constraint c  (cost=N.NN..NN.NN rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+        ->  Append  (cost=N.NN..N.NN rows=11 width=4)
+              ->  ProjectSet  (cost=N.NN..N.NN rows=10 width=4)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -200,15 +200,15 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = 'NN ORDER BY 1;
-Sort  (cost=1.55..1.56 rows=1 width=193)
+WHERE pol.polrelid = '19706' ORDER BY 1;
+Sort  (cost=N.NN..N.NN rows=1 width=193)
   Sort Key: pol.polname
-  ->  Seq Scan on pg_policy pol  (cost=0.00..1.54 rows=1 width=193)
-        Filter: (polrelid = 'NN'::oid)
+  ->  Seq Scan on pg_policy pol  (cost=N.NN..N.NN rows=1 width=193)
+        Filter: (polrelid = '19706'::oid)
         SubPlan array_1
-          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
+          ->  Sort  (cost=N.NN..N.NN rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
+                ->  Seq Scan on pg_authid  (cost=N.NN..N.NN rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -219,12 +219,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = 'NN
+WHERE stxrelid = '19706'
 ORDER BY nsp, stxname;
-Sort  (cost=3.03..3.03 rows=1 width=141)
+Sort  (cost=N.NN..N.NN rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=0.00..3.02 rows=1 width=141)
-        Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=N.NN..N.NN rows=1 width=141)
+        Filter: (stxrelid = '19706'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -233,7 +233,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
+WHERE pc.oid ='19706' and pg_catalog.pg_relation_is_publishable('19706')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -245,7 +245,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = 'NN
+WHERE pr.prrelid = '19706'
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -257,98 +257,98 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('19706')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
+     (pr.prrelid = '19706' OR pr.prrelid = pg_catalog.pg_partition_root('19706')))
 ORDER BY 1;
-Unique  (cost=51.84..51.87 rows=3 width=128)
-  ->  Sort  (cost=51.84..51.85 rows=3 width=128)
+Unique  (cost=NN.NN..NN.NN rows=3 width=128)
+  ->  Sort  (cost=NN.NN..NN.NN rows=3 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=0.28..51.82 rows=3 width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
-                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
+        ->  Append  (cost=N.NN..NN.NN rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_create_schema_role.tab'::regclass)
-                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pn.pnnspid = pc.relnamespace)
-                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
+                                ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=68)
                                       Join Filter: (p.oid = pn.pnpubid)
-                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
-                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
-                                      Index Cond: (oid = 'NN'::oid)
-              ->  Nested Loop Anti Join  (cost=0.28..43.45 rows=1 width=128)
+                                      ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N.NN..N.NN rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N.NN..N.NN rows=1 width=4)
+                                      Index Cond: (oid = '19706'::oid)
+              ->  Nested Loop Anti Join  (cost=N.NN..NN.NN rows=1 width=128)
                     Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
-                    ->  Nested Loop  (cost=0.28..8.31 rows=1 width=144)
-                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=144)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=136)
                                 Join Filter: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
-                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
-                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
-                                Index Cond: (oid = 'NN'::oid)
-                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=N.NN..N.NN rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = '19706'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
+                                Index Cond: (oid = '19706'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=N.NN..N.NN rows=1 width=8)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
-                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
+                      ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+                            ->  Hash Join  (cost=NN.NN..NN.NN rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
-                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
+                                  ->  Function Scan on generate_series s  (cost=N.NN..NN.NN rows=1000 width=4)
+                                  ->  Hash  (cost=NN.NN..NN.NN rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
-                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_create_schema_role.tab'::regclass)
-                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
+                          ->  Nested Loop Anti Join  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pr_1.prpubid = p_2.oid)
-                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=N.NN..N.NN rows=1 width=68)
                                       Filter: puballtables
-                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
-                                      Filter: (prrelid = 'NN'::oid)
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=N.NN..N.NN rows=1 width=4)
+                                      Filter: (prrelid = '19706'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
+WHERE (pr.prrelid = '19706' OR pr.prrelid = pg_catalog.pg_partition_root('19706'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=0.02..0.03 rows=1 width=64)
+Sort  (cost=N.NN..N.NN rows=1 width=64)
   Sort Key: p.pubname
-  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
         Join Filter: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
-              Filter: (prexcept AND (prrelid = 'NN'::oid))
+        ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (prexcept AND (prrelid = '19706'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
+WHERE c.oid = i.inhparent AND i.inhrelid = '19706'
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=11.82..11.82 rows=1 width=8)
+Sort  (cost=NN.NN..NN.NN rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=8)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=8)
-              Filter: (inhrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=8)
+              Filter: (inhrelid = '19706'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
+WHERE c.oid = i.inhrelid AND i.inhparent = '19706'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=11.82..11.83 rows=1 width=71)
+Sort  (cost=NN.NN..NN.NN rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=71)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=5)
-              Filter: (inhparent = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=5)
+              Filter: (inhparent = '19706'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
       Table "regress_create_schema_role.tab"
  Column |  Type   | Collation | Nullable | Default 
@@ -372,27 +372,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(tab)$' COLLATE pg_catalog.default
   AND n.nspname OPERATOR(pg_catalog.~) '^(regress_create_schema_role)$' COLLATE pg_catalog.default
 ORDER BY 2, 3;
-Sort  (cost=9.38..9.38 rows=1 width=132)
+Sort  (cost=N.NN..N.NN rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop  (cost=0.28..9.37 rows=1 width=132)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=132)
         Join Filter: (c.relnamespace = n.oid)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = 'tab'::text)
               Filter: (relname ~ '^(tab)$'::text)
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.06 rows=1 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
               Filter: (nspname ~ '^(regress_create_schema_role)$'::text)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = 'NN;
-Nested Loop Left Join  (cost=0.28..9.46 rows=1 width=144)
+WHERE c.oid = '19710';
+Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=23)
+        Index Cond: (oid = '19710'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -406,21 +406,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+WHERE a.attrelid = '19710' AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..70.29 rows=3 width=197)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=197)
+  Index Cond: ((attrelid = '19710'::oid) AND (attnum > 0))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=0.00..2.74 rows=1 width=32)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.74 rows=1 width=36)
+          ->  Seq Scan on pg_attrdef d  (cost=N.NN..N.NN rows=1 width=36)
                 Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N.NN..N.NN rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..N.NN rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -429,33 +429,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = 'NN AND r.contype = 'f'
-     AND conparentid = N
+WHERE r.conrelid = '19710' AND r.contype = 'f'
+     AND conparentid = 0
 ORDER BY conname
-Sort  (cost=8.31..8.31 rows=1 width=101)
+Sort  (cost=N.NN..N.NN rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
-        Index Cond: (conrelid = 'NN'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N.NN..N.NN rows=1 width=101)
+        Index Cond: (conrelid = '19710'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
-                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = N
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('19710')
+                     UNION ALL VALUES ('19710'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = 0
 ORDER BY conname;
-Sort  (cost=11.36..11.37 rows=1 width=100)
+Sort  (cost=NN.NN..NN.NN rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=0.00..11.35 rows=1 width=100)
+  ->  Nested Loop Semi Join  (cost=N.NN..NN.NN rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('tab'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=0.00..11.08 rows=1 width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
-        ->  Append  (cost=0.00..0.13 rows=11 width=4)
-              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
-                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
-              ->  Result  (cost=0.00..0.01 rows=1 width=4)
+        ->  Seq Scan on pg_constraint c  (cost=N.NN..NN.NN rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+        ->  Append  (cost=N.NN..N.NN rows=11 width=4)
+              ->  ProjectSet  (cost=N.NN..N.NN rows=10 width=4)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -469,15 +469,15 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = 'NN ORDER BY 1;
-Sort  (cost=1.55..1.56 rows=1 width=193)
+WHERE pol.polrelid = '19710' ORDER BY 1;
+Sort  (cost=N.NN..N.NN rows=1 width=193)
   Sort Key: pol.polname
-  ->  Seq Scan on pg_policy pol  (cost=0.00..1.54 rows=1 width=193)
-        Filter: (polrelid = 'NN'::oid)
+  ->  Seq Scan on pg_policy pol  (cost=N.NN..N.NN rows=1 width=193)
+        Filter: (polrelid = '19710'::oid)
         SubPlan array_1
-          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
+          ->  Sort  (cost=N.NN..N.NN rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
+                ->  Seq Scan on pg_authid  (cost=N.NN..N.NN rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -488,12 +488,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = 'NN
+WHERE stxrelid = '19710'
 ORDER BY nsp, stxname;
-Sort  (cost=3.03..3.03 rows=1 width=141)
+Sort  (cost=N.NN..N.NN rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=0.00..3.02 rows=1 width=141)
-        Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=N.NN..N.NN rows=1 width=141)
+        Filter: (stxrelid = '19710'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -502,7 +502,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
+WHERE pc.oid ='19710' and pg_catalog.pg_relation_is_publishable('19710')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -514,7 +514,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = 'NN
+WHERE pr.prrelid = '19710'
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -526,98 +526,98 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('19710')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
+     (pr.prrelid = '19710' OR pr.prrelid = pg_catalog.pg_partition_root('19710')))
 ORDER BY 1;
-Unique  (cost=51.84..51.87 rows=3 width=128)
-  ->  Sort  (cost=51.84..51.85 rows=3 width=128)
+Unique  (cost=NN.NN..NN.NN rows=3 width=128)
+  ->  Sort  (cost=NN.NN..NN.NN rows=3 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=0.28..51.82 rows=3 width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
-                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
+        ->  Append  (cost=N.NN..NN.NN rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('tab'::regclass)
-                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pn.pnnspid = pc.relnamespace)
-                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
+                                ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=68)
                                       Join Filter: (p.oid = pn.pnpubid)
-                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
-                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
-                                      Index Cond: (oid = 'NN'::oid)
-              ->  Nested Loop Anti Join  (cost=0.28..43.45 rows=1 width=128)
+                                      ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N.NN..N.NN rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N.NN..N.NN rows=1 width=4)
+                                      Index Cond: (oid = '19710'::oid)
+              ->  Nested Loop Anti Join  (cost=N.NN..NN.NN rows=1 width=128)
                     Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
-                    ->  Nested Loop  (cost=0.28..8.31 rows=1 width=144)
-                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=144)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=136)
                                 Join Filter: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
-                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
-                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
-                                Index Cond: (oid = 'NN'::oid)
-                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=N.NN..N.NN rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = '19710'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
+                                Index Cond: (oid = '19710'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=N.NN..N.NN rows=1 width=8)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
-                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
+                      ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+                            ->  Hash Join  (cost=NN.NN..NN.NN rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
-                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
+                                  ->  Function Scan on generate_series s  (cost=N.NN..NN.NN rows=1000 width=4)
+                                  ->  Hash  (cost=NN.NN..NN.NN rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
-                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('tab'::regclass)
-                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
+                          ->  Nested Loop Anti Join  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pr_1.prpubid = p_2.oid)
-                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=N.NN..N.NN rows=1 width=68)
                                       Filter: puballtables
-                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
-                                      Filter: (prrelid = 'NN'::oid)
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=N.NN..N.NN rows=1 width=4)
+                                      Filter: (prrelid = '19710'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
+WHERE (pr.prrelid = '19710' OR pr.prrelid = pg_catalog.pg_partition_root('19710'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=0.02..0.03 rows=1 width=64)
+Sort  (cost=N.NN..N.NN rows=1 width=64)
   Sort Key: p.pubname
-  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
         Join Filter: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
-              Filter: (prexcept AND (prrelid = 'NN'::oid))
+        ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (prexcept AND (prrelid = '19710'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
+WHERE c.oid = i.inhparent AND i.inhrelid = '19710'
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=11.82..11.82 rows=1 width=8)
+Sort  (cost=NN.NN..NN.NN rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=8)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=8)
-              Filter: (inhrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=8)
+              Filter: (inhrelid = '19710'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
+WHERE c.oid = i.inhrelid AND i.inhparent = '19710'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=11.82..11.83 rows=1 width=71)
+Sort  (cost=NN.NN..NN.NN rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=71)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=5)
-              Filter: (inhparent = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=5)
+              Filter: (inhparent = '19710'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
       Table "regress_create_schema_role.tab"
  Column |  Type   | Collation | Nullable | Default 
@@ -640,27 +640,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(tab)$' COLLATE pg_catalog.default
   AND n.nspname OPERATOR(pg_catalog.~) '^(regress_schema_1)$' COLLATE pg_catalog.default
 ORDER BY 2, 3;
-Sort  (cost=9.38..9.38 rows=1 width=132)
+Sort  (cost=N.NN..N.NN rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop  (cost=0.28..9.37 rows=1 width=132)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=132)
         Join Filter: (c.relnamespace = n.oid)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = 'tab'::text)
               Filter: (relname ~ '^(tab)$'::text)
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.06 rows=1 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
               Filter: (nspname ~ '^(regress_schema_1)$'::text)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = 'NN;
-Nested Loop Left Join  (cost=0.28..9.46 rows=1 width=144)
+WHERE c.oid = '19714';
+Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=23)
+        Index Cond: (oid = '19714'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -674,21 +674,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+WHERE a.attrelid = '19714' AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..70.29 rows=3 width=197)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=197)
+  Index Cond: ((attrelid = '19714'::oid) AND (attnum > 0))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=0.00..2.74 rows=1 width=32)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.74 rows=1 width=36)
+          ->  Seq Scan on pg_attrdef d  (cost=N.NN..N.NN rows=1 width=36)
                 Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N.NN..N.NN rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..N.NN rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -697,33 +697,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = 'NN AND r.contype = 'f'
-     AND conparentid = N
+WHERE r.conrelid = '19714' AND r.contype = 'f'
+     AND conparentid = 0
 ORDER BY conname
-Sort  (cost=8.31..8.31 rows=1 width=101)
+Sort  (cost=N.NN..N.NN rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
-        Index Cond: (conrelid = 'NN'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N.NN..N.NN rows=1 width=101)
+        Index Cond: (conrelid = '19714'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
-                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = N
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('19714')
+                     UNION ALL VALUES ('19714'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = 0
 ORDER BY conname;
-Sort  (cost=11.36..11.37 rows=1 width=100)
+Sort  (cost=NN.NN..NN.NN rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=0.00..11.35 rows=1 width=100)
+  ->  Nested Loop Semi Join  (cost=N.NN..NN.NN rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('regress_schema_1.tab'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=0.00..11.08 rows=1 width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
-        ->  Append  (cost=0.00..0.13 rows=11 width=4)
-              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
-                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
-              ->  Result  (cost=0.00..0.01 rows=1 width=4)
+        ->  Seq Scan on pg_constraint c  (cost=N.NN..NN.NN rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+        ->  Append  (cost=N.NN..N.NN rows=11 width=4)
+              ->  ProjectSet  (cost=N.NN..N.NN rows=10 width=4)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -737,15 +737,15 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = 'NN ORDER BY 1;
-Sort  (cost=1.55..1.56 rows=1 width=193)
+WHERE pol.polrelid = '19714' ORDER BY 1;
+Sort  (cost=N.NN..N.NN rows=1 width=193)
   Sort Key: pol.polname
-  ->  Seq Scan on pg_policy pol  (cost=0.00..1.54 rows=1 width=193)
-        Filter: (polrelid = 'NN'::oid)
+  ->  Seq Scan on pg_policy pol  (cost=N.NN..N.NN rows=1 width=193)
+        Filter: (polrelid = '19714'::oid)
         SubPlan array_1
-          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
+          ->  Sort  (cost=N.NN..N.NN rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
+                ->  Seq Scan on pg_authid  (cost=N.NN..N.NN rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -756,12 +756,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = 'NN
+WHERE stxrelid = '19714'
 ORDER BY nsp, stxname;
-Sort  (cost=3.03..3.03 rows=1 width=141)
+Sort  (cost=N.NN..N.NN rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=0.00..3.02 rows=1 width=141)
-        Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=N.NN..N.NN rows=1 width=141)
+        Filter: (stxrelid = '19714'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -770,7 +770,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
+WHERE pc.oid ='19714' and pg_catalog.pg_relation_is_publishable('19714')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -782,7 +782,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = 'NN
+WHERE pr.prrelid = '19714'
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -794,98 +794,98 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('19714')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
+     (pr.prrelid = '19714' OR pr.prrelid = pg_catalog.pg_partition_root('19714')))
 ORDER BY 1;
-Unique  (cost=51.84..51.87 rows=3 width=128)
-  ->  Sort  (cost=51.84..51.85 rows=3 width=128)
+Unique  (cost=NN.NN..NN.NN rows=3 width=128)
+  ->  Sort  (cost=NN.NN..NN.NN rows=3 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=0.28..51.82 rows=3 width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
-                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
+        ->  Append  (cost=N.NN..NN.NN rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_schema_1.tab'::regclass)
-                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pn.pnnspid = pc.relnamespace)
-                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
+                                ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=68)
                                       Join Filter: (p.oid = pn.pnpubid)
-                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
-                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
-                                      Index Cond: (oid = 'NN'::oid)
-              ->  Nested Loop Anti Join  (cost=0.28..43.45 rows=1 width=128)
+                                      ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N.NN..N.NN rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N.NN..N.NN rows=1 width=4)
+                                      Index Cond: (oid = '19714'::oid)
+              ->  Nested Loop Anti Join  (cost=N.NN..NN.NN rows=1 width=128)
                     Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
-                    ->  Nested Loop  (cost=0.28..8.31 rows=1 width=144)
-                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=144)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=136)
                                 Join Filter: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
-                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
-                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
-                                Index Cond: (oid = 'NN'::oid)
-                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=N.NN..N.NN rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = '19714'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
+                                Index Cond: (oid = '19714'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=N.NN..N.NN rows=1 width=8)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
-                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
+                      ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+                            ->  Hash Join  (cost=NN.NN..NN.NN rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
-                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
+                                  ->  Function Scan on generate_series s  (cost=N.NN..NN.NN rows=1000 width=4)
+                                  ->  Hash  (cost=NN.NN..NN.NN rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
-                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_schema_1.tab'::regclass)
-                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
+                          ->  Nested Loop Anti Join  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pr_1.prpubid = p_2.oid)
-                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=N.NN..N.NN rows=1 width=68)
                                       Filter: puballtables
-                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
-                                      Filter: (prrelid = 'NN'::oid)
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=N.NN..N.NN rows=1 width=4)
+                                      Filter: (prrelid = '19714'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
+WHERE (pr.prrelid = '19714' OR pr.prrelid = pg_catalog.pg_partition_root('19714'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=0.02..0.03 rows=1 width=64)
+Sort  (cost=N.NN..N.NN rows=1 width=64)
   Sort Key: p.pubname
-  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
         Join Filter: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
-              Filter: (prexcept AND (prrelid = 'NN'::oid))
+        ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (prexcept AND (prrelid = '19714'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
+WHERE c.oid = i.inhparent AND i.inhrelid = '19714'
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=11.82..11.82 rows=1 width=8)
+Sort  (cost=NN.NN..NN.NN rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=8)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=8)
-              Filter: (inhrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=8)
+              Filter: (inhrelid = '19714'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
+WHERE c.oid = i.inhrelid AND i.inhparent = '19714'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=11.82..11.83 rows=1 width=71)
+Sort  (cost=NN.NN..NN.NN rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=71)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=5)
-              Filter: (inhparent = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=5)
+              Filter: (inhparent = '19714'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
            Table "regress_schema_1.tab"
  Column |  Type   | Collation | Nullable | Default 
@@ -922,27 +922,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(t2)$' COLLATE pg_catalog.default
   AND n.nspname OPERATOR(pg_catalog.~) '^(regress_schema_fk)$' COLLATE pg_catalog.default
 ORDER BY 2, 3;
-Sort  (cost=9.38..9.38 rows=1 width=132)
+Sort  (cost=N.NN..N.NN rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop  (cost=0.28..9.37 rows=1 width=132)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=132)
         Join Filter: (c.relnamespace = n.oid)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = 't2'::text)
               Filter: (relname ~ '^(t2)$'::text)
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.06 rows=1 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
               Filter: (nspname ~ '^(regress_schema_fk)$'::text)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = 'NN;
-Nested Loop Left Join  (cost=0.28..9.46 rows=1 width=144)
+WHERE c.oid = '19718';
+Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=23)
+        Index Cond: (oid = '19718'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -956,21 +956,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+WHERE a.attrelid = '19718' AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..70.29 rows=3 width=197)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=197)
+  Index Cond: ((attrelid = '19718'::oid) AND (attnum > 0))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=0.00..2.74 rows=1 width=32)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.74 rows=1 width=36)
+          ->  Seq Scan on pg_attrdef d  (cost=N.NN..N.NN rows=1 width=36)
                 Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N.NN..N.NN rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..N.NN rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -979,33 +979,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = 'NN AND r.contype = 'f'
-     AND conparentid = N
+WHERE r.conrelid = '19718' AND r.contype = 'f'
+     AND conparentid = 0
 ORDER BY conname
-Sort  (cost=8.31..8.31 rows=1 width=101)
+Sort  (cost=N.NN..N.NN rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
-        Index Cond: (conrelid = 'NN'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N.NN..N.NN rows=1 width=101)
+        Index Cond: (conrelid = '19718'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
-                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = N
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('19718')
+                     UNION ALL VALUES ('19718'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = 0
 ORDER BY conname;
-Sort  (cost=11.36..11.37 rows=1 width=100)
+Sort  (cost=NN.NN..NN.NN rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=0.00..11.35 rows=1 width=100)
+  ->  Nested Loop Semi Join  (cost=N.NN..NN.NN rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('regress_schema_fk.t2'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=0.00..11.08 rows=1 width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
-        ->  Append  (cost=0.00..0.13 rows=11 width=4)
-              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
-                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
-              ->  Result  (cost=0.00..0.01 rows=1 width=4)
+        ->  Seq Scan on pg_constraint c  (cost=N.NN..NN.NN rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+        ->  Append  (cost=N.NN..N.NN rows=11 width=4)
+              ->  ProjectSet  (cost=N.NN..N.NN rows=10 width=4)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -1019,15 +1019,15 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = 'NN ORDER BY 1;
-Sort  (cost=1.55..1.56 rows=1 width=193)
+WHERE pol.polrelid = '19718' ORDER BY 1;
+Sort  (cost=N.NN..N.NN rows=1 width=193)
   Sort Key: pol.polname
-  ->  Seq Scan on pg_policy pol  (cost=0.00..1.54 rows=1 width=193)
-        Filter: (polrelid = 'NN'::oid)
+  ->  Seq Scan on pg_policy pol  (cost=N.NN..N.NN rows=1 width=193)
+        Filter: (polrelid = '19718'::oid)
         SubPlan array_1
-          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
+          ->  Sort  (cost=N.NN..N.NN rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
+                ->  Seq Scan on pg_authid  (cost=N.NN..N.NN rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -1038,12 +1038,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = 'NN
+WHERE stxrelid = '19718'
 ORDER BY nsp, stxname;
-Sort  (cost=3.03..3.03 rows=1 width=141)
+Sort  (cost=N.NN..N.NN rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=0.00..3.02 rows=1 width=141)
-        Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=N.NN..N.NN rows=1 width=141)
+        Filter: (stxrelid = '19718'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -1052,7 +1052,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
+WHERE pc.oid ='19718' and pg_catalog.pg_relation_is_publishable('19718')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -1064,7 +1064,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = 'NN
+WHERE pr.prrelid = '19718'
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -1076,126 +1076,126 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('19718')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
+     (pr.prrelid = '19718' OR pr.prrelid = pg_catalog.pg_partition_root('19718')))
 ORDER BY 1;
-Unique  (cost=51.84..51.87 rows=3 width=128)
-  ->  Sort  (cost=51.84..51.85 rows=3 width=128)
+Unique  (cost=NN.NN..NN.NN rows=3 width=128)
+  ->  Sort  (cost=NN.NN..NN.NN rows=3 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=0.28..51.82 rows=3 width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
-                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
+        ->  Append  (cost=N.NN..NN.NN rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_schema_fk.t2'::regclass)
-                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pn.pnnspid = pc.relnamespace)
-                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
+                                ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=68)
                                       Join Filter: (p.oid = pn.pnpubid)
-                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
-                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
-                                      Index Cond: (oid = 'NN'::oid)
-              ->  Nested Loop Anti Join  (cost=0.28..43.45 rows=1 width=128)
+                                      ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N.NN..N.NN rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N.NN..N.NN rows=1 width=4)
+                                      Index Cond: (oid = '19718'::oid)
+              ->  Nested Loop Anti Join  (cost=N.NN..NN.NN rows=1 width=128)
                     Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
-                    ->  Nested Loop  (cost=0.28..8.31 rows=1 width=144)
-                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=144)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=136)
                                 Join Filter: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
-                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
-                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
-                                Index Cond: (oid = 'NN'::oid)
-                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=N.NN..N.NN rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = '19718'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
+                                Index Cond: (oid = '19718'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=N.NN..N.NN rows=1 width=8)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
-                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
+                      ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+                            ->  Hash Join  (cost=NN.NN..NN.NN rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
-                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
+                                  ->  Function Scan on generate_series s  (cost=N.NN..NN.NN rows=1000 width=4)
+                                  ->  Hash  (cost=NN.NN..NN.NN rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
-                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_schema_fk.t2'::regclass)
-                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
+                          ->  Nested Loop Anti Join  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pr_1.prpubid = p_2.oid)
-                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=N.NN..N.NN rows=1 width=68)
                                       Filter: puballtables
-                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
-                                      Filter: (prrelid = 'NN'::oid)
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=N.NN..N.NN rows=1 width=4)
+                                      Filter: (prrelid = '19718'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
+WHERE (pr.prrelid = '19718' OR pr.prrelid = pg_catalog.pg_partition_root('19718'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=0.02..0.03 rows=1 width=64)
+Sort  (cost=N.NN..N.NN rows=1 width=64)
   Sort Key: p.pubname
-  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
         Join Filter: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
-              Filter: (prexcept AND (prrelid = 'NN'::oid))
+        ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (prexcept AND (prrelid = '19718'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get triggers for this relation */
 SELECT t.tgname, pg_catalog.pg_get_triggerdef(t.oid, true), t.tgenabled, t.tgisinternal,
-  CASE WHEN t.tgparentid != N THEN
+  CASE WHEN t.tgparentid != 0 THEN
     (SELECT u.tgrelid::pg_catalog.regclass
      FROM pg_catalog.pg_trigger AS u,
           pg_catalog.pg_partition_ancestors(t.tgrelid) WITH ORDINALITY AS a(relid, depth)
      WHERE u.tgname = t.tgname AND u.tgrelid = a.relid
-           AND u.tgparentid = N
+           AND u.tgparentid = 0
      ORDER BY a.depth LIMIT 1)
   END AS parent
 FROM pg_catalog.pg_trigger t
-WHERE t.tgrelid = 'NN AND (NOT t.tgisinternal OR (t.tgisinternal AND t.tgenabled = 'D'))
+WHERE t.tgrelid = '19718' AND (NOT t.tgisinternal OR (t.tgisinternal AND t.tgenabled = 'D'))
 ORDER BY 1;
-Sort  (cost=2.86..2.87 rows=1 width=102)
+Sort  (cost=N.NN..N.NN rows=1 width=102)
   Sort Key: t.tgname
-  ->  Seq Scan on pg_trigger t  (cost=0.00..2.85 rows=1 width=102)
-        Filter: (((NOT tgisinternal) OR (tgisinternal AND (tgenabled = 'D'::"char"))) AND (tgrelid = 'NN'::oid))
+  ->  Seq Scan on pg_trigger t  (cost=N.NN..N.NN rows=1 width=102)
+        Filter: (((NOT tgisinternal) OR (tgisinternal AND (tgenabled = 'D'::"char"))) AND (tgrelid = '19718'::oid))
         SubPlan expr_1
-          ->  Limit  (cost=1.50..1.50 rows=1 width=12)
-                ->  Sort  (cost=1.50..1.50 rows=1 width=12)
+          ->  Limit  (cost=N.NN..N.NN rows=1 width=12)
+                ->  Sort  (cost=N.NN..N.NN rows=1 width=12)
                       Sort Key: a.depth
-                      ->  Hash Join  (cost=1.36..1.49 rows=1 width=12)
+                      ->  Hash Join  (cost=N.NN..N.NN rows=1 width=12)
                             Hash Cond: ((a.relid)::oid = u.tgrelid)
-                            ->  Function Scan on pg_partition_ancestors a  (cost=0.00..0.10 rows=10 width=12)
-                            ->  Hash  (cost=1.34..1.34 rows=1 width=4)
-                                  ->  Seq Scan on pg_trigger u  (cost=0.00..1.34 rows=1 width=4)
-                                        Filter: ((tgname = t.tgname) AND (tgparentid = 'NN'::oid))
+                            ->  Function Scan on pg_partition_ancestors a  (cost=N.NN..N.NN rows=10 width=12)
+                            ->  Hash  (cost=N.NN..N.NN rows=1 width=4)
+                                  ->  Seq Scan on pg_trigger u  (cost=N.NN..N.NN rows=1 width=4)
+                                        Filter: ((tgname = t.tgname) AND (tgparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
+WHERE c.oid = i.inhparent AND i.inhrelid = '19718'
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=11.82..11.82 rows=1 width=8)
+Sort  (cost=NN.NN..NN.NN rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=8)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=8)
-              Filter: (inhrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=8)
+              Filter: (inhrelid = '19718'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
+WHERE c.oid = i.inhrelid AND i.inhparent = '19718'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=11.82..11.83 rows=1 width=71)
+Sort  (cost=NN.NN..NN.NN rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=71)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=5)
-              Filter: (inhparent = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=5)
+              Filter: (inhparent = '19718'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
            Table "regress_schema_fk.t2"
  Column |  Type   | Collation | Nullable | Default 
@@ -1218,27 +1218,27 @@ FROM pg_catalog.pg_class c
 WHERE c.relname OPERATOR(pg_catalog.~) '^(t4)$' COLLATE pg_catalog.default
   AND n.nspname OPERATOR(pg_catalog.~) '^(regress_schema_fk)$' COLLATE pg_catalog.default
 ORDER BY 2, 3;
-Sort  (cost=9.38..9.38 rows=1 width=132)
+Sort  (cost=N.NN..N.NN rows=1 width=132)
   Sort Key: n.nspname, c.relname
-  ->  Nested Loop  (cost=0.28..9.37 rows=1 width=132)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=132)
         Join Filter: (c.relnamespace = n.oid)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = 't4'::text)
               Filter: (relname ~ '^(t4)$'::text)
-        ->  Seq Scan on pg_namespace n  (cost=0.00..1.06 rows=1 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
               Filter: (nspname ~ '^(regress_schema_fk)$'::text)
 INFO:  duration: N ms  plan:
 Query Text: /* Get general information about one relation */
-SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = N THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
+SELECT c.relchecks, c.relkind, c.relhasindex, c.relhasrules, c.relhastriggers, c.relrowsecurity, c.relforcerowsecurity, false AS relhasoids, c.relispartition, '', c.reltablespace, CASE WHEN c.reloftype = 0 THEN '' ELSE c.reloftype::pg_catalog.regtype::pg_catalog.text END, c.relpersistence, c.relreplident, am.amname
 FROM pg_catalog.pg_class c
  LEFT JOIN pg_catalog.pg_class tc ON (c.reltoastrelid = tc.oid)
 LEFT JOIN pg_catalog.pg_am am ON (c.relam = am.oid)
-WHERE c.oid = 'NN;
-Nested Loop Left Join  (cost=0.28..9.46 rows=1 width=144)
+WHERE c.oid = '19733';
+Nested Loop Left Join  (cost=N.NN..N.NN rows=1 width=144)
   Join Filter: (c.relam = am.oid)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=23)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=23)
+        Index Cond: (oid = '19733'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
 INFO:  duration: N ms  plan:
 Query Text: /* Get per-column information for one relation */
 SELECT a.attname,
@@ -1252,21 +1252,21 @@ SELECT a.attname,
   a.attidentity,
   a.attgenerated
 FROM pg_catalog.pg_attribute a
-WHERE a.attrelid = 'NN AND a.attnum > N AND NOT a.attisdropped
+WHERE a.attrelid = '19733' AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..70.29 rows=3 width=197)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=197)
+  Index Cond: ((attrelid = '19733'::oid) AND (attnum > 0))
   Filter: (NOT attisdropped)
   SubPlan expr_1
-    ->  Result  (cost=0.00..2.74 rows=1 width=32)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=32)
           One-Time Filter: a.atthasdef
-          ->  Seq Scan on pg_attrdef d  (cost=0.00..2.74 rows=1 width=36)
+          ->  Seq Scan on pg_attrdef d  (cost=N.NN..N.NN rows=1 width=36)
                 Filter: ((adrelid = a.attrelid) AND (adnum = a.attnum))
   SubPlan expr_2
-    ->  Nested Loop  (cost=0.55..16.60 rows=1 width=64)
-          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=0.28..8.29 rows=1 width=64)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=64)
+          ->  Index Scan using pg_collation_oid_index on pg_collation c  (cost=N.NN..N.NN rows=1 width=64)
                 Index Cond: (oid = a.attcollation)
-          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..8.30 rows=1 width=0)
+          ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..N.NN rows=1 width=0)
                 Index Cond: (oid = a.atttypid)
                 Filter: (a.attcollation <> typcollation)
 INFO:  duration: N ms  plan:
@@ -1275,33 +1275,33 @@ SELECT true as sametable, conname,
   pg_catalog.pg_get_constraintdef(r.oid, true) as condef,
   conrelid::pg_catalog.regclass AS ontable
 FROM pg_catalog.pg_constraint r
-WHERE r.conrelid = 'NN AND r.contype = 'f'
-     AND conparentid = N
+WHERE r.conrelid = '19733' AND r.contype = 'f'
+     AND conparentid = 0
 ORDER BY conname
-Sort  (cost=8.31..8.31 rows=1 width=101)
+Sort  (cost=N.NN..N.NN rows=1 width=101)
   Sort Key: conname
-  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=0.27..8.30 rows=1 width=101)
-        Index Cond: (conrelid = 'NN'::oid)
-        Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
+  ->  Index Scan using pg_constraint_conrelid_contypid_conname_index on pg_constraint r  (cost=N.NN..N.NN rows=1 width=101)
+        Index Cond: (conrelid = '19733'::oid)
+        Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get foreign keys referencing this table */
 SELECT conname, conrelid::pg_catalog.regclass AS ontable,
        pg_catalog.pg_get_constraintdef(oid, true) AS condef
   FROM pg_catalog.pg_constraint c
- WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('NN')
-                     UNION ALL VALUES ('NN'::pg_catalog.regclass))
-       AND contype = 'f' AND conparentid = N
+ WHERE confrelid IN (SELECT pg_catalog.pg_partition_ancestors('19733')
+                     UNION ALL VALUES ('19733'::pg_catalog.regclass))
+       AND contype = 'f' AND conparentid = 0
 ORDER BY conname;
-Sort  (cost=11.36..11.37 rows=1 width=100)
+Sort  (cost=NN.NN..NN.NN rows=1 width=100)
   Sort Key: c.conname
-  ->  Nested Loop Semi Join  (cost=0.00..11.35 rows=1 width=100)
+  ->  Nested Loop Semi Join  (cost=N.NN..NN.NN rows=1 width=100)
         Join Filter: (c.confrelid = ((pg_partition_ancestors('regress_schema_fk.t4'::regclass)))::oid)
-        ->  Seq Scan on pg_constraint c  (cost=0.00..11.08 rows=1 width=76)
-              Filter: ((contype = 'f'::"char") AND (conparentid = 'NN'::oid))
-        ->  Append  (cost=0.00..0.13 rows=11 width=4)
-              ->  ProjectSet  (cost=0.00..0.07 rows=10 width=4)
-                    ->  Result  (cost=0.00..0.01 rows=1 width=0)
-              ->  Result  (cost=0.00..0.01 rows=1 width=4)
+        ->  Seq Scan on pg_constraint c  (cost=N.NN..NN.NN rows=1 width=76)
+              Filter: ((contype = 'f'::"char") AND (conparentid = '0'::oid))
+        ->  Append  (cost=N.NN..N.NN rows=11 width=4)
+              ->  ProjectSet  (cost=N.NN..N.NN rows=10 width=4)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=0)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get row-level policies for this table */
 SELECT pol.polname, pol.polpermissive,
@@ -1315,15 +1315,15 @@ SELECT pol.polname, pol.polpermissive,
     WHEN 'd' THEN 'DELETE'
     END AS cmd
 FROM pg_catalog.pg_policy pol
-WHERE pol.polrelid = 'NN ORDER BY 1;
-Sort  (cost=1.55..1.56 rows=1 width=193)
+WHERE pol.polrelid = '19733' ORDER BY 1;
+Sort  (cost=N.NN..N.NN rows=1 width=193)
   Sort Key: pol.polname
-  ->  Seq Scan on pg_policy pol  (cost=0.00..1.54 rows=1 width=193)
-        Filter: (polrelid = 'NN'::oid)
+  ->  Seq Scan on pg_policy pol  (cost=N.NN..N.NN rows=1 width=193)
+        Filter: (polrelid = '19733'::oid)
         SubPlan array_1
-          ->  Sort  (cost=1.50..1.52 rows=8 width=64)
+          ->  Sort  (cost=N.NN..N.NN rows=8 width=64)
                 Sort Key: pg_authid.rolname
-                ->  Seq Scan on pg_authid  (cost=0.00..1.38 rows=8 width=64)
+                ->  Seq Scan on pg_authid  (cost=N.NN..N.NN rows=8 width=64)
                       Filter: (oid = ANY (pol.polroles))
 INFO:  duration: N ms  plan:
 Query Text: /* Get extended statistics for this table */
@@ -1334,12 +1334,12 @@ pg_catalog.pg_get_statisticsobjdef_columns(oid) AS columns,
   'm' = any(stxkind) AS mcv_enabled,
 stxstattarget
 FROM pg_catalog.pg_statistic_ext
-WHERE stxrelid = 'NN
+WHERE stxrelid = '19733'
 ORDER BY nsp, stxname;
-Sort  (cost=3.03..3.03 rows=1 width=141)
+Sort  (cost=N.NN..N.NN rows=1 width=141)
   Sort Key: (((stxnamespace)::regnamespace)::text), stxname
-  ->  Seq Scan on pg_statistic_ext  (cost=0.00..3.02 rows=1 width=141)
-        Filter: (stxrelid = 'NN'::oid)
+  ->  Seq Scan on pg_statistic_ext  (cost=N.NN..N.NN rows=1 width=141)
+        Filter: (stxrelid = '19733'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that publish this table */
 SELECT pubname
@@ -1348,7 +1348,7 @@ SELECT pubname
 FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_namespace pn ON p.oid = pn.pnpubid
      JOIN pg_catalog.pg_class pc ON pc.relnamespace = pn.pnnspid
-WHERE pc.oid = 'NN and pg_catalog.pg_relation_is_publishable('NN')
+WHERE pc.oid ='19733' and pg_catalog.pg_relation_is_publishable('19733')
 UNION
 SELECT pubname
      , pg_catalog.pg_get_expr(pr.prqual, c.oid)
@@ -1360,7 +1360,7 @@ SELECT pubname
         ELSE NULL END) FROM pg_catalog.pg_publication p
      JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
      JOIN pg_catalog.pg_class c ON c.oid = pr.prrelid
-WHERE pr.prrelid = 'NN
+WHERE pr.prrelid = '19733'
   AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_namespace pn
@@ -1372,126 +1372,126 @@ SELECT pubname
      , NULL
      , NULL
 FROM pg_catalog.pg_publication p
-WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('NN')
+WHERE p.puballtables AND pg_catalog.pg_relation_is_publishable('19733')
      AND NOT EXISTS (
      SELECT 1
      FROM pg_catalog.pg_publication_rel pr
      WHERE pr.prpubid = p.oid AND
-     (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN')))
+     (pr.prrelid = '19733' OR pr.prrelid = pg_catalog.pg_partition_root('19733')))
 ORDER BY 1;
-Unique  (cost=51.84..51.87 rows=3 width=128)
-  ->  Sort  (cost=51.84..51.85 rows=3 width=128)
+Unique  (cost=NN.NN..NN.NN rows=3 width=128)
+  ->  Sort  (cost=NN.NN..NN.NN rows=3 width=128)
         Sort Key: unnamed_subquery.pubname, (NULL::text COLLATE "C") COLLATE "C", (NULL::text COLLATE "C") COLLATE "C"
-        ->  Append  (cost=0.28..51.82 rows=3 width=128)
-              ->  Subquery Scan on unnamed_subquery  (cost=0.28..8.33 rows=1 width=128)
-                    ->  Result  (cost=0.28..8.32 rows=1 width=128)
+        ->  Append  (cost=N.NN..NN.NN rows=3 width=128)
+              ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_schema_fk.t4'::regclass)
-                          ->  Nested Loop  (cost=0.28..8.32 rows=1 width=64)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pn.pnnspid = pc.relnamespace)
-                                ->  Nested Loop  (cost=0.00..0.01 rows=1 width=68)
+                                ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=68)
                                       Join Filter: (p.oid = pn.pnpubid)
-                                      ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-                                      ->  Seq Scan on pg_publication_namespace pn  (cost=0.00..0.00 rows=1 width=8)
-                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=0.28..8.29 rows=1 width=4)
-                                      Index Cond: (oid = 'NN'::oid)
-              ->  Nested Loop Anti Join  (cost=0.28..43.45 rows=1 width=128)
+                                      ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+                                      ->  Seq Scan on pg_publication_namespace pn  (cost=N.NN..N.NN rows=1 width=8)
+                                ->  Index Scan using pg_class_oid_index on pg_class pc  (cost=N.NN..N.NN rows=1 width=4)
+                                      Index Cond: (oid = '19733'::oid)
+              ->  Nested Loop Anti Join  (cost=N.NN..NN.NN rows=1 width=128)
                     Join Filter: ((pn_1.pnpubid = p_1.oid) AND (pn_1.pnnspid = c.relnamespace))
-                    ->  Nested Loop  (cost=0.28..8.31 rows=1 width=144)
-                          ->  Nested Loop  (cost=0.00..0.01 rows=1 width=136)
+                    ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=144)
+                          ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=136)
                                 Join Filter: (p_1.oid = pr.prpubid)
-                                ->  Seq Scan on pg_publication p_1  (cost=0.00..0.00 rows=1 width=68)
-                                ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=72)
-                                      Filter: ((NOT prexcept) AND (prrelid = 'NN'::oid))
-                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
-                                Index Cond: (oid = 'NN'::oid)
-                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=0.00..0.00 rows=1 width=8)
+                                ->  Seq Scan on pg_publication p_1  (cost=N.NN..N.NN rows=1 width=68)
+                                ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=72)
+                                      Filter: ((NOT prexcept) AND (prrelid = '19733'::oid))
+                          ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
+                                Index Cond: (oid = '19733'::oid)
+                    ->  Seq Scan on pg_publication_namespace pn_1  (cost=N.NN..N.NN rows=1 width=8)
                     SubPlan expr_1
-                      ->  Aggregate  (cost=35.10..35.11 rows=1 width=32)
-                            ->  Hash Join  (cost=22.21..34.90 rows=40 width=64)
+                      ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+                            ->  Hash Join  (cost=NN.NN..NN.NN rows=40 width=64)
                                   Hash Cond: ((pr.prattrs)[s.s] = pg_attribute.attnum)
-                                  ->  Function Scan on generate_series s  (cost=0.01..10.01 rows=1000 width=4)
-                                  ->  Hash  (cost=22.11..22.11 rows=8 width=66)
-                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..22.11 rows=8 width=66)
+                                  ->  Function Scan on generate_series s  (cost=N.NN..NN.NN rows=1000 width=4)
+                                  ->  Hash  (cost=NN.NN..NN.NN rows=8 width=66)
+                                        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=8 width=66)
                                               Index Cond: (attrelid = pr.prrelid)
-              ->  Subquery Scan on unnamed_subquery_2  (cost=0.00..0.03 rows=1 width=128)
-                    ->  Result  (cost=0.00..0.02 rows=1 width=128)
+              ->  Subquery Scan on unnamed_subquery_2  (cost=N.NN..N.NN rows=1 width=128)
+                    ->  Result  (cost=N.NN..N.NN rows=1 width=128)
                           One-Time Filter: pg_relation_is_publishable('regress_schema_fk.t4'::regclass)
-                          ->  Nested Loop Anti Join  (cost=0.00..0.02 rows=1 width=64)
+                          ->  Nested Loop Anti Join  (cost=N.NN..N.NN rows=1 width=64)
                                 Join Filter: (pr_1.prpubid = p_2.oid)
-                                ->  Seq Scan on pg_publication p_2  (cost=0.00..0.00 rows=1 width=68)
+                                ->  Seq Scan on pg_publication p_2  (cost=N.NN..N.NN rows=1 width=68)
                                       Filter: puballtables
-                                ->  Seq Scan on pg_publication_rel pr_1  (cost=0.00..0.00 rows=1 width=4)
-                                      Filter: (prrelid = 'NN'::oid)
+                                ->  Seq Scan on pg_publication_rel pr_1  (cost=N.NN..N.NN rows=1 width=4)
+                                      Filter: (prrelid = '19733'::oid)
 INFO:  duration: N ms  plan:
 Query Text: /* Get publications that exclude this table */
 SELECT pubname
 FROM pg_catalog.pg_publication p
 JOIN pg_catalog.pg_publication_rel pr ON p.oid = pr.prpubid
-WHERE (pr.prrelid = 'NN OR pr.prrelid = pg_catalog.pg_partition_root('NN'))
+WHERE (pr.prrelid = '19733' OR pr.prrelid = pg_catalog.pg_partition_root('19733'))
 AND pr.prexcept
 ORDER BY 1;
-Sort  (cost=0.02..0.03 rows=1 width=64)
+Sort  (cost=N.NN..N.NN rows=1 width=64)
   Sort Key: p.pubname
-  ->  Nested Loop  (cost=0.00..0.01 rows=1 width=64)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
         Join Filter: (p.oid = pr.prpubid)
-        ->  Seq Scan on pg_publication p  (cost=0.00..0.00 rows=1 width=68)
-        ->  Seq Scan on pg_publication_rel pr  (cost=0.00..0.00 rows=1 width=4)
-              Filter: (prexcept AND (prrelid = 'NN'::oid))
+        ->  Seq Scan on pg_publication p  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_publication_rel pr  (cost=N.NN..N.NN rows=1 width=4)
+              Filter: (prexcept AND (prrelid = '19733'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get triggers for this relation */
 SELECT t.tgname, pg_catalog.pg_get_triggerdef(t.oid, true), t.tgenabled, t.tgisinternal,
-  CASE WHEN t.tgparentid != N THEN
+  CASE WHEN t.tgparentid != 0 THEN
     (SELECT u.tgrelid::pg_catalog.regclass
      FROM pg_catalog.pg_trigger AS u,
           pg_catalog.pg_partition_ancestors(t.tgrelid) WITH ORDINALITY AS a(relid, depth)
      WHERE u.tgname = t.tgname AND u.tgrelid = a.relid
-           AND u.tgparentid = N
+           AND u.tgparentid = 0
      ORDER BY a.depth LIMIT 1)
   END AS parent
 FROM pg_catalog.pg_trigger t
-WHERE t.tgrelid = 'NN AND (NOT t.tgisinternal OR (t.tgisinternal AND t.tgenabled = 'D'))
+WHERE t.tgrelid = '19733' AND (NOT t.tgisinternal OR (t.tgisinternal AND t.tgenabled = 'D'))
 ORDER BY 1;
-Sort  (cost=2.86..2.87 rows=1 width=102)
+Sort  (cost=N.NN..N.NN rows=1 width=102)
   Sort Key: t.tgname
-  ->  Seq Scan on pg_trigger t  (cost=0.00..2.85 rows=1 width=102)
-        Filter: (((NOT tgisinternal) OR (tgisinternal AND (tgenabled = 'D'::"char"))) AND (tgrelid = 'NN'::oid))
+  ->  Seq Scan on pg_trigger t  (cost=N.NN..N.NN rows=1 width=102)
+        Filter: (((NOT tgisinternal) OR (tgisinternal AND (tgenabled = 'D'::"char"))) AND (tgrelid = '19733'::oid))
         SubPlan expr_1
-          ->  Limit  (cost=1.50..1.50 rows=1 width=12)
-                ->  Sort  (cost=1.50..1.50 rows=1 width=12)
+          ->  Limit  (cost=N.NN..N.NN rows=1 width=12)
+                ->  Sort  (cost=N.NN..N.NN rows=1 width=12)
                       Sort Key: a.depth
-                      ->  Hash Join  (cost=1.36..1.49 rows=1 width=12)
+                      ->  Hash Join  (cost=N.NN..N.NN rows=1 width=12)
                             Hash Cond: ((a.relid)::oid = u.tgrelid)
-                            ->  Function Scan on pg_partition_ancestors a  (cost=0.00..0.10 rows=10 width=12)
-                            ->  Hash  (cost=1.34..1.34 rows=1 width=4)
-                                  ->  Seq Scan on pg_trigger u  (cost=0.00..1.34 rows=1 width=4)
-                                        Filter: ((tgname = t.tgname) AND (tgparentid = 'NN'::oid))
+                            ->  Function Scan on pg_partition_ancestors a  (cost=N.NN..N.NN rows=10 width=12)
+                            ->  Hash  (cost=N.NN..N.NN rows=1 width=4)
+                                  ->  Seq Scan on pg_trigger u  (cost=N.NN..N.NN rows=1 width=4)
+                                        Filter: ((tgname = t.tgname) AND (tgparentid = '0'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get inheritance parent tables */
 SELECT c.oid::pg_catalog.regclass
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhparent AND i.inhrelid = 'NN
+WHERE c.oid = i.inhparent AND i.inhrelid = '19733'
   AND c.relkind != 'p' AND c.relkind != 'I'
 ORDER BY inhseqno;
-Sort  (cost=11.82..11.82 rows=1 width=8)
+Sort  (cost=NN.NN..NN.NN rows=1 width=8)
   Sort Key: i.inhseqno
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=8)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=8)
-              Filter: (inhrelid = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=8)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=8)
+              Filter: (inhrelid = '19733'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
               Index Cond: (oid = i.inhparent)
               Filter: ((relkind <> 'p'::"char") AND (relkind <> 'I'::"char"))
 INFO:  duration: N ms  plan:
 Query Text: /* Get child tables */
 SELECT c.oid::pg_catalog.regclass, c.relkind, inhdetachpending, pg_catalog.pg_get_expr(c.relpartbound, c.oid)
 FROM pg_catalog.pg_class c, pg_catalog.pg_inherits i
-WHERE c.oid = i.inhrelid AND i.inhparent = 'NN'
+WHERE c.oid = i.inhrelid AND i.inhparent = '19733'
 ORDER BY pg_catalog.pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT', c.oid::pg_catalog.regclass::pg_catalog.text;
-Sort  (cost=11.82..11.83 rows=1 width=71)
+Sort  (cost=NN.NN..NN.NN rows=1 width=71)
   Sort Key: ((pg_get_expr(c.relpartbound, c.oid) = 'DEFAULT'::text)), (((c.oid)::regclass)::text)
-  ->  Nested Loop  (cost=0.28..11.81 rows=1 width=71)
-        ->  Seq Scan on pg_inherits i  (cost=0.00..3.49 rows=1 width=5)
-              Filter: (inhparent = 'NN'::oid)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=37)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=71)
+        ->  Seq Scan on pg_inherits i  (cost=N.NN..N.NN rows=1 width=5)
+              Filter: (inhparent = '19733'::oid)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=37)
               Index Cond: (oid = i.inhrelid)
            Table "regress_schema_fk.t4"
  Column |  Type   | Collation | Nullable | Default 

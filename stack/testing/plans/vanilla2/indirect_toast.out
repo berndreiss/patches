@@ -16,28 +16,28 @@ CREATE TABLE indtoasttest(descr text, cnt int DEFAULT 0, f1 text, f2 text);
 INSERT INTO indtoasttest(descr, f1, f2) VALUES('two-compressed', repeat('1234567890',1000), repeat('1234567890',1000));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO indtoasttest(descr, f1, f2) VALUES('two-compressed', repeat('1234567890',1000), repeat('1234567890',1000));
-Insert on indtoasttest  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=100)
+Insert on indtoasttest  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=100)
 INSERT INTO indtoasttest(descr, f1, f2) VALUES('two-toasted', repeat('1234567890',30000), repeat('1234567890',50000));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO indtoasttest(descr, f1, f2) VALUES('two-toasted', repeat('1234567890',30000), repeat('1234567890',50000));
-Insert on indtoasttest  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=100)
+Insert on indtoasttest  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=100)
 INSERT INTO indtoasttest(descr, f1, f2) VALUES('one-compressed,one-null', NULL, repeat('1234567890',1000));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO indtoasttest(descr, f1, f2) VALUES('one-compressed,one-null', NULL, repeat('1234567890',1000));
-Insert on indtoasttest  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=100)
+Insert on indtoasttest  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=100)
 INSERT INTO indtoasttest(descr, f1, f2) VALUES('one-toasted,one-null', NULL, repeat('1234567890',50000));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO indtoasttest(descr, f1, f2) VALUES('one-toasted,one-null', NULL, repeat('1234567890',50000));
-Insert on indtoasttest  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=100)
+Insert on indtoasttest  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=100)
 -- check whether indirect tuples works on the most basic level
 SELECT descr, substring(make_tuple_indirect(indtoasttest)::text, 1, 200) FROM indtoasttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT descr, substring(make_tuple_indirect(indtoasttest)::text, 1, 200) FROM indtoasttest;
-Seq Scan on indtoasttest  (cost=0.00..22.60 rows=630 width=64)
+Seq Scan on indtoasttest  (cost=N.NN..NN.NN rows=630 width=64)
           descr          |                                                                                                substring                                                                                                 
 -------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  two-compressed          | (two-compressed,0,12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012
@@ -50,8 +50,8 @@ Seq Scan on indtoasttest  (cost=0.00..22.60 rows=630 width=64)
 UPDATE indtoasttest SET cnt = cnt +1 RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
 Query Text: UPDATE indtoasttest SET cnt = cnt +1 RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..17.88 rows=630 width=10)
-  ->  Seq Scan on indtoasttest  (cost=0.00..17.88 rows=630 width=10)
+Update on indtoasttest  (cost=N.NN..NN.NN rows=630 width=10)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..NN.NN rows=630 width=10)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,1,12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012
@@ -61,11 +61,11 @@ Update on indtoasttest  (cost=0.00..17.88 rows=630 width=10)
 (4 rows)
 
 -- modification without modifying assigned value
-UPDATE indtoasttest SET cnt = cnt +1, fN = f1 RETURNING substring(indtoasttest::text, 1, 200);
+UPDATE indtoasttest SET cnt = cnt +1, f1 = f1 RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
-Query Text: UPDATE indtoasttest SET cnt = cnt +1, fN = f1 RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..17.88 rows=630 width=42)
-  ->  Seq Scan on indtoasttest  (cost=0.00..17.88 rows=630 width=42)
+Query Text: UPDATE indtoasttest SET cnt = cnt +1, f1 = f1 RETURNING substring(indtoasttest::text, 1, 200);
+Update on indtoasttest  (cost=N.NN..NN.NN rows=630 width=42)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..NN.NN rows=630 width=42)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,2,12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012
@@ -75,11 +75,11 @@ Update on indtoasttest  (cost=0.00..17.88 rows=630 width=42)
 (4 rows)
 
 -- modification modifying, but effectively not changing
-UPDATE indtoasttest SET cnt = cnt +1, fN = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
+UPDATE indtoasttest SET cnt = cnt +1, f1 = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
-Query Text: UPDATE indtoasttest SET cnt = cnt +1, fN = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..19.45 rows=630 width=42)
-  ->  Seq Scan on indtoasttest  (cost=0.00..19.45 rows=630 width=42)
+Query Text: UPDATE indtoasttest SET cnt = cnt +1, f1 = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
+Update on indtoasttest  (cost=N.NN..NN.NN rows=630 width=42)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..NN.NN rows=630 width=42)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,3,12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012
@@ -88,11 +88,11 @@ Update on indtoasttest  (cost=0.00..19.45 rows=630 width=42)
  ("one-toasted,one-null",3,,12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123
 (4 rows)
 
-UPDATE indtoasttest SET cnt = cnt +1, fN = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
+UPDATE indtoasttest SET cnt = cnt +1, f1 = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
-Query Text: UPDATE indtoasttest SET cnt = cnt +1, fN = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..21.02 rows=630 width=42)
-  ->  Seq Scan on indtoasttest  (cost=0.00..21.02 rows=630 width=42)
+Query Text: UPDATE indtoasttest SET cnt = cnt +1, f1 = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
+Update on indtoasttest  (cost=N.NN..NN.NN rows=630 width=42)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..NN.NN rows=630 width=42)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,4,-1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
@@ -104,7 +104,7 @@ Update on indtoasttest  (cost=0.00..21.02 rows=630 width=42)
 SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
-Seq Scan on indtoasttest  (cost=0.00..21.02 rows=630 width=32)
+Seq Scan on indtoasttest  (cost=N.NN..NN.NN rows=630 width=32)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,4,-1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
@@ -118,7 +118,7 @@ VACUUM FREEZE indtoasttest;
 SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
-Seq Scan on indtoasttest  (cost=0.00..1.07 rows=4 width=32)
+Seq Scan on indtoasttest  (cost=N.NN..N.NN rows=4 width=32)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,4,-1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
@@ -144,8 +144,8 @@ CREATE TRIGGER indtoasttest_update_indirect
 UPDATE indtoasttest SET cnt = cnt +1 RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
 Query Text: UPDATE indtoasttest SET cnt = cnt +1 RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..1.05 rows=4 width=10)
-  ->  Seq Scan on indtoasttest  (cost=0.00..1.05 rows=4 width=10)
+Update on indtoasttest  (cost=N.NN..N.NN rows=4 width=10)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..N.NN rows=4 width=10)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,5,-1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
@@ -155,11 +155,11 @@ Update on indtoasttest  (cost=0.00..1.05 rows=4 width=10)
 (4 rows)
 
 -- modification without modifying assigned value
-UPDATE indtoasttest SET cnt = cnt +1, fN = f1 RETURNING substring(indtoasttest::text, 1, 200);
+UPDATE indtoasttest SET cnt = cnt +1, f1 = f1 RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
-Query Text: UPDATE indtoasttest SET cnt = cnt +1, fN = f1 RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..1.05 rows=4 width=42)
-  ->  Seq Scan on indtoasttest  (cost=0.00..1.05 rows=4 width=42)
+Query Text: UPDATE indtoasttest SET cnt = cnt +1, f1 = f1 RETURNING substring(indtoasttest::text, 1, 200);
+Update on indtoasttest  (cost=N.NN..N.NN rows=4 width=42)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..N.NN rows=4 width=42)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,6,-1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
@@ -169,11 +169,11 @@ Update on indtoasttest  (cost=0.00..1.05 rows=4 width=42)
 (4 rows)
 
 -- modification modifying, but effectively not changing
-UPDATE indtoasttest SET cnt = cnt +1, fN = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
+UPDATE indtoasttest SET cnt = cnt +1, f1 = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
-Query Text: UPDATE indtoasttest SET cnt = cnt +1, fN = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..1.06 rows=4 width=42)
-  ->  Seq Scan on indtoasttest  (cost=0.00..1.06 rows=4 width=42)
+Query Text: UPDATE indtoasttest SET cnt = cnt +1, f1 = f1||'' RETURNING substring(indtoasttest::text, 1, 200);
+Update on indtoasttest  (cost=N.NN..N.NN rows=4 width=42)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..N.NN rows=4 width=42)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,7,-1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901
@@ -182,11 +182,11 @@ Update on indtoasttest  (cost=0.00..1.06 rows=4 width=42)
  ("one-toasted,one-null",7,,12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123
 (4 rows)
 
-UPDATE indtoasttest SET cnt = cnt +1, fN = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
+UPDATE indtoasttest SET cnt = cnt +1, f1 = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
 INFO:  duration: N ms  plan:
-Query Text: UPDATE indtoasttest SET cnt = cnt +1, fN = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
-Update on indtoasttest  (cost=0.00..1.07 rows=4 width=42)
-  ->  Seq Scan on indtoasttest  (cost=0.00..1.07 rows=4 width=42)
+Query Text: UPDATE indtoasttest SET cnt = cnt +1, f1 = '-'||f1||'-' RETURNING substring(indtoasttest::text, 1, 200);
+Update on indtoasttest  (cost=N.NN..N.NN rows=4 width=42)
+  ->  Seq Scan on indtoasttest  (cost=N.NN..N.NN rows=4 width=42)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,8,--123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
@@ -198,12 +198,12 @@ Update on indtoasttest  (cost=0.00..1.07 rows=4 width=42)
 INSERT INTO indtoasttest(descr, f1, f2) VALUES('one-toasted,one-null, via indirect', repeat('1234567890',30000), NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO indtoasttest(descr, f1, f2) VALUES('one-toasted,one-null, via indirect', repeat('1234567890',30000), NULL);
-Insert on indtoasttest  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=100)
+Insert on indtoasttest  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=100)
 SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
-Seq Scan on indtoasttest  (cost=0.00..1.07 rows=4 width=32)
+Seq Scan on indtoasttest  (cost=N.NN..N.NN rows=4 width=32)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,8,--123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
@@ -218,7 +218,7 @@ VACUUM FREEZE indtoasttest;
 SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT substring(indtoasttest::text, 1, 200) FROM indtoasttest;
-Seq Scan on indtoasttest  (cost=0.00..1.09 rows=5 width=32)
+Seq Scan on indtoasttest  (cost=N.NN..N.NN rows=5 width=32)
                                                                                                 substring                                                                                                 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  (two-compressed,8,--123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890

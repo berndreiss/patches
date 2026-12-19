@@ -8,18 +8,18 @@ CREATE TABLE eager_agg_t3 (a int, b int, c double precision);
 INSERT INTO eager_agg_t1 SELECT i, i, i FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_t1 SELECT i, i, i FROM generate_series(1, 1000) i;
-Insert on eager_agg_t1  (cost=0.00..12.50 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..12.50 rows=1000 width=16)
+Insert on eager_agg_t1  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=16)
 INSERT INTO eager_agg_t2 SELECT i, i%10, i FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_t2 SELECT i, i%10, i FROM generate_series(1, 1000) i;
-Insert on eager_agg_t2  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..15.00 rows=1000 width=16)
+Insert on eager_agg_t2  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=16)
 INSERT INTO eager_agg_t3 SELECT i%10, i%10, i FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_t3 SELECT i%10, i%10, i FROM generate_series(1, 1000) i;
-Insert on eager_agg_t3  (cost=0.00..17.50 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..17.50 rows=1000 width=16)
+Insert on eager_agg_t3  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=16)
 ANALYZE eager_agg_t1;
 ANALYZE eager_agg_t2;
 ANALYZE eager_agg_t3;
@@ -39,17 +39,17 @@ SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=41.24..41.44 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=41.24..41.27 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=21.23..41.08 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Finalize GroupAggregate
@@ -81,17 +81,17 @@ Query Text: SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=41.24..41.44 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=41.24..41.27 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=21.23..41.08 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
  a | avg 
 ---+-----
  1 | 496
@@ -118,19 +118,19 @@ SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=93.57..93.77 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=93.57..93.60 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=73.55..93.40 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=73.43..73.43 rows=10 width=36)
-                    ->  Partial GroupAggregate  (cost=65.83..73.43 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Sort  (cost=65.83..68.33 rows=1000 width=12)
+                          ->  Sort  (cost=NN.NN..NN.NN rows=1000 width=12)
                                 Sort Key: t2.b
-                                ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                                ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
                                QUERY PLAN                               
 ------------------------------------------------------------------------
  Finalize GroupAggregate
@@ -165,19 +165,19 @@ Query Text: SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=93.57..93.77 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=93.57..93.60 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=73.55..93.40 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=73.43..73.43 rows=10 width=36)
-                    ->  Partial GroupAggregate  (cost=65.83..73.43 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Sort  (cost=65.83..68.33 rows=1000 width=12)
+                          ->  Sort  (cost=NN.NN..NN.NN rows=1000 width=12)
                                 Sort Key: t2.b
-                                ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                                ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
  a | avg 
 ---+-----
  1 | 496
@@ -210,21 +210,21 @@ SELECT t1.a, avg(t2.c + t3.c)
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
   JOIN eager_agg_t3 t3 ON t2.a = t3.a
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=85.99..86.19 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=85.99..86.02 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=65.97..85.82 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=65.85..65.85 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=65.75..65.85 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Hash Join  (cost=28.50..58.25 rows=1000 width=20)
+                          ->  Hash Join  (cost=NN.NN..NN.NN rows=1000 width=20)
                                 Hash Cond: (t3.a = t2.a)
-                                ->  Seq Scan on eager_agg_t3 t3  (cost=0.00..16.00 rows=1000 width=12)
-                                ->  Hash  (cost=16.00..16.00 rows=1000 width=16)
-                                      ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=16)
+                                ->  Seq Scan on eager_agg_t3 t3  (cost=N.NN..NN.NN rows=1000 width=12)
+                                ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=16)
+                                      ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=16)
                                   QUERY PLAN                                  
 ------------------------------------------------------------------------------
  Finalize GroupAggregate
@@ -265,21 +265,21 @@ Query Text: SELECT t1.a, avg(t2.c + t3.c)
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
   JOIN eager_agg_t3 t3 ON t2.a = t3.a
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=85.99..86.19 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=85.99..86.02 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=65.97..85.82 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=65.85..65.85 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=65.75..65.85 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Hash Join  (cost=28.50..58.25 rows=1000 width=20)
+                          ->  Hash Join  (cost=NN.NN..NN.NN rows=1000 width=20)
                                 Hash Cond: (t3.a = t2.a)
-                                ->  Seq Scan on eager_agg_t3 t3  (cost=0.00..16.00 rows=1000 width=12)
-                                ->  Hash  (cost=16.00..16.00 rows=1000 width=16)
-                                      ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=16)
+                                ->  Seq Scan on eager_agg_t3 t3  (cost=N.NN..NN.NN rows=1000 width=12)
+                                ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=16)
+                                      ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=16)
  a | avg 
 ---+-----
  1 | 497
@@ -308,23 +308,23 @@ SELECT t1.a, avg(t2.c + t3.c)
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
   JOIN eager_agg_t3 t3 ON t2.a = t3.a
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=138.32..138.52 rows=10 width=12)
+Finalize GroupAggregate  (cost=NNN.NN..NNN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=138.32..138.35 rows=10 width=36)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=118.30..138.15 rows=10 width=36)
+        ->  Hash Join  (cost=NNN.NN..NNN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=118.18..118.18 rows=10 width=36)
-                    ->  Partial GroupAggregate  (cost=108.08..118.18 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NNN.NN..NNN.NN rows=10 width=36)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Sort  (cost=108.08..110.58 rows=1000 width=20)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=1000 width=20)
                                 Sort Key: t2.b
-                                ->  Hash Join  (cost=28.50..58.25 rows=1000 width=20)
+                                ->  Hash Join  (cost=NN.NN..NN.NN rows=1000 width=20)
                                       Hash Cond: (t3.a = t2.a)
-                                      ->  Seq Scan on eager_agg_t3 t3  (cost=0.00..16.00 rows=1000 width=12)
-                                      ->  Hash  (cost=16.00..16.00 rows=1000 width=16)
-                                            ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=16)
+                                      ->  Seq Scan on eager_agg_t3 t3  (cost=N.NN..NN.NN rows=1000 width=12)
+                                      ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=16)
+                                            ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=16)
                                      QUERY PLAN                                     
 ------------------------------------------------------------------------------------
  Finalize GroupAggregate
@@ -368,23 +368,23 @@ Query Text: SELECT t1.a, avg(t2.c + t3.c)
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
   JOIN eager_agg_t3 t3 ON t2.a = t3.a
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=138.32..138.52 rows=10 width=12)
+Finalize GroupAggregate  (cost=NNN.NN..NNN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=138.32..138.35 rows=10 width=36)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=118.30..138.15 rows=10 width=36)
+        ->  Hash Join  (cost=NNN.NN..NNN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=118.18..118.18 rows=10 width=36)
-                    ->  Partial GroupAggregate  (cost=108.08..118.18 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NNN.NN..NNN.NN rows=10 width=36)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Sort  (cost=108.08..110.58 rows=1000 width=20)
+                          ->  Sort  (cost=NNN.NN..NNN.NN rows=1000 width=20)
                                 Sort Key: t2.b
-                                ->  Hash Join  (cost=28.50..58.25 rows=1000 width=20)
+                                ->  Hash Join  (cost=NN.NN..NN.NN rows=1000 width=20)
                                       Hash Cond: (t3.a = t2.a)
-                                      ->  Seq Scan on eager_agg_t3 t3  (cost=0.00..16.00 rows=1000 width=12)
-                                      ->  Hash  (cost=16.00..16.00 rows=1000 width=16)
-                                            ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=16)
+                                      ->  Seq Scan on eager_agg_t3 t3  (cost=N.NN..NN.NN rows=1000 width=12)
+                                      ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=16)
+                                            ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=16)
  a | avg 
 ---+-----
  1 | 497
@@ -414,17 +414,17 @@ SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   RIGHT JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=41.24..41.44 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=41.24..41.27 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Right Join  (cost=21.23..41.08 rows=10 width=36)
+        ->  Hash Right Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Finalize GroupAggregate
@@ -456,17 +456,17 @@ Query Text: SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   RIGHT JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=41.24..41.44 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=41.24..41.27 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Right Join  (cost=21.23..41.08 rows=10 width=36)
+        ->  Hash Right Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
  a | avg 
 ---+-----
  1 | 496
@@ -493,15 +493,15 @@ SELECT t2.b, avg(t2.c)
   FROM eager_agg_t1 t1
   LEFT JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t2.b ORDER BY t2.b;
-Sort  (cost=63.54..63.57 rows=10 width=12)
+Sort  (cost=NN.NN..NN.NN rows=10 width=12)
   Sort Key: t2.b
-  ->  HashAggregate  (cost=63.25..63.38 rows=10 width=12)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
         Group Key: t2.b
-        ->  Hash Right Join  (cost=28.50..58.25 rows=1000 width=12)
+        ->  Hash Right Join  (cost=NN.NN..NN.NN rows=1000 width=12)
               Hash Cond: (t2.b = t1.b)
-              ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
-              ->  Hash  (cost=16.00..16.00 rows=1000 width=4)
-                    ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=4)
+              ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
+              ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=4)
+                    ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=4)
                          QUERY PLAN                         
 ------------------------------------------------------------
  Sort
@@ -530,15 +530,15 @@ Query Text: SELECT t2.b, avg(t2.c)
   FROM eager_agg_t1 t1
   LEFT JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t2.b ORDER BY t2.b;
-Sort  (cost=63.54..63.57 rows=10 width=12)
+Sort  (cost=NN.NN..NN.NN rows=10 width=12)
   Sort Key: t2.b
-  ->  HashAggregate  (cost=63.25..63.38 rows=10 width=12)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
         Group Key: t2.b
-        ->  Hash Right Join  (cost=28.50..58.25 rows=1000 width=12)
+        ->  Hash Right Join  (cost=NN.NN..NN.NN rows=1000 width=12)
               Hash Cond: (t2.b = t1.b)
-              ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
-              ->  Hash  (cost=16.00..16.00 rows=1000 width=4)
-                    ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=4)
+              ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
+              ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=4)
+                    ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=4)
  b | avg 
 ---+-----
  1 | 496
@@ -556,8 +556,8 @@ Sort  (cost=63.54..63.57 rows=10 width=12)
 --
 -- Test that eager aggregation works for parallel plans
 --
-SET parallel_setup_cost=0;
-SET parallel_tuple_cost=0;
+SET parallel_setup_cost=N;
+SET parallel_tuple_cost=N;
 SET min_parallel_table_scan_size=0;
 SET max_parallel_workers_per_gather=4;
 EXPLAIN (VERBOSE, COSTS OFF)
@@ -571,19 +571,19 @@ SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=24.31..24.60 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Gather Merge  (cost=24.31..24.43 rows=10 width=36)
+  ->  Gather Merge  (cost=NN.NN..NN.NN rows=10 width=36)
         Workers Planned: 2
-        ->  Sort  (cost=24.29..24.30 rows=4 width=36)
+        ->  Sort  (cost=NN.NN..NN.NN rows=4 width=36)
               Sort Key: t1.a
-              ->  Parallel Hash Join  (cost=12.48..24.25 rows=4 width=36)
+              ->  Parallel Hash Join  (cost=NN.NN..NN.NN rows=4 width=36)
                     Hash Cond: (t1.b = t2.b)
-                    ->  Parallel Seq Scan on eager_agg_t1 t1  (cost=0.00..10.17 rows=417 width=8)
-                    ->  Parallel Hash  (cost=12.35..12.35 rows=10 width=36)
-                          ->  Partial HashAggregate  (cost=12.25..12.35 rows=10 width=36)
+                    ->  Parallel Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=417 width=8)
+                    ->  Parallel Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                          ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                                 Group Key: t2.b
-                                ->  Parallel Seq Scan on eager_agg_t2 t2  (cost=0.00..10.17 rows=417 width=12)
+                                ->  Parallel Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=417 width=12)
                                    QUERY PLAN                                    
 ---------------------------------------------------------------------------------
  Finalize GroupAggregate
@@ -618,19 +618,19 @@ Query Text: SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=24.31..24.60 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Gather Merge  (cost=24.31..24.43 rows=10 width=36)
+  ->  Gather Merge  (cost=NN.NN..NN.NN rows=10 width=36)
         Workers Planned: 2
-        ->  Sort  (cost=24.29..24.30 rows=4 width=36)
+        ->  Sort  (cost=NN.NN..NN.NN rows=4 width=36)
               Sort Key: t1.a
-              ->  Parallel Hash Join  (cost=12.48..24.25 rows=4 width=36)
+              ->  Parallel Hash Join  (cost=NN.NN..NN.NN rows=4 width=36)
                     Hash Cond: (t1.b = t2.b)
-                    ->  Parallel Seq Scan on eager_agg_t1 t1  (cost=0.00..10.17 rows=417 width=8)
-                    ->  Parallel Hash  (cost=12.35..12.35 rows=10 width=36)
-                          ->  Partial HashAggregate  (cost=12.25..12.35 rows=10 width=36)
+                    ->  Parallel Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=417 width=8)
+                    ->  Parallel Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                          ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                                 Group Key: t2.b
-                                ->  Parallel Seq Scan on eager_agg_t2 t2  (cost=0.00..10.17 rows=417 width=12)
+                                ->  Parallel Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=417 width=12)
  a | avg 
 ---+-----
  1 | 496
@@ -652,7 +652,7 @@ RESET max_parallel_workers_per_gather;
 -- Test eager aggregation with GEQO
 --
 SET geqo = on;
-SET geqo_threshold = N;
+SET geqo_threshold = 2;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
@@ -664,17 +664,17 @@ SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=41.24..41.44 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=41.24..41.27 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=21.23..41.08 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Finalize GroupAggregate
@@ -706,17 +706,17 @@ Query Text: SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-Finalize GroupAggregate  (cost=41.24..41.44 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=41.24..41.27 rows=10 width=36)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=36)
         Sort Key: t1.a
-        ->  Hash Join  (cost=21.23..41.08 rows=10 width=36)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=10 width=36)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=36)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=36)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=36)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=36)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
  a | avg 
 ---+-----
  1 | 496
@@ -745,15 +745,15 @@ SELECT t1.a, avg(t2.c + random())
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-GroupAggregate  (cost=108.08..133.08 rows=1000 width=12)
+GroupAggregate  (cost=NNN.NN..NNN.NN rows=1000 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=108.08..110.58 rows=1000 width=12)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=1000 width=12)
         Sort Key: t1.a
-        ->  Hash Join  (cost=28.50..58.25 rows=1000 width=12)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=1000 width=12)
               Hash Cond: (t2.b = t1.b)
-              ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
-              ->  Hash  (cost=16.00..16.00 rows=1000 width=8)
-                    ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
+              ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
+              ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=8)
+                    ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
                      QUERY PLAN                      
 -----------------------------------------------------
  GroupAggregate
@@ -768,25 +768,25 @@ GroupAggregate  (cost=108.08..133.08 rows=1000 width=12)
 (9 rows)
 
 EXPLAIN (COSTS OFF)
-SELECT t1.a, avg(t2.c) FILTER (WHERE random() > N.5)
+SELECT t1.a, avg(t2.c) FILTER (WHERE random() > 0.5)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
-SELECT t1.a, avg(t2.c) FILTER (WHERE random() > N.5)
+SELECT t1.a, avg(t2.c) FILTER (WHERE random() > 0.5)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b
 GROUP BY t1.a ORDER BY t1.a;
-GroupAggregate  (cost=108.08..133.08 rows=1000 width=12)
+GroupAggregate  (cost=NNN.NN..NNN.NN rows=1000 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=108.08..110.58 rows=1000 width=12)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=1000 width=12)
         Sort Key: t1.a
-        ->  Hash Join  (cost=28.50..58.25 rows=1000 width=12)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=1000 width=12)
               Hash Cond: (t2.b = t1.b)
-              ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
-              ->  Hash  (cost=16.00..16.00 rows=1000 width=8)
-                    ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=8)
+              ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
+              ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=8)
+                    ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=8)
                      QUERY PLAN                      
 -----------------------------------------------------
  GroupAggregate
@@ -812,16 +812,16 @@ SELECT t1.a, avg(t2.c)
   FROM eager_agg_t1 t1
   JOIN eager_agg_t2 t2 ON t1.b = t2.b AND t1.c > t2.b * random()
 GROUP BY t1.a ORDER BY t1.a;
-GroupAggregate  (cost=82.20..88.86 rows=333 width=12)
+GroupAggregate  (cost=NN.NN..NN.NN rows=333 width=12)
   Group Key: t1.a
-  ->  Sort  (cost=82.20..83.03 rows=333 width=12)
+  ->  Sort  (cost=NN.NN..NN.NN rows=333 width=12)
         Sort Key: t1.a
-        ->  Hash Join  (cost=28.50..68.25 rows=333 width=12)
+        ->  Hash Join  (cost=NN.NN..NN.NN rows=333 width=12)
               Hash Cond: (t2.b = t1.b)
               Join Filter: (t1.c > ((t2.b)::double precision * random()))
-              ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=12)
-              ->  Hash  (cost=16.00..16.00 rows=1000 width=16)
-                    ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=16)
+              ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=12)
+              ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=16)
+                    ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=16)
                                 QUERY PLAN                                 
 ---------------------------------------------------------------------------
  GroupAggregate
@@ -849,15 +849,15 @@ SELECT t2.b, count(*)
   FROM eager_agg_t2 t2
   WHERE NOT EXISTS (SELECT 1 FROM eager_agg_t3 t3 WHERE t3.a = t2.a)
 GROUP BY t2.b ORDER BY t2.b;
-Sort  (cost=62.26..62.29 rows=10 width=12)
+Sort  (cost=NN.NN..NN.NN rows=10 width=12)
   Sort Key: t2.b
-  ->  HashAggregate  (cost=62.00..62.10 rows=10 width=12)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
         Group Key: t2.b
-        ->  Hash Anti Join  (cost=28.50..57.05 rows=990 width=4)
+        ->  Hash Anti Join  (cost=NN.NN..NN.NN rows=990 width=4)
               Hash Cond: (t2.a = t3.a)
-              ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=16.00..16.00 rows=1000 width=4)
-                    ->  Seq Scan on eager_agg_t3 t3  (cost=0.00..16.00 rows=1000 width=4)
+              ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=4)
+                    ->  Seq Scan on eager_agg_t3 t3  (cost=N.NN..NN.NN rows=1000 width=4)
                          QUERY PLAN                         
 ------------------------------------------------------------
  Sort
@@ -886,15 +886,15 @@ Query Text: SELECT t2.b, count(*)
   FROM eager_agg_t2 t2
   WHERE NOT EXISTS (SELECT 1 FROM eager_agg_t3 t3 WHERE t3.a = t2.a)
 GROUP BY t2.b ORDER BY t2.b;
-Sort  (cost=62.26..62.29 rows=10 width=12)
+Sort  (cost=NN.NN..NN.NN rows=10 width=12)
   Sort Key: t2.b
-  ->  HashAggregate  (cost=62.00..62.10 rows=10 width=12)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
         Group Key: t2.b
-        ->  Hash Anti Join  (cost=28.50..57.05 rows=990 width=4)
+        ->  Hash Anti Join  (cost=NN.NN..NN.NN rows=990 width=4)
               Hash Cond: (t2.a = t3.a)
-              ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=8)
-              ->  Hash  (cost=16.00..16.00 rows=1000 width=4)
-                    ->  Seq Scan on eager_agg_t3 t3  (cost=0.00..16.00 rows=1000 width=4)
+              ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=8)
+              ->  Hash  (cost=NN.NN..NN.NN rows=1000 width=4)
+                    ->  Seq Scan on eager_agg_t3 t3  (cost=N.NN..NN.NN rows=1000 width=4)
  b | count 
 ---+-------
  0 |   100
@@ -922,17 +922,17 @@ SELECT t2.b, count(*)
   FROM eager_agg_t2 t2
   WHERE EXISTS (SELECT 1 FROM eager_agg_t1 t1 WHERE t1.b = t2.b)
 GROUP BY t2.b ORDER BY t2.b;
-Finalize GroupAggregate  (cost=41.24..41.42 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t2.b
-  ->  Sort  (cost=41.24..41.27 rows=10 width=12)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=12)
         Sort Key: t2.b
-        ->  Hash Right Semi Join  (cost=21.23..41.08 rows=10 width=12)
+        ->  Hash Right Semi Join  (cost=NN.NN..NN.NN rows=10 width=12)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=4)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=12)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=12)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=4)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=12)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=4)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=4)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Finalize GroupAggregate
@@ -964,17 +964,17 @@ Query Text: SELECT t2.b, count(*)
   FROM eager_agg_t2 t2
   WHERE EXISTS (SELECT 1 FROM eager_agg_t1 t1 WHERE t1.b = t2.b)
 GROUP BY t2.b ORDER BY t2.b;
-Finalize GroupAggregate  (cost=41.24..41.42 rows=10 width=12)
+Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
   Group Key: t2.b
-  ->  Sort  (cost=41.24..41.27 rows=10 width=12)
+  ->  Sort  (cost=NN.NN..NN.NN rows=10 width=12)
         Sort Key: t2.b
-        ->  Hash Right Semi Join  (cost=21.23..41.08 rows=10 width=12)
+        ->  Hash Right Semi Join  (cost=NN.NN..NN.NN rows=10 width=12)
               Hash Cond: (t1.b = t2.b)
-              ->  Seq Scan on eager_agg_t1 t1  (cost=0.00..16.00 rows=1000 width=4)
-              ->  Hash  (cost=21.10..21.10 rows=10 width=12)
-                    ->  Partial HashAggregate  (cost=21.00..21.10 rows=10 width=12)
+              ->  Seq Scan on eager_agg_t1 t1  (cost=N.NN..NN.NN rows=1000 width=4)
+              ->  Hash  (cost=NN.NN..NN.NN rows=10 width=12)
+                    ->  Partial HashAggregate  (cost=NN.NN..NN.NN rows=10 width=12)
                           Group Key: t2.b
-                          ->  Seq Scan on eager_agg_t2 t2  (cost=0.00..16.00 rows=1000 width=4)
+                          ->  Seq Scan on eager_agg_t2 t2  (cost=N.NN..NN.NN rows=1000 width=4)
  b | count 
 ---+-------
  1 |   100
@@ -995,18 +995,18 @@ CREATE TABLE eager_agg_s2 (b int4, c double precision);
 INSERT INTO eager_agg_s1 VALUES (5);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_s1 VALUES (5);
-Insert on eager_agg_s1  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=2)
+Insert on eager_agg_s1  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=2)
 INSERT INTO eager_agg_s2 SELECT 5, 1 FROM generate_series(1, 100);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_s2 SELECT 5, 1 FROM generate_series(1, 100);
-Insert on eager_agg_s2  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series  (cost=0.00..1.00 rows=100 width=12)
+Insert on eager_agg_s2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series  (cost=N.NN..N.NN rows=100 width=12)
 INSERT INTO eager_agg_s2 SELECT 65541, 1 FROM generate_series(1, 100);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_s2 SELECT 65541, 1 FROM generate_series(1, 100);
-Insert on eager_agg_s2  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series  (cost=0.00..1.00 rows=100 width=12)
+Insert on eager_agg_s2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series  (cost=N.NN..N.NN rows=100 width=12)
 ANALYZE eager_agg_s1, eager_agg_s2;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT s1.a, sum(s2.c)
@@ -1019,16 +1019,16 @@ SELECT s1.a, sum(s2.c)
   FROM eager_agg_s1 s1
   JOIN eager_agg_s2 s2 ON s1.a = s2.b
 GROUP BY s1.a;
-Finalize GroupAggregate  (cost=6.06..6.08 rows=1 width=10)
+Finalize GroupAggregate  (cost=N.NN..N.NN rows=1 width=10)
   Group Key: s1.a
-  ->  Sort  (cost=6.06..6.07 rows=1 width=10)
+  ->  Sort  (cost=N.NN..N.NN rows=1 width=10)
         Sort Key: s1.a
-        ->  Nested Loop  (cost=5.00..6.05 rows=1 width=10)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=10)
               Join Filter: (s1.a = s2.b)
-              ->  Seq Scan on eager_agg_s1 s1  (cost=0.00..1.01 rows=1 width=2)
-              ->  Partial HashAggregate  (cost=5.00..5.02 rows=2 width=12)
+              ->  Seq Scan on eager_agg_s1 s1  (cost=N.NN..N.NN rows=1 width=2)
+              ->  Partial HashAggregate  (cost=N.NN..N.NN rows=2 width=12)
                     Group Key: s2.b
-                    ->  Seq Scan on eager_agg_s2 s2  (cost=0.00..4.00 rows=200 width=12)
+                    ->  Seq Scan on eager_agg_s2 s2  (cost=N.NN..N.NN rows=200 width=12)
                          QUERY PLAN                         
 ------------------------------------------------------------
  Finalize GroupAggregate
@@ -1058,16 +1058,16 @@ Query Text: SELECT s1.a, sum(s2.c)
   FROM eager_agg_s1 s1
   JOIN eager_agg_s2 s2 ON s1.a = s2.b
 GROUP BY s1.a;
-Finalize GroupAggregate  (cost=6.06..6.08 rows=1 width=10)
+Finalize GroupAggregate  (cost=N.NN..N.NN rows=1 width=10)
   Group Key: s1.a
-  ->  Sort  (cost=6.06..6.07 rows=1 width=10)
+  ->  Sort  (cost=N.NN..N.NN rows=1 width=10)
         Sort Key: s1.a
-        ->  Nested Loop  (cost=5.00..6.05 rows=1 width=10)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=10)
               Join Filter: (s1.a = s2.b)
-              ->  Seq Scan on eager_agg_s1 s1  (cost=0.00..1.01 rows=1 width=2)
-              ->  Partial HashAggregate  (cost=5.00..5.02 rows=2 width=12)
+              ->  Seq Scan on eager_agg_s1 s1  (cost=N.NN..N.NN rows=1 width=2)
+              ->  Partial HashAggregate  (cost=N.NN..N.NN rows=2 width=12)
                     Group Key: s2.b
-                    ->  Seq Scan on eager_agg_s2 s2  (cost=0.00..4.00 rows=200 width=12)
+                    ->  Seq Scan on eager_agg_s2 s2  (cost=N.NN..N.NN rows=200 width=12)
  a | sum 
 ---+-----
  5 | 100
@@ -1096,13 +1096,13 @@ CREATE TABLE eager_agg_tab2_p3 PARTITION OF eager_agg_tab2 FOR VALUES FROM (10) 
 INSERT INTO eager_agg_tab1 SELECT i % 15, i % 10 FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_tab1 SELECT i % 15, i % 10 FROM generate_series(1, 1000) i;
-Insert on eager_agg_tab1  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..15.00 rows=1000 width=8)
+Insert on eager_agg_tab1  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=8)
 INSERT INTO eager_agg_tab2 SELECT i % 10, i % 15 FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_tab2 SELECT i % 10, i % 15 FROM generate_series(1, 1000) i;
-Insert on eager_agg_tab2  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..15.00 rows=1000 width=8)
+Insert on eager_agg_tab2  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=8)
 ANALYZE eager_agg_tab1;
 ANALYZE eager_agg_tab2;
 -- When GROUP BY clause matches; full aggregation is performed for each
@@ -1118,36 +1118,36 @@ SELECT t1.x, sum(t1.y), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=61.61..61.64 rows=15 width=20)
+Sort  (cost=NN.NN..NN.NN rows=15 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.40..61.31 rows=15 width=20)
-        ->  Finalize HashAggregate  (cost=20.40..20.45 rows=5 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=15 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=7.96..17.89 rows=334 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=20)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=7.89..7.89 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.84..7.89 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=20.44..20.49 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=7.97..17.93 rows=335 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=20)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=7.91..7.91 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.86..7.91 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=20.25..20.30 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=7.91..17.77 rows=331 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=20)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=7.84..7.84 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.79..7.84 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Sort
@@ -1210,36 +1210,36 @@ Query Text: SELECT t1.x, sum(t1.y), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=61.61..61.64 rows=15 width=20)
+Sort  (cost=NN.NN..NN.NN rows=15 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.40..61.31 rows=15 width=20)
-        ->  Finalize HashAggregate  (cost=20.40..20.45 rows=5 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=15 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=7.96..17.89 rows=334 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=20)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=7.89..7.89 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.84..7.89 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=20.44..20.49 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=7.97..17.93 rows=335 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=20)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=7.91..7.91 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.86..7.91 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=20.25..20.30 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=7.91..17.77 rows=331 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=20)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=7.84..7.84 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.79..7.84 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
  x  |  sum  | count 
 ----+-------+-------
   0 | 10890 |  4356
@@ -1271,36 +1271,36 @@ SELECT t2.y, sum(t1.y), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
 GROUP BY t2.y ORDER BY t2.y;
-Sort  (cost=61.61..61.64 rows=15 width=20)
+Sort  (cost=NN.NN..NN.NN rows=15 width=20)
   Sort Key: t2.y
-  ->  Append  (cost=20.40..61.31 rows=15 width=20)
-        ->  Finalize HashAggregate  (cost=20.40..20.45 rows=5 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=15 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t2.y
-              ->  Hash Join  (cost=7.96..17.89 rows=334 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=20)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=7.89..7.89 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.84..7.89 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=20.44..20.49 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t2_1.y
-              ->  Hash Join  (cost=7.97..17.93 rows=335 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=20)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=7.91..7.91 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.86..7.91 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=20.25..20.30 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t2_2.y
-              ->  Hash Join  (cost=7.91..17.77 rows=331 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=20)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=7.84..7.84 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.79..7.84 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Sort
@@ -1363,36 +1363,36 @@ Query Text: SELECT t2.y, sum(t1.y), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
 GROUP BY t2.y ORDER BY t2.y;
-Sort  (cost=61.61..61.64 rows=15 width=20)
+Sort  (cost=NN.NN..NN.NN rows=15 width=20)
   Sort Key: t2.y
-  ->  Append  (cost=20.40..61.31 rows=15 width=20)
-        ->  Finalize HashAggregate  (cost=20.40..20.45 rows=5 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=15 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t2.y
-              ->  Hash Join  (cost=7.96..17.89 rows=334 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=20)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=7.89..7.89 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.84..7.89 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=20.44..20.49 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t2_1.y
-              ->  Hash Join  (cost=7.97..17.93 rows=335 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=20)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=7.91..7.91 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.86..7.91 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=20.25..20.30 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t2_2.y
-              ->  Hash Join  (cost=7.91..17.77 rows=331 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=20)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=7.84..7.84 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.79..7.84 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
  y  |  sum  | count 
 ----+-------+-------
   0 | 10890 |  4356
@@ -1418,40 +1418,40 @@ EXPLAIN (VERBOSE, COSTS OFF)
 SELECT t2.x, sum(t1.x), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
-GROUP BY t2.x HAVING avg(t1.x) > N ORDER BY t2.x;
+GROUP BY t2.x HAVING avg(t1.x) > 5 ORDER BY t2.x;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (VERBOSE, COSTS OFF)
 SELECT t2.x, sum(t1.x), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
-GROUP BY t2.x HAVING avg(t1.x) > N ORDER BY t2.x;
-Sort  (cost=71.26..71.27 rows=3 width=20)
+GROUP BY t2.x HAVING avg(t1.x) > 5 ORDER BY t2.x;
+Sort  (cost=NN.NN..NN.NN rows=3 width=20)
   Sort Key: t2.x
-  ->  Finalize HashAggregate  (cost=71.09..71.24 rows=3 width=20)
+  ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=3 width=20)
         Group Key: t2.x
         Filter: (avg(t1.x) > '5'::numeric)
-        ->  Append  (cost=8.79..61.09 rows=1000 width=52)
-              ->  Hash Join  (cost=8.79..18.73 rows=334 width=52)
+        ->  Append  (cost=N.NN..NN.NN rows=1000 width=52)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=52)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-                    ->  Hash  (cost=8.73..8.73 rows=5 width=52)
-                          ->  Partial HashAggregate  (cost=8.68..8.73 rows=5 width=52)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=52)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=52)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=4)
-              ->  Hash Join  (cost=8.81..18.77 rows=335 width=52)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=4)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=52)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-                    ->  Hash  (cost=8.75..8.75 rows=5 width=52)
-                          ->  Partial HashAggregate  (cost=8.70..8.75 rows=5 width=52)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=52)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=52)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=4)
-              ->  Hash Join  (cost=8.73..18.59 rows=331 width=52)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=4)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=52)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-                    ->  Hash  (cost=8.67..8.67 rows=5 width=52)
-                          ->  Partial HashAggregate  (cost=8.62..8.67 rows=5 width=52)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=52)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=52)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=4)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=4)
                                                  QUERY PLAN                                                 
 ------------------------------------------------------------------------------------------------------------
  Sort
@@ -1503,39 +1503,39 @@ Sort  (cost=71.26..71.27 rows=3 width=20)
 SELECT t2.x, sum(t1.x), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
-GROUP BY t2.x HAVING avg(t1.x) > N ORDER BY t2.x;
+GROUP BY t2.x HAVING avg(t1.x) > 5 ORDER BY t2.x;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t2.x, sum(t1.x), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
-GROUP BY t2.x HAVING avg(t1.x) > N ORDER BY t2.x;
-Sort  (cost=71.26..71.27 rows=3 width=20)
+GROUP BY t2.x HAVING avg(t1.x) > 5 ORDER BY t2.x;
+Sort  (cost=NN.NN..NN.NN rows=3 width=20)
   Sort Key: t2.x
-  ->  Finalize HashAggregate  (cost=71.09..71.24 rows=3 width=20)
+  ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=3 width=20)
         Group Key: t2.x
         Filter: (avg(t1.x) > '5'::numeric)
-        ->  Append  (cost=8.79..61.09 rows=1000 width=52)
-              ->  Hash Join  (cost=8.79..18.73 rows=334 width=52)
+        ->  Append  (cost=N.NN..NN.NN rows=1000 width=52)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=52)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-                    ->  Hash  (cost=8.73..8.73 rows=5 width=52)
-                          ->  Partial HashAggregate  (cost=8.68..8.73 rows=5 width=52)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=52)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=52)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=4)
-              ->  Hash Join  (cost=8.81..18.77 rows=335 width=52)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=4)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=52)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-                    ->  Hash  (cost=8.75..8.75 rows=5 width=52)
-                          ->  Partial HashAggregate  (cost=8.70..8.75 rows=5 width=52)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=52)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=52)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=4)
-              ->  Hash Join  (cost=8.73..18.59 rows=331 width=52)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=4)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=52)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-                    ->  Hash  (cost=8.67..8.67 rows=5 width=52)
-                          ->  Partial HashAggregate  (cost=8.62..8.67 rows=5 width=52)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=52)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=52)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=4)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=4)
  x |  sum  | count 
 ---+-------+-------
  0 | 33835 |  6667
@@ -1565,48 +1565,48 @@ SELECT t1.x, sum(t2.y + t3.y)
   JOIN eager_agg_tab1 t2 ON t1.x = t2.x
   JOIN eager_agg_tab1 t3 ON t2.x = t3.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=1333.08..1333.12 rows=15 width=12)
+Sort  (cost=NNNN.NN..NNNN.NN rows=15 width=12)
   Sort Key: t1.x
-  ->  Append  (cost=445.84..1332.79 rows=15 width=12)
-        ->  Finalize HashAggregate  (cost=445.84..445.89 rows=5 width=12)
+  ->  Append  (cost=NNN.NN..NNNN.NN rows=15 width=12)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=12)
               Group Key: t1.x
-              ->  Hash Join  (cost=434.23..444.17 rows=334 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=334 width=12)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=434.17..434.17 rows=5 width=16)
-                          ->  Partial HashAggregate  (cost=434.12..434.17 rows=5 width=16)
+                    ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=16)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=16)
                                 Group Key: t2.x
-                                ->  Hash Join  (cost=9.52..266.78 rows=22312 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=22312 width=16)
                                       Hash Cond: (t2.x = t3.x)
-                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-                                      ->  Hash  (cost=5.34..5.34 rows=334 width=8)
-                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=448.31..448.36 rows=5 width=12)
+                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=334 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=12)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=436.68..446.64 rows=335 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=335 width=12)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=436.62..436.62 rows=5 width=16)
-                          ->  Partial HashAggregate  (cost=436.57..436.62 rows=5 width=16)
+                    ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=16)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=16)
                                 Group Key: t2_1.x
-                                ->  Hash Join  (cost=9.54..268.23 rows=22445 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=22445 width=16)
                                       Hash Cond: (t2_1.x = t3_1.x)
-                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-                                      ->  Hash  (cost=5.35..5.35 rows=335 width=8)
-                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=438.41..438.46 rows=5 width=12)
+                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=335 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=12)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=426.90..436.76 rows=331 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=331 width=12)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=426.83..426.83 rows=5 width=16)
-                          ->  Partial HashAggregate  (cost=426.78..426.83 rows=5 width=16)
+                    ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=16)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=16)
                                 Group Key: t2_2.x
-                                ->  Hash Join  (cost=9.45..262.44 rows=21913 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=21913 width=16)
                                       Hash Cond: (t2_2.x = t3_2.x)
-                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-                                      ->  Hash  (cost=5.31..5.31 rows=331 width=8)
-                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=0.00..5.31 rows=331 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=331 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=N.NN..N.NN rows=331 width=8)
                                         QUERY PLAN                                         
 -------------------------------------------------------------------------------------------
  Sort
@@ -1692,48 +1692,48 @@ Query Text: SELECT t1.x, sum(t2.y + t3.y)
   JOIN eager_agg_tab1 t2 ON t1.x = t2.x
   JOIN eager_agg_tab1 t3 ON t2.x = t3.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=1333.08..1333.12 rows=15 width=12)
+Sort  (cost=NNNN.NN..NNNN.NN rows=15 width=12)
   Sort Key: t1.x
-  ->  Append  (cost=445.84..1332.79 rows=15 width=12)
-        ->  Finalize HashAggregate  (cost=445.84..445.89 rows=5 width=12)
+  ->  Append  (cost=NNN.NN..NNNN.NN rows=15 width=12)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=12)
               Group Key: t1.x
-              ->  Hash Join  (cost=434.23..444.17 rows=334 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=334 width=12)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=434.17..434.17 rows=5 width=16)
-                          ->  Partial HashAggregate  (cost=434.12..434.17 rows=5 width=16)
+                    ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=16)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=16)
                                 Group Key: t2.x
-                                ->  Hash Join  (cost=9.52..266.78 rows=22312 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=22312 width=16)
                                       Hash Cond: (t2.x = t3.x)
-                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-                                      ->  Hash  (cost=5.34..5.34 rows=334 width=8)
-                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=448.31..448.36 rows=5 width=12)
+                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=334 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=12)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=436.68..446.64 rows=335 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=335 width=12)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=436.62..436.62 rows=5 width=16)
-                          ->  Partial HashAggregate  (cost=436.57..436.62 rows=5 width=16)
+                    ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=16)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=16)
                                 Group Key: t2_1.x
-                                ->  Hash Join  (cost=9.54..268.23 rows=22445 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=22445 width=16)
                                       Hash Cond: (t2_1.x = t3_1.x)
-                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-                                      ->  Hash  (cost=5.35..5.35 rows=335 width=8)
-                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=438.41..438.46 rows=5 width=12)
+                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=335 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=12)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=426.90..436.76 rows=331 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=331 width=12)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=426.83..426.83 rows=5 width=16)
-                          ->  Partial HashAggregate  (cost=426.78..426.83 rows=5 width=16)
+                    ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=16)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=16)
                                 Group Key: t2_2.x
-                                ->  Hash Join  (cost=9.45..262.44 rows=21913 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=21913 width=16)
                                       Hash Cond: (t2_2.x = t3_2.x)
-                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-                                      ->  Hash  (cost=5.31..5.31 rows=331 width=8)
-                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=0.00..5.31 rows=331 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=331 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=N.NN..N.NN rows=331 width=8)
  x  |   sum   
 ----+---------
   0 | 1437480
@@ -1769,65 +1769,65 @@ SELECT t3.y, sum(t2.y + t3.y)
   JOIN eager_agg_tab1 t2 ON t1.x = t2.x
   JOIN eager_agg_tab1 t3 ON t2.x = t3.x
 GROUP BY t3.y ORDER BY t3.y;
-Finalize GroupAggregate  (cost=9380.57..9630.69 rows=10 width=12)
+Finalize GroupAggregate  (cost=NNNN.NN..NNNN.NN rows=10 width=12)
   Group Key: t3.y
-  ->  Sort  (cost=9380.57..9463.91 rows=33335 width=12)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=33335 width=12)
         Sort Key: t3.y
-        ->  Append  (cost=149.00..6876.32 rows=33335 width=12)
-              ->  Hash Join  (cost=149.00..2244.44 rows=11022 width=12)
+        ->  Append  (cost=NNN.NN..NNNN.NN rows=33335 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNNN.NN rows=11022 width=12)
                     Hash Cond: (t2.x = t1.x)
-                    ->  Partial GroupAggregate  (cost=139.48..2110.47 rows=165 width=20)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNNN.NN rows=165 width=20)
                           Group Key: t2.x, t3.y, t3.x
-                          ->  Incremental Sort  (cost=139.48..1829.92 rows=22312 width=16)
+                          ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=22312 width=16)
                                 Sort Key: t2.x, t3.y
                                 Presorted Key: t2.x
                                 Estimated Groups: 15
-                                ->  Merge Join  (cost=38.68..375.03 rows=22312 width=16)
+                                ->  Merge Join  (cost=NN.NN..NNN.NN rows=22312 width=16)
                                       Merge Cond: (t2.x = t3.x)
-                                      ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                             Sort Key: t2.x
-                                            ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-                                      ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                             Sort Key: t3.x
-                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=0.00..5.34 rows=334 width=8)
-                    ->  Hash  (cost=5.34..5.34 rows=334 width=4)
-                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=4)
-              ->  Hash Join  (cost=149.80..2262.04 rows=11390 width=12)
+                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=N.NN..N.NN rows=334 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=334 width=4)
+                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=4)
+              ->  Hash Join  (cost=NNN.NN..NNNN.NN rows=11390 width=12)
                     Hash Cond: (t2_1.x = t1_1.x)
-                    ->  Partial GroupAggregate  (cost=140.27..2123.94 rows=170 width=20)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNNN.NN rows=170 width=20)
                           Group Key: t2_1.x, t3_1.y, t3_1.x
-                          ->  Incremental Sort  (cost=140.27..1841.67 rows=22445 width=16)
+                          ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=22445 width=16)
                                 Sort Key: t2_1.x, t3_1.y
                                 Presorted Key: t2_1.x
                                 Estimated Groups: 15
-                                ->  Merge Join  (cost=38.80..377.15 rows=22445 width=16)
+                                ->  Merge Join  (cost=NN.NN..NNN.NN rows=22445 width=16)
                                       Merge Cond: (t2_1.x = t3_1.x)
-                                      ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                             Sort Key: t2_1.x
-                                            ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-                                      ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                             Sort Key: t3_1.x
-                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=0.00..5.35 rows=335 width=8)
-                    ->  Hash  (cost=5.35..5.35 rows=335 width=4)
-                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=4)
-              ->  Hash Join  (cost=146.59..2203.17 rows=10923 width=12)
+                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=N.NN..N.NN rows=335 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=335 width=4)
+                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=4)
+              ->  Hash Join  (cost=NNN.NN..NNNN.NN rows=10923 width=12)
                     Hash Cond: (t2_2.x = t1_2.x)
-                    ->  Partial GroupAggregate  (cost=137.14..2070.27 rows=165 width=20)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNNN.NN rows=165 width=20)
                           Group Key: t2_2.x, t3_2.y, t3_2.x
-                          ->  Incremental Sort  (cost=137.14..1794.70 rows=21913 width=16)
+                          ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=21913 width=16)
                                 Sort Key: t2_2.x, t3_2.y
                                 Presorted Key: t2_2.x
                                 Estimated Groups: 15
-                                ->  Merge Join  (cost=38.33..368.68 rows=21913 width=16)
+                                ->  Merge Join  (cost=NN.NN..NNN.NN rows=21913 width=16)
                                       Merge Cond: (t2_2.x = t3_2.x)
-                                      ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                             Sort Key: t2_2.x
-                                            ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-                                      ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                             Sort Key: t3_2.x
-                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=0.00..5.31 rows=331 width=8)
-                    ->  Hash  (cost=5.31..5.31 rows=331 width=4)
-                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=4)
+                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=N.NN..N.NN rows=331 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=331 width=4)
+                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=4)
                                         QUERY PLAN                                         
 -------------------------------------------------------------------------------------------
  Finalize GroupAggregate
@@ -1931,65 +1931,65 @@ Query Text: SELECT t3.y, sum(t2.y + t3.y)
   JOIN eager_agg_tab1 t2 ON t1.x = t2.x
   JOIN eager_agg_tab1 t3 ON t2.x = t3.x
 GROUP BY t3.y ORDER BY t3.y;
-Finalize GroupAggregate  (cost=9380.57..9630.69 rows=10 width=12)
+Finalize GroupAggregate  (cost=NNNN.NN..NNNN.NN rows=10 width=12)
   Group Key: t3.y
-  ->  Sort  (cost=9380.57..9463.91 rows=33335 width=12)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=33335 width=12)
         Sort Key: t3.y
-        ->  Append  (cost=149.00..6876.32 rows=33335 width=12)
-              ->  Hash Join  (cost=149.00..2244.44 rows=11022 width=12)
+        ->  Append  (cost=NNN.NN..NNNN.NN rows=33335 width=12)
+              ->  Hash Join  (cost=NNN.NN..NNNN.NN rows=11022 width=12)
                     Hash Cond: (t2.x = t1.x)
-                    ->  Partial GroupAggregate  (cost=139.48..2110.47 rows=165 width=20)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNNN.NN rows=165 width=20)
                           Group Key: t2.x, t3.y, t3.x
-                          ->  Incremental Sort  (cost=139.48..1829.92 rows=22312 width=16)
+                          ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=22312 width=16)
                                 Sort Key: t2.x, t3.y
                                 Presorted Key: t2.x
                                 Estimated Groups: 15
-                                ->  Merge Join  (cost=38.68..375.03 rows=22312 width=16)
+                                ->  Merge Join  (cost=NN.NN..NNN.NN rows=22312 width=16)
                                       Merge Cond: (t2.x = t3.x)
-                                      ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                             Sort Key: t2.x
-                                            ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-                                      ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                             Sort Key: t3.x
-                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=0.00..5.34 rows=334 width=8)
-                    ->  Hash  (cost=5.34..5.34 rows=334 width=4)
-                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=4)
-              ->  Hash Join  (cost=149.80..2262.04 rows=11390 width=12)
+                                            ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=N.NN..N.NN rows=334 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=334 width=4)
+                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=4)
+              ->  Hash Join  (cost=NNN.NN..NNNN.NN rows=11390 width=12)
                     Hash Cond: (t2_1.x = t1_1.x)
-                    ->  Partial GroupAggregate  (cost=140.27..2123.94 rows=170 width=20)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNNN.NN rows=170 width=20)
                           Group Key: t2_1.x, t3_1.y, t3_1.x
-                          ->  Incremental Sort  (cost=140.27..1841.67 rows=22445 width=16)
+                          ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=22445 width=16)
                                 Sort Key: t2_1.x, t3_1.y
                                 Presorted Key: t2_1.x
                                 Estimated Groups: 15
-                                ->  Merge Join  (cost=38.80..377.15 rows=22445 width=16)
+                                ->  Merge Join  (cost=NN.NN..NNN.NN rows=22445 width=16)
                                       Merge Cond: (t2_1.x = t3_1.x)
-                                      ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                             Sort Key: t2_1.x
-                                            ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-                                      ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                             Sort Key: t3_1.x
-                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=0.00..5.35 rows=335 width=8)
-                    ->  Hash  (cost=5.35..5.35 rows=335 width=4)
-                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=4)
-              ->  Hash Join  (cost=146.59..2203.17 rows=10923 width=12)
+                                            ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=N.NN..N.NN rows=335 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=335 width=4)
+                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=4)
+              ->  Hash Join  (cost=NNN.NN..NNNN.NN rows=10923 width=12)
                     Hash Cond: (t2_2.x = t1_2.x)
-                    ->  Partial GroupAggregate  (cost=137.14..2070.27 rows=165 width=20)
+                    ->  Partial GroupAggregate  (cost=NNN.NN..NNNN.NN rows=165 width=20)
                           Group Key: t2_2.x, t3_2.y, t3_2.x
-                          ->  Incremental Sort  (cost=137.14..1794.70 rows=21913 width=16)
+                          ->  Incremental Sort  (cost=NNN.NN..NNNN.NN rows=21913 width=16)
                                 Sort Key: t2_2.x, t3_2.y
                                 Presorted Key: t2_2.x
                                 Estimated Groups: 15
-                                ->  Merge Join  (cost=38.33..368.68 rows=21913 width=16)
+                                ->  Merge Join  (cost=NN.NN..NNN.NN rows=21913 width=16)
                                       Merge Cond: (t2_2.x = t3_2.x)
-                                      ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                             Sort Key: t2_2.x
-                                            ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-                                      ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                            ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+                                      ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                             Sort Key: t3_2.x
-                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=0.00..5.31 rows=331 width=8)
-                    ->  Hash  (cost=5.31..5.31 rows=331 width=4)
-                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=4)
+                                            ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=N.NN..N.NN rows=331 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=331 width=4)
+                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=4)
  y |   sum   
 ---+---------
  0 | 1111110
@@ -2017,47 +2017,47 @@ SELECT t1.x, sum(t1.y)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab1 t2 ON t1.x = t2.x AND t1.y < t2.y
 GROUP BY t1.x ORDER BY t1.x;
-Merge Append  (cost=115.83..255.21 rows=15 width=12)
+Merge Append  (cost=NNN.NN..NNN.NN rows=15 width=12)
   Sort Key: t1.x
-  ->  Finalize GroupAggregate  (cost=38.68..84.73 rows=5 width=12)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=5 width=12)
         Group Key: t1.x
-        ->  Merge Join  (cost=38.68..81.00 rows=735 width=12)
+        ->  Merge Join  (cost=NN.NN..NN.NN rows=735 width=12)
               Merge Cond: (t1.x = t2.x)
               Join Filter: (t1.y < t2.y)
-              ->  Partial GroupAggregate  (cost=19.34..23.01 rows=33 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=33 width=16)
                     Group Key: t1.x, t1.y
-                    ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                    ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                           Sort Key: t1.x, t1.y
-                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-              ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                     Sort Key: t2.x
-                    ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-  ->  Finalize GroupAggregate  (cost=38.80..86.28 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=5 width=12)
         Group Key: t1_1.x
-        ->  Merge Join  (cost=38.80..82.44 rows=759 width=12)
+        ->  Merge Join  (cost=NN.NN..NN.NN rows=759 width=12)
               Merge Cond: (t1_1.x = t2_1.x)
               Join Filter: (t1_1.y < t2_1.y)
-              ->  Partial GroupAggregate  (cost=19.40..23.09 rows=34 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=34 width=16)
                     Group Key: t1_1.x, t1_1.y
-                    ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                    ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                           Sort Key: t1_1.x, t1_1.y
-                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-              ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                     Sort Key: t2_1.x
-                    ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-  ->  Finalize GroupAggregate  (cost=38.33..83.98 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=5 width=12)
         Group Key: t1_2.x
-        ->  Merge Join  (cost=38.33..80.29 rows=728 width=12)
+        ->  Merge Join  (cost=NN.NN..NN.NN rows=728 width=12)
               Merge Cond: (t1_2.x = t2_2.x)
               Join Filter: (t1_2.y < t2_2.y)
-              ->  Partial GroupAggregate  (cost=19.16..22.80 rows=33 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=33 width=16)
                     Group Key: t1_2.x, t1_2.y
-                    ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                    ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                           Sort Key: t1_2.x, t1_2.y
-                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
-              ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                     Sort Key: t2_2.x
-                    ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
+                    ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
                                QUERY PLAN                                
 -------------------------------------------------------------------------
  Merge Append
@@ -2133,47 +2133,47 @@ Query Text: SELECT t1.x, sum(t1.y)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab1 t2 ON t1.x = t2.x AND t1.y < t2.y
 GROUP BY t1.x ORDER BY t1.x;
-Merge Append  (cost=115.83..255.21 rows=15 width=12)
+Merge Append  (cost=NNN.NN..NNN.NN rows=15 width=12)
   Sort Key: t1.x
-  ->  Finalize GroupAggregate  (cost=38.68..84.73 rows=5 width=12)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=5 width=12)
         Group Key: t1.x
-        ->  Merge Join  (cost=38.68..81.00 rows=735 width=12)
+        ->  Merge Join  (cost=NN.NN..NN.NN rows=735 width=12)
               Merge Cond: (t1.x = t2.x)
               Join Filter: (t1.y < t2.y)
-              ->  Partial GroupAggregate  (cost=19.34..23.01 rows=33 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=33 width=16)
                     Group Key: t1.x, t1.y
-                    ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                    ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                           Sort Key: t1.x, t1.y
-                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-              ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                          ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                     Sort Key: t2.x
-                    ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-  ->  Finalize GroupAggregate  (cost=38.80..86.28 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=5 width=12)
         Group Key: t1_1.x
-        ->  Merge Join  (cost=38.80..82.44 rows=759 width=12)
+        ->  Merge Join  (cost=NN.NN..NN.NN rows=759 width=12)
               Merge Cond: (t1_1.x = t2_1.x)
               Join Filter: (t1_1.y < t2_1.y)
-              ->  Partial GroupAggregate  (cost=19.40..23.09 rows=34 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=34 width=16)
                     Group Key: t1_1.x, t1_1.y
-                    ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                    ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                           Sort Key: t1_1.x, t1_1.y
-                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-              ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                          ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                     Sort Key: t2_1.x
-                    ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-  ->  Finalize GroupAggregate  (cost=38.33..83.98 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NN.NN rows=5 width=12)
         Group Key: t1_2.x
-        ->  Merge Join  (cost=38.33..80.29 rows=728 width=12)
+        ->  Merge Join  (cost=NN.NN..NN.NN rows=728 width=12)
               Merge Cond: (t1_2.x = t2_2.x)
               Join Filter: (t1_2.y < t2_2.y)
-              ->  Partial GroupAggregate  (cost=19.16..22.80 rows=33 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NN.NN rows=33 width=16)
                     Group Key: t1_2.x, t1_2.y
-                    ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                    ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                           Sort Key: t1_2.x, t1_2.y
-                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
-              ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                          ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                     Sort Key: t2_2.x
-                    ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
+                    ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
  x  | sum  
 ----+------
   0 |    0
@@ -2207,74 +2207,74 @@ SELECT t1.x, sum(t2.y)
   LEFT JOIN eager_agg_tab1 t2 ON t1.x = t2.x AND t1.y = t2.y
   JOIN eager_agg_tab1 t3 ON t1.x = t3.x AND COALESCE(t2.y, 0) < t3.y
 GROUP BY t1.x ORDER BY t1.x;
-Merge Append  (cost=198.04..866.49 rows=15 width=12)
+Merge Append  (cost=NNN.NN..NNN.NN rows=15 width=12)
   Sort Key: t1.x
-  ->  Finalize GroupAggregate  (cost=66.16..289.76 rows=5 width=12)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NNN.NN rows=5 width=12)
         Group Key: t1.x
-        ->  Merge Join  (cost=66.16..284.15 rows=1113 width=12)
+        ->  Merge Join  (cost=NN.NN..NNN.NN rows=1113 width=12)
               Merge Cond: (t1.x = t3.x)
               Join Filter: (COALESCE(t2.y, 0) < t3.y)
-              ->  Partial GroupAggregate  (cost=46.82..206.23 rows=50 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NNN.NN rows=50 width=16)
                     Group Key: t1.x, t2.y
-                    ->  Incremental Sort  (cost=46.82..188.99 rows=2232 width=8)
+                    ->  Incremental Sort  (cost=NN.NN..NNN.NN rows=2232 width=8)
                           Sort Key: t1.x, t2.y
                           Presorted Key: t1.x
                           Estimated Groups: 15
-                          ->  Merge Left Join  (cost=38.68..80.25 rows=2232 width=8)
+                          ->  Merge Left Join  (cost=NN.NN..NN.NN rows=2232 width=8)
                                 Merge Cond: ((t1.x = t2.x) AND (t1.y = t2.y))
-                                ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                       Sort Key: t1.x, t1.y
-                                      ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-                                ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                       Sort Key: t2.x, t2.y
-                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-              ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                     Sort Key: t3.x
-                    ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=0.00..5.34 rows=334 width=8)
-  ->  Finalize GroupAggregate  (cost=66.39..291.19 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=N.NN..N.NN rows=334 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NNN.NN rows=5 width=12)
         Group Key: t1_1.x
-        ->  Merge Join  (cost=66.39..285.56 rows=1117 width=12)
+        ->  Merge Join  (cost=NN.NN..NNN.NN rows=1117 width=12)
               Merge Cond: (t1_1.x = t3_1.x)
               Join Filter: (COALESCE(t2_1.y, 0) < t3_1.y)
-              ->  Partial GroupAggregate  (cost=46.99..207.41 rows=50 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NNN.NN rows=50 width=16)
                     Group Key: t1_1.x, t2_1.y
-                    ->  Incremental Sort  (cost=46.99..190.07 rows=2245 width=8)
+                    ->  Incremental Sort  (cost=NN.NN..NNN.NN rows=2245 width=8)
                           Sort Key: t1_1.x, t2_1.y
                           Presorted Key: t1_1.x
                           Estimated Groups: 15
-                          ->  Merge Left Join  (cost=38.80..80.60 rows=2245 width=8)
+                          ->  Merge Left Join  (cost=NN.NN..NN.NN rows=2245 width=8)
                                 Merge Cond: ((t1_1.x = t2_1.x) AND (t1_1.y = t2_1.y))
-                                ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                       Sort Key: t1_1.x, t1_1.y
-                                      ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-                                ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                       Sort Key: t2_1.x, t2_1.y
-                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-              ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                     Sort Key: t3_1.x
-                    ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=0.00..5.35 rows=335 width=8)
-  ->  Finalize GroupAggregate  (cost=65.46..285.32 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=N.NN..N.NN rows=335 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NNN.NN rows=5 width=12)
         Group Key: t1_2.x
-        ->  Merge Join  (cost=65.46..279.76 rows=1103 width=12)
+        ->  Merge Join  (cost=NN.NN..NNN.NN rows=1103 width=12)
               Merge Cond: (t1_2.x = t3_2.x)
               Join Filter: (COALESCE(t2_2.y, 0) < t3_2.y)
-              ->  Partial GroupAggregate  (cost=46.30..202.54 rows=50 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NNN.NN rows=50 width=16)
                     Group Key: t1_2.x, t2_2.y
-                    ->  Incremental Sort  (cost=46.30..185.61 rows=2191 width=8)
+                    ->  Incremental Sort  (cost=NN.NN..NNN.NN rows=2191 width=8)
                           Sort Key: t1_2.x, t2_2.y
                           Presorted Key: t1_2.x
                           Estimated Groups: 15
-                          ->  Merge Left Join  (cost=38.33..79.15 rows=2191 width=8)
+                          ->  Merge Left Join  (cost=NN.NN..NN.NN rows=2191 width=8)
                                 Merge Cond: ((t1_2.x = t2_2.x) AND (t1_2.y = t2_2.y))
-                                ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                       Sort Key: t1_2.x, t1_2.y
-                                      ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
-                                ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                       Sort Key: t2_2.x, t2_2.y
-                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-              ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                     Sort Key: t3_2.x
-                    ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=0.00..5.31 rows=331 width=8)
+                    ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=N.NN..N.NN rows=331 width=8)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Merge Append
@@ -2388,74 +2388,74 @@ Query Text: SELECT t1.x, sum(t2.y)
   LEFT JOIN eager_agg_tab1 t2 ON t1.x = t2.x AND t1.y = t2.y
   JOIN eager_agg_tab1 t3 ON t1.x = t3.x AND COALESCE(t2.y, 0) < t3.y
 GROUP BY t1.x ORDER BY t1.x;
-Merge Append  (cost=198.04..866.49 rows=15 width=12)
+Merge Append  (cost=NNN.NN..NNN.NN rows=15 width=12)
   Sort Key: t1.x
-  ->  Finalize GroupAggregate  (cost=66.16..289.76 rows=5 width=12)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NNN.NN rows=5 width=12)
         Group Key: t1.x
-        ->  Merge Join  (cost=66.16..284.15 rows=1113 width=12)
+        ->  Merge Join  (cost=NN.NN..NNN.NN rows=1113 width=12)
               Merge Cond: (t1.x = t3.x)
               Join Filter: (COALESCE(t2.y, 0) < t3.y)
-              ->  Partial GroupAggregate  (cost=46.82..206.23 rows=50 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NNN.NN rows=50 width=16)
                     Group Key: t1.x, t2.y
-                    ->  Incremental Sort  (cost=46.82..188.99 rows=2232 width=8)
+                    ->  Incremental Sort  (cost=NN.NN..NNN.NN rows=2232 width=8)
                           Sort Key: t1.x, t2.y
                           Presorted Key: t1.x
                           Estimated Groups: 15
-                          ->  Merge Left Join  (cost=38.68..80.25 rows=2232 width=8)
+                          ->  Merge Left Join  (cost=NN.NN..NN.NN rows=2232 width=8)
                                 Merge Cond: ((t1.x = t2.x) AND (t1.y = t2.y))
-                                ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                       Sort Key: t1.x, t1.y
-                                      ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-                                ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                                       Sort Key: t2.x, t2.y
-                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=0.00..5.34 rows=334 width=8)
-              ->  Sort  (cost=19.34..20.18 rows=334 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p1 t2  (cost=N.NN..N.NN rows=334 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=334 width=8)
                     Sort Key: t3.x
-                    ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=0.00..5.34 rows=334 width=8)
-  ->  Finalize GroupAggregate  (cost=66.39..291.19 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p1 t3  (cost=N.NN..N.NN rows=334 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NNN.NN rows=5 width=12)
         Group Key: t1_1.x
-        ->  Merge Join  (cost=66.39..285.56 rows=1117 width=12)
+        ->  Merge Join  (cost=NN.NN..NNN.NN rows=1117 width=12)
               Merge Cond: (t1_1.x = t3_1.x)
               Join Filter: (COALESCE(t2_1.y, 0) < t3_1.y)
-              ->  Partial GroupAggregate  (cost=46.99..207.41 rows=50 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NNN.NN rows=50 width=16)
                     Group Key: t1_1.x, t2_1.y
-                    ->  Incremental Sort  (cost=46.99..190.07 rows=2245 width=8)
+                    ->  Incremental Sort  (cost=NN.NN..NNN.NN rows=2245 width=8)
                           Sort Key: t1_1.x, t2_1.y
                           Presorted Key: t1_1.x
                           Estimated Groups: 15
-                          ->  Merge Left Join  (cost=38.80..80.60 rows=2245 width=8)
+                          ->  Merge Left Join  (cost=NN.NN..NN.NN rows=2245 width=8)
                                 Merge Cond: ((t1_1.x = t2_1.x) AND (t1_1.y = t2_1.y))
-                                ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                       Sort Key: t1_1.x, t1_1.y
-                                      ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-                                ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                                       Sort Key: t2_1.x, t2_1.y
-                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=0.00..5.35 rows=335 width=8)
-              ->  Sort  (cost=19.40..20.24 rows=335 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p2 t2_1  (cost=N.NN..N.NN rows=335 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=335 width=8)
                     Sort Key: t3_1.x
-                    ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=0.00..5.35 rows=335 width=8)
-  ->  Finalize GroupAggregate  (cost=65.46..285.32 rows=5 width=12)
+                    ->  Seq Scan on eager_agg_tab1_p2 t3_1  (cost=N.NN..N.NN rows=335 width=8)
+  ->  Finalize GroupAggregate  (cost=NN.NN..NNN.NN rows=5 width=12)
         Group Key: t1_2.x
-        ->  Merge Join  (cost=65.46..279.76 rows=1103 width=12)
+        ->  Merge Join  (cost=NN.NN..NNN.NN rows=1103 width=12)
               Merge Cond: (t1_2.x = t3_2.x)
               Join Filter: (COALESCE(t2_2.y, 0) < t3_2.y)
-              ->  Partial GroupAggregate  (cost=46.30..202.54 rows=50 width=16)
+              ->  Partial GroupAggregate  (cost=NN.NN..NNN.NN rows=50 width=16)
                     Group Key: t1_2.x, t2_2.y
-                    ->  Incremental Sort  (cost=46.30..185.61 rows=2191 width=8)
+                    ->  Incremental Sort  (cost=NN.NN..NNN.NN rows=2191 width=8)
                           Sort Key: t1_2.x, t2_2.y
                           Presorted Key: t1_2.x
                           Estimated Groups: 15
-                          ->  Merge Left Join  (cost=38.33..79.15 rows=2191 width=8)
+                          ->  Merge Left Join  (cost=NN.NN..NN.NN rows=2191 width=8)
                                 Merge Cond: ((t1_2.x = t2_2.x) AND (t1_2.y = t2_2.y))
-                                ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                       Sort Key: t1_2.x, t1_2.y
-                                      ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
-                                ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
+                                ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                                       Sort Key: t2_2.x, t2_2.y
-                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=0.00..5.31 rows=331 width=8)
-              ->  Sort  (cost=19.16..19.99 rows=331 width=8)
+                                      ->  Seq Scan on eager_agg_tab1_p3 t2_2  (cost=N.NN..N.NN rows=331 width=8)
+              ->  Sort  (cost=NN.NN..NN.NN rows=331 width=8)
                     Sort Key: t3_2.x
-                    ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=0.00..5.31 rows=331 width=8)
+                    ->  Seq Scan on eager_agg_tab1_p3 t3_2  (cost=N.NN..N.NN rows=331 width=8)
  x  |  sum   
 ----+--------
   0 |      0
@@ -2479,7 +2479,7 @@ RESET enable_hashagg;
 RESET max_parallel_workers_per_gather;
 -- try that with GEQO too
 SET geqo = on;
-SET geqo_threshold = N;
+SET geqo_threshold = 2;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT t1.x, sum(t1.y), count(*)
   FROM eager_agg_tab1 t1
@@ -2491,36 +2491,36 @@ SELECT t1.x, sum(t1.y), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=61.61..61.64 rows=15 width=20)
+Sort  (cost=NN.NN..NN.NN rows=15 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.40..61.31 rows=15 width=20)
-        ->  Finalize HashAggregate  (cost=20.40..20.45 rows=5 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=15 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=7.96..17.89 rows=334 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=20)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=7.89..7.89 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.84..7.89 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=20.44..20.49 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=7.97..17.93 rows=335 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=20)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=7.91..7.91 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.86..7.91 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=20.25..20.30 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=7.91..17.77 rows=331 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=20)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=7.84..7.84 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.79..7.84 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Sort
@@ -2583,36 +2583,36 @@ Query Text: SELECT t1.x, sum(t1.y), count(*)
   FROM eager_agg_tab1 t1
   JOIN eager_agg_tab2 t2 ON t1.x = t2.y
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=61.61..61.64 rows=15 width=20)
+Sort  (cost=NN.NN..NN.NN rows=15 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.40..61.31 rows=15 width=20)
-        ->  Finalize HashAggregate  (cost=20.40..20.45 rows=5 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=15 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=7.96..17.89 rows=334 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=334 width=20)
                     Hash Cond: (t2.y = t1.x)
-                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=0.00..5.34 rows=334 width=4)
-                    ->  Hash  (cost=7.89..7.89 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.84..7.89 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p1 t2  (cost=N.NN..N.NN rows=334 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1.x
-                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=0.00..5.34 rows=334 width=8)
-        ->  Finalize HashAggregate  (cost=20.44..20.49 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p1 t1  (cost=N.NN..N.NN rows=334 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=7.97..17.93 rows=335 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=335 width=20)
                     Hash Cond: (t2_1.y = t1_1.x)
-                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=0.00..5.35 rows=335 width=4)
-                    ->  Hash  (cost=7.91..7.91 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.86..7.91 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p2 t2_1  (cost=N.NN..N.NN rows=335 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_1.x
-                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=0.00..5.35 rows=335 width=8)
-        ->  Finalize HashAggregate  (cost=20.25..20.30 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab1_p2 t1_1  (cost=N.NN..N.NN rows=335 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=7.91..17.77 rows=331 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=331 width=20)
                     Hash Cond: (t2_2.y = t1_2.x)
-                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=0.00..5.31 rows=331 width=4)
-                    ->  Hash  (cost=7.84..7.84 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=7.79..7.84 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab2_p3 t2_2  (cost=N.NN..N.NN rows=331 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t1_2.x
-                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=0.00..5.31 rows=331 width=8)
+                                ->  Seq Scan on eager_agg_tab1_p3 t1_2  (cost=N.NN..N.NN rows=331 width=8)
  x  |  sum  | count 
 ----+-------+-------
   0 | 10890 |  4356
@@ -2650,8 +2650,8 @@ CREATE TABLE eager_agg_tab_ml_p3_s2 PARTITION OF eager_agg_tab_ml_p3 FOR VALUES 
 INSERT INTO eager_agg_tab_ml SELECT i % 30, i % 30 FROM generate_series(1, 1000) i;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO eager_agg_tab_ml SELECT i % 30, i % 30 FROM generate_series(1, 1000) i;
-Insert on eager_agg_tab_ml  (cost=0.00..15.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..15.00 rows=1000 width=8)
+Insert on eager_agg_tab_ml  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=8)
 ANALYZE eager_agg_tab_ml;
 -- When GROUP BY clause matches; full aggregation is performed for each
 -- partition.
@@ -2666,54 +2666,54 @@ SELECT t1.x, sum(t2.y), count(*)
   FROM eager_agg_tab_ml t1
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=62.61..62.69 rows=30 width=20)
+Sort  (cost=NN.NN..NN.NN rows=30 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.75..61.88 rows=30 width=20)
-        ->  Finalize HashAggregate  (cost=20.75..20.85 rows=10 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=30 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=10 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=8.16..18.21 rows=339 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=8.03..8.03 rows=10 width=20)
-                          ->  Partial HashAggregate  (cost=7.93..8.03 rows=10 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=10 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=10 width=20)
                                 Group Key: t2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-        ->  Finalize HashAggregate  (cost=10.21..10.26 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=4.02..8.96 rows=166 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=3.96..3.96 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.91..3.96 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_1.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_3.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_3.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_4.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_4.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Sort
@@ -2806,54 +2806,54 @@ Query Text: SELECT t1.x, sum(t2.y), count(*)
   FROM eager_agg_tab_ml t1
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=62.61..62.69 rows=30 width=20)
+Sort  (cost=NN.NN..NN.NN rows=30 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.75..61.88 rows=30 width=20)
-        ->  Finalize HashAggregate  (cost=20.75..20.85 rows=10 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=30 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=10 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=8.16..18.21 rows=339 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=8.03..8.03 rows=10 width=20)
-                          ->  Partial HashAggregate  (cost=7.93..8.03 rows=10 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=10 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=10 width=20)
                                 Group Key: t2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-        ->  Finalize HashAggregate  (cost=10.21..10.26 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=4.02..8.96 rows=166 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=3.96..3.96 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.91..3.96 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_1.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_3.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_3.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_4.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_4.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
  x  |  sum  | count 
 ----+-------+-------
   0 |     0 |  1089
@@ -2901,46 +2901,46 @@ SELECT t1.y, sum(t2.y), count(*)
   FROM eager_agg_tab_ml t1
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
 GROUP BY t1.y ORDER BY t1.y;
-Sort  (cost=67.46..67.54 rows=30 width=20)
+Sort  (cost=NN.NN..NN.NN rows=30 width=20)
   Sort Key: t1.y
-  ->  Finalize HashAggregate  (cost=66.43..66.73 rows=30 width=20)
+  ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=30 width=20)
         Group Key: t1.y
-        ->  Append  (cost=8.16..58.93 rows=1000 width=20)
-              ->  Hash Join  (cost=8.16..18.21 rows=339 width=20)
+        ->  Append  (cost=N.NN..NN.NN rows=1000 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=8)
-                    ->  Hash  (cost=8.03..8.03 rows=10 width=20)
-                          ->  Partial HashAggregate  (cost=7.93..8.03 rows=10 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=10 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=10 width=20)
                                 Group Key: t2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-              ->  Hash Join  (cost=4.02..8.96 rows=166 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=8)
-                    ->  Hash  (cost=3.96..3.96 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.91..3.96 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_1.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=8)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=8)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_3.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=8)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_4.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Sort
@@ -3021,46 +3021,46 @@ Query Text: SELECT t1.y, sum(t2.y), count(*)
   FROM eager_agg_tab_ml t1
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
 GROUP BY t1.y ORDER BY t1.y;
-Sort  (cost=67.46..67.54 rows=30 width=20)
+Sort  (cost=NN.NN..NN.NN rows=30 width=20)
   Sort Key: t1.y
-  ->  Finalize HashAggregate  (cost=66.43..66.73 rows=30 width=20)
+  ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=30 width=20)
         Group Key: t1.y
-        ->  Append  (cost=8.16..58.93 rows=1000 width=20)
-              ->  Hash Join  (cost=8.16..18.21 rows=339 width=20)
+        ->  Append  (cost=N.NN..NN.NN rows=1000 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=8)
-                    ->  Hash  (cost=8.03..8.03 rows=10 width=20)
-                          ->  Partial HashAggregate  (cost=7.93..8.03 rows=10 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=10 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=10 width=20)
                                 Group Key: t2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-              ->  Hash Join  (cost=4.02..8.96 rows=166 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=8)
-                    ->  Hash  (cost=3.96..3.96 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.91..3.96 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_1.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=8)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=8)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_3.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=8)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=8)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_4.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
  y  |  sum  | count 
 ----+-------+-------
   0 |     0 |  1089
@@ -3110,74 +3110,74 @@ SELECT t1.x, sum(t2.y + t3.y), count(*)
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
   JOIN eager_agg_tab_ml t3 ON t2.x = t3.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=794.79..794.87 rows=30 width=20)
+Sort  (cost=NNN.NN..NNN.NN rows=30 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=272.95..794.06 rows=30 width=20)
-        ->  Finalize HashAggregate  (cost=272.95..273.05 rows=10 width=20)
+  ->  Append  (cost=NNN.NN..NNN.NN rows=30 width=20)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=10 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=260.36..270.41 rows=339 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=260.23..260.23 rows=10 width=24)
-                          ->  Partial HashAggregate  (cost=260.13..260.23 rows=10 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=10 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=10 width=24)
                                 Group Key: t2.x
-                                ->  Hash Join  (cost=9.63..145.20 rows=11493 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=11493 width=16)
                                       Hash Cond: (t2.x = t3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-                                      ->  Hash  (cost=5.39..5.39 rows=339 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=0.00..5.39 rows=339 width=8)
-        ->  Finalize HashAggregate  (cost=131.41..131.46 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=339 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=N.NN..N.NN rows=339 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=125.22..130.16 rows=166 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=125.15..125.15 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=125.10..125.15 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_1.x
-                                ->  Hash Join  (cost=4.74..69.98 rows=5512 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5512 width=16)
                                       Hash Cond: (t2_1.x = t3_1.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-                                      ->  Hash  (cost=2.66..2.66 rows=166 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=0.00..2.66 rows=166 width=8)
-        ->  Finalize HashAggregate  (cost=129.75..129.80 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=166 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=N.NN..N.NN rows=166 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=123.59..128.51 rows=165 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=123.53..123.53 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=123.48..123.53 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_2.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_2.x = t3_2.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=129.75..129.80 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_3.x
-              ->  Hash Join  (cost=123.59..128.51 rows=165 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=123.53..123.53 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=123.48..123.53 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_3.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_3.x = t3_3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=129.75..129.80 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_4.x
-              ->  Hash Join  (cost=123.59..128.51 rows=165 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=123.53..123.53 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=123.48..123.53 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_4.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_4.x = t3_4.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=0.00..2.65 rows=165 width=8)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=N.NN..N.NN rows=165 width=8)
                                                 QUERY PLAN                                                
 ----------------------------------------------------------------------------------------------------------
  Sort
@@ -3307,74 +3307,74 @@ Query Text: SELECT t1.x, sum(t2.y + t3.y), count(*)
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
   JOIN eager_agg_tab_ml t3 ON t2.x = t3.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=794.79..794.87 rows=30 width=20)
+Sort  (cost=NNN.NN..NNN.NN rows=30 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=272.95..794.06 rows=30 width=20)
-        ->  Finalize HashAggregate  (cost=272.95..273.05 rows=10 width=20)
+  ->  Append  (cost=NNN.NN..NNN.NN rows=30 width=20)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=10 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=260.36..270.41 rows=339 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=260.23..260.23 rows=10 width=24)
-                          ->  Partial HashAggregate  (cost=260.13..260.23 rows=10 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=10 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=10 width=24)
                                 Group Key: t2.x
-                                ->  Hash Join  (cost=9.63..145.20 rows=11493 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=11493 width=16)
                                       Hash Cond: (t2.x = t3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-                                      ->  Hash  (cost=5.39..5.39 rows=339 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=0.00..5.39 rows=339 width=8)
-        ->  Finalize HashAggregate  (cost=131.41..131.46 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=339 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=N.NN..N.NN rows=339 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=125.22..130.16 rows=166 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=125.15..125.15 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=125.10..125.15 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_1.x
-                                ->  Hash Join  (cost=4.74..69.98 rows=5512 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5512 width=16)
                                       Hash Cond: (t2_1.x = t3_1.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-                                      ->  Hash  (cost=2.66..2.66 rows=166 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=0.00..2.66 rows=166 width=8)
-        ->  Finalize HashAggregate  (cost=129.75..129.80 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=166 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=N.NN..N.NN rows=166 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=123.59..128.51 rows=165 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=123.53..123.53 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=123.48..123.53 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_2.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_2.x = t3_2.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=129.75..129.80 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_3.x
-              ->  Hash Join  (cost=123.59..128.51 rows=165 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=123.53..123.53 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=123.48..123.53 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_3.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_3.x = t3_3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=129.75..129.80 rows=5 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=20)
               Group Key: t1_4.x
-              ->  Hash Join  (cost=123.59..128.51 rows=165 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=123.53..123.53 rows=5 width=24)
-                          ->  Partial HashAggregate  (cost=123.48..123.53 rows=5 width=24)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=5 width=24)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=5 width=24)
                                 Group Key: t2_4.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_4.x = t3_4.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=0.00..2.65 rows=165 width=8)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=N.NN..N.NN rows=165 width=8)
  x  |   sum   | count 
 ----+---------+-------
   0 |       0 | 35937
@@ -3423,66 +3423,66 @@ SELECT t3.y, sum(t2.y + t3.y), count(*)
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
   JOIN eager_agg_tab_ml t3 ON t2.x = t3.x
 GROUP BY t3.y ORDER BY t3.y;
-Sort  (cost=1485.77..1485.84 rows=30 width=20)
+Sort  (cost=NNNN.NN..NNNN.NN rows=30 width=20)
   Sort Key: t3.y
-  ->  Finalize HashAggregate  (cost=1484.73..1485.03 rows=30 width=20)
+  ->  Finalize HashAggregate  (cost=NNNN.NN..NNNN.NN rows=30 width=20)
         Group Key: t3.y
-        ->  Append  (cost=325.25..1317.71 rows=22269 width=20)
-              ->  Hash Join  (cost=325.25..461.16 rows=11527 width=20)
+        ->  Append  (cost=NNN.NN..NNNN.NN rows=22269 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=11527 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=321.00..321.00 rows=340 width=28)
-                          ->  Partial HashAggregate  (cost=317.60..321.00 rows=340 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=340 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=340 width=28)
                                 Group Key: t2.x, t3.y, t3.x
-                                ->  Hash Join  (cost=9.63..145.20 rows=11493 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=11493 width=16)
                                       Hash Cond: (t2.x = t3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-                                      ->  Hash  (cost=5.39..5.39 rows=339 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=0.00..5.39 rows=339 width=8)
-              ->  Hash Join  (cost=154.58..189.40 rows=2822 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=339 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=N.NN..N.NN rows=339 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2822 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=153.51..153.51 rows=85 width=28)
-                          ->  Partial HashAggregate  (cost=152.66..153.51 rows=85 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=85 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=85 width=28)
                                 Group Key: t2_1.x, t3_1.y, t3_1.x
-                                ->  Hash Join  (cost=4.74..69.98 rows=5512 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5512 width=16)
                                       Hash Cond: (t2_1.x = t3_1.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-                                      ->  Hash  (cost=2.66..2.66 rows=166 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=0.00..2.66 rows=166 width=8)
-              ->  Hash Join  (cost=152.51..185.27 rows=2640 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=166 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=N.NN..N.NN rows=166 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2640 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=151.51..151.51 rows=80 width=28)
-                          ->  Partial HashAggregate  (cost=150.71..151.51 rows=80 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=80 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=80 width=28)
                                 Group Key: t2_2.x, t3_2.y, t3_2.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_2.x = t3_2.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=152.51..185.27 rows=2640 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2640 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=151.51..151.51 rows=80 width=28)
-                          ->  Partial HashAggregate  (cost=150.71..151.51 rows=80 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=80 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=80 width=28)
                                 Group Key: t2_3.x, t3_3.y, t3_3.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_3.x = t3_3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=152.51..185.27 rows=2640 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2640 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=151.51..151.51 rows=80 width=28)
-                          ->  Partial HashAggregate  (cost=150.71..151.51 rows=80 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=80 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=80 width=28)
                                 Group Key: t2_4.x, t3_4.y, t3_4.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_4.x = t3_4.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=0.00..2.65 rows=165 width=8)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=N.NN..N.NN rows=165 width=8)
                                                     QUERY PLAN                                                    
 ------------------------------------------------------------------------------------------------------------------
  Sort
@@ -3600,66 +3600,66 @@ Query Text: SELECT t3.y, sum(t2.y + t3.y), count(*)
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
   JOIN eager_agg_tab_ml t3 ON t2.x = t3.x
 GROUP BY t3.y ORDER BY t3.y;
-Sort  (cost=1485.77..1485.84 rows=30 width=20)
+Sort  (cost=NNNN.NN..NNNN.NN rows=30 width=20)
   Sort Key: t3.y
-  ->  Finalize HashAggregate  (cost=1484.73..1485.03 rows=30 width=20)
+  ->  Finalize HashAggregate  (cost=NNNN.NN..NNNN.NN rows=30 width=20)
         Group Key: t3.y
-        ->  Append  (cost=325.25..1317.71 rows=22269 width=20)
-              ->  Hash Join  (cost=325.25..461.16 rows=11527 width=20)
+        ->  Append  (cost=NNN.NN..NNNN.NN rows=22269 width=20)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=11527 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=321.00..321.00 rows=340 width=28)
-                          ->  Partial HashAggregate  (cost=317.60..321.00 rows=340 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=340 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=340 width=28)
                                 Group Key: t2.x, t3.y, t3.x
-                                ->  Hash Join  (cost=9.63..145.20 rows=11493 width=16)
+                                ->  Hash Join  (cost=N.NN..NNN.NN rows=11493 width=16)
                                       Hash Cond: (t2.x = t3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-                                      ->  Hash  (cost=5.39..5.39 rows=339 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=0.00..5.39 rows=339 width=8)
-              ->  Hash Join  (cost=154.58..189.40 rows=2822 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=339 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p1 t3  (cost=N.NN..N.NN rows=339 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2822 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=153.51..153.51 rows=85 width=28)
-                          ->  Partial HashAggregate  (cost=152.66..153.51 rows=85 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=85 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=85 width=28)
                                 Group Key: t2_1.x, t3_1.y, t3_1.x
-                                ->  Hash Join  (cost=4.74..69.98 rows=5512 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5512 width=16)
                                       Hash Cond: (t2_1.x = t3_1.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-                                      ->  Hash  (cost=2.66..2.66 rows=166 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=0.00..2.66 rows=166 width=8)
-              ->  Hash Join  (cost=152.51..185.27 rows=2640 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=166 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s1 t3_1  (cost=N.NN..N.NN rows=166 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2640 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=151.51..151.51 rows=80 width=28)
-                          ->  Partial HashAggregate  (cost=150.71..151.51 rows=80 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=80 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=80 width=28)
                                 Group Key: t2_2.x, t3_2.y, t3_2.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_2.x = t3_2.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=152.51..185.27 rows=2640 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p2_s2 t3_2  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2640 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=151.51..151.51 rows=80 width=28)
-                          ->  Partial HashAggregate  (cost=150.71..151.51 rows=80 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=80 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=80 width=28)
                                 Group Key: t2_3.x, t3_3.y, t3_3.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_3.x = t3_3.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=0.00..2.65 rows=165 width=8)
-              ->  Hash Join  (cost=152.51..185.27 rows=2640 width=20)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s1 t3_3  (cost=N.NN..N.NN rows=165 width=8)
+              ->  Hash Join  (cost=NNN.NN..NNN.NN rows=2640 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=151.51..151.51 rows=80 width=28)
-                          ->  Partial HashAggregate  (cost=150.71..151.51 rows=80 width=28)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=NNN.NN..NNN.NN rows=80 width=28)
+                          ->  Partial HashAggregate  (cost=NNN.NN..NNN.NN rows=80 width=28)
                                 Group Key: t2_4.x, t3_4.y, t3_4.x
-                                ->  Hash Join  (cost=4.71..69.03 rows=5445 width=16)
+                                ->  Hash Join  (cost=N.NN..NN.NN rows=5445 width=16)
                                       Hash Cond: (t2_4.x = t3_4.x)
-                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
-                                      ->  Hash  (cost=2.65..2.65 rows=165 width=8)
-                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=0.00..2.65 rows=165 width=8)
+                                      ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
+                                      ->  Hash  (cost=N.NN..N.NN rows=165 width=8)
+                                            ->  Seq Scan on eager_agg_tab_ml_p3_s2 t3_4  (cost=N.NN..N.NN rows=165 width=8)
  y  |   sum   | count 
 ----+---------+-------
   0 |       0 | 35937
@@ -3696,7 +3696,7 @@ Sort  (cost=1485.77..1485.84 rows=30 width=20)
 
 -- try that with GEQO too
 SET geqo = on;
-SET geqo_threshold = N;
+SET geqo_threshold = 2;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT t1.x, sum(t2.y), count(*)
   FROM eager_agg_tab_ml t1
@@ -3708,54 +3708,54 @@ SELECT t1.x, sum(t2.y), count(*)
   FROM eager_agg_tab_ml t1
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=62.61..62.69 rows=30 width=20)
+Sort  (cost=NN.NN..NN.NN rows=30 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.75..61.88 rows=30 width=20)
-        ->  Finalize HashAggregate  (cost=20.75..20.85 rows=10 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=30 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=10 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=8.16..18.21 rows=339 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=8.03..8.03 rows=10 width=20)
-                          ->  Partial HashAggregate  (cost=7.93..8.03 rows=10 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=10 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=10 width=20)
                                 Group Key: t2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-        ->  Finalize HashAggregate  (cost=10.21..10.26 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=4.02..8.96 rows=166 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=3.96..3.96 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.91..3.96 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_1.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_3.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_3.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_4.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_4.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
                                       QUERY PLAN                                       
 ---------------------------------------------------------------------------------------
  Sort
@@ -3848,54 +3848,54 @@ Query Text: SELECT t1.x, sum(t2.y), count(*)
   FROM eager_agg_tab_ml t1
   JOIN eager_agg_tab_ml t2 ON t1.x = t2.x
 GROUP BY t1.x ORDER BY t1.x;
-Sort  (cost=62.61..62.69 rows=30 width=20)
+Sort  (cost=NN.NN..NN.NN rows=30 width=20)
   Sort Key: t1.x
-  ->  Append  (cost=20.75..61.88 rows=30 width=20)
-        ->  Finalize HashAggregate  (cost=20.75..20.85 rows=10 width=20)
+  ->  Append  (cost=NN.NN..NN.NN rows=30 width=20)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=10 width=20)
               Group Key: t1.x
-              ->  Hash Join  (cost=8.16..18.21 rows=339 width=20)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=339 width=20)
                     Hash Cond: (t1.x = t2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=0.00..5.39 rows=339 width=4)
-                    ->  Hash  (cost=8.03..8.03 rows=10 width=20)
-                          ->  Partial HashAggregate  (cost=7.93..8.03 rows=10 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p1 t1  (cost=N.NN..N.NN rows=339 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=10 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=10 width=20)
                                 Group Key: t2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=0.00..5.39 rows=339 width=8)
-        ->  Finalize HashAggregate  (cost=10.21..10.26 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p1 t2  (cost=N.NN..N.NN rows=339 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_1.x
-              ->  Hash Join  (cost=4.02..8.96 rows=166 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=166 width=20)
                     Hash Cond: (t1_1.x = t2_1.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=0.00..2.66 rows=166 width=4)
-                    ->  Hash  (cost=3.96..3.96 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.91..3.96 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s1 t1_1  (cost=N.NN..N.NN rows=166 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_1.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=0.00..2.66 rows=166 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s1 t2_1  (cost=N.NN..N.NN rows=166 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_2.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_2.x = t2_2.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p2_s2 t1_2  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_2.x
-                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p2_s2 t2_2  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_3.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_3.x = t2_3.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s1 t1_3  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_3.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=0.00..2.65 rows=165 width=8)
-        ->  Finalize HashAggregate  (cost=10.16..10.21 rows=5 width=20)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s1 t2_3  (cost=N.NN..N.NN rows=165 width=8)
+        ->  Finalize HashAggregate  (cost=NN.NN..NN.NN rows=5 width=20)
               Group Key: t1_4.x
-              ->  Hash Join  (cost=4.00..8.92 rows=165 width=20)
+              ->  Hash Join  (cost=N.NN..N.NN rows=165 width=20)
                     Hash Cond: (t1_4.x = t2_4.x)
-                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=0.00..2.65 rows=165 width=4)
-                    ->  Hash  (cost=3.94..3.94 rows=5 width=20)
-                          ->  Partial HashAggregate  (cost=3.89..3.94 rows=5 width=20)
+                    ->  Seq Scan on eager_agg_tab_ml_p3_s2 t1_4  (cost=N.NN..N.NN rows=165 width=4)
+                    ->  Hash  (cost=N.NN..N.NN rows=5 width=20)
+                          ->  Partial HashAggregate  (cost=N.NN..N.NN rows=5 width=20)
                                 Group Key: t2_4.x
-                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=0.00..2.65 rows=165 width=8)
+                                ->  Seq Scan on eager_agg_tab_ml_p3_s2 t2_4  (cost=N.NN..N.NN rows=165 width=8)
  x  |  sum  | count 
 ----+-------+-------
   0 |     0 |  1089

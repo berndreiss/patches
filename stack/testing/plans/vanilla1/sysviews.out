@@ -7,21 +7,21 @@
 -- so our ability to test with fixed expected output is pretty limited;
 -- but even a trivial check of count(*) will exercise the normal code path
 -- through the SRF.
-select count(*) >= N as ok from pg_available_extension_versions;
+select count(*) >= 0 as ok from pg_available_extension_versions;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) >= N as ok from pg_available_extension_versions;
-Aggregate  (cost=1.27..1.29 rows=1 width=1)
-  ->  Function Scan on pg_available_extension_versions e  (cost=0.03..1.02 rows=100 width=0)
+Query Text: select count(*) >= 0 as ok from pg_available_extension_versions;
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Function Scan on pg_available_extension_versions e  (cost=N.NN..N.NN rows=100 width=0)
  ok 
 ----
  t
 (1 row)
 
-select count(*) >= N as ok from pg_available_extensions;
+select count(*) >= 0 as ok from pg_available_extensions;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) >= N as ok from pg_available_extensions;
-Aggregate  (cost=1.27..1.29 rows=1 width=1)
-  ->  Function Scan on pg_available_extensions e  (cost=0.03..1.02 rows=100 width=0)
+Query Text: select count(*) >= 0 as ok from pg_available_extensions;
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Function Scan on pg_available_extensions e  (cost=N.NN..N.NN rows=100 width=0)
  ok 
 ----
  t
@@ -30,12 +30,12 @@ Aggregate  (cost=1.27..1.29 rows=1 width=1)
 -- The entire output of pg_backend_memory_contexts is not stable,
 -- we test only the existence and basic condition of TopMemoryContext.
 select type, name, ident, level, total_bytes >= free_bytes
-  from pg_backend_memory_contexts where level = N;
+  from pg_backend_memory_contexts where level = 1;
 INFO:  duration: N ms  plan:
 Query Text: select type, name, ident, level, total_bytes >= free_bytes
-  from pg_backend_memory_contexts where level = N;
-Function Scan on pg_get_backend_memory_contexts  (cost=0.00..1.25 rows=1 width=101)
-  Filter: (level = N)
+  from pg_backend_memory_contexts where level = 1;
+Function Scan on pg_get_backend_memory_contexts  (cost=N.NN..N.NN rows=1 width=101)
+  Filter: (level = 1)
    type   |       name       | ident | level | ?column? 
 ----------+------------------+-------+-------+----------
  AllocSet | TopMemoryContext |       |     1 | t
@@ -56,12 +56,12 @@ fetch 1 from cur;
  bbbbbbbbbb | 2
 (1 row)
 
-select type, name, total_bytes > N, total_nblocks, free_bytes > N, free_chunks
+select type, name, total_bytes > 0, total_nblocks, free_bytes > 0, free_chunks
 from pg_backend_memory_contexts where name = 'Caller tuples';
 INFO:  duration: N ms  plan:
-Query Text: select type, name, total_bytes > N, total_nblocks, free_bytes > N, free_chunks
+Query Text: select type, name, total_bytes > 0, total_nblocks, free_bytes > 0, free_chunks
 from pg_backend_memory_contexts where name = 'Caller tuples';
-Function Scan on pg_get_backend_memory_contexts  (cost=0.00..1.26 rows=1 width=82)
+Function Scan on pg_get_backend_memory_contexts  (cost=N.NN..N.NN rows=1 width=82)
   Filter: (name = 'Caller tuples'::text)
  type |     name      | ?column? | total_nblocks | ?column? | free_chunks 
 ------+---------------+----------+---------------+----------+-------------
@@ -74,7 +74,7 @@ rollback;
 with contexts as (
   select * from pg_backend_memory_contexts
 )
-select count(*) > N
+select count(*) > 1
 from contexts c1, contexts c2
 where c2.name = 'CacheMemoryContext'
 and c1.path[c2.level] = c2.path[c2.level];
@@ -82,142 +82,142 @@ INFO:  duration: N ms  plan:
 Query Text: with contexts as (
   select * from pg_backend_memory_contexts
 )
-select count(*) > N
+select count(*) > 1
 from contexts c1, contexts c2
 where c2.name = 'CacheMemoryContext'
 and c1.path[c2.level] = c2.path[c2.level];
-Aggregate  (cost=6.51..6.52 rows=1 width=1)
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
   CTE contexts
-    ->  Function Scan on pg_get_backend_memory_contexts  (cost=0.00..1.00 rows=100 width=172)
-  ->  Nested Loop  (cost=0.00..5.50 rows=1 width=0)
+    ->  Function Scan on pg_get_backend_memory_contexts  (cost=N.NN..N.NN rows=100 width=172)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=0)
         Join Filter: (c1.path[c2.level] = c2.path[c2.level])
-        ->  CTE Scan on contexts c2  (cost=0.00..2.25 rows=1 width=36)
+        ->  CTE Scan on contexts c2  (cost=N.NN..N.NN rows=1 width=36)
               Filter: (name = 'CacheMemoryContext'::text)
-        ->  CTE Scan on contexts c1  (cost=0.00..2.00 rows=100 width=32)
+        ->  CTE Scan on contexts c1  (cost=N.NN..N.NN rows=100 width=32)
  ?column? 
 ----------
  t
 (1 row)
 
 -- At introduction, pg_config had 23 entries; it may grow
-select count(*) > NN as ok from pg_config;
+select count(*) > 20 as ok from pg_config;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) > NN as ok from pg_config;
-Aggregate  (cost=0.29..0.30 rows=1 width=1)
-  ->  Function Scan on pg_config  (cost=0.00..0.23 rows=23 width=0)
+Query Text: select count(*) > 20 as ok from pg_config;
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Function Scan on pg_config  (cost=N.NN..N.NN rows=23 width=0)
  ok 
 ----
  t
 (1 row)
 
 -- We expect no cursors in this test; see also portals.sql
-select count(*) = N as ok from pg_cursors;
+select count(*) = 0 as ok from pg_cursors;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) = N as ok from pg_cursors;
-Aggregate  (cost=12.50..12.51 rows=1 width=1)
-  ->  Function Scan on pg_cursor c  (cost=0.00..10.00 rows=1000 width=0)
+Query Text: select count(*) = 0 as ok from pg_cursors;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=1)
+  ->  Function Scan on pg_cursor c  (cost=N.NN..NN.NN rows=1000 width=0)
  ok 
 ----
  t
 (1 row)
 
-select count(*) >= N as ok from pg_file_settings;
+select count(*) >= 0 as ok from pg_file_settings;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) >= N as ok from pg_file_settings;
-Aggregate  (cost=12.50..12.51 rows=1 width=1)
-  ->  Function Scan on pg_show_all_file_settings a  (cost=0.00..10.00 rows=1000 width=0)
+Query Text: select count(*) >= 0 as ok from pg_file_settings;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=1)
+  ->  Function Scan on pg_show_all_file_settings a  (cost=N.NN..NN.NN rows=1000 width=0)
  ok 
 ----
  t
 (1 row)
 
 -- There will surely be at least one rule, with no errors.
-select count(*) > N as ok, count(*) FILTER (WHERE error IS NOT NULL) = N AS no_err
+select count(*) > 0 as ok, count(*) FILTER (WHERE error IS NOT NULL) = 0 AS no_err
   from pg_hba_file_rules;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) > N as ok, count(*) FILTER (WHERE error IS NOT NULL) = N AS no_err
+Query Text: select count(*) > 0 as ok, count(*) FILTER (WHERE error IS NOT NULL) = 0 AS no_err
   from pg_hba_file_rules;
-Aggregate  (cost=15.00..15.02 rows=1 width=2)
-  ->  Function Scan on pg_hba_file_rules a  (cost=0.00..10.00 rows=1000 width=32)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=2)
+  ->  Function Scan on pg_hba_file_rules a  (cost=N.NN..NN.NN rows=1000 width=32)
  ok | no_err 
 ----+--------
  t  | t
 (1 row)
 
 -- There may be no rules, and there should be no errors.
-select count(*) >= N as ok, count(*) FILTER (WHERE error IS NOT NULL) = N AS no_err
+select count(*) >= 0 as ok, count(*) FILTER (WHERE error IS NOT NULL) = 0 AS no_err
   from pg_ident_file_mappings;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) >= N as ok, count(*) FILTER (WHERE error IS NOT NULL) = N AS no_err
+Query Text: select count(*) >= 0 as ok, count(*) FILTER (WHERE error IS NOT NULL) = 0 AS no_err
   from pg_ident_file_mappings;
-Aggregate  (cost=15.00..15.02 rows=1 width=2)
-  ->  Function Scan on pg_ident_file_mappings a  (cost=0.00..10.00 rows=1000 width=32)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=2)
+  ->  Function Scan on pg_ident_file_mappings a  (cost=N.NN..NN.NN rows=1000 width=32)
  ok | no_err 
 ----+--------
  t  | t
 (1 row)
 
 -- There will surely be at least one active lock
-select count(*) > N as ok from pg_locks;
+select count(*) > 0 as ok from pg_locks;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) > N as ok from pg_locks;
-Aggregate  (cost=12.50..12.51 rows=1 width=1)
-  ->  Function Scan on pg_lock_status l  (cost=0.00..10.00 rows=1000 width=0)
+Query Text: select count(*) > 0 as ok from pg_locks;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=1)
+  ->  Function Scan on pg_lock_status l  (cost=N.NN..NN.NN rows=1000 width=0)
  ok 
 ----
  t
 (1 row)
 
 -- We expect no prepared statements in this test; see also prepare.sql
-select count(*) = N as ok from pg_prepared_statements;
+select count(*) = 0 as ok from pg_prepared_statements;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) = N as ok from pg_prepared_statements;
-Aggregate  (cost=12.50..12.51 rows=1 width=1)
-  ->  Function Scan on pg_prepared_statement p  (cost=0.00..10.00 rows=1000 width=0)
+Query Text: select count(*) = 0 as ok from pg_prepared_statements;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=1)
+  ->  Function Scan on pg_prepared_statement p  (cost=N.NN..NN.NN rows=1000 width=0)
  ok 
 ----
  t
 (1 row)
 
 -- See also prepared_xacts.sql
-select count(*) >= N as ok from pg_prepared_xacts;
+select count(*) >= 0 as ok from pg_prepared_xacts;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) >= N as ok from pg_prepared_xacts;
-Aggregate  (cost=12.50..12.51 rows=1 width=1)
-  ->  Function Scan on pg_prepared_xact p  (cost=0.00..10.00 rows=1000 width=0)
+Query Text: select count(*) >= 0 as ok from pg_prepared_xacts;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=1)
+  ->  Function Scan on pg_prepared_xact p  (cost=N.NN..NN.NN rows=1000 width=0)
  ok 
 ----
  t
 (1 row)
 
 -- There will surely be at least one SLRU cache
-select count(*) > N as ok from pg_stat_slru;
+select count(*) > 0 as ok from pg_stat_slru;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) > N as ok from pg_stat_slru;
-Aggregate  (cost=1.25..1.26 rows=1 width=1)
-  ->  Function Scan on pg_stat_get_slru s  (cost=0.00..1.00 rows=100 width=0)
+Query Text: select count(*) > 0 as ok from pg_stat_slru;
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Function Scan on pg_stat_get_slru s  (cost=N.NN..N.NN rows=100 width=0)
  ok 
 ----
  t
 (1 row)
 
 -- There must be only one record
-select count(*) = N as ok from pg_stat_wal;
+select count(*) = 1 as ok from pg_stat_wal;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) = N as ok from pg_stat_wal;
-Aggregate  (cost=0.02..0.03 rows=1 width=1)
-  ->  Function Scan on pg_stat_get_wal w  (cost=0.00..0.01 rows=1 width=0)
+Query Text: select count(*) = 1 as ok from pg_stat_wal;
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Function Scan on pg_stat_get_wal w  (cost=N.NN..N.NN rows=1 width=0)
  ok 
 ----
  t
 (1 row)
 
 -- We expect no walreceiver running in this test
-select count(*) = N as ok from pg_stat_wal_receiver;
+select count(*) = 0 as ok from pg_stat_wal_receiver;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) = N as ok from pg_stat_wal_receiver;
-Aggregate  (cost=0.02..0.03 rows=1 width=1)
-  ->  Function Scan on pg_stat_get_wal_receiver s  (cost=0.00..0.01 rows=1 width=0)
+Query Text: select count(*) = 0 as ok from pg_stat_wal_receiver;
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Function Scan on pg_stat_get_wal_receiver s  (cost=N.NN..N.NN rows=1 width=0)
         Filter: (pid IS NOT NULL)
  ok 
 ----
@@ -225,11 +225,11 @@ Aggregate  (cost=0.02..0.03 rows=1 width=1)
 (1 row)
 
 -- We expect no recovery state in this test (running on primary)
-select count(*) = N as ok from pg_stat_recovery;
+select count(*) = 0 as ok from pg_stat_recovery;
 INFO:  duration: N ms  plan:
-Query Text: select count(*) = N as ok from pg_stat_recovery;
-Aggregate  (cost=0.02..0.03 rows=1 width=1)
-  ->  Function Scan on pg_stat_get_recovery s  (cost=0.00..0.01 rows=1 width=0)
+Query Text: select count(*) = 0 as ok from pg_stat_recovery;
+Aggregate  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Function Scan on pg_stat_get_recovery s  (cost=N.NN..N.NN rows=1 width=0)
         Filter: (promote_triggered IS NOT NULL)
  ok 
 ----
@@ -241,7 +241,7 @@ Aggregate  (cost=0.02..0.03 rows=1 width=1)
 select name, setting from pg_settings where name like 'enable%';
 INFO:  duration: N ms  plan:
 Query Text: select name, setting from pg_settings where name like 'enable%';
-Function Scan on pg_show_all_settings a  (cost=0.00..12.50 rows=1 width=64)
+Function Scan on pg_show_all_settings a  (cost=N.NN..NN.NN rows=1 width=64)
   Filter: (name ~~ 'enable%'::text)
               name              | setting 
 --------------------------------+---------
@@ -276,16 +276,16 @@ Function Scan on pg_show_all_settings a  (cost=0.00..12.50 rows=1 width=64)
 
 -- There are always wait event descriptions for various types.  InjectionPoint
 -- may be present or absent, depending on history since last postmaster start.
-select type, count(*) > N as ok FROM pg_wait_events
+select type, count(*) > 0 as ok FROM pg_wait_events
   where type <> 'InjectionPoint' group by type order by type COLLATE "C";
 INFO:  duration: N ms  plan:
-Query Text: select type, count(*) > N as ok FROM pg_wait_events
+Query Text: select type, count(*) > 0 as ok FROM pg_wait_events
   where type <> 'InjectionPoint' group by type order by type COLLATE "C";
-Sort  (cost=14.54..15.04 rows=200 width=65)
+Sort  (cost=NN.NN..NN.NN rows=200 width=65)
   Sort Key: pg_get_wait_events.type COLLATE "C"
-  ->  HashAggregate  (cost=4.39..6.89 rows=200 width=65)
+  ->  HashAggregate  (cost=N.NN..N.NN rows=200 width=65)
         Group Key: pg_get_wait_events.type
-        ->  Function Scan on pg_get_wait_events  (cost=0.03..3.15 rows=249 width=32)
+        ->  Function Scan on pg_get_wait_events  (cost=N.NN..N.NN rows=249 width=32)
               Filter: (type <> 'InjectionPoint'::text)
    type    | ok 
 -----------+----
@@ -306,34 +306,34 @@ Sort  (cost=14.54..15.04 rows=200 width=65)
 -- but it seems reasonable to expect at least one entry per major meridian.
 -- (At the time of writing, the actual counts are around 38 because of
 -- zones using fractional GMT offsets, so this is a pretty loose test.)
-select count(distinct utc_offset) >= NN as ok from pg_timezone_names;
+select count(distinct utc_offset) >= 24 as ok from pg_timezone_names;
 INFO:  duration: N ms  plan:
-Query Text: select count(distinct utc_offset) >= NN as ok from pg_timezone_names;
-Aggregate  (cost=64.83..64.84 rows=1 width=1)
-  ->  Sort  (cost=59.83..62.33 rows=1000 width=16)
+Query Text: select count(distinct utc_offset) >= 24 as ok from pg_timezone_names;
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=1)
+  ->  Sort  (cost=NN.NN..NN.NN rows=1000 width=16)
         Sort Key: pg_timezone_names.utc_offset
-        ->  Function Scan on pg_timezone_names  (cost=0.00..10.00 rows=1000 width=16)
+        ->  Function Scan on pg_timezone_names  (cost=N.NN..NN.NN rows=1000 width=16)
  ok 
 ----
  t
 (1 row)
 
-select count(distinct utc_offset) >= NN as ok from pg_timezone_abbrevs;
+select count(distinct utc_offset) >= 24 as ok from pg_timezone_abbrevs;
 INFO:  duration: N ms  plan:
-Query Text: select count(distinct utc_offset) >= NN as ok from pg_timezone_abbrevs;
-Aggregate  (cost=139.22..139.23 rows=1 width=1)
-  ->  Sort  (cost=134.42..136.82 rows=960 width=16)
+Query Text: select count(distinct utc_offset) >= 24 as ok from pg_timezone_abbrevs;
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=1)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=960 width=16)
         Sort Key: pg_timezone_abbrevs.utc_offset
-        ->  Subquery Scan on pg_timezone_abbrevs  (cost=74.87..86.87 rows=960 width=16)
-              ->  Sort  (cost=74.87..77.27 rows=960 width=49)
+        ->  Subquery Scan on pg_timezone_abbrevs  (cost=NN.NN..NN.NN rows=960 width=16)
+              ->  Sort  (cost=NN.NN..NN.NN rows=960 width=49)
                     Sort Key: z.abbrev
-                    ->  Append  (cost=0.00..27.31 rows=960 width=49)
-                          ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=0.00..0.10 rows=10 width=49)
-                          ->  Hash Anti Join  (cost=0.23..22.41 rows=950 width=49)
+                    ->  Append  (cost=N.NN..NN.NN rows=960 width=49)
+                          ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=N.NN..N.NN rows=10 width=49)
+                          ->  Hash Anti Join  (cost=N.NN..NN.NN rows=950 width=49)
                                 Hash Cond: (a.abbrev = z2.abbrev)
-                                ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=0.00..10.00 rows=1000 width=49)
-                                ->  Hash  (cost=0.10..0.10 rows=10 width=32)
-                                      ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=0.00..0.10 rows=10 width=32)
+                                ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=N.NN..NN.NN rows=1000 width=49)
+                                ->  Hash  (cost=N.NN..N.NN rows=10 width=32)
+                                      ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=N.NN..N.NN rows=10 width=32)
  ok 
 ----
  t
@@ -341,44 +341,44 @@ Aggregate  (cost=139.22..139.23 rows=1 width=1)
 
 -- Let's check the non-default timezone abbreviation sets, too
 set timezone_abbreviations = 'Australia';
-select count(distinct utc_offset) >= NN as ok from pg_timezone_abbrevs;
+select count(distinct utc_offset) >= 24 as ok from pg_timezone_abbrevs;
 INFO:  duration: N ms  plan:
-Query Text: select count(distinct utc_offset) >= NN as ok from pg_timezone_abbrevs;
-Aggregate  (cost=139.22..139.23 rows=1 width=1)
-  ->  Sort  (cost=134.42..136.82 rows=960 width=16)
+Query Text: select count(distinct utc_offset) >= 24 as ok from pg_timezone_abbrevs;
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=1)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=960 width=16)
         Sort Key: pg_timezone_abbrevs.utc_offset
-        ->  Subquery Scan on pg_timezone_abbrevs  (cost=74.87..86.87 rows=960 width=16)
-              ->  Sort  (cost=74.87..77.27 rows=960 width=49)
+        ->  Subquery Scan on pg_timezone_abbrevs  (cost=NN.NN..NN.NN rows=960 width=16)
+              ->  Sort  (cost=NN.NN..NN.NN rows=960 width=49)
                     Sort Key: z.abbrev
-                    ->  Append  (cost=0.00..27.31 rows=960 width=49)
-                          ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=0.00..0.10 rows=10 width=49)
-                          ->  Hash Anti Join  (cost=0.23..22.41 rows=950 width=49)
+                    ->  Append  (cost=N.NN..NN.NN rows=960 width=49)
+                          ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=N.NN..N.NN rows=10 width=49)
+                          ->  Hash Anti Join  (cost=N.NN..NN.NN rows=950 width=49)
                                 Hash Cond: (a.abbrev = z2.abbrev)
-                                ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=0.00..10.00 rows=1000 width=49)
-                                ->  Hash  (cost=0.10..0.10 rows=10 width=32)
-                                      ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=0.00..0.10 rows=10 width=32)
+                                ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=N.NN..NN.NN rows=1000 width=49)
+                                ->  Hash  (cost=N.NN..N.NN rows=10 width=32)
+                                      ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=N.NN..N.NN rows=10 width=32)
  ok 
 ----
  t
 (1 row)
 
 set timezone_abbreviations = 'India';
-select count(distinct utc_offset) >= NN as ok from pg_timezone_abbrevs;
+select count(distinct utc_offset) >= 24 as ok from pg_timezone_abbrevs;
 INFO:  duration: N ms  plan:
-Query Text: select count(distinct utc_offset) >= NN as ok from pg_timezone_abbrevs;
-Aggregate  (cost=139.22..139.23 rows=1 width=1)
-  ->  Sort  (cost=134.42..136.82 rows=960 width=16)
+Query Text: select count(distinct utc_offset) >= 24 as ok from pg_timezone_abbrevs;
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=1)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=960 width=16)
         Sort Key: pg_timezone_abbrevs.utc_offset
-        ->  Subquery Scan on pg_timezone_abbrevs  (cost=74.87..86.87 rows=960 width=16)
-              ->  Sort  (cost=74.87..77.27 rows=960 width=49)
+        ->  Subquery Scan on pg_timezone_abbrevs  (cost=NN.NN..NN.NN rows=960 width=16)
+              ->  Sort  (cost=NN.NN..NN.NN rows=960 width=49)
                     Sort Key: z.abbrev
-                    ->  Append  (cost=0.00..27.31 rows=960 width=49)
-                          ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=0.00..0.10 rows=10 width=49)
-                          ->  Hash Anti Join  (cost=0.23..22.41 rows=950 width=49)
+                    ->  Append  (cost=N.NN..NN.NN rows=960 width=49)
+                          ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=N.NN..N.NN rows=10 width=49)
+                          ->  Hash Anti Join  (cost=N.NN..NN.NN rows=950 width=49)
                                 Hash Cond: (a.abbrev = z2.abbrev)
-                                ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=0.00..10.00 rows=1000 width=49)
-                                ->  Hash  (cost=0.10..0.10 rows=10 width=32)
-                                      ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=0.00..0.10 rows=10 width=32)
+                                ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=N.NN..NN.NN rows=1000 width=49)
+                                ->  Hash  (cost=N.NN..N.NN rows=10 width=32)
+                                      ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=N.NN..N.NN rows=10 width=32)
  ok 
 ----
  t
@@ -389,15 +389,15 @@ Aggregate  (cost=139.22..139.23 rows=1 width=1)
 select * from pg_timezone_abbrevs where abbrev = 'LMT';
 INFO:  duration: N ms  plan:
 Query Text: select * from pg_timezone_abbrevs where abbrev = 'LMT';
-Sort  (cost=13.33..13.33 rows=2 width=49)
+Sort  (cost=NN.NN..NN.NN rows=2 width=49)
   Sort Key: z.abbrev
-  ->  Append  (cost=0.00..13.32 rows=2 width=49)
-        ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=0.00..0.13 rows=1 width=49)
+  ->  Append  (cost=N.NN..NN.NN rows=2 width=49)
+        ->  Function Scan on pg_timezone_abbrevs_zone z  (cost=N.NN..N.NN rows=1 width=49)
               Filter: (abbrev = 'LMT'::text)
-        ->  Nested Loop Anti Join  (cost=0.01..13.18 rows=1 width=49)
-              ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=0.00..12.50 rows=5 width=49)
+        ->  Nested Loop Anti Join  (cost=N.NN..NN.NN rows=1 width=49)
+              ->  Function Scan on pg_timezone_abbrevs_abbrevs a  (cost=N.NN..NN.NN rows=5 width=49)
                     Filter: (abbrev = 'LMT'::text)
-              ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=0.00..0.13 rows=1 width=32)
+              ->  Function Scan on pg_timezone_abbrevs_zone z2  (cost=N.NN..N.NN rows=1 width=32)
                     Filter: (abbrev = 'LMT'::text)
  abbrev |          utc_offset           | is_dst 
 --------+-------------------------------+--------

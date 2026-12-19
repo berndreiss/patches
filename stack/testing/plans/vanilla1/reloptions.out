@@ -1,11 +1,11 @@
 -- Simple create
 CREATE TABLE reloptions_test(i INT) WITH (FiLLFaCToR=30,
-	autovacuum_enabled = false, autovacuum_analyze_scale_factor = N.2);
+	autovacuum_enabled = false, autovacuum_analyze_scale_factor = 0.2);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49308'::oid)
                                   reloptions                                  
 ------------------------------------------------------------------------------
  {fillfactor=30,autovacuum_enabled=false,autovacuum_analyze_scale_factor=0.2}
@@ -21,7 +21,7 @@ DETAIL:  Valid values are between "10" and "100".
 CREATE TABLE reloptions_test2(i INT) WITH (autovacuum_analyze_scale_factor = -10.0);
 ERROR:  value -10.0 out of bounds for option "autovacuum_analyze_scale_factor"
 DETAIL:  Valid values are between "0.000000" and "100.000000".
-CREATE TABLE reloptions_test2(i INT) WITH (autovacuum_analyze_scale_factor = NNN.0);
+CREATE TABLE reloptions_test2(i INT) WITH (autovacuum_analyze_scale_factor = 110.0);
 ERROR:  value 110.0 out of bounds for option "autovacuum_analyze_scale_factor"
 DETAIL:  Valid values are between "0.000000" and "100.000000".
 -- Fail when option and namespace do not exist
@@ -55,12 +55,12 @@ CREATE TABLE reloptions_test2(i INT) WITH (fillfactor);
 ERROR:  invalid value for integer option "fillfactor": true
 -- Simple ALTER TABLE
 ALTER TABLE reloptions_test SET (fillfactor=31,
-	autovacuum_analyze_scale_factor = N.3);
+	autovacuum_analyze_scale_factor = 0.3);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49308'::oid)
                                   reloptions                                  
 ------------------------------------------------------------------------------
  {autovacuum_enabled=false,fillfactor=31,autovacuum_analyze_scale_factor=0.3}
@@ -71,8 +71,8 @@ ALTER TABLE reloptions_test SET (autovacuum_enabled, fillfactor=32);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49308'::oid)
                                  reloptions                                  
 -----------------------------------------------------------------------------
  {autovacuum_analyze_scale_factor=0.3,autovacuum_enabled=true,fillfactor=32}
@@ -83,8 +83,8 @@ ALTER TABLE reloptions_test RESET (fillfactor);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49308'::oid)
                           reloptions                           
 ---------------------------------------------------------------
  {autovacuum_analyze_scale_factor=0.3,autovacuum_enabled=true}
@@ -98,8 +98,8 @@ SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass AND
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass AND
        reloptions IS NULL;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49308'::oid)
   Filter: (reloptions IS NULL)
  reloptions 
 ------------
@@ -117,15 +117,15 @@ INFO:  duration: N ms  plan:
 Query Text: UPDATE pg_class
 	SET reloptions = '{fillfactor=13,autovacuum_enabled=false,illegal_option=4}'
 	WHERE oid = 'reloptions_test'::regclass;
-Update on pg_class  (cost=0.28..8.30 rows=0 width=0)
-  ->  Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=38)
-        Index Cond: (oid = 'NN'::oid)
+Update on pg_class  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=38)
+        Index Cond: (oid = '49308'::oid)
 ALTER TABLE reloptions_test RESET (illegal_option);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49308'::oid)
                 reloptions                
 ------------------------------------------
  {fillfactor=13,autovacuum_enabled=false}
@@ -138,8 +138,8 @@ CREATE TABLE reloptions_test(i INT) WITH (vacuum_truncate);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49311'::oid)
        reloptions       
 ------------------------
  {vacuum_truncate=true}
@@ -150,8 +150,8 @@ CREATE TABLE reloptions_test(i INT) WITH (vacuum_truncate=FaLS);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49314'::oid)
        reloptions       
 ------------------------
  {vacuum_truncate=fals}
@@ -166,8 +166,8 @@ CREATE TEMP TABLE reloptions_test(i INT NOT NULL, j text)
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49319'::oid)
                     reloptions                    
 --------------------------------------------------
  {vacuum_truncate=false,autovacuum_enabled=false}
@@ -178,10 +178,10 @@ ERROR:  null value in column "i" of relation "reloptions_test" violates not-null
 DETAIL:  Failing row contains (null, null).
 -- Do an aggressive vacuum to prevent page-skipping.
 VACUUM (FREEZE, DISABLE_PAGE_SKIPPING) reloptions_test;
-SELECT pg_relation_size('reloptions_test') > N;
+SELECT pg_relation_size('reloptions_test') > 0;
 INFO:  duration: N ms  plan:
-Query Text: SELECT pg_relation_size('reloptions_test') > N;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Query Text: SELECT pg_relation_size('reloptions_test') > 0;
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -194,11 +194,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid =
 	(SELECT reltoastrelid FROM pg_class
 	WHERE oid = 'reloptions_test'::regclass);
-Index Scan using pg_class_oid_index on pg_class  (cost=8.58..16.59 rows=1 width=49)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..NN.NN rows=1 width=49)
   Index Cond: (oid = (InitPlan expr_1).col1)
   InitPlan expr_1
-    ->  Index Scan using pg_class_oid_index on pg_class pg_class_1  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: (oid = 'NN'::oid)
+    ->  Index Scan using pg_class_oid_index on pg_class pg_class_1  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: (oid = '49319'::oid)
        reloptions        
 -------------------------
  {vacuum_truncate=false}
@@ -208,8 +208,8 @@ ALTER TABLE reloptions_test RESET (vacuum_truncate);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49319'::oid)
          reloptions         
 ----------------------------
  {autovacuum_enabled=false}
@@ -220,10 +220,10 @@ ERROR:  null value in column "i" of relation "reloptions_test" violates not-null
 DETAIL:  Failing row contains (null, null).
 -- Do an aggressive vacuum to prevent page-skipping.
 VACUUM (FREEZE, DISABLE_PAGE_SKIPPING) reloptions_test;
-SELECT pg_relation_size('reloptions_test') = N;
+SELECT pg_relation_size('reloptions_test') = 0;
 INFO:  duration: N ms  plan:
-Query Text: SELECT pg_relation_size('reloptions_test') = N;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Query Text: SELECT pg_relation_size('reloptions_test') = 0;
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -232,30 +232,30 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 -- Test toast.* options
 DROP TABLE reloptions_test;
 CREATE TABLE reloptions_test (s VARCHAR)
-	WITH (toast.autovacuum_vacuum_cost_delay = NN);
+	WITH (toast.autovacuum_vacuum_cost_delay = 23);
 SELECT reltoastrelid as toast_oid
 	FROM pg_class WHERE oid = 'reloptions_test'::regclass \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT reltoastrelid as toast_oid
 	FROM pg_class WHERE oid = 'reloptions_test'::regclass 
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+  Index Cond: (oid = '49325'::oid)
 SELECT reloptions FROM pg_class WHERE oid = :toast_oid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT reloptions FROM pg_class WHERE oid = NNNNN;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Query Text: SELECT reloptions FROM pg_class WHERE oid = 49328;
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49328'::oid)
             reloptions             
 -----------------------------------
  {autovacuum_vacuum_cost_delay=23}
 (1 row)
 
-ALTER TABLE reloptions_test SET (toast.autovacuum_vacuum_cost_delay = NN);
+ALTER TABLE reloptions_test SET (toast.autovacuum_vacuum_cost_delay = 24);
 SELECT reloptions FROM pg_class WHERE oid = :toast_oid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT reloptions FROM pg_class WHERE oid = NNNNN;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Query Text: SELECT reloptions FROM pg_class WHERE oid = 49328;
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49328'::oid)
             reloptions             
 -----------------------------------
  {autovacuum_vacuum_cost_delay=24}
@@ -264,16 +264,16 @@ Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=4
 ALTER TABLE reloptions_test RESET (toast.autovacuum_vacuum_cost_delay);
 SELECT reloptions FROM pg_class WHERE oid = :toast_oid;
 INFO:  duration: N ms  plan:
-Query Text: SELECT reloptions FROM pg_class WHERE oid = NNNNN;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Query Text: SELECT reloptions FROM pg_class WHERE oid = 49328;
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49328'::oid)
  reloptions 
 ------------
  
 (1 row)
 
 -- Fail on non-existent options in toast namespace
-CREATE TABLE reloptions_test2 (i int) WITH (toast.not_existing_option = NN);
+CREATE TABLE reloptions_test2 (i int) WITH (toast.not_existing_option = 42);
 ERROR:  unrecognized parameter "not_existing_option"
 -- Test toast_value_type.
 CREATE TABLE reloptions_test2 (s VARCHAR) WITH (toast.toast_value_type = 'oid');
@@ -285,8 +285,8 @@ CREATE TABLE reloptions_test2 (s VARCHAR) WITH (toast_value_type = 'oid');
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test2'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test2'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49336'::oid)
        reloptions       
 ------------------------
  {toast_value_type=oid}
@@ -304,10 +304,10 @@ Query Text: SELECT a.atttypid::regtype AS chunk_id_type
   FROM pg_class AS c, pg_attribute AS a
   WHERE c.oid = 'reloptions_test2'::regclass AND
         a.attrelid = c.reltoastrelid AND a.attname = 'chunk_id';
-Nested Loop  (cost=0.57..16.65 rows=1 width=4)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.30 rows=1 width=4)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Index Scan using pg_attribute_relid_attnam_index on pg_attribute a  (cost=0.29..8.30 rows=1 width=8)
+Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+        Index Cond: (oid = '49336'::oid)
+  ->  Index Scan using pg_attribute_relid_attnam_index on pg_attribute a  (cost=N.NN..N.NN rows=1 width=8)
         Index Cond: ((attrelid = c.reltoastrelid) AND (attname = 'chunk_id'::name))
  chunk_id_type 
 ---------------
@@ -327,13 +327,13 @@ HINT:  Specify storage parameters for its leaf partitions instead.
 -- Mix TOAST & heap
 DROP TABLE reloptions_test;
 CREATE TABLE reloptions_test (s VARCHAR) WITH
-	(toast.autovacuum_vacuum_cost_delay = NN,
-	autovacuum_vacuum_cost_delay = NN, fillfactor = NN);
+	(toast.autovacuum_vacuum_cost_delay = 23,
+	autovacuum_vacuum_cost_delay = 24, fillfactor = 40);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49341'::oid)
                    reloptions                    
 -------------------------------------------------
  {autovacuum_vacuum_cost_delay=24,fillfactor=40}
@@ -344,11 +344,11 @@ SELECT reloptions FROM pg_class WHERE oid = (
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = (
 	SELECT reltoastrelid FROM pg_class WHERE oid = 'reloptions_test'::regclass);
-Index Scan using pg_class_oid_index on pg_class  (cost=8.58..16.59 rows=1 width=49)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..NN.NN rows=1 width=49)
   Index Cond: (oid = (InitPlan expr_1).col1)
   InitPlan expr_1
-    ->  Index Scan using pg_class_oid_index on pg_class pg_class_1  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: (oid = 'NN'::oid)
+    ->  Index Scan using pg_class_oid_index on pg_class pg_class_1  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: (oid = '49341'::oid)
             reloptions             
 -----------------------------------
  {autovacuum_vacuum_cost_delay=23}
@@ -361,8 +361,8 @@ CREATE INDEX reloptions_test_idx ON reloptions_test (s) WITH (fillfactor=30);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test_idx'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test_idx'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49346'::oid)
    reloptions    
 -----------------
  {fillfactor=30}
@@ -387,8 +387,8 @@ ALTER INDEX reloptions_test_idx SET (fillfactor=40);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test_idx'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test_idx'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49346'::oid)
    reloptions    
 -----------------
  {fillfactor=40}
@@ -400,8 +400,8 @@ ALTER INDEX reloptions_test_idx3 SET (fillfactor=40);
 SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test_idx3'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reloptions FROM pg_class WHERE oid = 'reloptions_test_idx3'::regclass;
-Index Scan using pg_class_oid_index on pg_class  (cost=0.28..8.30 rows=1 width=49)
-  Index Cond: (oid = 'NN'::oid)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=49)
+  Index Cond: (oid = '49347'::oid)
    reloptions    
 -----------------
  {fillfactor=40}

@@ -5,8 +5,8 @@
 SELECT generate_series(1, 3);
 INFO:  duration: N ms  plan:
 Query Text: SELECT generate_series(1, 3);
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series 
 -----------------
                1
@@ -18,8 +18,8 @@ ProjectSet  (cost=0.00..0.03 rows=3 width=4)
 SELECT generate_series(1, 3), generate_series(3,5);
 INFO:  duration: N ms  plan:
 Query Text: SELECT generate_series(1, 3), generate_series(3,5);
-ProjectSet  (cost=0.00..0.04 rows=3 width=8)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=8)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series | generate_series 
 -----------------+-----------------
                1 |               3
@@ -31,8 +31,8 @@ ProjectSet  (cost=0.00..0.04 rows=3 width=8)
 SELECT generate_series(1, 2), generate_series(1,4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT generate_series(1, 2), generate_series(1,4);
-ProjectSet  (cost=0.00..0.04 rows=4 width=8)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=4 width=8)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series | generate_series 
 -----------------+-----------------
                1 |               1
@@ -45,9 +45,9 @@ ProjectSet  (cost=0.00..0.04 rows=4 width=8)
 SELECT generate_series(1, generate_series(1, 3));
 INFO:  duration: N ms  plan:
 Query Text: SELECT generate_series(1, generate_series(1, 3));
-ProjectSet  (cost=0.00..15.06 rows=3000 width=4)
-  ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..NN.NN rows=3000 width=4)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series 
 -----------------
                1
@@ -67,9 +67,9 @@ LINE 1: SELECT * FROM generate_series(1, generate_series(1, 3));
 SELECT generate_series(generate_series(1,3), generate_series(2, 4));
 INFO:  duration: N ms  plan:
 Query Text: SELECT generate_series(generate_series(1,3), generate_series(2, 4));
-ProjectSet  (cost=0.00..15.07 rows=3000 width=4)
-  ->  ProjectSet  (cost=0.00..0.04 rows=3 width=8)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..NN.NN rows=3000 width=4)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=8)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series 
 -----------------
                1
@@ -86,9 +86,9 @@ SELECT generate_series(1, generate_series(1, 3)), generate_series(2, 4);
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 SELECT generate_series(1, generate_series(1, 3)), generate_series(2, 4);
-ProjectSet  (cost=0.00..15.07 rows=3000 width=8)
-  ->  ProjectSet  (cost=0.00..0.04 rows=3 width=8)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..NN.NN rows=3000 width=8)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=8)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
                                    QUERY PLAN                                   
 --------------------------------------------------------------------------------
  ProjectSet
@@ -101,9 +101,9 @@ ProjectSet  (cost=0.00..15.07 rows=3000 width=8)
 SELECT generate_series(1, generate_series(1, 3)), generate_series(2, 4);
 INFO:  duration: N ms  plan:
 Query Text: SELECT generate_series(1, generate_series(1, 3)), generate_series(2, 4);
-ProjectSet  (cost=0.00..15.07 rows=3000 width=8)
-  ->  ProjectSet  (cost=0.00..0.04 rows=3 width=8)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..NN.NN rows=3000 width=8)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=8)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series | generate_series 
 -----------------+-----------------
                1 |               2
@@ -118,16 +118,16 @@ CREATE TABLE few(id int, dataa text, datab text);
 INSERT INTO few VALUES(1, 'a', 'foo'),(2, 'a', 'bar'),(3, 'b', 'bar');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO few VALUES(1, 'a', 'foo'),(2, 'a', 'bar'),(3, 'b', 'bar');
-Insert on few  (cost=0.00..0.04 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=68)
+Insert on few  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=68)
 -- SRF with a provably-dummy relation
 explain (verbose, costs off)
 SELECT unnest(ARRAY[1, 2]) FROM few WHERE false;
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 SELECT unnest(ARRAY[1, 2]) FROM few WHERE false;
-ProjectSet  (cost=0.00..0.00 rows=0 width=4)
-  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=0 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=0 width=0)
         Replaces: Scan on few
         One-Time Filter: false
               QUERY PLAN              
@@ -142,8 +142,8 @@ ProjectSet  (cost=0.00..0.00 rows=0 width=4)
 SELECT unnest(ARRAY[1, 2]) FROM few WHERE false;
 INFO:  duration: N ms  plan:
 Query Text: SELECT unnest(ARRAY[1, 2]) FROM few WHERE false;
-ProjectSet  (cost=0.00..0.00 rows=0 width=4)
-  ->  Result  (cost=0.00..0.00 rows=0 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=0 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=0 width=0)
         Replaces: Scan on few
         One-Time Filter: false
  unnest 
@@ -158,7 +158,7 @@ INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 SELECT * FROM few f1,
   (SELECT unnest(ARRAY[1,2]) FROM few f2 WHERE false OFFSET 0) ss;
-Result  (cost=0.00..0.00 rows=0 width=68)
+Result  (cost=N.NN..N.NN rows=0 width=68)
   Replaces: Join on f1, ss
   One-Time Filter: false
                    QUERY PLAN                   
@@ -174,7 +174,7 @@ SELECT * FROM few f1,
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM few f1,
   (SELECT unnest(ARRAY[1,2]) FROM few f2 WHERE false OFFSET 0) ss;
-Result  (cost=0.00..0.00 rows=0 width=68)
+Result  (cost=N.NN..N.NN rows=0 width=68)
   Replaces: Join on f1, ss
   One-Time Filter: false
  id | dataa | datab | unnest 
@@ -185,10 +185,10 @@ Result  (cost=0.00..0.00 rows=0 width=68)
 SELECT few.id, generate_series(1,3) g FROM few ORDER BY id DESC;
 INFO:  duration: N ms  plan:
 Query Text: SELECT few.id, generate_series(1,3) g FROM few ORDER BY id DESC;
-ProjectSet  (cost=59.86..81.11 rows=2550 width=8)
-  ->  Sort  (cost=59.86..61.98 rows=850 width=4)
+ProjectSet  (cost=NN.NN..NN.NN rows=2550 width=8)
+  ->  Sort  (cost=NN.NN..NN.NN rows=850 width=4)
         Sort Key: id DESC
-        ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=4)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=4)
  id | g 
 ----+---
   3 | 1
@@ -206,10 +206,10 @@ ProjectSet  (cost=59.86..81.11 rows=2550 width=8)
 SELECT few.id, generate_series(1,3) g FROM few ORDER BY id, g DESC;
 INFO:  duration: N ms  plan:
 Query Text: SELECT few.id, generate_series(1,3) g FROM few ORDER BY id, g DESC;
-Sort  (cost=181.91..188.28 rows=2550 width=8)
+Sort  (cost=NNN.NN..NNN.NN rows=2550 width=8)
   Sort Key: id, (generate_series(1, 3)) DESC
-  ->  ProjectSet  (cost=0.00..37.62 rows=2550 width=8)
-        ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=4)
+  ->  ProjectSet  (cost=N.NN..NN.NN rows=2550 width=8)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=4)
  id | g 
 ----+---
   1 | 3
@@ -226,10 +226,10 @@ Sort  (cost=181.91..188.28 rows=2550 width=8)
 SELECT few.id, generate_series(1,3) g FROM few ORDER BY id, generate_series(1,3) DESC;
 INFO:  duration: N ms  plan:
 Query Text: SELECT few.id, generate_series(1,3) g FROM few ORDER BY id, generate_series(1,3) DESC;
-Sort  (cost=181.91..188.28 rows=2550 width=8)
+Sort  (cost=NNN.NN..NNN.NN rows=2550 width=8)
   Sort Key: id, (generate_series(1, 3)) DESC
-  ->  ProjectSet  (cost=0.00..37.62 rows=2550 width=8)
-        ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=4)
+  ->  ProjectSet  (cost=N.NN..NN.NN rows=2550 width=8)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=4)
  id | g 
 ----+---
   1 | 3
@@ -247,10 +247,10 @@ Sort  (cost=181.91..188.28 rows=2550 width=8)
 SELECT few.id FROM few ORDER BY id, generate_series(1,3) DESC;
 INFO:  duration: N ms  plan:
 Query Text: SELECT few.id FROM few ORDER BY id, generate_series(1,3) DESC;
-Sort  (cost=181.91..188.28 rows=2550 width=8)
+Sort  (cost=NNN.NN..NNN.NN rows=2550 width=8)
   Sort Key: id, (generate_series(1, 3)) DESC
-  ->  ProjectSet  (cost=0.00..37.62 rows=2550 width=8)
-        ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=4)
+  ->  ProjectSet  (cost=N.NN..NN.NN rows=2550 width=8)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=4)
  id 
 ----
   1
@@ -266,16 +266,16 @@ Sort  (cost=181.91..188.28 rows=2550 width=8)
 
 -- SRFs are computed after aggregation
 SET enable_hashagg TO 0; -- stable output order
-SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = N GROUP BY few.dataa;
+SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = 1 GROUP BY few.dataa;
 INFO:  duration: N ms  plan:
-Query Text: SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = N GROUP BY few.dataa;
-ProjectSet  (cost=20.66..20.85 rows=12 width=52)
-  ->  GroupAggregate  (cost=20.66..20.76 rows=4 width=48)
+Query Text: SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = 1 GROUP BY few.dataa;
+ProjectSet  (cost=NN.NN..NN.NN rows=12 width=52)
+  ->  GroupAggregate  (cost=NN.NN..NN.NN rows=4 width=48)
         Group Key: dataa
-        ->  Sort  (cost=20.66..20.68 rows=4 width=36)
+        ->  Sort  (cost=NN.NN..NN.NN rows=4 width=36)
               Sort Key: dataa
-              ->  Seq Scan on few  (cost=0.00..20.62 rows=4 width=36)
-                    Filter: (id = N)
+              ->  Seq Scan on few  (cost=N.NN..NN.NN rows=4 width=36)
+                    Filter: (id = 1)
  dataa | count | min | max | unnest 
 -------+-------+-----+-----+--------
  a     |     1 |   1 |   1 |      1
@@ -284,32 +284,32 @@ ProjectSet  (cost=20.66..20.85 rows=12 width=52)
 (3 rows)
 
 -- unless referenced in GROUP BY clause
-SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = N GROUP BY few.dataa, unnest('{1,1,3}'::int[]);
+SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = 1 GROUP BY few.dataa, unnest('{1,1,3}'::int[]);
 INFO:  duration: N ms  plan:
-Query Text: SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = N GROUP BY few.dataa, unnest('{1,1,3}'::int[]);
-GroupAggregate  (cost=20.93..21.26 rows=12 width=52)
+Query Text: SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = 1 GROUP BY few.dataa, unnest('{1,1,3}'::int[]);
+GroupAggregate  (cost=NN.NN..NN.NN rows=12 width=52)
   Group Key: dataa, (unnest('{1,1,3}'::integer[]))
-  ->  Sort  (cost=20.93..20.96 rows=12 width=40)
+  ->  Sort  (cost=NN.NN..NN.NN rows=12 width=40)
         Sort Key: dataa, (unnest('{1,1,3}'::integer[]))
-        ->  ProjectSet  (cost=0.00..20.71 rows=12 width=40)
-              ->  Seq Scan on few  (cost=0.00..20.62 rows=4 width=36)
-                    Filter: (id = N)
+        ->  ProjectSet  (cost=N.NN..NN.NN rows=12 width=40)
+              ->  Seq Scan on few  (cost=N.NN..NN.NN rows=4 width=36)
+                    Filter: (id = 1)
  dataa | count | min | max | unnest 
 -------+-------+-----+-----+--------
  a     |     2 |   1 |   1 |      1
  a     |     1 |   1 |   1 |      3
 (2 rows)
 
-SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = N GROUP BY few.dataa, 5;
+SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = 1 GROUP BY few.dataa, 5;
 INFO:  duration: N ms  plan:
-Query Text: SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = N GROUP BY few.dataa, 5;
-GroupAggregate  (cost=20.93..21.26 rows=12 width=52)
+Query Text: SELECT few.dataa, count(*), min(id), max(id), unnest('{1,1,3}'::int[]) FROM few WHERE few.id = 1 GROUP BY few.dataa, 5;
+GroupAggregate  (cost=NN.NN..NN.NN rows=12 width=52)
   Group Key: dataa, (unnest('{1,1,3}'::integer[]))
-  ->  Sort  (cost=20.93..20.96 rows=12 width=40)
+  ->  Sort  (cost=NN.NN..NN.NN rows=12 width=40)
         Sort Key: dataa, (unnest('{1,1,3}'::integer[]))
-        ->  ProjectSet  (cost=0.00..20.71 rows=12 width=40)
-              ->  Seq Scan on few  (cost=0.00..20.62 rows=4 width=36)
-                    Filter: (id = N)
+        ->  ProjectSet  (cost=N.NN..NN.NN rows=12 width=40)
+              ->  Seq Scan on few  (cost=N.NN..NN.NN rows=4 width=36)
+                    Filter: (id = 1)
  dataa | count | min | max | unnest 
 -------+-------+-----+-----+--------
  a     |     2 |   1 |   1 |      1
@@ -318,27 +318,27 @@ GroupAggregate  (cost=20.93..21.26 rows=12 width=52)
 
 RESET enable_hashagg;
 -- check HAVING works when GROUP BY does [not] reference SRF output
-SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1 HAVING count(*) > N;
+SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1 HAVING count(*) > 1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1 HAVING count(*) > N;
-ProjectSet  (cost=22.75..26.09 rows=67 width=44)
-  ->  HashAggregate  (cost=22.75..25.25 rows=67 width=40)
+Query Text: SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1 HAVING count(*) > 1;
+ProjectSet  (cost=NN.NN..NN.NN rows=67 width=44)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=67 width=40)
         Group Key: dataa
-        Filter: (count(*) > N)
-        ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=32)
+        Filter: (count(*) > 1)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=32)
  dataa | generate_series | count 
 -------+-----------------+-------
  a     |               1 |     2
 (1 row)
 
-SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1, 2 HAVING count(*) > N;
+SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1, 2 HAVING count(*) > 1;
 INFO:  duration: N ms  plan:
-Query Text: SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1, 2 HAVING count(*) > N;
-HashAggregate  (cost=35.50..38.17 rows=67 width=44)
+Query Text: SELECT dataa, generate_series(1,1), count(*) FROM few GROUP BY 1, 2 HAVING count(*) > 1;
+HashAggregate  (cost=NN.NN..NN.NN rows=67 width=44)
   Group Key: dataa, generate_series(1, 1)
-  Filter: (count(*) > N)
-  ->  ProjectSet  (cost=0.00..29.12 rows=850 width=36)
-        ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=32)
+  Filter: (count(*) > 1)
+  ->  ProjectSet  (cost=N.NN..NN.NN rows=850 width=36)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=32)
  dataa | generate_series | count 
 -------+-----------------+-------
  a     |               1 |     2
@@ -348,10 +348,10 @@ HashAggregate  (cost=35.50..38.17 rows=67 width=44)
 SELECT few.dataa, count(*) FROM few WHERE dataa = 'a' GROUP BY few.dataa ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT few.dataa, count(*) FROM few WHERE dataa = 'a' GROUP BY few.dataa ORDER BY 2;
-Sort  (cost=20.66..20.66 rows=1 width=40)
+Sort  (cost=NN.NN..NN.NN rows=1 width=40)
   Sort Key: (count(*))
-  ->  GroupAggregate  (cost=0.00..20.65 rows=1 width=40)
-        ->  Seq Scan on few  (cost=0.00..20.62 rows=4 width=32)
+  ->  GroupAggregate  (cost=N.NN..NN.NN rows=1 width=40)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=4 width=32)
               Filter: (dataa = 'a'::text)
  dataa | count 
 -------+-------
@@ -361,12 +361,12 @@ Sort  (cost=20.66..20.66 rows=1 width=40)
 SELECT few.dataa, count(*) FROM few WHERE dataa = 'a' GROUP BY few.dataa, unnest('{1,1,3}'::int[]) ORDER BY 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT few.dataa, count(*) FROM few WHERE dataa = 'a' GROUP BY few.dataa, unnest('{1,1,3}'::int[]) ORDER BY 2;
-Sort  (cost=20.84..20.84 rows=3 width=44)
+Sort  (cost=NN.NN..NN.NN rows=3 width=44)
   Sort Key: (count(*))
-  ->  HashAggregate  (cost=20.78..20.81 rows=3 width=44)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=3 width=44)
         Group Key: unnest('{1,1,3}'::integer[])
-        ->  ProjectSet  (cost=0.00..20.71 rows=12 width=36)
-              ->  Seq Scan on few  (cost=0.00..20.62 rows=4 width=32)
+        ->  ProjectSet  (cost=N.NN..NN.NN rows=12 width=36)
+              ->  Seq Scan on few  (cost=N.NN..NN.NN rows=4 width=32)
                     Filter: (dataa = 'a'::text)
  dataa | count 
 -------+-------
@@ -375,9 +375,9 @@ Sort  (cost=20.84..20.84 rows=3 width=44)
 (2 rows)
 
 -- SRFs are not allowed if they'd need to be conditionally executed
-SELECT q1, case when qN > N then generate_series(1,3) else 0 end FROM int8_tbl;
+SELECT q1, case when q1 > 0 then generate_series(1,3) else 0 end FROM int8_tbl;
 ERROR:  set-returning functions are not allowed in CASE
-LINE 1: SELECT q1, case when qN > N then generate_series(1,3) else 0...
+LINE 1: SELECT q1, case when q1 > 0 then generate_series(1,3) else 0...
                                          ^
 HINT:  You might be able to move the set-returning function into a LATERAL FROM item.
 SELECT q1, coalesce(generate_series(1,3), 0) FROM int8_tbl;
@@ -392,32 +392,32 @@ LINE 1: SELECT min(generate_series(1, 3)) FROM few;
                    ^
 HINT:  You might be able to move the set-returning function into a LATERAL FROM item.
 -- ... unless they're within a sub-select
-SELECT sum((N = ANY(SELECT generate_series(1,4)))::int);
+SELECT sum((3 = ANY(SELECT generate_series(1,4)))::int);
 INFO:  duration: N ms  plan:
-Query Text: SELECT sum((N = ANY(SELECT generate_series(1,4)))::int);
-Aggregate  (cost=0.07..0.07 rows=1 width=8)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Query Text: SELECT sum((3 = ANY(SELECT generate_series(1,4)))::int);
+Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
   SubPlan any_1
-    ->  ProjectSet  (cost=0.00..0.04 rows=4 width=4)
-          ->  Result  (cost=0.00..0.01 rows=1 width=0)
+    ->  ProjectSet  (cost=N.NN..N.NN rows=4 width=4)
+          ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  sum 
 -----
    1
 (1 row)
 
-SELECT sum((N = ANY(SELECT lag(x) over(order by x)
+SELECT sum((3 = ANY(SELECT lag(x) over(order by x)
                     FROM generate_series(1,4) x))::int);
 INFO:  duration: N ms  plan:
-Query Text: SELECT sum((N = ANY(SELECT lag(x) over(order by x)
+Query Text: SELECT sum((3 = ANY(SELECT lag(x) over(order by x)
                     FROM generate_series(1,4) x))::int);
-Aggregate  (cost=0.18..0.19 rows=1 width=8)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
   SubPlan any_1
-    ->  WindowAgg  (cost=0.10..0.15 rows=4 width=8)
+    ->  WindowAgg  (cost=N.NN..N.NN rows=4 width=8)
           Window: w1 AS (ORDER BY x.x)
-          ->  Sort  (cost=0.08..0.09 rows=4 width=4)
+          ->  Sort  (cost=N.NN..N.NN rows=4 width=4)
                 Sort Key: x.x
-                ->  Function Scan on generate_series x  (cost=0.00..0.04 rows=4 width=4)
+                ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=4 width=4)
  sum 
 -----
    1
@@ -447,10 +447,10 @@ LINE 2:                      AND generate_series(1, 3) FOLLOWING) FR...
 SELECT id,lag(id) OVER(), count(*) OVER(), generate_series(1,3) FROM few;
 INFO:  duration: N ms  plan:
 Query Text: SELECT id,lag(id) OVER(), count(*) OVER(), generate_series(1,3) FROM few;
-ProjectSet  (cost=31.21..50.38 rows=2550 width=20)
-  ->  WindowAgg  (cost=31.21..31.25 rows=850 width=16)
+ProjectSet  (cost=NN.NN..NN.NN rows=2550 width=20)
+  ->  WindowAgg  (cost=NN.NN..NN.NN rows=850 width=16)
         Window: w1 AS ()
-        ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=4)
+        ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=4)
  id | lag | count | generate_series 
 ----+-----+-------+-----------------
   1 |     |     3 |               1
@@ -468,12 +468,12 @@ ProjectSet  (cost=31.21..50.38 rows=2550 width=20)
 SELECT few.dataa, count(*), min(id), max(id), generate_series(1,3) FROM few GROUP BY few.dataa ORDER BY 5, 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT few.dataa, count(*), min(id), max(id), generate_series(1,3) FROM few GROUP BY few.dataa ORDER BY 5, 1;
-Sort  (cost=61.19..62.69 rows=600 width=52)
+Sort  (cost=NN.NN..NN.NN rows=600 width=52)
   Sort Key: (generate_series(1, 3)), dataa
-  ->  ProjectSet  (cost=27.00..33.50 rows=600 width=52)
-        ->  HashAggregate  (cost=27.00..29.00 rows=200 width=48)
+  ->  ProjectSet  (cost=NN.NN..NN.NN rows=600 width=52)
+        ->  HashAggregate  (cost=NN.NN..NN.NN rows=200 width=48)
               Group Key: dataa
-              ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=36)
+              ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=36)
  dataa | count | min | max | generate_series 
 -------+-------+-----+-----+-----------------
  a     |     2 |   1 |   2 |               1
@@ -489,16 +489,16 @@ set enable_hashagg = false;
 SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab);
 INFO:  duration: N ms  plan:
 Query Text: SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab);
-ProjectSet  (cost=59.86..132.62 rows=1202 width=76)
-  ->  GroupAggregate  (cost=59.86..122.10 rows=601 width=72)
+ProjectSet  (cost=NN.NN..NNN.NN rows=1202 width=76)
+  ->  GroupAggregate  (cost=NN.NN..NNN.NN rows=601 width=72)
         Group Key: dataa, datab
         Group Key: dataa
         Group Key: ()
         Sort Key: datab
           Group Key: datab
-        ->  Sort  (cost=59.86..61.98 rows=850 width=64)
+        ->  Sort  (cost=NN.NN..NN.NN rows=850 width=64)
               Sort Key: dataa, datab
-              ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=64)
+              ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=64)
  dataa |  b  | g | count 
 -------+-----+---+-------
  a     | bar | 1 |     1
@@ -522,18 +522,18 @@ ProjectSet  (cost=59.86..132.62 rows=1202 width=76)
 SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab) ORDER BY dataa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab) ORDER BY dataa;
-ProjectSet  (cost=149.84..161.86 rows=1202 width=76)
-  ->  Sort  (cost=149.84..151.34 rows=601 width=72)
+ProjectSet  (cost=NNN.NN..NNN.NN rows=1202 width=76)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=601 width=72)
         Sort Key: dataa
-        ->  GroupAggregate  (cost=59.86..122.10 rows=601 width=72)
+        ->  GroupAggregate  (cost=NN.NN..NNN.NN rows=601 width=72)
               Group Key: dataa, datab
               Group Key: dataa
               Group Key: ()
               Sort Key: datab
                 Group Key: datab
-              ->  Sort  (cost=59.86..61.98 rows=850 width=64)
+              ->  Sort  (cost=NN.NN..NN.NN rows=850 width=64)
                     Sort Key: dataa, datab
-                    ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=64)
+                    ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=64)
  dataa |  b  | g | count 
 -------+-----+---+-------
  a     | bar | 1 |     1
@@ -557,18 +557,18 @@ ProjectSet  (cost=149.84..161.86 rows=1202 width=76)
 SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab) ORDER BY g;
 INFO:  duration: N ms  plan:
 Query Text: SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab) ORDER BY g;
-Sort  (cost=194.11..197.11 rows=1202 width=76)
+Sort  (cost=NNN.NN..NNN.NN rows=1202 width=76)
   Sort Key: (generate_series(1, 2))
-  ->  ProjectSet  (cost=59.86..132.62 rows=1202 width=76)
-        ->  GroupAggregate  (cost=59.86..122.10 rows=601 width=72)
+  ->  ProjectSet  (cost=NN.NN..NNN.NN rows=1202 width=76)
+        ->  GroupAggregate  (cost=NN.NN..NNN.NN rows=601 width=72)
               Group Key: dataa, datab
               Group Key: dataa
               Group Key: ()
               Sort Key: datab
                 Group Key: datab
-              ->  Sort  (cost=59.86..61.98 rows=850 width=64)
+              ->  Sort  (cost=NN.NN..NN.NN rows=850 width=64)
                     Sort Key: dataa, datab
-                    ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=64)
+                    ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=64)
  dataa |  b  | g | count 
 -------+-----+---+-------
  a     | bar | 1 |     1
@@ -592,7 +592,7 @@ Sort  (cost=194.11..197.11 rows=1202 width=76)
 SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab, g);
 INFO:  duration: N ms  plan:
 Query Text: SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab, g);
-GroupAggregate  (cost=124.59..384.81 rows=1803 width=76)
+GroupAggregate  (cost=NNN.NN..NNN.NN rows=1803 width=76)
   Group Key: dataa, datab, (generate_series(1, 2))
   Group Key: dataa, datab
   Group Key: dataa
@@ -603,10 +603,10 @@ GroupAggregate  (cost=124.59..384.81 rows=1803 width=76)
   Sort Key: (generate_series(1, 2)), dataa
     Group Key: (generate_series(1, 2)), dataa
     Group Key: (generate_series(1, 2))
-  ->  Sort  (cost=124.59..128.84 rows=1700 width=68)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=1700 width=68)
         Sort Key: dataa, datab, (generate_series(1, 2))
-        ->  ProjectSet  (cost=0.00..33.38 rows=1700 width=68)
-              ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=64)
+        ->  ProjectSet  (cost=N.NN..NN.NN rows=1700 width=68)
+              ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=64)
  dataa |  b  | g | count 
 -------+-----+---+-------
  a     | bar | 1 |     1
@@ -638,9 +638,9 @@ GroupAggregate  (cost=124.59..384.81 rows=1803 width=76)
 SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab, g) ORDER BY dataa;
 INFO:  duration: N ms  plan:
 Query Text: SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab, g) ORDER BY dataa;
-Sort  (cost=482.32..486.83 rows=1803 width=76)
+Sort  (cost=NNN.NN..NNN.NN rows=1803 width=76)
   Sort Key: dataa
-  ->  GroupAggregate  (cost=124.59..384.81 rows=1803 width=76)
+  ->  GroupAggregate  (cost=NNN.NN..NNN.NN rows=1803 width=76)
         Group Key: dataa, datab, (generate_series(1, 2))
         Group Key: dataa, datab
         Group Key: dataa
@@ -651,10 +651,10 @@ Sort  (cost=482.32..486.83 rows=1803 width=76)
         Sort Key: (generate_series(1, 2)), dataa
           Group Key: (generate_series(1, 2)), dataa
           Group Key: (generate_series(1, 2))
-        ->  Sort  (cost=124.59..128.84 rows=1700 width=68)
+        ->  Sort  (cost=NNN.NN..NNN.NN rows=1700 width=68)
               Sort Key: dataa, datab, (generate_series(1, 2))
-              ->  ProjectSet  (cost=0.00..33.38 rows=1700 width=68)
-                    ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=64)
+              ->  ProjectSet  (cost=N.NN..NN.NN rows=1700 width=68)
+                    ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=64)
  dataa |  b  | g | count 
 -------+-----+---+-------
  a     | foo |   |     2
@@ -686,9 +686,9 @@ Sort  (cost=482.32..486.83 rows=1803 width=76)
 SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab, g) ORDER BY g;
 INFO:  duration: N ms  plan:
 Query Text: SELECT dataa, datab b, generate_series(1,2) g, count(*) FROM few GROUP BY CUBE(dataa, datab, g) ORDER BY g;
-Sort  (cost=482.32..486.83 rows=1803 width=76)
+Sort  (cost=NNN.NN..NNN.NN rows=1803 width=76)
   Sort Key: (generate_series(1, 2))
-  ->  GroupAggregate  (cost=124.59..384.81 rows=1803 width=76)
+  ->  GroupAggregate  (cost=NNN.NN..NNN.NN rows=1803 width=76)
         Group Key: dataa, datab, (generate_series(1, 2))
         Group Key: dataa, datab
         Group Key: dataa
@@ -699,10 +699,10 @@ Sort  (cost=482.32..486.83 rows=1803 width=76)
         Sort Key: (generate_series(1, 2)), dataa
           Group Key: (generate_series(1, 2)), dataa
           Group Key: (generate_series(1, 2))
-        ->  Sort  (cost=124.59..128.84 rows=1700 width=68)
+        ->  Sort  (cost=NNN.NN..NNN.NN rows=1700 width=68)
               Sort Key: dataa, datab, (generate_series(1, 2))
-              ->  ProjectSet  (cost=0.00..33.38 rows=1700 width=68)
-                    ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=64)
+              ->  ProjectSet  (cost=N.NN..NN.NN rows=1700 width=68)
+                    ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=64)
  dataa |  b  | g | count 
 -------+-----+---+-------
  a     | bar | 1 |     1
@@ -738,8 +738,8 @@ select 'foo' as f, generate_series(1,2) as g from few order by 1;
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select 'foo' as f, generate_series(1,2) as g from few order by 1;
-ProjectSet  (cost=0.00..33.38 rows=1700 width=36)
-  ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=32)
+ProjectSet  (cost=N.NN..NN.NN rows=1700 width=36)
+  ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=32)
                   QUERY PLAN                  
 ----------------------------------------------
  ProjectSet
@@ -751,8 +751,8 @@ ProjectSet  (cost=0.00..33.38 rows=1700 width=36)
 select 'foo' as f, generate_series(1,2) as g from few order by 1;
 INFO:  duration: N ms  plan:
 Query Text: select 'foo' as f, generate_series(1,2) as g from few order by 1;
-ProjectSet  (cost=0.00..33.38 rows=1700 width=36)
-  ->  Seq Scan on few  (cost=0.00..18.50 rows=850 width=32)
+ProjectSet  (cost=N.NN..NN.NN rows=1700 width=36)
+  ->  Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=32)
   f  | g 
 -----+---
  foo | 1
@@ -767,18 +767,18 @@ ProjectSet  (cost=0.00..33.38 rows=1700 width=36)
 CREATE TABLE fewmore AS SELECT generate_series(1,3) AS data;
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE fewmore AS SELECT generate_series(1,3) AS data;
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 INSERT INTO fewmore VALUES(generate_series(4,5));
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO fewmore VALUES(generate_series(4,5));
-Insert on fewmore  (cost=0.00..0.03 rows=0 width=0)
-  ->  ProjectSet  (cost=0.00..0.03 rows=2 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Insert on fewmore  (cost=N.NN..N.NN rows=0 width=0)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=2 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 SELECT * FROM fewmore;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM fewmore;
-Seq Scan on fewmore  (cost=0.00..35.50 rows=2550 width=4)
+Seq Scan on fewmore  (cost=N.NN..NN.NN rows=2550 width=4)
  data 
 ------
     1
@@ -807,9 +807,9 @@ LINE 1: VALUES(1, generate_series(1,2));
 SELECT int4mul(generate_series(1,2), 10);
 INFO:  duration: N ms  plan:
 Query Text: SELECT int4mul(generate_series(1,2), 10);
-Result  (cost=0.00..0.06 rows=2 width=4)
-  ->  ProjectSet  (cost=0.00..0.03 rows=2 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..N.NN rows=2 width=4)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=2 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  int4mul 
 ---------
       10
@@ -819,9 +819,9 @@ Result  (cost=0.00..0.06 rows=2 width=4)
 SELECT generate_series(1,3) IS DISTINCT FROM 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT generate_series(1,3) IS DISTINCT FROM 2;
-Result  (cost=0.00..0.08 rows=3 width=1)
-  ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..N.NN rows=3 width=1)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  ?column? 
 ----------
  t
@@ -843,11 +843,11 @@ FROM (VALUES (3, 2), (3,1), (1,1), (1,4), (5,3), (5,1)) AS t(a, b);
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (a) a, b, generate_series(1,3) g
 FROM (VALUES (3, 2), (3,1), (1,1), (1,4), (5,3), (5,1)) AS t(a, b);
-Unique  (cost=0.59..0.68 rows=6 width=12)
-  ->  Sort  (cost=0.59..0.63 rows=18 width=12)
+Unique  (cost=N.NN..N.NN rows=6 width=12)
+  ->  Sort  (cost=N.NN..N.NN rows=18 width=12)
         Sort Key: "*VALUES*".column1
-        ->  ProjectSet  (cost=0.00..0.21 rows=18 width=12)
-              ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=8)
+        ->  ProjectSet  (cost=N.NN..N.NN rows=18 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=6 width=8)
  a | b | g 
 ---+---+---
  1 | 1 | 1
@@ -863,11 +863,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (a) a, b, generate_series(1,3) g
 FROM (VALUES (3, 2), (3,1), (1,1), (1,4), (5,3), (5,1)) AS t(a, b)
 ORDER BY a, b DESC;
-ProjectSet  (cost=0.15..0.32 rows=18 width=12)
-  ->  Unique  (cost=0.15..0.18 rows=6 width=8)
-        ->  Sort  (cost=0.15..0.17 rows=6 width=8)
+ProjectSet  (cost=N.NN..N.NN rows=18 width=12)
+  ->  Unique  (cost=N.NN..N.NN rows=6 width=8)
+        ->  Sort  (cost=N.NN..N.NN rows=6 width=8)
               Sort Key: "*VALUES*".column1, "*VALUES*".column2 DESC
-              ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=8)
+              ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=6 width=8)
  a | b | g 
 ---+---+---
  1 | 4 | 1
@@ -889,11 +889,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (a) a, b, generate_series(1,3) g
 FROM (VALUES (3, 2), (3,1), (1,1), (1,4), (5,3), (5,1)) AS t(a, b)
 ORDER BY a, b DESC, g DESC;
-Unique  (cost=0.59..0.68 rows=6 width=12)
-  ->  Sort  (cost=0.59..0.63 rows=18 width=12)
+Unique  (cost=N.NN..N.NN rows=6 width=12)
+  ->  Sort  (cost=N.NN..N.NN rows=18 width=12)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2 DESC, (generate_series(1, 3)) DESC
-        ->  ProjectSet  (cost=0.00..0.21 rows=18 width=12)
-              ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=8)
+        ->  ProjectSet  (cost=N.NN..N.NN rows=18 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=6 width=8)
  a | b | g 
 ---+---+---
  1 | 4 | 3
@@ -909,11 +909,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (a, b, g) a, b, generate_series(1,3) g
 FROM (VALUES (3, 2), (3,1), (1,1), (1,4), (5,3), (5,1)) AS t(a, b)
 ORDER BY a, b DESC, g DESC;
-Unique  (cost=0.59..0.77 rows=18 width=12)
-  ->  Sort  (cost=0.59..0.63 rows=18 width=12)
+Unique  (cost=N.NN..N.NN rows=18 width=12)
+  ->  Sort  (cost=N.NN..N.NN rows=18 width=12)
         Sort Key: "*VALUES*".column1, "*VALUES*".column2 DESC, (generate_series(1, 3)) DESC
-        ->  ProjectSet  (cost=0.00..0.21 rows=18 width=12)
-              ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=8)
+        ->  ProjectSet  (cost=N.NN..N.NN rows=18 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=6 width=8)
  a | b | g 
 ---+---+---
  1 | 4 | 3
@@ -942,11 +942,11 @@ FROM (VALUES (3, 2), (3,1), (1,1), (1,4), (5,3), (5,1)) AS t(a, b);
 INFO:  duration: N ms  plan:
 Query Text: SELECT DISTINCT ON (g) a, b, generate_series(1,3) g
 FROM (VALUES (3, 2), (3,1), (1,1), (1,4), (5,3), (5,1)) AS t(a, b);
-Unique  (cost=0.59..0.68 rows=3 width=12)
-  ->  Sort  (cost=0.59..0.63 rows=18 width=12)
+Unique  (cost=N.NN..N.NN rows=3 width=12)
+  ->  Sort  (cost=N.NN..N.NN rows=18 width=12)
         Sort Key: (generate_series(1, 3))
-        ->  ProjectSet  (cost=0.00..0.21 rows=18 width=12)
-              ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=8)
+        ->  ProjectSet  (cost=N.NN..N.NN rows=18 width=12)
+              ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=6 width=8)
  a | b | g 
 ---+---+---
  3 | 2 | 1
@@ -958,9 +958,9 @@ Unique  (cost=0.59..0.68 rows=3 width=12)
 SELECT a, generate_series(1,2) FROM (VALUES(1),(2),(3)) r(a) LIMIT 2 OFFSET 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, generate_series(1,2) FROM (VALUES(1),(2),(3)) r(a) LIMIT 2 OFFSET 2;
-Limit  (cost=0.03..0.06 rows=2 width=8)
-  ->  ProjectSet  (cost=0.00..0.09 rows=6 width=8)
-        ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=4)
+Limit  (cost=N.NN..N.NN rows=2 width=8)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=6 width=8)
+        ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=4)
  a | generate_series 
 ---+-----------------
  2 |               1
@@ -976,11 +976,11 @@ LINE 1: SELECT 1 LIMIT generate_series(1,3);
 SELECT (SELECT generate_series(1,3) LIMIT 1 OFFSET few.id) FROM few;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (SELECT generate_series(1,3) LIMIT 1 OFFSET few.id) FROM few;
-Seq Scan on few  (cost=0.00..36.92 rows=850 width=4)
+Seq Scan on few  (cost=N.NN..NN.NN rows=850 width=4)
   SubPlan expr_1
-    ->  Limit  (cost=0.01..0.02 rows=1 width=4)
-          ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-                ->  Result  (cost=0.00..0.01 rows=1 width=0)
+    ->  Limit  (cost=N.NN..N.NN rows=1 width=4)
+          ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+                ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series 
 -----------------
                2
@@ -992,11 +992,11 @@ Seq Scan on few  (cost=0.00..36.92 rows=850 width=4)
 SELECT (SELECT generate_series(1,3) LIMIT 1 OFFSET g.i) FROM generate_series(0,3) g(i);
 INFO:  duration: N ms  plan:
 Query Text: SELECT (SELECT generate_series(1,3) LIMIT 1 OFFSET g.i) FROM generate_series(0,3) g(i);
-Function Scan on generate_series g  (cost=0.00..0.13 rows=4 width=4)
+Function Scan on generate_series g  (cost=N.NN..N.NN rows=4 width=4)
   SubPlan expr_1
-    ->  Limit  (cost=0.01..0.02 rows=1 width=4)
-          ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-                ->  Result  (cost=0.00..0.01 rows=1 width=0)
+    ->  Limit  (cost=N.NN..N.NN rows=1 width=4)
+          ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+                ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  generate_series 
 -----------------
                1
@@ -1010,8 +1010,8 @@ CREATE OPERATOR |@| (PROCEDURE = unnest, RIGHTARG = ANYARRAY);
 SELECT |@|ARRAY[1,2,3];
 INFO:  duration: N ms  plan:
 Query Text: SELECT |@|ARRAY[1,2,3];
-ProjectSet  (cost=0.00..0.52 rows=100 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  ?column? 
 ----------
         1
@@ -1025,9 +1025,9 @@ select generate_series(1,3) as x, generate_series(1,3) + 1 as xp1;
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select generate_series(1,3) as x, generate_series(1,3) + 1 as xp1;
-Result  (cost=0.00..0.09 rows=3 width=8)
-  ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..N.NN rows=3 width=8)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Result
@@ -1040,9 +1040,9 @@ Result  (cost=0.00..0.09 rows=3 width=8)
 select generate_series(1,3) as x, generate_series(1,3) + 1 as xp1;
 INFO:  duration: N ms  plan:
 Query Text: select generate_series(1,3) as x, generate_series(1,3) + 1 as xp1;
-Result  (cost=0.00..0.09 rows=3 width=8)
-  ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..N.NN rows=3 width=8)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  x | xp1 
 ---+-----
  1 |   2
@@ -1055,11 +1055,11 @@ select generate_series(1,3)+1 order by generate_series(1,3);
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select generate_series(1,3)+1 order by generate_series(1,3);
-Sort  (cost=0.11..0.12 rows=3 width=8)
+Sort  (cost=N.NN..N.NN rows=3 width=8)
   Sort Key: (generate_series(1, 3))
-  ->  Result  (cost=0.00..0.09 rows=3 width=8)
-        ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-              ->  Result  (cost=0.00..0.01 rows=1 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=3 width=8)
+        ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=0)
                                QUERY PLAN                               
 ------------------------------------------------------------------------
  Sort
@@ -1075,11 +1075,11 @@ Sort  (cost=0.11..0.12 rows=3 width=8)
 select generate_series(1,3)+1 order by generate_series(1,3);
 INFO:  duration: N ms  plan:
 Query Text: select generate_series(1,3)+1 order by generate_series(1,3);
-Sort  (cost=0.11..0.12 rows=3 width=8)
+Sort  (cost=N.NN..N.NN rows=3 width=8)
   Sort Key: (generate_series(1, 3))
-  ->  Result  (cost=0.00..0.09 rows=3 width=8)
-        ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-              ->  Result  (cost=0.00..0.01 rows=1 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=3 width=8)
+        ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+              ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  ?column? 
 ----------
         2
@@ -1093,9 +1093,9 @@ select generate_series(1,3) as x, generate_series(3,6) + 1 as y;
 INFO:  duration: N ms  plan:
 Query Text: explain (verbose, costs off)
 select generate_series(1,3) as x, generate_series(3,6) + 1 as y;
-Result  (cost=0.00..0.11 rows=4 width=8)
-  ->  ProjectSet  (cost=0.00..0.04 rows=4 width=8)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..N.NN rows=4 width=8)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=4 width=8)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
                             QUERY PLAN                            
 ------------------------------------------------------------------
  Result
@@ -1108,9 +1108,9 @@ Result  (cost=0.00..0.11 rows=4 width=8)
 select generate_series(1,3) as x, generate_series(3,6) + 1 as y;
 INFO:  duration: N ms  plan:
 Query Text: select generate_series(1,3) as x, generate_series(3,6) + 1 as y;
-Result  (cost=0.00..0.11 rows=4 width=8)
-  ->  ProjectSet  (cost=0.00..0.04 rows=4 width=8)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Result  (cost=N.NN..N.NN rows=4 width=8)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=4 width=8)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  x | y 
 ---+---
  1 | 4

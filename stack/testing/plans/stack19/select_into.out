@@ -4,30 +4,30 @@
 SELECT *
    INTO TABLE sitmp1
    FROM onek
-   WHERE onek.uniqueN < N;
+   WHERE onek.unique1 < 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT *
    INTO TABLE sitmp1
    FROM onek
-   WHERE onek.uniqueN < N;
-Bitmap Heap Scan on onek  (cost=4.29..10.88 rows=2 width=244)
-  Recheck Cond: (uniqueN < N)
-  ->  Bitmap Index Scan on onek_unique1  (cost=0.00..4.29 rows=2 width=0)
-        Index Cond: (uniqueN < N)
+   WHERE onek.unique1 < 2;
+Bitmap Heap Scan on onek  (cost=N.NN..NN.NN rows=2 width=244)
+  Recheck Cond: (unique1 < 2)
+  ->  Bitmap Index Scan on onek_unique1  (cost=N.NN..N.NN rows=2 width=0)
+        Index Cond: (unique1 < 2)
 DROP TABLE sitmp1;
 SELECT *
    INTO TABLE sitmp1
    FROM onek2
-   WHERE onek2.uniqueN < N;
+   WHERE onek2.unique1 < 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT *
    INTO TABLE sitmp1
    FROM onek2
-   WHERE onek2.uniqueN < N;
-Bitmap Heap Scan on onek2  (cost=4.16..10.75 rows=2 width=244)
-  Recheck Cond: (uniqueN < N)
-  ->  Bitmap Index Scan on onek2_u1_prtl  (cost=0.00..4.15 rows=2 width=0)
-        Index Cond: (uniqueN < N)
+   WHERE onek2.unique1 < 2;
+Bitmap Heap Scan on onek2  (cost=N.NN..NN.NN rows=2 width=244)
+  Recheck Cond: (unique1 < 2)
+  ->  Bitmap Index Scan on onek2_u1_prtl  (cost=N.NN..N.NN rows=2 width=0)
+        Index Cond: (unique1 < 2)
 DROP TABLE sitmp1;
 --
 -- SELECT INTO and INSERT permission, if owner is not allowed to insert.
@@ -44,8 +44,8 @@ CREATE TABLE selinto_schema.tbl_withdata1 (a)
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE selinto_schema.tbl_withdata1 (a)
   AS SELECT generate_series(1,3) WITH DATA;
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 INSERT INTO selinto_schema.tbl_withdata1 VALUES (4);
 ERROR:  permission denied for table tbl_withdata1
 EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF, TIMING OFF, BUFFERS OFF)
@@ -55,8 +55,8 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF, TIMING OFF, BUFFERS OFF)
   CREATE TABLE selinto_schema.tbl_withdata2 (a) AS
   SELECT generate_series(1,3) WITH DATA;
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
                QUERY PLAN                
 -----------------------------------------
  ProjectSet (actual rows=3.00 loops=1)
@@ -73,8 +73,8 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF, TIMING OFF, BUFFERS OFF)
   CREATE TABLE selinto_schema.tbl_nodata2 (a) AS
   SELECT generate_series(1,3) WITH NO DATA;
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
           QUERY PLAN           
 -------------------------------
  ProjectSet (never executed)
@@ -87,15 +87,15 @@ CREATE TABLE selinto_schema.tbl_withdata3 (a) AS
   EXECUTE data_sel WITH DATA;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE data_sel AS SELECT generate_series(1,3);
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF, TIMING OFF, BUFFERS OFF)
   CREATE TABLE selinto_schema.tbl_withdata4 (a) AS
   EXECUTE data_sel WITH DATA;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE data_sel AS SELECT generate_series(1,3);
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
                QUERY PLAN                
 -----------------------------------------
  ProjectSet (actual rows=3.00 loops=1)
@@ -107,15 +107,15 @@ CREATE TABLE selinto_schema.tbl_nodata3 (a) AS
   EXECUTE data_sel WITH NO DATA;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE data_sel AS SELECT generate_series(1,3);
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 EXPLAIN (ANALYZE, COSTS OFF, SUMMARY OFF, TIMING OFF, BUFFERS OFF)
   CREATE TABLE selinto_schema.tbl_nodata4 (a) AS
   EXECUTE data_sel WITH NO DATA;
 INFO:  duration: N ms  plan:
 Query Text: PREPARE data_sel AS SELECT generate_series(1,3);
-ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
           QUERY PLAN           
 -------------------------------
  ProjectSet (never executed)
@@ -144,8 +144,8 @@ CREATE TABLE ctas_base (i int, j int);
 INSERT INTO ctas_base VALUES (1, 2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO ctas_base VALUES (1, 2);
-Insert on ctas_base  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on ctas_base  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 CREATE TABLE ctas_nodata (ii, jj, kk) AS SELECT i, j FROM ctas_base; -- Error
 ERROR:  too many column names were specified
 CREATE TABLE ctas_nodata (ii, jj, kk) AS SELECT i, j FROM ctas_base WITH NO DATA; -- Error
@@ -153,17 +153,17 @@ ERROR:  too many column names were specified
 CREATE TABLE ctas_nodata (ii, jj) AS SELECT i, j FROM ctas_base; -- OK
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE ctas_nodata (ii, jj) AS SELECT i, j FROM ctas_base;
-Seq Scan on ctas_base  (cost=0.00..32.60 rows=2260 width=8)
+Seq Scan on ctas_base  (cost=N.NN..NN.NN rows=2260 width=8)
 CREATE TABLE ctas_nodata_2 (ii, jj) AS SELECT i, j FROM ctas_base WITH NO DATA; -- OK
 CREATE TABLE ctas_nodata_3 (ii) AS SELECT i, j FROM ctas_base; -- OK
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE ctas_nodata_3 (ii) AS SELECT i, j FROM ctas_base;
-Seq Scan on ctas_base  (cost=0.00..32.60 rows=2260 width=8)
+Seq Scan on ctas_base  (cost=N.NN..NN.NN rows=2260 width=8)
 CREATE TABLE ctas_nodata_4 (ii) AS SELECT i, j FROM ctas_base WITH NO DATA; -- OK
 SELECT * FROM ctas_nodata;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM ctas_nodata;
-Seq Scan on ctas_nodata  (cost=0.00..32.60 rows=2260 width=8)
+Seq Scan on ctas_nodata  (cost=N.NN..NN.NN rows=2260 width=8)
  ii | jj 
 ----+----
   1 |  2
@@ -172,7 +172,7 @@ Seq Scan on ctas_nodata  (cost=0.00..32.60 rows=2260 width=8)
 SELECT * FROM ctas_nodata_2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM ctas_nodata_2;
-Seq Scan on ctas_nodata_2  (cost=0.00..32.60 rows=2260 width=8)
+Seq Scan on ctas_nodata_2  (cost=N.NN..NN.NN rows=2260 width=8)
  ii | jj 
 ----+----
 (0 rows)
@@ -180,7 +180,7 @@ Seq Scan on ctas_nodata_2  (cost=0.00..32.60 rows=2260 width=8)
 SELECT * FROM ctas_nodata_3;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM ctas_nodata_3;
-Seq Scan on ctas_nodata_3  (cost=0.00..32.60 rows=2260 width=8)
+Seq Scan on ctas_nodata_3  (cost=N.NN..NN.NN rows=2260 width=8)
  ii | j 
 ----+---
   1 | 2
@@ -189,7 +189,7 @@ Seq Scan on ctas_nodata_3  (cost=0.00..32.60 rows=2260 width=8)
 SELECT * FROM ctas_nodata_4;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM ctas_nodata_4;
-Seq Scan on ctas_nodata_4  (cost=0.00..32.60 rows=2260 width=8)
+Seq Scan on ctas_nodata_4  (cost=N.NN..NN.NN rows=2260 width=8)
  ii | j 
 ----+---
 (0 rows)
@@ -212,10 +212,10 @@ INFO:  duration: N ms  plan:
 Query Text: 
   CREATE TABLE created_table AS SELECT * FROM int8_tbl;
 
-Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
+Seq Scan on int8_tbl  (cost=N.NN..N.NN rows=5 width=16)
 INFO:  duration: N ms  plan:
 Query Text: SELECT make_table();
-Result  (cost=0.00..0.26 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  make_table 
 ------------
  
@@ -224,7 +224,7 @@ Result  (cost=0.00..0.26 rows=1 width=4)
 SELECT * FROM created_table;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM created_table;
-Seq Scan on created_table  (cost=0.00..28.50 rows=1850 width=16)
+Seq Scan on created_table  (cost=N.NN..NN.NN rows=1850 width=16)
         q1        |        q2         
 ------------------+-------------------
               123 |               456
@@ -243,10 +243,10 @@ BEGIN
 END$$;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN ANALYZE SELECT * INTO TABLE easi FROM int8_tbl
-Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
+Seq Scan on int8_tbl  (cost=N.NN..N.NN rows=5 width=16)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN ANALYZE CREATE TABLE easi2 AS SELECT * FROM int8_tbl WITH NO DATA
-Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=16)
+Seq Scan on int8_tbl  (cost=N.NN..N.NN rows=5 width=16)
 DROP TABLE created_table;
 DROP TABLE easi, easi2;
 --
@@ -272,7 +272,7 @@ LINE 1: INSERT INTO int4_tbl SELECT 1 INTO f;
 CREATE TABLE ctas_ine_tbl AS SELECT 1;
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE ctas_ine_tbl AS SELECT 1;
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 CREATE TABLE ctas_ine_tbl AS SELECT 1 / 0; -- error
 ERROR:  relation "ctas_ine_tbl" already exists
 CREATE TABLE IF NOT EXISTS ctas_ine_tbl AS SELECT 1 / 0; -- ok

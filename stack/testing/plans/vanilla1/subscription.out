@@ -45,23 +45,23 @@ SELECT obj_description(s.oid, 'pg_subscription') FROM pg_subscription s;
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = '36859'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: SELECT obj_description(s.oid, 'pg_subscription') FROM pg_subscription s;
-Seq Scan on pg_subscription s  (cost=0.00..6.20 rows=20 width=32)
+Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=20 width=32)
   obj_description  
 -------------------
  test subscription
 (1 row)
 
 -- Check that only subconninfo is not publicly readable in pg_subscription.
-SELECT count(*) = N AS ok
+SELECT count(*) = 0 AS ok
     FROM pg_attribute
-    WHERE attrelid = 'pg_catalog.pg_subscription'::regclass AND attnum > N AND NOT attisdropped
+    WHERE attrelid = 'pg_catalog.pg_subscription'::regclass AND attnum > 0 AND NOT attisdropped
         AND ((attname = 'subconninfo'
 	        AND has_column_privilege('regress_subscription_user_dummy',
 		    'pg_catalog.pg_subscription', attname, 'SELECT'))
@@ -69,18 +69,18 @@ SELECT count(*) = N AS ok
 	        AND NOT has_column_privilege('regress_subscription_user_dummy',
 		    'pg_catalog.pg_subscription', attname, 'SELECT')));
 INFO:  duration: N ms  plan:
-Query Text: SELECT count(*) = N AS ok
+Query Text: SELECT count(*) = 0 AS ok
     FROM pg_attribute
-    WHERE attrelid = 'pg_catalog.pg_subscription'::regclass AND attnum > N AND NOT attisdropped
+    WHERE attrelid = 'pg_catalog.pg_subscription'::regclass AND attnum > 0 AND NOT attisdropped
         AND ((attname = 'subconninfo'
 	        AND has_column_privilege('regress_subscription_user_dummy',
 		    'pg_catalog.pg_subscription', attname, 'SELECT'))
             OR (attname <> 'subconninfo'
 	        AND NOT has_column_privilege('regress_subscription_user_dummy',
 		    'pg_catalog.pg_subscription', attname, 'SELECT')));
-Aggregate  (cost=131.01..131.02 rows=1 width=1)
-  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..130.90 rows=45 width=0)
-        Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=1)
+  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NNN.NN rows=45 width=0)
+        Index Cond: ((attrelid = '6100'::oid) AND (attnum > 0))
         Filter: ((NOT attisdropped) AND (((attname = 'subconninfo'::name) AND has_column_privilege('regress_subscription_user_dummy'::name, 'pg_catalog.pg_subscription'::text, (attname)::text, 'SELECT'::text)) OR ((attname <> 'subconninfo'::name) AND (NOT has_column_privilege('regress_subscription_user_dummy'::name, 'pg_catalog.pg_subscription'::text, (attname)::text, 'SELECT'::text)))))
  ok 
 ----
@@ -92,10 +92,10 @@ Aggregate  (cost=131.01..131.02 rows=1 width=1)
 SELECT subname, stats_reset IS NULL stats_reset_is_null FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub';
 INFO:  duration: N ms  plan:
 Query Text: SELECT subname, stats_reset IS NULL stats_reset_is_null FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub';
-Nested Loop  (cost=0.00..1.27 rows=1 width=65)
-  ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=68)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=65)
+  ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=68)
         Filter: (subname = 'regress_testsub'::name)
-  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=0.00..0.01 rows=1 width=8)
+  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=N.NN..N.NN rows=1 width=8)
      subname     | stats_reset_is_null 
 -----------------+---------------------
  regress_testsub | t
@@ -104,7 +104,7 @@ Nested Loop  (cost=0.00..1.27 rows=1 width=65)
 SELECT pg_stat_reset_subscription_stats(oid) FROM pg_subscription WHERE subname = 'regress_testsub';
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_stat_reset_subscription_stats(oid) FROM pg_subscription WHERE subname = 'regress_testsub';
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=4)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (subname = 'regress_testsub'::name)
  pg_stat_reset_subscription_stats 
 ----------------------------------
@@ -114,10 +114,10 @@ Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=4)
 SELECT subname, stats_reset IS NULL stats_reset_is_null FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub';
 INFO:  duration: N ms  plan:
 Query Text: SELECT subname, stats_reset IS NULL stats_reset_is_null FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub';
-Nested Loop  (cost=0.00..1.27 rows=1 width=65)
-  ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=68)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=65)
+  ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=68)
         Filter: (subname = 'regress_testsub'::name)
-  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=0.00..0.01 rows=1 width=8)
+  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=N.NN..N.NN rows=1 width=8)
      subname     | stats_reset_is_null 
 -----------------+---------------------
  regress_testsub | f
@@ -127,14 +127,14 @@ Nested Loop  (cost=0.00..1.27 rows=1 width=65)
 SELECT stats_reset as prev_stats_reset FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub' \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT stats_reset as prev_stats_reset FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub' 
-Nested Loop  (cost=0.00..1.27 rows=1 width=8)
-  ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=8)
+  ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
         Filter: (subname = 'regress_testsub'::name)
-  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=0.00..0.01 rows=1 width=8)
+  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=N.NN..N.NN rows=1 width=8)
 SELECT pg_stat_reset_subscription_stats(oid) FROM pg_subscription WHERE subname = 'regress_testsub';
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_stat_reset_subscription_stats(oid) FROM pg_subscription WHERE subname = 'regress_testsub';
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=4)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (subname = 'regress_testsub'::name)
  pg_stat_reset_subscription_stats 
 ----------------------------------
@@ -144,10 +144,10 @@ Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=4)
 SELECT :'prev_stats_reset' < stats_reset FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub';
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'NNNN' < stats_reset FROM pg_stat_subscription_stats WHERE subname = 'regress_testsub';
-Nested Loop  (cost=0.00..1.27 rows=1 width=1)
-  ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=1)
+  ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
         Filter: (subname = 'regress_testsub'::name)
-  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=0.00..0.01 rows=1 width=8)
+  ->  Function Scan on pg_stat_get_subscription_stats ss  (cost=N.NN..N.NN rows=1 width=8)
  ?column? 
 ----------
  t
@@ -199,11 +199,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = '36861'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -236,15 +236,15 @@ WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())  AND subname OPERATOR(pg_catalog.~) '^(regress_testsub4)$' COLLATE pg_catalog.default
 ORDER BY 1;
-Sort  (cost=4.07..4.07 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..3.00 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: ((subname ~ '^(regress_testsub4)$'::text) AND (subdbid = (InitPlan expr_2).col1))
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
        Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -257,11 +257,11 @@ ALTER SUBSCRIPTION regress_testsub4 SET (origin = any);
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = '36861'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -294,15 +294,15 @@ WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())  AND subname OPERATOR(pg_catalog.~) '^(regress_testsub4)$' COLLATE pg_catalog.default
 ORDER BY 1;
-Sort  (cost=4.07..4.07 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..3.00 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: ((subname ~ '^(regress_testsub4)$'::text) AND (subdbid = (InitPlan expr_2).col1))
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
        Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -437,11 +437,11 @@ ERROR:  invalid connection string syntax: missing "=" after "foobar" in connecti
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = '36859'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -473,15 +473,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                           List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  |    Description    
@@ -498,11 +498,11 @@ ALTER SUBSCRIPTION regress_testsub SET (run_as_owner = true);
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = 'NN'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = '36859'::oid) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = 'pg_subscription'::name) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -534,15 +534,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                               List of subscriptions
       Name       |           Owner           | Enabled |     Publication     | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |           Conninfo           | Receiver timeout |  Skip LSN  |    Description    
@@ -566,11 +566,11 @@ ALTER SUBSCRIPTION regress_testsub SKIP (lsn = '0/12345');
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -602,15 +602,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                               List of subscriptions
       Name       |           Owner           | Enabled |     Publication     | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |           Conninfo           | Receiver timeout |  Skip LSN  |    Description    
@@ -627,11 +627,11 @@ ERROR:  invalid WAL location (LSN): 0/0
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -663,15 +663,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                               List of subscriptions
       Name       |           Owner           | Enabled |     Publication     | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |           Conninfo           | Receiver timeout |  Skip LSN  |    Description    
@@ -692,12 +692,12 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=2.32..2.33 rows=1 width=161)
+Sort  (cost=N.NN..N.NN rows=1 width=161)
   Sort Key: pg_subscription.subname
   InitPlan expr_1
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=161)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=161)
         Filter: (subdbid = (InitPlan expr_1).col1)
                             List of subscriptions
       Name       |           Owner           | Enabled |     Publication     
@@ -717,12 +717,12 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=2.32..2.33 rows=1 width=161)
+Sort  (cost=N.NN..N.NN rows=1 width=161)
   Sort Key: pg_subscription.subname
   InitPlan expr_1
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=161)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=161)
         Filter: (subdbid = (InitPlan expr_1).col1)
                             List of subscriptions
       Name       |           Owner           | Enabled |     Publication     
@@ -749,11 +749,11 @@ ERROR:  invalid value for parameter "wal_receiver_timeout": "foobar"
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -785,15 +785,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                                 List of subscriptions
         Name         |           Owner           | Enabled |     Publication     | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |           Conninfo           | Receiver timeout |  Skip LSN  |    Description    
@@ -830,11 +830,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -866,15 +866,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -888,11 +888,11 @@ ALTER SUBSCRIPTION regress_testsub SET (slot_name = NONE);
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -924,15 +924,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -952,11 +952,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -988,15 +988,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1009,11 +1009,11 @@ ALTER SUBSCRIPTION regress_testsub SET (streaming = parallel);
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1045,15 +1045,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1067,11 +1067,11 @@ ALTER SUBSCRIPTION regress_testsub SET (slot_name = NONE);
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1103,15 +1103,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1134,11 +1134,11 @@ ERROR:  publication "testpub1" is already in subscription "regress_testsub"
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1170,15 +1170,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                                List of subscriptions
       Name       |           Owner           | Enabled |         Publication         | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1201,11 +1201,11 @@ ALTER SUBSCRIPTION regress_testsub DROP PUBLICATION testpub1, testpub2 WITH (ref
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1237,15 +1237,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1289,11 +1289,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1325,15 +1325,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1347,11 +1347,11 @@ ALTER SUBSCRIPTION regress_testsub SET (streaming = true);
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1383,15 +1383,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1409,11 +1409,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1445,15 +1445,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1474,11 +1474,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1510,15 +1510,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1531,11 +1531,11 @@ ALTER SUBSCRIPTION regress_testsub SET (disable_on_error = true);
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1567,15 +1567,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1596,11 +1596,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1632,15 +1632,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1657,7 +1657,7 @@ ERROR:  max_retention_duration requires an integer value
 CREATE SUBSCRIPTION regress_testsub CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false, max_retention_duration = -1);
 ERROR:  option "max_retention_duration" cannot be negative
 -- ok
-CREATE SUBSCRIPTION regress_testsub CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false, max_retention_duration = NNNN);
+CREATE SUBSCRIPTION regress_testsub CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (connect = false, max_retention_duration = 1000);
 NOTICE:  max_retention_duration is ineffective when retain_dead_tuples is disabled
 WARNING:  subscription was created, but is not connected
 HINT:  To initiate replication, you must manually create the replication slot, enable the subscription, and alter the subscription to refresh publications.
@@ -1665,11 +1665,11 @@ HINT:  To initiate replication, you must manually create the replication slot, e
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1701,15 +1701,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1721,16 +1721,16 @@ Sort  (cost=4.02..4.02 rows=1 width=437)
 ALTER SUBSCRIPTION regress_testsub SET (max_retention_duration = -1);
 ERROR:  option "max_retention_duration" cannot be negative
 -- ok
-ALTER SUBSCRIPTION regress_testsub SET (max_retention_duration = N);
+ALTER SUBSCRIPTION regress_testsub SET (max_retention_duration = 0);
 \dRs+
 INFO:  duration: N ms  plan:
 Query Text: 
 Query Parameters: $1 = ...
-Index Scan using pg_description_o_c_o_index on pg_description  (cost=8.58..16.60 rows=1 width=25)
-  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = N))
+Index Scan using pg_description_o_c_o_index on pg_description  (cost=N.NN..NN.NN rows=1 width=25)
+  Index Cond: ((objoid = $1) AND (classoid = (InitPlan expr_1).col1) AND (objsubid = 0))
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=4)
-          Index Cond: ((relname = $2) AND (relnamespace = 'NN'::oid))
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
+          Index Cond: ((relname = $2) AND (relnamespace = '11'::oid))
 INFO:  duration: N ms  plan:
 Query Text: /* Get matching subscriptions */
 SELECT subname AS "Name"
@@ -1762,15 +1762,15 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=4.02..4.02 rows=1 width=437)
+Sort  (cost=N.NN..N.NN rows=1 width=437)
   Sort Key: pg_subscription.subname
   InitPlan expr_2
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..2.95 rows=1 width=437)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=437)
         Filter: (subdbid = (InitPlan expr_2).col1)
         SubPlan expr_1
-          ->  Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+          ->  Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
                 Filter: (oid = pg_subscription.subserver)
                                                                                                                                                                        List of subscriptions
       Name       |           Owner           | Enabled | Publication | Binary | Streaming | Two-phase commit | Disable on error | Origin | Password required | Run as owner? | Failover | Server | Retain dead tuples | Max retention duration | Retention active | Synchronous commit |          Conninfo           | Receiver timeout |  Skip LSN  | Description 
@@ -1848,7 +1848,7 @@ FROM pg_subscription WHERE subname = 'regress_conflict_log_default';
 INFO:  duration: N ms  plan:
 Query Text: SELECT subname, subconflictlogdest, subconflictlogrelid
 FROM pg_subscription WHERE subname = 'regress_conflict_log_default';
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=100)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=100)
   Filter: (subname = 'regress_conflict_log_default'::name)
            subname            | subconflictlogdest | subconflictlogrelid 
 ------------------------------+--------------------+---------------------
@@ -1864,12 +1864,12 @@ CREATE SUBSCRIPTION regress_conflict_test1 CONNECTION 'dbname=regress_doesnotexi
 WARNING:  subscription was created, but is not connected
 HINT:  To initiate replication, you must manually create the replication slot, enable the subscription, and alter the subscription to refresh publications.
 -- check metadata in pg_subscription: destination should be 'table' and subconflictlogrelid valid
-SELECT subname, subconflictlogdest, subconflictlogrelid > N AS has_relid
+SELECT subname, subconflictlogdest, subconflictlogrelid > 0 AS has_relid
 FROM pg_subscription WHERE subname = 'regress_conflict_test1';
 INFO:  duration: N ms  plan:
-Query Text: SELECT subname, subconflictlogdest, subconflictlogrelid > N AS has_relid
+Query Text: SELECT subname, subconflictlogdest, subconflictlogrelid > 0 AS has_relid
 FROM pg_subscription WHERE subname = 'regress_conflict_test1';
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=97)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=97)
   Filter: (subname = 'regress_conflict_test1'::name)
         subname         | subconflictlogdest | has_relid 
 ------------------------+--------------------+-----------
@@ -1889,13 +1889,13 @@ FROM pg_class c
 JOIN pg_subscription s ON c.relname = 'pg_conflict_log_' || s.oid
 JOIN pg_namespace n ON c.relnamespace = n.oid
 WHERE s.subname = 'regress_conflict_test1';
-Nested Loop  (cost=0.43..9.73 rows=1 width=65)
-  ->  Nested Loop  (cost=0.29..9.56 rows=1 width=12)
-        ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=8)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=65)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=12)
+        ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=8)
               Filter: (subname = 'regress_conflict_test1'::name)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.29..8.30 rows=1 width=72)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (relname = (('pg_conflict_log_'::text || (s.oid)::text))::text)
-  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.17 rows=1 width=68)
+  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
         Index Cond: (oid = c.relnamespace)
    nspname   | oid_matches 
 -------------+-------------
@@ -1907,25 +1907,25 @@ SELECT a.attnum, a.attname
 FROM pg_attribute a
 JOIN pg_class c ON a.attrelid = c.oid
 JOIN pg_subscription s ON c.relname = 'pg_conflict_log_' || s.oid
-WHERE s.subname = 'regress_conflict_test1' AND a.attnum > N
+WHERE s.subname = 'regress_conflict_test1' AND a.attnum > 0
     ORDER BY a.attnum;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.attnum, a.attname
 FROM pg_attribute a
 JOIN pg_class c ON a.attrelid = c.oid
 JOIN pg_subscription s ON c.relname = 'pg_conflict_log_' || s.oid
-WHERE s.subname = 'regress_conflict_test1' AND a.attnum > N
+WHERE s.subname = 'regress_conflict_test1' AND a.attnum > 0
     ORDER BY a.attnum;
-Sort  (cost=11.14..11.15 rows=4 width=66)
+Sort  (cost=NN.NN..NN.NN rows=4 width=66)
   Sort Key: a.attnum
-  ->  Nested Loop  (cost=0.57..11.10 rows=4 width=66)
-        ->  Nested Loop  (cost=0.29..9.56 rows=1 width=4)
-              ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=4 width=66)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=4)
+              ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
                     Filter: (subname = 'regress_conflict_test1'::name)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.29..8.30 rows=1 width=68)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (relname = (('pg_conflict_log_'::text || (s.oid)::text))::text)
-        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..1.48 rows=6 width=70)
-              Index Cond: ((attrelid = c.oid) AND (attnum > N))
+        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..N.NN rows=6 width=70)
+              Index Cond: ((attrelid = c.oid) AND (attnum > 0))
  attnum |        attname        
 --------+-----------------------
       1 | relid
@@ -1956,10 +1956,10 @@ FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_subscription s
         ON c.relname = 'pg_conflict_log_' || s.oid
 WHERE s.subname = 'regress_conflict_test1';
-Nested Loop  (cost=0.29..9.56 rows=1 width=64)
-  ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
+  ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
         Filter: (subname = 'regress_conflict_test1'::name)
-  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.29..8.30 rows=1 width=68)
+  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
         Index Cond: (relname = (('pg_conflict_log_'::text || (s.oid)::text))::text)
            owner            
 ----------------------------
@@ -1985,25 +1985,25 @@ JOIN pg_catalog.pg_namespace n
 JOIN pg_catalog.pg_subscription s
 	ON c.relname = 'pg_conflict_log_' || s.oid
 WHERE s.subname = 'regress_conflict_test1'
-Nested Loop  (cost=0.43..9.73 rows=1 width=32)
-  ->  Nested Loop  (cost=0.29..9.56 rows=1 width=68)
-        ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
               Filter: (subname = 'regress_conflict_test1'::name)
-        ->  Index Only Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.29..8.30 rows=1 width=68)
+        ->  Index Only Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (relname = (('pg_conflict_log_'::text || (s.oid)::text))::text)
-  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.17 rows=1 width=68)
+  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
         Index Cond: (oid = c.relnamespace)
 TRUNCATE TABLE :conflict_log_table;
 DELETE FROM :conflict_log_table;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM pg_conflict.pg_conflict_log_36884;
-Delete on pg_conflict_log_36884  (cost=0.00..13.30 rows=0 width=0)
-  ->  Seq Scan on pg_conflict_log_36884  (cost=0.00..13.30 rows=330 width=6)
+Delete on pg_conflict_log_36884  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on pg_conflict_log_36884  (cost=N.NN..NN.NN rows=330 width=6)
 SELECT COUNT(*) FROM :conflict_log_table;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(*) FROM pg_conflict.pg_conflict_log_36884;
-Aggregate  (cost=14.12..14.13 rows=1 width=8)
-  ->  Seq Scan on pg_conflict_log_36884  (cost=0.00..13.30 rows=330 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Seq Scan on pg_conflict_log_36884  (cost=N.NN..NN.NN rows=330 width=0)
  count 
 -------
      0
@@ -2026,12 +2026,12 @@ WARNING:  subscription was created, but is not connected
 HINT:  To initiate replication, you must manually create the replication slot, enable the subscription, and alter the subscription to refresh publications.
 ALTER SUBSCRIPTION regress_conflict_test2 SET (conflict_log_destination = 'all');
 -- verify metadata after ALTER (destination should be 'all')
-SELECT subname, subconflictlogdest, subconflictlogrelid > N AS has_relid
+SELECT subname, subconflictlogdest, subconflictlogrelid > 0 AS has_relid
 FROM pg_subscription WHERE subname = 'regress_conflict_test2';
 INFO:  duration: N ms  plan:
-Query Text: SELECT subname, subconflictlogdest, subconflictlogrelid > N AS has_relid
+Query Text: SELECT subname, subconflictlogdest, subconflictlogrelid > 0 AS has_relid
 FROM pg_subscription WHERE subname = 'regress_conflict_test2';
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=97)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=97)
   Filter: (subname = 'regress_conflict_test2'::name)
         subname         | subconflictlogdest | has_relid 
 ------------------------+--------------------+-----------
@@ -2043,15 +2043,15 @@ Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=97)
 SELECT subconflictlogrelid AS old_relid FROM pg_subscription WHERE subname = 'regress_conflict_test2' \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT subconflictlogrelid AS old_relid FROM pg_subscription WHERE subname = 'regress_conflict_test2' 
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=4)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=4)
   Filter: (subname = 'regress_conflict_test2'::name)
 ALTER SUBSCRIPTION regress_conflict_test2 SET (conflict_log_destination = 'table');
 SELECT subconflictlogdest, subconflictlogrelid = :old_relid AS relid_unchanged
 FROM pg_subscription WHERE subname = 'regress_conflict_test2';
 INFO:  duration: N ms  plan:
-Query Text: SELECT subconflictlogdest, subconflictlogrelid = NNNNN AS relid_unchanged
+Query Text: SELECT subconflictlogdest, subconflictlogrelid = 36894 AS relid_unchanged
 FROM pg_subscription WHERE subname = 'regress_conflict_test2';
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=33)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=33)
   Filter: (subname = 'regress_conflict_test2'::name)
  subconflictlogdest | relid_unchanged 
 --------------------+-----------------
@@ -2073,7 +2073,7 @@ FROM pg_subscription WHERE subname = 'regress_conflict_test2';
 INFO:  duration: N ms  plan:
 Query Text: SELECT subconflictlogdest, subconflictlogrelid
 FROM pg_subscription WHERE subname = 'regress_conflict_test2';
-Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=36)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=36)
   Filter: (subname = 'regress_conflict_test2'::name)
  subconflictlogdest | subconflictlogrelid 
 --------------------+---------------------
@@ -2090,11 +2090,11 @@ Query Text: SELECT count(*)
 FROM pg_class c
 JOIN pg_subscription s ON c.relname = 'pg_conflict_log_' || s.oid
 WHERE s.subname = 'regress_conflict_test2';
-Aggregate  (cost=9.56..9.57 rows=1 width=8)
-  ->  Nested Loop  (cost=0.29..9.56 rows=1 width=0)
-        ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=0)
+        ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
               Filter: (subname = 'regress_conflict_test2'::name)
-        ->  Index Only Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.29..8.30 rows=1 width=64)
+        ->  Index Only Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=64)
               Index Cond: (relname = (('pg_conflict_log_'::text || (s.oid)::text))::text)
  count 
 -------
@@ -2118,13 +2118,13 @@ FROM pg_class c
 JOIN pg_namespace n ON c.relnamespace = n.oid
 JOIN pg_subscription s ON s.subconflictlogrelid = c.oid
 WHERE s.subname = 'regress_conflict_test1';
-Nested Loop  (cost=0.42..9.73 rows=1 width=65)
-  ->  Nested Loop  (cost=0.28..9.55 rows=1 width=8)
-        ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=65)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=8)
+        ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
               Filter: (subname = 'regress_conflict_test1'::name)
-        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=8)
+        ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
               Index Cond: (oid = s.subconflictlogrelid)
-  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.17 rows=1 width=68)
+  ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
         Index Cond: (oid = c.relnamespace)
    nspname   | pg_relation_is_publishable 
 -------------+----------------------------
@@ -2150,7 +2150,7 @@ SELECT 'pg_conflict.pg_conflict_log_' || oid AS clt1
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'pg_conflict.pg_conflict_log_' || oid AS clt1
     FROM pg_subscription WHERE subname = 'regress_conflict_test1' 
-Seq Scan on pg_subscription  (cost=0.00..1.26 rows=1 width=32)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=32)
   Filter: (subname = 'regress_conflict_test1'::name)
 \set VERBOSITY sqlstate
 DROP TABLE :clt1;
@@ -2173,7 +2173,7 @@ ERROR:  2BP01
 SELECT 'pg_conflict.pg_conflict_log_' || oid AS internal_tablename FROM pg_subscription WHERE subname = 'regress_conflict_test1' \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'pg_conflict.pg_conflict_log_' || oid AS internal_tablename FROM pg_subscription WHERE subname = 'regress_conflict_test1' 
-Seq Scan on pg_subscription  (cost=0.00..1.26 rows=1 width=32)
+Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=32)
   Filter: (subname = 'regress_conflict_test1'::name)
 SET client_min_messages = WARNING;
 DROP SUBSCRIPTION regress_conflict_test1 CASCADE;
@@ -2181,7 +2181,7 @@ DROP SUBSCRIPTION regress_conflict_test1 CASCADE;
 SELECT to_regclass(:'internal_tablename');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_regclass('pg_conflict.pg_conflict_log_36884');
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  to_regclass 
 -------------
  
@@ -2190,7 +2190,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT to_regclass('regress_clt_view');
 INFO:  duration: N ms  plan:
 Query Text: SELECT to_regclass('regress_clt_view');
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  to_regclass 
 -------------
  
@@ -2218,10 +2218,10 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT 'pg_conflict.' || relname AS clt
     FROM pg_class c JOIN pg_subscription s ON c.relname = 'pg_conflict_log_' || s.oid
     WHERE s.subname = 'regress_conflict_protection_test' 
-Nested Loop  (cost=0.29..9.57 rows=1 width=32)
-  ->  Seq Scan on pg_subscription s  (cost=0.00..1.25 rows=1 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Seq Scan on pg_subscription s  (cost=N.NN..N.NN rows=1 width=4)
         Filter: (subname = 'regress_conflict_protection_test'::name)
-  ->  Index Only Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.29..8.30 rows=1 width=64)
+  ->  Index Only Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=64)
         Index Cond: (relname = (('pg_conflict_log_'::text || (s.oid)::text))::text)
 -- Trigger function used by the CREATE TRIGGER check below.
 CREATE FUNCTION public.dummy_trigger_func() RETURNS trigger AS $$
@@ -2272,8 +2272,8 @@ TRUNCATE :clt;
 DELETE FROM :clt;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM pg_conflict.pg_conflict_log_36903;
-Delete on pg_conflict_log_36903  (cost=0.00..13.30 rows=0 width=0)
-  ->  Seq Scan on pg_conflict_log_36903  (cost=0.00..13.30 rows=330 width=6)
+Delete on pg_conflict_log_36903  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on pg_conflict_log_36903  (cost=N.NN..NN.NN rows=330 width=6)
 -- Creating a table directly in the pg_conflict namespace is rejected for
 -- everyone (the schema is reserved for conflict log tables).
 CREATE TABLE pg_conflict.manual_table (id int);
@@ -2314,12 +2314,12 @@ FROM pg_catalog.pg_subscription
 WHERE subdbid = (SELECT oid
                  FROM pg_catalog.pg_database
                  WHERE datname = pg_catalog.current_database())ORDER BY 1;
-Sort  (cost=2.32..2.33 rows=1 width=161)
+Sort  (cost=N.NN..N.NN rows=1 width=161)
   Sort Key: pg_subscription.subname
   InitPlan expr_1
-    ->  Seq Scan on pg_database  (cost=0.00..1.06 rows=1 width=4)
+    ->  Seq Scan on pg_database  (cost=N.NN..N.NN rows=1 width=4)
           Filter: (datname = current_database())
-  ->  Seq Scan on pg_subscription  (cost=0.00..1.25 rows=1 width=161)
+  ->  Seq Scan on pg_subscription  (cost=N.NN..N.NN rows=1 width=161)
         Filter: (subdbid = (InitPlan expr_1).col1)
         List of subscriptions
  Name | Owner | Enabled | Publication 

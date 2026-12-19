@@ -5,28 +5,28 @@ create table copydml_test (id serial, t text);
 insert into copydml_test (t) values ('a');
 INFO:  duration: N ms  plan:
 Query Text: insert into copydml_test (t) values ('a');
-Insert on copydml_test  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into copydml_test (t) values ('b');
 INFO:  duration: N ms  plan:
 Query Text: insert into copydml_test (t) values ('b');
-Insert on copydml_test  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into copydml_test (t) values ('c');
 INFO:  duration: N ms  plan:
 Query Text: insert into copydml_test (t) values ('c');
-Insert on copydml_test  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into copydml_test (t) values ('d');
 INFO:  duration: N ms  plan:
 Query Text: insert into copydml_test (t) values ('d');
-Insert on copydml_test  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 insert into copydml_test (t) values ('e');
 INFO:  duration: N ms  plan:
 Query Text: insert into copydml_test (t) values ('e');
-Insert on copydml_test  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 --
 -- Test COPY (insert/update/delete ...)
 --
@@ -34,21 +34,21 @@ copy (insert into copydml_test (t) values ('f') returning id) to stdout;
 6
 INFO:  duration: N ms  plan:
 Query Text: copy (insert into copydml_test (t) values ('f') returning id) to stdout;
-Insert on copydml_test  (cost=0.00..0.01 rows=1 width=36)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=1 width=36)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 copy (update copydml_test set t = 'g' where t = 'f' returning id) to stdout;
 6
 INFO:  duration: N ms  plan:
 Query Text: copy (update copydml_test set t = 'g' where t = 'f' returning id) to stdout;
-Update on copydml_test  (cost=0.00..25.88 rows=6 width=38)
-  ->  Seq Scan on copydml_test  (cost=0.00..25.88 rows=6 width=38)
+Update on copydml_test  (cost=N.NN..NN.NN rows=6 width=38)
+  ->  Seq Scan on copydml_test  (cost=N.NN..NN.NN rows=6 width=38)
         Filter: (t = 'f'::text)
 copy (delete from copydml_test where t = 'g' returning id) to stdout;
 6
 INFO:  duration: N ms  plan:
 Query Text: copy (delete from copydml_test where t = 'g' returning id) to stdout;
-Delete on copydml_test  (cost=0.00..25.88 rows=6 width=6)
-  ->  Seq Scan on copydml_test  (cost=0.00..25.88 rows=6 width=6)
+Delete on copydml_test  (cost=N.NN..NN.NN rows=6 width=6)
+  ->  Seq Scan on copydml_test  (cost=N.NN..NN.NN rows=6 width=6)
         Filter: (t = 'g'::text)
 --
 -- Test \copy (insert/update/delete ...)
@@ -57,21 +57,21 @@ Delete on copydml_test  (cost=0.00..25.88 rows=6 width=6)
 7
 INFO:  duration: N ms  plan:
 Query Text: COPY  ( insert into copydml_test ( t ) values ( 'f' ) returning id ) TO STDOUT ;
-Insert on copydml_test  (cost=0.00..0.01 rows=1 width=36)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=1 width=36)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 \copy (update copydml_test set t = 'g' where t = 'f' returning id) to stdout;
 7
 INFO:  duration: N ms  plan:
 Query Text: COPY  ( update copydml_test set t = 'g' where t = 'f' returning id ) TO STDOUT ;
-Update on copydml_test  (cost=0.00..25.88 rows=6 width=38)
-  ->  Seq Scan on copydml_test  (cost=0.00..25.88 rows=6 width=38)
+Update on copydml_test  (cost=N.NN..NN.NN rows=6 width=38)
+  ->  Seq Scan on copydml_test  (cost=N.NN..NN.NN rows=6 width=38)
         Filter: (t = 'f'::text)
 \copy (delete from copydml_test where t = 'g' returning id) to stdout;
 7
 INFO:  duration: N ms  plan:
 Query Text: COPY  ( delete from copydml_test where t = 'g' returning id ) TO STDOUT ;
-Delete on copydml_test  (cost=0.00..25.88 rows=6 width=6)
-  ->  Seq Scan on copydml_test  (cost=0.00..25.88 rows=6 width=6)
+Delete on copydml_test  (cost=N.NN..NN.NN rows=6 width=6)
+  ->  Seq Scan on copydml_test  (cost=N.NN..NN.NN rows=6 width=6)
         Filter: (t = 'g'::text)
 -- Error cases
 copy (insert into copydml_test default values) to stdout;
@@ -154,16 +154,16 @@ NOTICE:  BEFORE INSERT 8
 NOTICE:  AFTER INSERT 8
 INFO:  duration: N ms  plan:
 Query Text: copy (insert into copydml_test (t) values ('f') returning id) to stdout;
-Insert on copydml_test  (cost=0.00..0.01 rows=1 width=36)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on copydml_test  (cost=N.NN..N.NN rows=1 width=36)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 copy (update copydml_test set t = 'g' where t = 'f' returning id) to stdout;
 NOTICE:  BEFORE UPDATE 8
 8
 NOTICE:  AFTER UPDATE 8
 INFO:  duration: N ms  plan:
 Query Text: copy (update copydml_test set t = 'g' where t = 'f' returning id) to stdout;
-Update on copydml_test  (cost=0.00..25.88 rows=6 width=38)
-  ->  Seq Scan on copydml_test  (cost=0.00..25.88 rows=6 width=38)
+Update on copydml_test  (cost=N.NN..NN.NN rows=6 width=38)
+  ->  Seq Scan on copydml_test  (cost=N.NN..NN.NN rows=6 width=38)
         Filter: (t = 'f'::text)
 copy (delete from copydml_test where t = 'g' returning id) to stdout;
 NOTICE:  BEFORE DELETE 8
@@ -171,8 +171,8 @@ NOTICE:  BEFORE DELETE 8
 NOTICE:  AFTER DELETE 8
 INFO:  duration: N ms  plan:
 Query Text: copy (delete from copydml_test where t = 'g' returning id) to stdout;
-Delete on copydml_test  (cost=0.00..25.88 rows=6 width=6)
-  ->  Seq Scan on copydml_test  (cost=0.00..25.88 rows=6 width=6)
+Delete on copydml_test  (cost=N.NN..NN.NN rows=6 width=6)
+  ->  Seq Scan on copydml_test  (cost=N.NN..NN.NN rows=6 width=6)
         Filter: (t = 'g'::text)
 drop table copydml_test;
 drop function qqq_trig();

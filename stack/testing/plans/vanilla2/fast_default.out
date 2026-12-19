@@ -7,8 +7,8 @@ CREATE TABLE m(id OID);
 INSERT INTO m VALUES (NULL::OID);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO m VALUES (NULL::OID);
-Insert on m  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on m  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 CREATE FUNCTION set(tabname name) RETURNS VOID
 AS $$
 BEGIN
@@ -56,7 +56,7 @@ SELECT * FROM generate_series(1,10) id;
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE has_volatile AS
 SELECT * FROM generate_series(1,10) id;
-Function Scan on generate_series id  (cost=0.00..0.10 rows=10 width=4)
+Function Scan on generate_series id  (cost=N.NN..N.NN rows=10 width=4)
 CREATE EVENT TRIGGER has_volatile_rewrite
                   ON table_rewrite
    EXECUTE PROCEDURE log_rewrite();
@@ -69,7 +69,7 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table has_volatile for reason 2
 -- virtual generated columns don't need a rewrite
@@ -84,7 +84,7 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table has_volatile for reason 4
 -- stored generated columns need a rewrite
@@ -93,7 +93,7 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table has_volatile for reason 2
 -- Test a large sample of different datatypes
@@ -106,18 +106,18 @@ Query Text: UPDATE m
             WHERE c.relname = tabname
                 AND c.relnamespace = s.oid
                 AND s.nspname = 'fast_default')
-Update on m  (cost=13.38..48.88 rows=0 width=0)
+Update on m  (cost=NN.NN..NN.NN rows=0 width=0)
   InitPlan expr_1
-    ->  Nested Loop  (cost=0.28..13.38 rows=1 width=4)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
           Join Filter: (c.relnamespace = s.oid)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
-          ->  Seq Scan on pg_namespace s  (cost=0.00..5.06 rows=1 width=4)
+          ->  Seq Scan on pg_namespace s  (cost=N.NN..N.NN rows=1 width=4)
                 Filter: (nspname = 'fast_default'::name)
-  ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=10)
+  ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=10)
 INFO:  duration: N ms  plan:
 Query Text: SELECT set('t');
-Result  (cost=0.00..0.26 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  set 
 -----
  
@@ -126,37 +126,37 @@ Result  (cost=0.00..0.26 rows=1 width=4)
 INSERT INTO T VALUES (1), (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (1), (2);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=8)
 ALTER TABLE T ADD COLUMN c_bpchar BPCHAR(5) DEFAULT 'hello',
               ALTER COLUMN c_int SET DEFAULT 2;
 INSERT INTO T VALUES (3), (4);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (3), (4);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=32)
 ALTER TABLE T ADD COLUMN c_text TEXT  DEFAULT 'world',
               ALTER COLUMN c_bpchar SET DEFAULT 'dog';
 INSERT INTO T VALUES (5), (6);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (5), (6);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=64)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=64)
 ALTER TABLE T ADD COLUMN c_date DATE DEFAULT '2016-06-02',
               ALTER COLUMN c_text SET DEFAULT 'cat';
 INSERT INTO T VALUES (7), (8);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (7), (8);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=68)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=68)
 ALTER TABLE T ADD COLUMN c_timestamp TIMESTAMP DEFAULT '2016-09-01 12:00:00',
               ADD COLUMN c_timestamp_null TIMESTAMP,
               ALTER COLUMN c_date SET DEFAULT '2010-01-01';
 INSERT INTO T VALUES (9), (10);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (9), (10);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=84)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=84)
 ALTER TABLE T ADD COLUMN c_array TEXT[]
                   DEFAULT '{"This", "is", "the", "real", "world"}',
               ALTER COLUMN c_timestamp SET DEFAULT '1970-12-31 11:12:13',
@@ -164,8 +164,8 @@ ALTER TABLE T ADD COLUMN c_array TEXT[]
 INSERT INTO T VALUES (11), (12);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (11), (12);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=116)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=116)
 ALTER TABLE T ADD COLUMN c_small SMALLINT DEFAULT -5,
               ADD COLUMN c_small_null SMALLINT,
               ALTER COLUMN c_array
@@ -173,51 +173,51 @@ ALTER TABLE T ADD COLUMN c_small SMALLINT DEFAULT -5,
 INSERT INTO T VALUES (13), (14);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (13), (14);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=120)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=120)
 ALTER TABLE T ADD COLUMN c_big BIGINT DEFAULT 180000000000018,
               ALTER COLUMN c_small SET DEFAULT 9,
               ALTER COLUMN c_small_null SET DEFAULT 13;
 INSERT INTO T VALUES (15), (16);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (15), (16);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=128)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=128)
 ALTER TABLE T ADD COLUMN c_num NUMERIC DEFAULT 1.00000000001,
               ALTER COLUMN c_big SET DEFAULT -9999999999999999;
 INSERT INTO T VALUES (17), (18);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (17), (18);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=160)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=160)
 ALTER TABLE T ADD COLUMN c_time TIME DEFAULT '12:00:00',
               ALTER COLUMN c_num SET DEFAULT 2.000000000000002;
 INSERT INTO T VALUES (19), (20);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (19), (20);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=168)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=168)
 ALTER TABLE T ADD COLUMN c_interval INTERVAL DEFAULT '1 day',
               ALTER COLUMN c_time SET DEFAULT '23:59:59';
 INSERT INTO T VALUES (21), (22);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (21), (22);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=184)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=184)
 ALTER TABLE T ADD COLUMN c_hugetext TEXT DEFAULT repeat('abcdefg',1000),
               ALTER COLUMN c_interval SET DEFAULT '3 hours';
 INSERT INTO T VALUES (23), (24);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (23), (24);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=216)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=216)
 ALTER TABLE T ALTER COLUMN c_interval DROP DEFAULT,
               ALTER COLUMN c_hugetext SET DEFAULT repeat('poiuyt', 1000);
 INSERT INTO T VALUES (25), (26);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (25), (26);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=216)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=216)
 ALTER TABLE T ALTER COLUMN c_bpchar    DROP DEFAULT,
               ALTER COLUMN c_date      DROP DEFAULT,
               ALTER COLUMN c_text      DROP DEFAULT,
@@ -231,8 +231,8 @@ ALTER TABLE T ALTER COLUMN c_bpchar    DROP DEFAULT,
 INSERT INTO T VALUES (27), (28);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (27), (28);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=216)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=216)
 SELECT pk, c_int, c_bpchar, c_text, c_date, c_timestamp,
        c_timestamp_null, c_array, c_small, c_small_null,
        c_big, c_num, c_time, c_interval,
@@ -246,9 +246,9 @@ Query Text: SELECT pk, c_int, c_bpchar, c_text, c_date, c_timestamp,
        c_hugetext = repeat('abcdefg',1000) as c_hugetext_origdef,
        c_hugetext = repeat('poiuyt', 1000) as c_hugetext_newdef
 FROM T ORDER BY pk;
-Sort  (cost=28.75..29.58 rows=330 width=186)
+Sort  (cost=NN.NN..NN.NN rows=330 width=186)
   Sort Key: pk
-  ->  Seq Scan on t  (cost=0.00..14.95 rows=330 width=186)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=330 width=186)
  pk | c_int | c_bpchar | c_text |   c_date   |       c_timestamp        |     c_timestamp_null     |         c_array          | c_small | c_small_null |       c_big       |       c_num       |  c_time  | c_interval | c_hugetext_origdef | c_hugetext_newdef 
 ----+-------+----------+--------+------------+--------------------------+--------------------------+--------------------------+---------+--------------+-------------------+-------------------+----------+------------+--------------------+-------------------
   1 |     1 | hello    | world  | 06-02-2016 | Thu Sep 01 12:00:00 2016 |                          | {This,is,the,real,world} |      -5 |              |   180000000000018 |     1.00000000001 | 12:00:00 | @ 1 day    | t                  | f
@@ -291,19 +291,19 @@ Query Text: (SELECT CASE
            WHERE c.relname = 't'
                AND c.relnamespace = s.oid
                AND s.nspname = 'fast_default')
-Result  (cost=71.78..71.79 rows=1 width=32)
+Result  (cost=NN.NN..NN.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Merge Join  (cost=0.43..71.78 rows=15 width=32)
+    ->  Merge Join  (cost=N.NN..NN.NN rows=15 width=32)
           Merge Cond: (s.oid = c.relnamespace)
-          ->  Nested Loop  (cost=0.14..75.17 rows=2550 width=8)
-                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=0.14..14.17 rows=1 width=4)
+          ->  Nested Loop  (cost=N.NN..NN.NN rows=2550 width=8)
+                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=N.NN..NN.NN rows=1 width=4)
                       Filter: (nspname = 'fast_default'::name)
-                ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=4)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+                ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=4)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT comp();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    comp    
 -----------
  Unchanged
@@ -315,7 +315,7 @@ CREATE OR REPLACE FUNCTION foo(a INT) RETURNS TEXT AS $$
 DECLARE res TEXT := '';
         i INT;
 BEGIN
-  i := N;
+  i := 0;
   WHILE (i < a) LOOP
     res := res || chr(ascii('a') + i);
     i := i + 1;
@@ -331,18 +331,18 @@ Query Text: UPDATE m
             WHERE c.relname = tabname
                 AND c.relnamespace = s.oid
                 AND s.nspname = 'fast_default')
-Update on m  (cost=13.38..48.88 rows=0 width=0)
+Update on m  (cost=NN.NN..NN.NN rows=0 width=0)
   InitPlan expr_1
-    ->  Nested Loop  (cost=0.28..13.38 rows=1 width=4)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
           Join Filter: (c.relnamespace = s.oid)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
-          ->  Seq Scan on pg_namespace s  (cost=0.00..5.06 rows=1 width=4)
+          ->  Seq Scan on pg_namespace s  (cost=N.NN..N.NN rows=1 width=4)
                 Filter: (nspname = 'fast_default'::name)
-  ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=10)
+  ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=10)
 INFO:  duration: N ms  plan:
 Query Text: SELECT set('t');
-Result  (cost=0.00..0.26 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  set 
 -----
  
@@ -351,30 +351,30 @@ Result  (cost=0.00..0.26 rows=1 width=4)
 INSERT INTO T VALUES (1), (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (1), (2);
-Insert on t  (cost=0.00..0.53 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.53 rows=2 width=8)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=8)
 ALTER TABLE T ADD COLUMN c_bpchar BPCHAR(5) DEFAULT foo(4),
               ALTER COLUMN c_int SET DEFAULT LENGTH(foo(8));
 INSERT INTO T VALUES (3), (4);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (3), (4);
-Insert on t  (cost=0.00..1.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..1.03 rows=2 width=32)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=32)
 ALTER TABLE T ADD COLUMN c_text TEXT  DEFAULT foo(6),
               ALTER COLUMN c_bpchar SET DEFAULT foo(3);
 INSERT INTO T VALUES (5), (6);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (5), (6);
-Insert on t  (cost=0.00..1.53 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..1.53 rows=2 width=64)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=64)
 ALTER TABLE T ADD COLUMN c_date DATE
                   DEFAULT '2016-06-02'::DATE  + LENGTH(foo(10)),
               ALTER COLUMN c_text SET DEFAULT foo(12);
 INSERT INTO T VALUES (7), (8);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (7), (8);
-Insert on t  (cost=0.00..2.04 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..2.04 rows=2 width=68)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=68)
 ALTER TABLE T ADD COLUMN c_timestamp TIMESTAMP
                   DEFAULT '2016-09-01'::DATE + LENGTH(foo(10)),
               ALTER COLUMN c_date
@@ -382,8 +382,8 @@ ALTER TABLE T ADD COLUMN c_timestamp TIMESTAMP
 INSERT INTO T VALUES (9), (10);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (9), (10);
-Insert on t  (cost=0.00..2.56 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..2.56 rows=2 width=76)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=76)
 ALTER TABLE T ADD COLUMN c_array TEXT[]
                   DEFAULT ('{"This", "is", "' || foo(4) ||
                            '","the", "real", "world"}')::TEXT[],
@@ -392,8 +392,8 @@ ALTER TABLE T ADD COLUMN c_array TEXT[]
 INSERT INTO T VALUES (11), (12);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (11), (12);
-Insert on t  (cost=0.00..3.08 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..3.08 rows=2 width=108)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=108)
 ALTER TABLE T ALTER COLUMN c_int DROP DEFAULT,
               ALTER COLUMN c_array
                   SET DEFAULT ('{"This", "is", "' || foo(1) ||
@@ -401,8 +401,8 @@ ALTER TABLE T ALTER COLUMN c_int DROP DEFAULT,
 INSERT INTO T VALUES (13), (14);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (13), (14);
-Insert on t  (cost=0.00..2.57 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..2.57 rows=2 width=108)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=108)
 ALTER TABLE T ALTER COLUMN c_bpchar    DROP DEFAULT,
               ALTER COLUMN c_date      DROP DEFAULT,
               ALTER COLUMN c_text      DROP DEFAULT,
@@ -411,12 +411,12 @@ ALTER TABLE T ALTER COLUMN c_bpchar    DROP DEFAULT,
 INSERT INTO T VALUES (15), (16);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (15), (16);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=108)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=108)
 SELECT * FROM T;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM T;
-Seq Scan on t  (cost=0.00..16.00 rows=600 width=108)
+Seq Scan on t  (cost=N.NN..NN.NN rows=600 width=108)
  pk | c_int | c_bpchar |    c_text    |   c_date   |       c_timestamp        |            c_array            
 ----+-------+----------+--------------+------------+--------------------------+-------------------------------
   1 |     6 | abcd     | abcdef       | 06-12-2016 | Sun Sep 11 00:00:00 2016 | {This,is,abcd,the,real,world}
@@ -447,19 +447,19 @@ Query Text: (SELECT CASE
            WHERE c.relname = 't'
                AND c.relnamespace = s.oid
                AND s.nspname = 'fast_default')
-Result  (cost=71.78..71.79 rows=1 width=32)
+Result  (cost=NN.NN..NN.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Merge Join  (cost=0.43..71.78 rows=15 width=32)
+    ->  Merge Join  (cost=N.NN..NN.NN rows=15 width=32)
           Merge Cond: (s.oid = c.relnamespace)
-          ->  Nested Loop  (cost=0.14..75.17 rows=2550 width=8)
-                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=0.14..14.17 rows=1 width=4)
+          ->  Nested Loop  (cost=N.NN..NN.NN rows=2550 width=8)
+                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=N.NN..NN.NN rows=1 width=4)
                       Filter: (nspname = 'fast_default'::name)
-                ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=4)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+                ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=4)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT comp();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    comp    
 -----------
  Unchanged
@@ -476,21 +476,21 @@ CREATE TABLE t2 (a domain1);
 INSERT INTO t2 VALUES (1),(2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t2 VALUES (1),(2);
-Insert on t2  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+Insert on t2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=4)
 -- no table rewrite
 ALTER TABLE t2 ADD COLUMN b domain1 default 3;
 SELECT attnum, attname, atthasmissing, atthasdef, attmissingval
 FROM pg_attribute
-WHERE attnum > N AND attrelid = 't2'::regclass
+WHERE attnum > 0 AND attrelid = 't2'::regclass
 ORDER BY attnum;
 INFO:  duration: N ms  plan:
 Query Text: SELECT attnum, attname, atthasmissing, atthasdef, attmissingval
 FROM pg_attribute
-WHERE attnum > N AND attrelid = 't2'::regclass
+WHERE attnum > 0 AND attrelid = 't2'::regclass
 ORDER BY attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..12.26 rows=3 width=100)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=3 width=100)
+  Index Cond: ((attrelid = '52306'::oid) AND (attnum > 0))
  attnum | attname | atthasmissing | atthasdef | attmissingval 
 --------+---------+---------------+-----------+---------------
       1 | a       | f             | f         | 
@@ -503,22 +503,22 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table t2 for reason 2
 -- no table rewrite
 ALTER TABLE t2 ADD COLUMN d domain4;
 SELECT attnum, attname, atthasmissing, atthasdef, attmissingval
 FROM pg_attribute
-WHERE attnum > N AND attrelid = 't2'::regclass
+WHERE attnum > 0 AND attrelid = 't2'::regclass
 ORDER BY attnum;
 INFO:  duration: N ms  plan:
 Query Text: SELECT attnum, attname, atthasmissing, atthasdef, attmissingval
 FROM pg_attribute
-WHERE attnum > N AND attrelid = 't2'::regclass
+WHERE attnum > 0 AND attrelid = 't2'::regclass
 ORDER BY attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..12.26 rows=3 width=100)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=3 width=100)
+  Index Cond: ((attrelid = '52306'::oid) AND (attnum > 0))
  attnum | attname | atthasmissing | atthasdef |           attmissingval           
 --------+---------+---------------+-----------+-----------------------------------
       1 | a       | f             | f         | 
@@ -533,20 +533,20 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table t2 for reason 2
 SELECT attnum, attname, atthasmissing, atthasdef, attmissingval
 FROM pg_attribute
-WHERE attnum > N AND attrelid = 't2'::regclass
+WHERE attnum > 0 AND attrelid = 't2'::regclass
 ORDER BY attnum;
 INFO:  duration: N ms  plan:
 Query Text: SELECT attnum, attname, atthasmissing, atthasdef, attmissingval
 FROM pg_attribute
-WHERE attnum > N AND attrelid = 't2'::regclass
+WHERE attnum > 0 AND attrelid = 't2'::regclass
 ORDER BY attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..12.26 rows=3 width=100)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=3 width=100)
+  Index Cond: ((attrelid = '52306'::oid) AND (attnum > 0))
  attnum | attname | atthasmissing | atthasdef | attmissingval 
 --------+---------+---------------+-----------+---------------
       1 | a       | f             | f         | 
@@ -556,10 +556,10 @@ Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..12
       5 | e       | f             | f         | 
 (5 rows)
 
-SELECT a, b, length(c) = N as c_ok, d, e >= NN as e_ok FROM t2;
+SELECT a, b, length(c) = 3 as c_ok, d, e >= 10 as e_ok FROM t2;
 INFO:  duration: N ms  plan:
-Query Text: SELECT a, b, length(c) = N as c_ok, d, e >= NN as e_ok FROM t2;
-Seq Scan on t2  (cost=0.00..23.65 rows=780 width=42)
+Query Text: SELECT a, b, length(c) = 3 as c_ok, d, e >= 10 as e_ok FROM t2;
+Seq Scan on t2  (cost=N.NN..NN.NN rows=780 width=42)
  a | b | c_ok |               d               | e_ok 
 ---+---+------+-------------------------------+------
  1 | 3 | t    | {This,is,abcd,the,real,world} | t
@@ -577,8 +577,8 @@ CREATE TABLE T(pk INT NOT NULL PRIMARY KEY);
 INSERT INTO T VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (1);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 SELECT set('t');
 INFO:  duration: N ms  plan:
 Query Text: UPDATE m
@@ -587,18 +587,18 @@ Query Text: UPDATE m
             WHERE c.relname = tabname
                 AND c.relnamespace = s.oid
                 AND s.nspname = 'fast_default')
-Update on m  (cost=13.38..48.88 rows=0 width=0)
+Update on m  (cost=NN.NN..NN.NN rows=0 width=0)
   InitPlan expr_1
-    ->  Nested Loop  (cost=0.28..13.38 rows=1 width=4)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
           Join Filter: (c.relnamespace = s.oid)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
-          ->  Seq Scan on pg_namespace s  (cost=0.00..5.06 rows=1 width=4)
+          ->  Seq Scan on pg_namespace s  (cost=N.NN..N.NN rows=1 width=4)
                 Filter: (nspname = 'fast_default'::name)
-  ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=10)
+  ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=10)
 INFO:  duration: N ms  plan:
 Query Text: SELECT set('t');
-Result  (cost=0.00..0.26 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  set 
 -----
  
@@ -616,19 +616,19 @@ Query Text: (SELECT CASE
            WHERE c.relname = 't'
                AND c.relnamespace = s.oid
                AND s.nspname = 'fast_default')
-Result  (cost=71.78..71.79 rows=1 width=32)
+Result  (cost=NN.NN..NN.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Merge Join  (cost=0.43..71.78 rows=15 width=32)
+    ->  Merge Join  (cost=N.NN..NN.NN rows=15 width=32)
           Merge Cond: (s.oid = c.relnamespace)
-          ->  Nested Loop  (cost=0.14..75.17 rows=2550 width=8)
-                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=0.14..14.17 rows=1 width=4)
+          ->  Nested Loop  (cost=N.NN..NN.NN rows=2550 width=8)
+                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=N.NN..NN.NN rows=1 width=4)
                       Filter: (nspname = 'fast_default'::name)
-                ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=4)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+                ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=4)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT comp();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    comp    
 -----------
  Unchanged
@@ -640,7 +640,7 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table t for reason 2
 SELECT comp();
@@ -653,19 +653,19 @@ Query Text: (SELECT CASE
            WHERE c.relname = 't'
                AND c.relnamespace = s.oid
                AND s.nspname = 'fast_default')
-Result  (cost=71.78..71.79 rows=1 width=32)
+Result  (cost=NN.NN..NN.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Merge Join  (cost=0.43..71.78 rows=15 width=32)
+    ->  Merge Join  (cost=N.NN..NN.NN rows=15 width=32)
           Merge Cond: (s.oid = c.relnamespace)
-          ->  Nested Loop  (cost=0.14..75.17 rows=2550 width=8)
-                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=0.14..14.17 rows=1 width=4)
+          ->  Nested Loop  (cost=N.NN..NN.NN rows=2550 width=8)
+                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=N.NN..NN.NN rows=1 width=4)
                       Filter: (nspname = 'fast_default'::name)
-                ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=4)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+                ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=4)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT comp();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    comp    
 -----------
  Rewritten
@@ -680,18 +680,18 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table t for reason 2
 SELECT attname, atthasmissing, attmissingval FROM pg_attribute
-  WHERE attrelid = 't'::regclass AND attnum > N
+  WHERE attrelid = 't'::regclass AND attnum > 0
   ORDER BY attnum;
 INFO:  duration: N ms  plan:
 Query Text: SELECT attname, atthasmissing, attmissingval FROM pg_attribute
-  WHERE attrelid = 't'::regclass AND attnum > N
+  WHERE attrelid = 't'::regclass AND attnum > 0
   ORDER BY attnum;
-Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..12.26 rows=3 width=99)
-  Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=3 width=99)
+  Index Cond: ((attrelid = '52323'::oid) AND (attnum > 0))
  attname | atthasmissing | attmissingval 
 ---------+---------------+---------------
  pk      | f             | 
@@ -712,18 +712,18 @@ Query Text: UPDATE m
             WHERE c.relname = tabname
                 AND c.relnamespace = s.oid
                 AND s.nspname = 'fast_default')
-Update on m  (cost=13.38..48.88 rows=0 width=0)
+Update on m  (cost=NN.NN..NN.NN rows=0 width=0)
   InitPlan expr_1
-    ->  Nested Loop  (cost=0.28..13.38 rows=1 width=4)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
           Join Filter: (c.relnamespace = s.oid)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
-          ->  Seq Scan on pg_namespace s  (cost=0.00..5.06 rows=1 width=4)
+          ->  Seq Scan on pg_namespace s  (cost=N.NN..N.NN rows=1 width=4)
                 Filter: (nspname = 'fast_default'::name)
-  ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=10)
+  ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=10)
 INFO:  duration: N ms  plan:
 Query Text: SELECT set('t');
-Result  (cost=0.00..0.26 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  set 
 -----
  
@@ -732,26 +732,26 @@ Result  (cost=0.00..0.26 rows=1 width=4)
 INSERT INTO T SELECT * FROM generate_series(1, 10) a;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T SELECT * FROM generate_series(1, 10) a;
-Insert on t  (cost=0.00..0.10 rows=0 width=0)
-  ->  Function Scan on generate_series a  (cost=0.00..0.10 rows=10 width=4)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series a  (cost=N.NN..N.NN rows=10 width=4)
 ALTER TABLE T ADD COLUMN c_bigint BIGINT NOT NULL DEFAULT -1;
 INSERT INTO T SELECT b, b - 10 FROM generate_series(11, 20) a(b);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T SELECT b, b - 10 FROM generate_series(11, 20) a(b);
-Insert on t  (cost=0.00..0.15 rows=0 width=0)
-  ->  Function Scan on generate_series a  (cost=0.00..0.15 rows=10 width=12)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series a  (cost=N.NN..N.NN rows=10 width=12)
 ALTER TABLE T ADD COLUMN c_text TEXT DEFAULT 'hello';
 INSERT INTO T SELECT b, b - 10, (b + 10)::text FROM generate_series(21, 30) a(b);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T SELECT b, b - 10, (b + 10)::text FROM generate_series(21, 30) a(b);
-Insert on t  (cost=0.00..0.23 rows=0 width=0)
-  ->  Function Scan on generate_series a  (cost=0.00..0.23 rows=10 width=44)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series a  (cost=N.NN..N.NN rows=10 width=44)
 -- WHERE clause
 SELECT c_bigint, c_text FROM T WHERE c_bigint = -1 LIMIT 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c_bigint, c_text FROM T WHERE c_bigint = -1 LIMIT 1;
-Limit  (cost=0.00..4.02 rows=1 width=40)
-  ->  Seq Scan on t  (cost=0.00..24.12 rows=6 width=40)
+Limit  (cost=N.NN..N.NN rows=1 width=40)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=6 width=40)
         Filter: (c_bigint = '-1'::integer)
  c_bigint | c_text 
 ----------+--------
@@ -763,8 +763,8 @@ SELECT c_bigint, c_text FROM T WHERE c_bigint = -1 LIMIT 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (VERBOSE TRUE, COSTS FALSE)
 SELECT c_bigint, c_text FROM T WHERE c_bigint = -1 LIMIT 1;
-Limit  (cost=0.00..4.02 rows=1 width=40)
-  ->  Seq Scan on t  (cost=0.00..24.12 rows=6 width=40)
+Limit  (cost=N.NN..N.NN rows=1 width=40)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=6 width=40)
         Filter: (c_bigint = '-1'::integer)
                   QUERY PLAN                  
 ----------------------------------------------
@@ -778,8 +778,8 @@ Limit  (cost=0.00..4.02 rows=1 width=40)
 SELECT c_bigint, c_text FROM T WHERE c_text = 'hello' LIMIT 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c_bigint, c_text FROM T WHERE c_text = 'hello' LIMIT 1;
-Limit  (cost=0.00..4.02 rows=1 width=40)
-  ->  Seq Scan on t  (cost=0.00..24.12 rows=6 width=40)
+Limit  (cost=N.NN..N.NN rows=1 width=40)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=6 width=40)
         Filter: (c_text = 'hello'::text)
  c_bigint | c_text 
 ----------+--------
@@ -789,8 +789,8 @@ Limit  (cost=0.00..4.02 rows=1 width=40)
 EXPLAIN (VERBOSE TRUE, COSTS FALSE) SELECT c_bigint, c_text FROM T WHERE c_text = 'hello' LIMIT 1;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (VERBOSE TRUE, COSTS FALSE) SELECT c_bigint, c_text FROM T WHERE c_text = 'hello' LIMIT 1;
-Limit  (cost=0.00..4.02 rows=1 width=40)
-  ->  Seq Scan on t  (cost=0.00..24.12 rows=6 width=40)
+Limit  (cost=N.NN..N.NN rows=1 width=40)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=6 width=40)
         Filter: (c_text = 'hello'::text)
                  QUERY PLAN                 
 --------------------------------------------
@@ -809,8 +809,8 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT COALESCE(c_bigint, pk), COALESCE(c_text, pk::text)
 FROM T
 ORDER BY pk LIMIT 10;
-Limit  (cost=0.15..0.74 rows=10 width=44)
-  ->  Index Scan using t_pkey on t  (cost=0.15..66.75 rows=1130 width=44)
+Limit  (cost=N.NN..N.NN rows=10 width=44)
+  ->  Index Scan using t_pkey on t  (cost=N.NN..NN.NN rows=1130 width=44)
  coalesce | coalesce 
 ----------+----------
        -1 | hello
@@ -829,8 +829,8 @@ Limit  (cost=0.15..0.74 rows=10 width=44)
 SELECT SUM(c_bigint), MAX(c_text COLLATE "C" ), MIN(c_text COLLATE "C") FROM T;
 INFO:  duration: N ms  plan:
 Query Text: SELECT SUM(c_bigint), MAX(c_text COLLATE "C" ), MIN(c_text COLLATE "C") FROM T;
-Aggregate  (cost=29.78..29.79 rows=1 width=96)
-  ->  Seq Scan on t  (cost=0.00..21.30 rows=1130 width=40)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=96)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1130 width=40)
  sum |  max  | min 
 -----+-------+-----
  200 | hello | 31
@@ -840,10 +840,10 @@ Aggregate  (cost=29.78..29.79 rows=1 width=96)
 SELECT * FROM T ORDER BY c_bigint, c_text, pk LIMIT 10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM T ORDER BY c_bigint, c_text, pk LIMIT 10;
-Limit  (cost=45.72..45.74 rows=10 width=44)
-  ->  Sort  (cost=45.72..48.54 rows=1130 width=44)
+Limit  (cost=NN.NN..NN.NN rows=10 width=44)
+  ->  Sort  (cost=NN.NN..NN.NN rows=1130 width=44)
         Sort Key: c_bigint, c_text, pk
-        ->  Seq Scan on t  (cost=0.00..21.30 rows=1130 width=44)
+        ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1130 width=44)
  pk | c_bigint | c_text 
 ----+----------+--------
   1 |       -1 | hello
@@ -863,10 +863,10 @@ SELECT * FROM T ORDER BY c_bigint, c_text, pk LIMIT 10;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (VERBOSE TRUE, COSTS FALSE)
 SELECT * FROM T ORDER BY c_bigint, c_text, pk LIMIT 10;
-Limit  (cost=45.72..45.74 rows=10 width=44)
-  ->  Sort  (cost=45.72..48.54 rows=1130 width=44)
+Limit  (cost=NN.NN..NN.NN rows=10 width=44)
+  ->  Sort  (cost=NN.NN..NN.NN rows=1130 width=44)
         Sort Key: c_bigint, c_text, pk
-        ->  Seq Scan on t  (cost=0.00..21.30 rows=1130 width=44)
+        ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1130 width=44)
                   QUERY PLAN                  
 ----------------------------------------------
  Limit
@@ -882,10 +882,10 @@ Limit  (cost=45.72..45.74 rows=10 width=44)
 SELECT * FROM T WHERE c_bigint > -1 ORDER BY c_bigint, c_text, pk LIMIT 10;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM T WHERE c_bigint > -1 ORDER BY c_bigint, c_text, pk LIMIT 10;
-Limit  (cost=32.27..32.30 rows=10 width=44)
-  ->  Sort  (cost=32.27..33.21 rows=377 width=44)
+Limit  (cost=NN.NN..NN.NN rows=10 width=44)
+  ->  Sort  (cost=NN.NN..NN.NN rows=377 width=44)
         Sort Key: c_bigint, c_text, pk
-        ->  Seq Scan on t  (cost=0.00..24.12 rows=377 width=44)
+        ->  Seq Scan on t  (cost=N.NN..NN.NN rows=377 width=44)
               Filter: (c_bigint > '-1'::integer)
  pk | c_bigint | c_text 
 ----+----------+--------
@@ -906,10 +906,10 @@ SELECT * FROM T WHERE c_bigint > -1 ORDER BY c_bigint, c_text, pk LIMIT 10;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (VERBOSE TRUE, COSTS FALSE)
 SELECT * FROM T WHERE c_bigint > -1 ORDER BY c_bigint, c_text, pk LIMIT 10;
-Limit  (cost=32.27..32.30 rows=10 width=44)
-  ->  Sort  (cost=32.27..33.21 rows=377 width=44)
+Limit  (cost=NN.NN..NN.NN rows=10 width=44)
+  ->  Sort  (cost=NN.NN..NN.NN rows=377 width=44)
         Sort Key: c_bigint, c_text, pk
-        ->  Seq Scan on t  (cost=0.00..24.12 rows=377 width=44)
+        ->  Seq Scan on t  (cost=N.NN..NN.NN rows=377 width=44)
               Filter: (c_bigint > '-1'::integer)
                      QUERY PLAN                     
 ----------------------------------------------------
@@ -927,11 +927,11 @@ Limit  (cost=32.27..32.30 rows=10 width=44)
 DELETE FROM T WHERE pk BETWEEN 10 AND 20 RETURNING *;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM T WHERE pk BETWEEN 10 AND 20 RETURNING *;
-Delete on t  (cost=4.21..13.70 rows=6 width=6)
-  ->  Bitmap Heap Scan on t  (cost=4.21..13.70 rows=6 width=6)
-        Recheck Cond: ((pk >= NN) AND (pk <= NN))
-        ->  Bitmap Index Scan on t_pkey  (cost=0.00..4.21 rows=6 width=0)
-              Index Cond: ((pk >= NN) AND (pk <= NN))
+Delete on t  (cost=N.NN..NN.NN rows=6 width=6)
+  ->  Bitmap Heap Scan on t  (cost=N.NN..NN.NN rows=6 width=6)
+        Recheck Cond: ((pk >= 10) AND (pk <= 20))
+        ->  Bitmap Index Scan on t_pkey  (cost=N.NN..N.NN rows=6 width=0)
+              Index Cond: ((pk >= 10) AND (pk <= 20))
  pk | c_bigint | c_text 
 ----+----------+--------
  10 |       -1 | hello
@@ -952,37 +952,37 @@ DELETE FROM T WHERE pk BETWEEN 10 AND 20 RETURNING *;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (VERBOSE TRUE, COSTS FALSE)
 DELETE FROM T WHERE pk BETWEEN 10 AND 20 RETURNING *;
-Delete on t  (cost=4.21..13.70 rows=6 width=6)
-  ->  Bitmap Heap Scan on t  (cost=4.21..13.70 rows=6 width=6)
-        Recheck Cond: ((pk >= NN) AND (pk <= NN))
-        ->  Bitmap Index Scan on t_pkey  (cost=0.00..4.21 rows=6 width=0)
-              Index Cond: ((pk >= NN) AND (pk <= NN))
+Delete on t  (cost=N.NN..NN.NN rows=6 width=6)
+  ->  Bitmap Heap Scan on t  (cost=N.NN..NN.NN rows=6 width=6)
+        Recheck Cond: ((pk >= 10) AND (pk <= 20))
+        ->  Bitmap Index Scan on t_pkey  (cost=N.NN..N.NN rows=6 width=0)
+              Index Cond: ((pk >= 10) AND (pk <= 20))
                         QUERY PLAN                         
 -----------------------------------------------------------
  Delete on fast_default.t
    Output: pk, c_bigint, c_text
    ->  Bitmap Heap Scan on fast_default.t
          Output: ctid
-         Recheck Cond: ((t.pk >= NN) AND (t.pk <= NN))
+         Recheck Cond: ((t.pk >= 10) AND (t.pk <= 20))
          ->  Bitmap Index Scan on t_pkey
-               Index Cond: ((t.pk >= NN) AND (t.pk <= NN))
+               Index Cond: ((t.pk >= 10) AND (t.pk <= 20))
 (7 rows)
 
 -- UPDATE
-UPDATE T SET c_text = '"' || c_text || '"'  WHERE pk < NN;
+UPDATE T SET c_text = '"' || c_text || '"'  WHERE pk < 10;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE T SET c_text = '"' || c_text || '"'  WHERE pk < NN;
-Update on t  (cost=7.07..23.67 rows=0 width=0)
-  ->  Bitmap Heap Scan on t  (cost=7.07..23.67 rows=377 width=38)
-        Recheck Cond: (pk < NN)
-        ->  Bitmap Index Scan on t_pkey  (cost=0.00..6.98 rows=377 width=0)
-              Index Cond: (pk < NN)
+Query Text: UPDATE T SET c_text = '"' || c_text || '"'  WHERE pk < 10;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Bitmap Heap Scan on t  (cost=N.NN..NN.NN rows=377 width=38)
+        Recheck Cond: (pk < 10)
+        ->  Bitmap Index Scan on t_pkey  (cost=N.NN..N.NN rows=377 width=0)
+              Index Cond: (pk < 10)
 SELECT * FROM T WHERE c_text LIKE '"%"' ORDER BY PK;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM T WHERE c_text LIKE '"%"' ORDER BY PK;
-Sort  (cost=24.14..24.14 rows=1 width=44)
+Sort  (cost=NN.NN..NN.NN rows=1 width=44)
   Sort Key: pk
-  ->  Seq Scan on t  (cost=0.00..24.12 rows=1 width=44)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1 width=44)
         Filter: (c_text ~~ '"%"'::text)
  pk | c_bigint | c_text  
 ----+----------+---------
@@ -1007,19 +1007,19 @@ Query Text: (SELECT CASE
            WHERE c.relname = 't'
                AND c.relnamespace = s.oid
                AND s.nspname = 'fast_default')
-Result  (cost=71.78..71.79 rows=1 width=32)
+Result  (cost=NN.NN..NN.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Merge Join  (cost=0.43..71.78 rows=15 width=32)
+    ->  Merge Join  (cost=N.NN..NN.NN rows=15 width=32)
           Merge Cond: (s.oid = c.relnamespace)
-          ->  Nested Loop  (cost=0.14..75.17 rows=2550 width=8)
-                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=0.14..14.17 rows=1 width=4)
+          ->  Nested Loop  (cost=N.NN..NN.NN rows=2550 width=8)
+                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=N.NN..NN.NN rows=1 width=4)
                       Filter: (nspname = 'fast_default'::name)
-                ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=4)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+                ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=4)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT comp();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    comp    
 -----------
  Unchanged
@@ -1036,18 +1036,18 @@ Query Text: UPDATE m
             WHERE c.relname = tabname
                 AND c.relnamespace = s.oid
                 AND s.nspname = 'fast_default')
-Update on m  (cost=13.38..48.88 rows=0 width=0)
+Update on m  (cost=NN.NN..NN.NN rows=0 width=0)
   InitPlan expr_1
-    ->  Nested Loop  (cost=0.28..13.38 rows=1 width=4)
+    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=4)
           Join Filter: (c.relnamespace = s.oid)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
-          ->  Seq Scan on pg_namespace s  (cost=0.00..5.06 rows=1 width=4)
+          ->  Seq Scan on pg_namespace s  (cost=N.NN..N.NN rows=1 width=4)
                 Filter: (nspname = 'fast_default'::name)
-  ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=10)
+  ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=10)
 INFO:  duration: N ms  plan:
 Query Text: SELECT set('t');
-Result  (cost=0.00..0.26 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  set 
 -----
  
@@ -1056,31 +1056,31 @@ Result  (cost=0.00..0.26 rows=1 width=4)
 INSERT INTO T VALUES (1), (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (1), (2);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=4)
 ALTER TABLE T ADD COLUMN c_int INT NOT NULL DEFAULT -1;
 INSERT INTO T VALUES (3), (4);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (3), (4);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=8)
 ALTER TABLE T ADD COLUMN c_text TEXT DEFAULT 'Hello';
 INSERT INTO T VALUES (5), (6);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (5), (6);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=40)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=40)
 ALTER TABLE T ALTER COLUMN c_text SET DEFAULT 'world',
               ALTER COLUMN c_int  SET DEFAULT 1;
 INSERT INTO T VALUES (7), (8);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO T VALUES (7), (8);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=40)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=40)
 SELECT * FROM T ORDER BY pk;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM T ORDER BY pk;
-Index Scan using t_pkey on t  (cost=0.15..62.15 rows=1200 width=40)
+Index Scan using t_pkey on t  (cost=N.NN..NN.NN rows=1200 width=40)
  pk | c_int | c_text 
 ----+-------+--------
   1 |    -1 | Hello
@@ -1098,9 +1098,9 @@ CREATE INDEX i ON T(c_int, c_text);
 SELECT c_text FROM T WHERE c_int = -1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c_text FROM T WHERE c_int = -1;
-Bitmap Heap Scan on t  (cost=4.20..13.67 rows=6 width=32)
+Bitmap Heap Scan on t  (cost=N.NN..NN.NN rows=6 width=32)
   Recheck Cond: (c_int = '-1'::integer)
-  ->  Bitmap Index Scan on i  (cost=0.00..4.20 rows=6 width=0)
+  ->  Bitmap Index Scan on i  (cost=N.NN..N.NN rows=6 width=0)
         Index Cond: (c_int = '-1'::integer)
  c_text 
 --------
@@ -1122,19 +1122,19 @@ Query Text: (SELECT CASE
            WHERE c.relname = 't'
                AND c.relnamespace = s.oid
                AND s.nspname = 'fast_default')
-Result  (cost=71.78..71.79 rows=1 width=32)
+Result  (cost=NN.NN..NN.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Merge Join  (cost=0.43..71.78 rows=15 width=32)
+    ->  Merge Join  (cost=N.NN..NN.NN rows=15 width=32)
           Merge Cond: (s.oid = c.relnamespace)
-          ->  Nested Loop  (cost=0.14..75.17 rows=2550 width=8)
-                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=0.14..14.17 rows=1 width=4)
+          ->  Nested Loop  (cost=N.NN..NN.NN rows=2550 width=8)
+                ->  Index Scan using pg_namespace_oid_index on pg_namespace s  (cost=N.NN..NN.NN rows=1 width=4)
                       Filter: (nspname = 'fast_default'::name)
-                ->  Seq Scan on m  (cost=0.00..35.50 rows=2550 width=4)
-          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+                ->  Seq Scan on m  (cost=N.NN..NN.NN rows=2550 width=4)
+          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                 Index Cond: (relname = 't'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT comp();
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    comp    
 -----------
  Unchanged
@@ -1148,7 +1148,7 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE t1 AS
 SELECT 1::int AS a , 2::int AS b
 FROM generate_series(1,20) q;
-Function Scan on generate_series q  (cost=0.00..0.20 rows=20 width=8)
+Function Scan on generate_series q  (cost=N.NN..N.NN rows=20 width=8)
 ALTER TABLE t1 ADD COLUMN c text;
 SELECT a,
        stddev(cast((SELECT sum(1) FROM generate_series(1,20) x) AS float4))
@@ -1161,14 +1161,14 @@ Query Text: SELECT a,
           OVER (PARTITION BY a,b,c ORDER BY b)
        AS z
 FROM t1;
-WindowAgg  (cost=83.66..116.64 rows=1200 width=48)
+WindowAgg  (cost=NN.NN..NNN.NN rows=1200 width=48)
   Window: w1 AS (PARTITION BY t1.a, t1.b, t1.c ORDER BY t1.b)
   InitPlan expr_1
-    ->  Aggregate  (cost=0.25..0.26 rows=1 width=8)
-          ->  Function Scan on generate_series x  (cost=0.00..0.20 rows=20 width=0)
-  ->  Sort  (cost=83.37..86.37 rows=1200 width=40)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=20 width=0)
+  ->  Sort  (cost=NN.NN..NN.NN rows=1200 width=40)
         Sort Key: t1.a, t1.b, t1.c
-        ->  Seq Scan on t1  (cost=0.00..22.00 rows=1200 width=40)
+        ->  Seq Scan on t1  (cost=N.NN..NN.NN rows=1200 width=40)
  a | z 
 ---+---
  1 | 0
@@ -1217,30 +1217,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,3);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int NOT NULL DEFAULT 4;
 ALTER TABLE t ADD COLUMN y int NOT NULL DEFAULT 5;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 | 4 | 5
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":3,"x":4,"y":5}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 | 4 | 2
@@ -1252,30 +1252,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,3);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int NOT NULL DEFAULT 4;
 ALTER TABLE t ADD COLUMN y int;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 | 4 |  
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":3,"x":4,"y":null}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 | 4 | 2
@@ -1287,30 +1287,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,3);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int;
 ALTER TABLE t ADD COLUMN y int NOT NULL DEFAULT 5;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 |   | 5
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":3,"x":null,"y":5}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 |   | 2
@@ -1322,30 +1322,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,3);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int;
 ALTER TABLE t ADD COLUMN y int;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 |   |  
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":3,"x":null,"y":null}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 | 3 |   | 2
@@ -1358,30 +1358,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,NULL);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int NOT NULL DEFAULT 4;
 ALTER TABLE t ADD COLUMN y int NOT NULL DEFAULT 5;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   | 4 | 5
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":null,"x":4,"y":5}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   | 4 | 2
@@ -1393,30 +1393,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,NULL);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int NOT NULL DEFAULT 4;
 ALTER TABLE t ADD COLUMN y int;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   | 4 |  
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":null,"x":4,"y":null}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   | 4 | 2
@@ -1428,30 +1428,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,NULL);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int;
 ALTER TABLE t ADD COLUMN y int NOT NULL DEFAULT 5;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   |   | 5
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":null,"x":null,"y":5}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   |   | 2
@@ -1463,30 +1463,30 @@ CREATE TABLE t (id serial PRIMARY KEY, a int, b int, c int);
 INSERT INTO t (a,b,c) VALUES (1,2,NULL);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t (a,b,c) VALUES (1,2,NULL);
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=16)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=16)
 ALTER TABLE t ADD COLUMN x int;
 ALTER TABLE t ADD COLUMN y int;
 CREATE TRIGGER a BEFORE UPDATE ON t FOR EACH ROW EXECUTE PROCEDURE test_trigger();
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   |   |  
 (1 row)
 
-UPDATE t SET y = N;
+UPDATE t SET y = 2;
 NOTICE:  old tuple: {"id":1,"a":1,"b":2,"c":null,"x":null,"y":null}
 INFO:  duration: N ms  plan:
-Query Text: UPDATE t SET y = N;
-Update on t  (cost=0.00..25.70 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..25.70 rows=1570 width=10)
+Query Text: UPDATE t SET y = 2;
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=10)
 SELECT * FROM t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t;
-Seq Scan on t  (cost=0.00..25.70 rows=1570 width=24)
+Seq Scan on t  (cost=N.NN..NN.NN rows=1570 width=24)
  id | a | b | c | x | y 
 ----+---+---+---+---+---
   1 | 1 | 2 |   |   | 2
@@ -1500,40 +1500,40 @@ CREATE TABLE follower (a int REFERENCES leader ON DELETE CASCADE, b int);
 INSERT INTO leader VALUES (1, 1), (2, 2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO leader VALUES (1, 1), (2, 2);
-Insert on leader  (cost=0.00..0.03 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=8)
+Insert on leader  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=8)
 ALTER TABLE leader ADD c int;
 ALTER TABLE leader DROP c;
 DELETE FROM leader;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM ONLY "fast_default"."follower" WHERE $1 OPERATOR(pg_catalog.=) "a"
 Query Parameters: $1 = ...
-Delete on follower  (cost=0.00..38.25 rows=0 width=0)
-  ->  Seq Scan on follower  (cost=0.00..38.25 rows=11 width=6)
-        Filter: (N = a)
+Delete on follower  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on follower  (cost=N.NN..NN.NN rows=11 width=6)
+        Filter: (1 = a)
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM ONLY "fast_default"."follower" WHERE $1 OPERATOR(pg_catalog.=) "a"
 Query Parameters: $1 = ...
-Delete on follower  (cost=0.00..38.25 rows=0 width=0)
-  ->  Seq Scan on follower  (cost=0.00..38.25 rows=11 width=6)
-        Filter: (N = a)
+Delete on follower  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on follower  (cost=N.NN..NN.NN rows=11 width=6)
+        Filter: (2 = a)
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM leader;
-Delete on leader  (cost=0.00..32.60 rows=0 width=0)
-  ->  Seq Scan on leader  (cost=0.00..32.60 rows=2260 width=6)
+Delete on leader  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on leader  (cost=N.NN..NN.NN rows=2260 width=6)
 -- check that ALTER TABLE ... ALTER TYPE does the right thing
 CREATE TABLE vtype( a integer);
 INSERT INTO vtype VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO vtype VALUES (1);
-Insert on vtype  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on vtype  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 ALTER TABLE vtype ADD COLUMN b DOUBLE PRECISION DEFAULT 0.2;
 ALTER TABLE vtype ADD COLUMN c BOOLEAN DEFAULT true;
 SELECT * FROM vtype;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM vtype;
-Seq Scan on vtype  (cost=0.00..29.90 rows=1990 width=13)
+Seq Scan on vtype  (cost=N.NN..NN.NN rows=1990 width=13)
  a |  b  | c 
 ---+-----+---
  1 | 0.2 | t
@@ -1546,13 +1546,13 @@ INFO:  duration: N ms  plan:
 Query Text: select                  relnamespace::regnamespace::text
     from pg_class
     where oid = pg_event_trigger_table_rewrite_oid()
-Index Scan using pg_class_oid_index on pg_class  (cost=0.29..8.31 rows=1 width=32)
+Index Scan using pg_class_oid_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (oid = pg_event_trigger_table_rewrite_oid())
 NOTICE:  rewriting table vtype for reason 4
 SELECT * FROM vtype;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM vtype;
-Seq Scan on vtype  (cost=0.00..18.50 rows=850 width=68)
+Seq Scan on vtype  (cost=N.NN..NN.NN rows=850 width=68)
  a |  b  |  c   
 ---+-----+------
  1 | 0.2 | true
@@ -1563,20 +1563,20 @@ CREATE TABLE vtype2 (a int);
 INSERT INTO vtype2 VALUES (1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO vtype2 VALUES (1);
-Insert on vtype2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on vtype2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 ALTER TABLE vtype2 ADD COLUMN b varchar(10) DEFAULT 'xxx';
 ALTER TABLE vtype2 ALTER COLUMN b SET DEFAULT 'yyy';
 INSERT INTO vtype2 VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO vtype2 VALUES (2);
-Insert on vtype2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=42)
+Insert on vtype2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=42)
 ALTER TABLE vtype2 ALTER COLUMN b TYPE varchar(20) USING b::varchar(20);
 SELECT * FROM vtype2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM vtype2;
-Seq Scan on vtype2  (cost=0.00..19.00 rows=900 width=62)
+Seq Scan on vtype2  (cost=N.NN..NN.NN rows=900 width=62)
  a |  b  
 ---+-----
  1 | xxx
@@ -1591,8 +1591,8 @@ CREATE TABLE t();
 INSERT INTO t DEFAULT VALUES;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t DEFAULT VALUES;
-Insert on t  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 ALTER TABLE t ADD COLUMN a int DEFAULT 1;
 CREATE INDEX ON t(a);
 -- set column with a default 1 to NULL, due to a bug that wasn't
@@ -1600,16 +1600,16 @@ CREATE INDEX ON t(a);
 UPDATE t SET a = NULL;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE t SET a = NULL;
-Update on t  (cost=0.00..35.50 rows=0 width=0)
-  ->  Seq Scan on t  (cost=0.00..35.50 rows=2550 width=10)
+Update on t  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on t  (cost=N.NN..NN.NN rows=2550 width=10)
 -- verify that index and non-index scans show the same result
 SET LOCAL enable_seqscan = true;
 SELECT * FROM t WHERE a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t WHERE a IS NULL;
-Bitmap Heap Scan on t  (cost=4.26..14.92 rows=13 width=4)
+Bitmap Heap Scan on t  (cost=N.NN..NN.NN rows=13 width=4)
   Recheck Cond: (a IS NULL)
-  ->  Bitmap Index Scan on t_a_idx  (cost=0.00..4.25 rows=13 width=0)
+  ->  Bitmap Index Scan on t_a_idx  (cost=N.NN..N.NN rows=13 width=0)
         Index Cond: (a IS NULL)
  a 
 ---
@@ -1620,9 +1620,9 @@ SET LOCAL enable_seqscan = false;
 SELECT * FROM t WHERE a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t WHERE a IS NULL;
-Bitmap Heap Scan on t  (cost=4.26..14.92 rows=13 width=4)
+Bitmap Heap Scan on t  (cost=N.NN..NN.NN rows=13 width=4)
   Recheck Cond: (a IS NULL)
-  ->  Bitmap Index Scan on t_a_idx  (cost=0.00..4.25 rows=13 width=0)
+  ->  Bitmap Index Scan on t_a_idx  (cost=N.NN..N.NN rows=13 width=0)
         Index Cond: (a IS NULL)
  a 
 ---
@@ -1646,9 +1646,9 @@ Query Text: SELECT count(*)
   FROM pg_attribute
   WHERE attrelid = 'ft1'::regclass AND
     (attmissingval IS NOT NULL OR atthasmissing);
-Aggregate  (cost=14.22..14.23 rows=1 width=8)
-  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=0.29..14.22 rows=1 width=0)
-        Index Cond: (attrelid = 'NN'::oid)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute  (cost=N.NN..NN.NN rows=1 width=0)
+        Index Cond: (attrelid = '52501'::oid)
         Filter: ((attmissingval IS NOT NULL) OR atthasmissing)
  count 
 -------
@@ -1661,18 +1661,18 @@ CREATE TABLE t (id int PRIMARY KEY);
 INSERT INTO t SELECT generate_series(1, 3);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t SELECT generate_series(1, 3);
-Insert on t  (cost=0.00..0.03 rows=0 width=0)
-  ->  ProjectSet  (cost=0.00..0.03 rows=3 width=4)
-        ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Insert on t  (cost=N.NN..N.NN rows=0 width=0)
+  ->  ProjectSet  (cost=N.NN..N.NN rows=3 width=4)
+        ->  Result  (cost=N.NN..N.NN rows=1 width=0)
 ALTER TABLE t ADD COLUMN a int DEFAULT 42;
-ALTER TABLE t ADD COLUMN b int NOT NULL DEFAULT 7 CHECK (b > N);
+ALTER TABLE t ADD COLUMN b int NOT NULL DEFAULT 7 CHECK (b > 0);
 VACUUM FULL t;
 SELECT * FROM t ORDER BY id;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t ORDER BY id;
-Sort  (cost=1.05..1.06 rows=3 width=12)
+Sort  (cost=N.NN..N.NN rows=3 width=12)
   Sort Key: id
-  ->  Seq Scan on t  (cost=0.00..1.03 rows=3 width=12)
+  ->  Seq Scan on t  (cost=N.NN..N.NN rows=3 width=12)
  id | a  | b 
 ----+----+---
   1 | 42 | 7
@@ -1685,9 +1685,9 @@ CLUSTER t USING t_pkey;
 SELECT * FROM t ORDER BY id;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t ORDER BY id;
-Sort  (cost=1.05..1.06 rows=3 width=44)
+Sort  (cost=N.NN..N.NN rows=3 width=44)
   Sort Key: id
-  ->  Seq Scan on t  (cost=0.00..1.03 rows=3 width=44)
+  ->  Seq Scan on t  (cost=N.NN..N.NN rows=3 width=44)
  id | a  | b |   c   
 ----+----+---+-------
   1 | 42 | 7 | hello
@@ -1700,9 +1700,9 @@ REPACK t;
 SELECT * FROM t ORDER BY id;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM t ORDER BY id;
-Sort  (cost=1.05..1.06 rows=3 width=48)
+Sort  (cost=N.NN..N.NN rows=3 width=48)
   Sort Key: id
-  ->  Seq Scan on t  (cost=0.00..1.03 rows=3 width=48)
+  ->  Seq Scan on t  (cost=N.NN..N.NN rows=3 width=48)
  id | a  | b |   c   | d  
 ----+----+---+-------+----
   1 | 42 | 7 | hello | 99
@@ -1717,19 +1717,19 @@ CREATE TABLE t_missing_wholerow (a int NOT NULL, b int);
 INSERT INTO t_missing_wholerow (a, b) VALUES (1, null); -- with NULL bitmap
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t_missing_wholerow (a, b) VALUES (1, null);
-Insert on t_missing_wholerow  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on t_missing_wholerow  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 INSERT INTO t_missing_wholerow (a, b) VALUES (2, 3); -- without NULL bitmap
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO t_missing_wholerow (a, b) VALUES (2, 3);
-Insert on t_missing_wholerow  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on t_missing_wholerow  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 ALTER TABLE t_missing_wholerow ADD COLUMN c int NOT NULL DEFAULT 15;
 ALTER TABLE t_missing_wholerow ADD COLUMN d bigint NOT NULL DEFAULT 25;
 SELECT a, b, c, t FROM t_missing_wholerow t;
 INFO:  duration: N ms  plan:
 Query Text: SELECT a, b, c, t FROM t_missing_wholerow t;
-Seq Scan on t_missing_wholerow t  (cost=0.00..27.00 rows=1700 width=56)
+Seq Scan on t_missing_wholerow t  (cost=N.NN..NN.NN rows=1700 width=56)
  a | b | c  |      t      
 ---+---+----+-------------
  1 |   | 15 | (1,,15,25)
@@ -1760,13 +1760,13 @@ create table has_fast_default(f1 int);
 insert into has_fast_default values(1);
 INFO:  duration: N ms  plan:
 Query Text: insert into has_fast_default values(1);
-Insert on has_fast_default  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on has_fast_default  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 alter table has_fast_default add column f2 int default 42;
 table has_fast_default;
 INFO:  duration: N ms  plan:
 Query Text: table has_fast_default;
-Seq Scan on has_fast_default  (cost=0.00..32.60 rows=2260 width=8)
+Seq Scan on has_fast_default  (cost=N.NN..NN.NN rows=2260 width=8)
  f1 | f2 
 ----+----
   1 | 42

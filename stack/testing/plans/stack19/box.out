@@ -19,30 +19,30 @@ CREATE TABLE BOX_TBL (f1 box);
 INSERT INTO BOX_TBL (f1) VALUES ('(2.0,2.0,0.0,0.0)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BOX_TBL (f1) VALUES ('(2.0,2.0,0.0,0.0)');
-Insert on box_tbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on box_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 INSERT INTO BOX_TBL (f1) VALUES ('(1.0,1.0,3.0,3.0)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BOX_TBL (f1) VALUES ('(1.0,1.0,3.0,3.0)');
-Insert on box_tbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on box_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 INSERT INTO BOX_TBL (f1) VALUES ('((-8, 2), (-2, -10))');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BOX_TBL (f1) VALUES ('((-8, 2), (-2, -10))');
-Insert on box_tbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on box_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 -- degenerate cases where the box is a line or a point
 -- note that lines and points boxes all have zero area
 INSERT INTO BOX_TBL (f1) VALUES ('(2.5, 2.5, 2.5,3.5)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BOX_TBL (f1) VALUES ('(2.5, 2.5, 2.5,3.5)');
-Insert on box_tbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on box_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 INSERT INTO BOX_TBL (f1) VALUES ('(3.0, 3.0,3.0,3.0)');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO BOX_TBL (f1) VALUES ('(3.0, 3.0,3.0,3.0)');
-Insert on box_tbl  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=32)
+Insert on box_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=32)
 -- badly formatted box inputs
 INSERT INTO BOX_TBL (f1) VALUES ('(2.3, 4.5)');
 ERROR:  invalid input syntax for type box: "(2.3, 4.5)"
@@ -67,7 +67,7 @@ LINE 1: INSERT INTO BOX_TBL (f1) VALUES ('asdfasdf(ad');
 SELECT * FROM BOX_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM BOX_TBL;
-Seq Scan on box_tbl  (cost=0.00..23.60 rows=1360 width=32)
+Seq Scan on box_tbl  (cost=N.NN..NN.NN rows=1360 width=32)
          f1          
 ---------------------
  (2,2),(0,0)
@@ -82,7 +82,7 @@ SELECT b.*, area(b.f1) as barea
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.*, area(b.f1) as barea
    FROM BOX_TBL b;
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=1360 width=40)
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=1360 width=40)
          f1          | barea 
 ---------------------+-------
  (2,2),(0,0)         |     4
@@ -100,7 +100,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
    WHERE b.f1 && box '(2.5,2.5,1.0,1.0)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=7 width=32)
   Filter: (f1 && '(2.5,2.5),(1,1)'::box)
          f1          
 ---------------------
@@ -117,7 +117,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT b1.*
    FROM BOX_TBL b1
    WHERE b1.f1 &< box '(2.0,2.0,2.5,2.5)';
-Seq Scan on box_tbl b1  (cost=0.00..27.00 rows=136 width=32)
+Seq Scan on box_tbl b1  (cost=N.NN..NN.NN rows=136 width=32)
   Filter: (f1 &< '(2.5,2.5),(2,2)'::box)
          f1          
 ---------------------
@@ -134,7 +134,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT b1.*
    FROM BOX_TBL b1
    WHERE b1.f1 &> box '(2.0,2.0,2.5,2.5)';
-Seq Scan on box_tbl b1  (cost=0.00..27.00 rows=136 width=32)
+Seq Scan on box_tbl b1  (cost=N.NN..NN.NN rows=136 width=32)
   Filter: (f1 &> '(2.5,2.5),(2,2)'::box)
          f1          
 ---------------------
@@ -145,13 +145,13 @@ Seq Scan on box_tbl b1  (cost=0.00..27.00 rows=136 width=32)
 -- left of
 SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN << box '(3.0,3.0,5.0,5.0)';
+   WHERE b.f1 << box '(3.0,3.0,5.0,5.0)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN << box '(3.0,3.0,5.0,5.0)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=136 width=32)
-  Filter: (fN << '(5,5),(3,3)'::box)
+   WHERE b.f1 << box '(3.0,3.0,5.0,5.0)';
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=136 width=32)
+  Filter: (f1 << '(5,5),(3,3)'::box)
          f1          
 ---------------------
  (2,2),(0,0)
@@ -162,13 +162,13 @@ Seq Scan on box_tbl b  (cost=0.00..27.00 rows=136 width=32)
 -- area <=
 SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN <= box '(3.0,3.0,5.0,5.0)';
+   WHERE b.f1 <= box '(3.0,3.0,5.0,5.0)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN <= box '(3.0,3.0,5.0,5.0)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
-  Filter: (fN <= '(5,5),(3,3)'::box)
+   WHERE b.f1 <= box '(3.0,3.0,5.0,5.0)';
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=7 width=32)
+  Filter: (f1 <= '(5,5),(3,3)'::box)
          f1          
 ---------------------
  (2,2),(0,0)
@@ -180,13 +180,13 @@ Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
 -- area <
 SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN < box '(3.0,3.0,5.0,5.0)';
+   WHERE b.f1 < box '(3.0,3.0,5.0,5.0)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN < box '(3.0,3.0,5.0,5.0)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
-  Filter: (fN < '(5,5),(3,3)'::box)
+   WHERE b.f1 < box '(3.0,3.0,5.0,5.0)';
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=7 width=32)
+  Filter: (f1 < '(5,5),(3,3)'::box)
          f1          
 ---------------------
  (2.5,3.5),(2.5,2.5)
@@ -196,13 +196,13 @@ Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
 -- area =
 SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN = box '(3.0,3.0,5.0,5.0)';
+   WHERE b.f1 = box '(3.0,3.0,5.0,5.0)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN = box '(3.0,3.0,5.0,5.0)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
-  Filter: (fN = '(5,5),(3,3)'::box)
+   WHERE b.f1 = box '(3.0,3.0,5.0,5.0)';
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=7 width=32)
+  Filter: (f1 = '(5,5),(3,3)'::box)
      f1      
 -------------
  (2,2),(0,0)
@@ -212,13 +212,13 @@ Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
 -- area >
 SELECT b.f1
    FROM BOX_TBL b				-- zero area
-   WHERE b.fN > box '(3.5,3.0,4.5,3.0)';
+   WHERE b.f1 > box '(3.5,3.0,4.5,3.0)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b				-- zero area
-   WHERE b.fN > box '(3.5,3.0,4.5,3.0)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
-  Filter: (fN > '(4.5,3),(3.5,3)'::box)
+   WHERE b.f1 > box '(3.5,3.0,4.5,3.0)';
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=7 width=32)
+  Filter: (f1 > '(4.5,3),(3.5,3)'::box)
        f1        
 -----------------
  (2,2),(0,0)
@@ -229,13 +229,13 @@ Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
 -- area >=
 SELECT b.f1
    FROM BOX_TBL b				-- zero area
-   WHERE b.fN >= box '(3.5,3.0,4.5,3.0)';
+   WHERE b.f1 >= box '(3.5,3.0,4.5,3.0)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b				-- zero area
-   WHERE b.fN >= box '(3.5,3.0,4.5,3.0)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
-  Filter: (fN >= '(4.5,3),(3.5,3)'::box)
+   WHERE b.f1 >= box '(3.5,3.0,4.5,3.0)';
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=7 width=32)
+  Filter: (f1 >= '(4.5,3),(3.5,3)'::box)
          f1          
 ---------------------
  (2,2),(0,0)
@@ -253,7 +253,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
    WHERE box '(3.0,3.0,5.0,5.0)' >> b.f1;
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=136 width=32)
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=136 width=32)
   Filter: ('(5,5),(3,3)'::box >> f1)
          f1          
 ---------------------
@@ -265,13 +265,13 @@ Seq Scan on box_tbl b  (cost=0.00..27.00 rows=136 width=32)
 -- contained in
 SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN <@ box '(0,0,3,3)';
+   WHERE b.f1 <@ box '(0,0,3,3)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
-   WHERE b.fN <@ box '(0,0,3,3)';
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=1 width=32)
-  Filter: (fN <@ '(3,3),(0,0)'::box)
+   WHERE b.f1 <@ box '(0,0,3,3)';
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=1 width=32)
+  Filter: (f1 <@ '(3,3),(0,0)'::box)
      f1      
 -------------
  (2,2),(0,0)
@@ -287,7 +287,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
    WHERE box '(0,0,3,3)' @> b.f1;
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=1 width=32)
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=1 width=32)
   Filter: ('(3,3),(0,0)'::box @> f1)
      f1      
 -------------
@@ -304,7 +304,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT b.f1
    FROM BOX_TBL b
    WHERE box '(1,1,3,3)' ~= b.f1;
-Seq Scan on box_tbl b  (cost=0.00..27.00 rows=7 width=32)
+Seq Scan on box_tbl b  (cost=N.NN..NN.NN rows=7 width=32)
   Filter: ('(3,3),(1,1)'::box ~= f1)
      f1      
 -------------
@@ -317,7 +317,7 @@ SELECT @@(b1.f1) AS p
 INFO:  duration: N ms  plan:
 Query Text: SELECT @@(b1.f1) AS p
    FROM BOX_TBL b1;
-Seq Scan on box_tbl b1  (cost=0.00..27.00 rows=1360 width=16)
+Seq Scan on box_tbl b1  (cost=N.NN..NN.NN rows=1360 width=16)
     p    
 ---------
  (1,1)
@@ -335,11 +335,11 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT b1.*, b2.*
    FROM BOX_TBL b1, BOX_TBL b2
    WHERE b1.f1 @> b2.f1 and not b1.f1 ~= b2.f1;
-Nested Loop  (cost=0.00..32418.60 rows=1840 width=64)
+Nested Loop  (cost=N.NN..NNNNN.NN rows=1840 width=64)
   Join Filter: ((b1.f1 @> b2.f1) AND (NOT (b1.f1 ~= b2.f1)))
-  ->  Seq Scan on box_tbl b1  (cost=0.00..23.60 rows=1360 width=32)
-  ->  Materialize  (cost=0.00..30.40 rows=1360 width=32)
-        ->  Seq Scan on box_tbl b2  (cost=0.00..23.60 rows=1360 width=32)
+  ->  Seq Scan on box_tbl b1  (cost=N.NN..NN.NN rows=1360 width=32)
+  ->  Materialize  (cost=N.NN..NN.NN rows=1360 width=32)
+        ->  Seq Scan on box_tbl b2  (cost=N.NN..NN.NN rows=1360 width=32)
      f1      |     f1      
 -------------+-------------
  (3,3),(1,1) | (3,3),(3,3)
@@ -348,7 +348,7 @@ Nested Loop  (cost=0.00..32418.60 rows=1840 width=64)
 SELECT height(f1), width(f1) FROM BOX_TBL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT height(f1), width(f1) FROM BOX_TBL;
-Seq Scan on box_tbl  (cost=0.00..30.40 rows=1360 width=16)
+Seq Scan on box_tbl  (cost=N.NN..NN.NN rows=1360 width=16)
  height | width 
 --------+-------
       2 |     2
@@ -369,8 +369,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO box_temp
 	SELECT box(point(i, i), point(i * 2, i * 2))
 	FROM generate_series(1, 50) AS i;
-Insert on box_temp  (cost=0.00..1.63 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..1.63 rows=50 width=32)
+Insert on box_temp  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..N.NN rows=50 width=32)
 CREATE INDEX box_spgist ON box_temp USING spgist (f1);
 INSERT INTO box_temp
 	VALUES (NULL),
@@ -387,16 +387,16 @@ Query Text: INSERT INTO box_temp
 		   ('(0,100)(0,infinity)'),
 		   ('(-infinity,0)(0,infinity)'),
 		   ('(-infinity,-infinity)(infinity,infinity)');
-Insert on box_temp  (cost=0.00..0.08 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=32)
+Insert on box_temp  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=6 width=32)
 SET enable_seqscan = false;
-SELECT * FROM box_temp WHERE fN << '(10,20),(30,40)';
+SELECT * FROM box_temp WHERE f1 << '(10,20),(30,40)';
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM box_temp WHERE fN << '(10,20),(30,40)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
-  Recheck Cond: (fN << '(30,40),(10,20)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
-        Index Cond: (fN << '(30,40),(10,20)'::box)
+Query Text: SELECT * FROM box_temp WHERE f1 << '(10,20),(30,40)';
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
+  Recheck Cond: (f1 << '(30,40),(10,20)'::box)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
+        Index Cond: (f1 << '(30,40),(10,20)'::box)
              f1             
 ----------------------------
  (2,2),(1,1)
@@ -408,27 +408,27 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
  (0,Infinity),(-Infinity,0)
 (7 rows)
 
-EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN << '(10,20),(30,40)';
+EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 << '(10,20),(30,40)';
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN << '(10,20),(30,40)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
-  Recheck Cond: (fN << '(30,40),(10,20)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
-        Index Cond: (fN << '(30,40),(10,20)'::box)
+Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 << '(10,20),(30,40)';
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
+  Recheck Cond: (f1 << '(30,40),(10,20)'::box)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
+        Index Cond: (f1 << '(30,40),(10,20)'::box)
                      QUERY PLAN                     
 ----------------------------------------------------
  Bitmap Heap Scan on box_temp
-   Recheck Cond: (fN << '(30,40),(10,20)'::box)
+   Recheck Cond: (f1 << '(30,40),(10,20)'::box)
    ->  Bitmap Index Scan on box_spgist
-         Index Cond: (fN << '(30,40),(10,20)'::box)
+         Index Cond: (f1 << '(30,40),(10,20)'::box)
 (4 rows)
 
 SELECT * FROM box_temp WHERE f1 &< '(10,4.333334),(5,100)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 &< '(10,4.333334),(5,100)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 &< '(10,100),(5,4.333334)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 &< '(10,100),(5,4.333334)'::box)
              f1             
 ----------------------------
@@ -445,9 +445,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 &< '(10,4.333334),(5,100)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 &< '(10,4.333334),(5,100)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 &< '(10,100),(5,4.333334)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 &< '(10,100),(5,4.333334)'::box)
                         QUERY PLAN                        
 ----------------------------------------------------------
@@ -460,9 +460,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 SELECT * FROM box_temp WHERE f1 && '(15,20),(25,30)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 && '(15,20),(25,30)';
-Bitmap Heap Scan on box_temp  (cost=4.20..14.34 rows=7 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=7 width=32)
   Recheck Cond: (f1 && '(25,30),(15,20)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..4.20 rows=7 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=7 width=0)
         Index Cond: (f1 && '(25,30),(15,20)'::box)
                     f1                     
 -------------------------------------------
@@ -488,9 +488,9 @@ Bitmap Heap Scan on box_temp  (cost=4.20..14.34 rows=7 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 && '(15,20),(25,30)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 && '(15,20),(25,30)';
-Bitmap Heap Scan on box_temp  (cost=4.20..14.34 rows=7 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=7 width=32)
   Recheck Cond: (f1 && '(25,30),(15,20)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..4.20 rows=7 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=7 width=0)
         Index Cond: (f1 && '(25,30),(15,20)'::box)
                      QUERY PLAN                     
 ----------------------------------------------------
@@ -503,9 +503,9 @@ Bitmap Heap Scan on box_temp  (cost=4.20..14.34 rows=7 width=32)
 SELECT * FROM box_temp WHERE f1 &> '(40,30),(45,50)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 &> '(40,30),(45,50)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 &> '(45,50),(40,30)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 &> '(45,50),(40,30)'::box)
         f1         
 -------------------
@@ -525,9 +525,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 &> '(40,30),(45,50)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 &> '(40,30),(45,50)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 &> '(45,50),(40,30)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 &> '(45,50),(40,30)'::box)
                      QUERY PLAN                     
 ----------------------------------------------------
@@ -537,13 +537,13 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
          Index Cond: (f1 &> '(45,50),(40,30)'::box)
 (4 rows)
 
-SELECT * FROM box_temp WHERE fN >> '(30,40),(40,30)';
+SELECT * FROM box_temp WHERE f1 >> '(30,40),(40,30)';
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM box_temp WHERE fN >> '(30,40),(40,30)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
-  Recheck Cond: (fN >> '(40,40),(30,30)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
-        Index Cond: (fN >> '(40,40),(30,30)'::box)
+Query Text: SELECT * FROM box_temp WHERE f1 >> '(30,40),(40,30)';
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
+  Recheck Cond: (f1 >> '(40,40),(30,30)'::box)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
+        Index Cond: (f1 >> '(40,40),(30,30)'::box)
         f1         
 -------------------
  (82,82),(41,41)
@@ -558,28 +558,28 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
  (100,100),(50,50)
 (10 rows)
 
-EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN >> '(30,40),(40,30)';
+EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 >> '(30,40),(40,30)';
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN >> '(30,40),(40,30)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
-  Recheck Cond: (fN >> '(40,40),(30,30)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
-        Index Cond: (fN >> '(40,40),(30,30)'::box)
+Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 >> '(30,40),(40,30)';
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
+  Recheck Cond: (f1 >> '(40,40),(30,30)'::box)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
+        Index Cond: (f1 >> '(40,40),(30,30)'::box)
                      QUERY PLAN                     
 ----------------------------------------------------
  Bitmap Heap Scan on box_temp
-   Recheck Cond: (fN >> '(40,40),(30,30)'::box)
+   Recheck Cond: (f1 >> '(40,40),(30,30)'::box)
    ->  Bitmap Index Scan on box_spgist
-         Index Cond: (fN >> '(40,40),(30,30)'::box)
+         Index Cond: (f1 >> '(40,40),(30,30)'::box)
 (4 rows)
 
-SELECT * FROM box_temp WHERE fN <<| '(10,4.33334),(5,100)';
+SELECT * FROM box_temp WHERE f1 <<| '(10,4.33334),(5,100)';
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM box_temp WHERE fN <<| '(10,4.33334),(5,100)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
-  Recheck Cond: (fN <<| '(10,100),(5,4.33334)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
-        Index Cond: (fN <<| '(10,100),(5,4.33334)'::box)
+Query Text: SELECT * FROM box_temp WHERE f1 <<| '(10,4.33334),(5,100)';
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
+  Recheck Cond: (f1 <<| '(10,100),(5,4.33334)'::box)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
+        Index Cond: (f1 <<| '(10,100),(5,4.33334)'::box)
             f1            
 --------------------------
  (2,2),(1,1)
@@ -587,27 +587,27 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
  (40,4.3333333333),(-3,1)
 (3 rows)
 
-EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN <<| '(10,4.33334),(5,100)';
+EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 <<| '(10,4.33334),(5,100)';
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN <<| '(10,4.33334),(5,100)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
-  Recheck Cond: (fN <<| '(10,100),(5,4.33334)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
-        Index Cond: (fN <<| '(10,100),(5,4.33334)'::box)
+Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 <<| '(10,4.33334),(5,100)';
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
+  Recheck Cond: (f1 <<| '(10,100),(5,4.33334)'::box)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
+        Index Cond: (f1 <<| '(10,100),(5,4.33334)'::box)
                         QUERY PLAN                        
 ----------------------------------------------------------
  Bitmap Heap Scan on box_temp
-   Recheck Cond: (fN <<| '(10,100),(5,4.33334)'::box)
+   Recheck Cond: (f1 <<| '(10,100),(5,4.33334)'::box)
    ->  Bitmap Index Scan on box_spgist
-         Index Cond: (fN <<| '(10,100),(5,4.33334)'::box)
+         Index Cond: (f1 <<| '(10,100),(5,4.33334)'::box)
 (4 rows)
 
 SELECT * FROM box_temp WHERE f1 &<| '(10,4.3333334),(5,1)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 &<| '(10,4.3333334),(5,1)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 &<| '(10,4.3333334),(5,1)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 &<| '(10,4.3333334),(5,1)'::box)
             f1            
 --------------------------
@@ -619,9 +619,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 &<| '(10,4.3333334),(5,1)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 &<| '(10,4.3333334),(5,1)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 &<| '(10,4.3333334),(5,1)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 &<| '(10,4.3333334),(5,1)'::box)
                         QUERY PLAN                        
 ----------------------------------------------------------
@@ -634,9 +634,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 SELECT * FROM box_temp WHERE f1 |&> '(49.99,49.99),(49.99,49.99)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 |&> '(49.99,49.99),(49.99,49.99)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 |&> '(49.99,49.99),(49.99,49.99)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 |&> '(49.99,49.99),(49.99,49.99)'::box)
           f1          
 ----------------------
@@ -647,9 +647,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 |&> '(49.99,49.99),(49.99,49.99)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 |&> '(49.99,49.99),(49.99,49.99)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 |&> '(49.99,49.99),(49.99,49.99)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 |&> '(49.99,49.99),(49.99,49.99)'::box)
                            QUERY PLAN                            
 -----------------------------------------------------------------
@@ -662,9 +662,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 SELECT * FROM box_temp WHERE f1 |>> '(37,38),(39,40)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 |>> '(37,38),(39,40)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 |>> '(39,40),(37,38)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 |>> '(39,40),(37,38)'::box)
           f1          
 ----------------------
@@ -684,9 +684,9 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 |>> '(37,38),(39,40)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 |>> '(37,38),(39,40)';
-Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=136 width=32)
   Recheck Cond: (f1 |>> '(39,40),(37,38)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..5.16 rows=136 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=136 width=0)
         Index Cond: (f1 |>> '(39,40),(37,38)'::box)
                      QUERY PLAN                      
 -----------------------------------------------------
@@ -699,7 +699,7 @@ Bitmap Heap Scan on box_temp  (cost=5.20..16.90 rows=136 width=32)
 SELECT * FROM box_temp WHERE f1 @> '(10,11),(15,16)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 @> '(10,11),(15,16)';
-Index Only Scan using box_spgist on box_temp  (cost=0.14..8.16 rows=1 width=32)
+Index Only Scan using box_spgist on box_temp  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (f1 @> '(15,16),(10,11)'::box)
                     f1                     
 -------------------------------------------
@@ -712,7 +712,7 @@ Index Only Scan using box_spgist on box_temp  (cost=0.14..8.16 rows=1 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 @> '(10,11),(15,15)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 @> '(10,11),(15,15)';
-Index Only Scan using box_spgist on box_temp  (cost=0.14..8.16 rows=1 width=32)
+Index Only Scan using box_spgist on box_temp  (cost=N.NN..N.NN rows=1 width=32)
   Index Cond: (f1 @> '(15,15),(10,11)'::box)
                   QUERY PLAN                  
 ----------------------------------------------
@@ -720,33 +720,33 @@ Index Only Scan using box_spgist on box_temp  (cost=0.14..8.16 rows=1 width=32)
    Index Cond: (f1 @> '(15,15),(10,11)'::box)
 (2 rows)
 
-SELECT * FROM box_temp WHERE fN <@ '(10,15),(30,35)';
+SELECT * FROM box_temp WHERE f1 <@ '(10,15),(30,35)';
 INFO:  duration: N ms  plan:
-Query Text: SELECT * FROM box_temp WHERE fN <@ '(10,15),(30,35)';
-Index Only Scan using box_spgist on box_temp  (cost=0.14..8.16 rows=1 width=32)
-  Index Cond: (fN <@ '(30,35),(10,15)'::box)
+Query Text: SELECT * FROM box_temp WHERE f1 <@ '(10,15),(30,35)';
+Index Only Scan using box_spgist on box_temp  (cost=N.NN..N.NN rows=1 width=32)
+  Index Cond: (f1 <@ '(30,35),(10,15)'::box)
        f1        
 -----------------
  (30,30),(15,15)
 (1 row)
 
-EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN <@ '(10,15),(30,35)';
+EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 <@ '(10,15),(30,35)';
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE fN <@ '(10,15),(30,35)';
-Index Only Scan using box_spgist on box_temp  (cost=0.14..8.16 rows=1 width=32)
-  Index Cond: (fN <@ '(30,35),(10,15)'::box)
+Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 <@ '(10,15),(30,35)';
+Index Only Scan using box_spgist on box_temp  (cost=N.NN..N.NN rows=1 width=32)
+  Index Cond: (f1 <@ '(30,35),(10,15)'::box)
                   QUERY PLAN                  
 ----------------------------------------------
  Index Only Scan using box_spgist on box_temp
-   Index Cond: (fN <@ '(30,35),(10,15)'::box)
+   Index Cond: (f1 <@ '(30,35),(10,15)'::box)
 (2 rows)
 
 SELECT * FROM box_temp WHERE f1 ~= '(20,20),(40,40)';
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM box_temp WHERE f1 ~= '(20,20),(40,40)';
-Bitmap Heap Scan on box_temp  (cost=4.20..14.34 rows=7 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=7 width=32)
   Recheck Cond: (f1 ~= '(40,40),(20,20)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..4.20 rows=7 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=7 width=0)
         Index Cond: (f1 ~= '(40,40),(20,20)'::box)
        f1        
 -----------------
@@ -756,9 +756,9 @@ Bitmap Heap Scan on box_temp  (cost=4.20..14.34 rows=7 width=32)
 EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 ~= '(20,20),(40,40)';
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF) SELECT * FROM box_temp WHERE f1 ~= '(20,20),(40,40)';
-Bitmap Heap Scan on box_temp  (cost=4.20..14.34 rows=7 width=32)
+Bitmap Heap Scan on box_temp  (cost=N.NN..NN.NN rows=7 width=32)
   Recheck Cond: (f1 ~= '(40,40),(20,20)'::box)
-  ->  Bitmap Index Scan on box_spgist  (cost=0.00..4.20 rows=7 width=0)
+  ->  Bitmap Index Scan on box_spgist  (cost=N.NN..N.NN rows=7 width=0)
         Index Cond: (f1 ~= '(40,40),(20,20)'::box)
                      QUERY PLAN                     
 ----------------------------------------------------
@@ -783,10 +783,10 @@ Query Text: INSERT INTO quad_box_tbl
   SELECT (x - 1) * 100 + y, box(point(x * 10, y * 10), point(x * 10 + 5, y * 10 + 5))
   FROM generate_series(1, 100) x,
        generate_series(1, 100) y;
-Insert on quad_box_tbl  (cost=0.01..601.00 rows=0 width=0)
-  ->  Nested Loop  (cost=0.01..601.00 rows=10000 width=36)
-        ->  Function Scan on generate_series x  (cost=0.00..1.00 rows=100 width=4)
-        ->  Function Scan on generate_series y  (cost=0.00..1.00 rows=100 width=4)
+Insert on quad_box_tbl  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Nested Loop  (cost=N.NN..NNN.NN rows=10000 width=36)
+        ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=100 width=4)
+        ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=100 width=4)
 -- insert repeating data to test allTheSame
 INSERT INTO quad_box_tbl
   SELECT i, '((200, 300),(210, 310))'
@@ -795,8 +795,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO quad_box_tbl
   SELECT i, '((200, 300),(210, 310))'
   FROM generate_series(10001, 11000) AS i;
-Insert on quad_box_tbl  (cost=0.00..10.00 rows=0 width=0)
-  ->  Function Scan on generate_series i  (cost=0.00..10.00 rows=1000 width=36)
+Insert on quad_box_tbl  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Function Scan on generate_series i  (cost=N.NN..NN.NN rows=1000 width=36)
 INSERT INTO quad_box_tbl
 VALUES
   (11001, NULL),
@@ -812,8 +812,8 @@ VALUES
   (11003, '((-infinity,-infinity),(infinity,infinity))'),
   (11004, '((-infinity,100),(-infinity,500))'),
   (11005, '((-infinity,-infinity),(700,infinity))');
-Insert on quad_box_tbl  (cost=0.00..0.06 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.06 rows=5 width=36)
+Insert on quad_box_tbl  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=5 width=36)
 CREATE INDEX quad_box_tbl_idx ON quad_box_tbl USING spgist(b);
 -- get reference results for ORDER BY distance from seq scan
 SET enable_seqscan = ON;
@@ -826,11 +826,11 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE quad_box_tbl_ord_seq1 AS
 SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
 FROM quad_box_tbl;
-WindowAgg  (cost=1027.45..1261.12 rows=11684 width=20)
+WindowAgg  (cost=NNNN.NN..NNNN.NN rows=11684 width=20)
   Window: w1 AS (ORDER BY ((b <-> '(123,456)'::point)) ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=1027.44..1056.65 rows=11684 width=12)
+  ->  Sort  (cost=NNNN.NN..NNNN.NN rows=11684 width=12)
         Sort Key: ((b <-> '(123,456)'::point))
-        ->  Seq Scan on quad_box_tbl  (cost=0.00..238.05 rows=11684 width=12)
+        ->  Seq Scan on quad_box_tbl  (cost=N.NN..NNN.NN rows=11684 width=12)
 CREATE TABLE quad_box_tbl_ord_seq2 AS
 SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
 FROM quad_box_tbl WHERE b <@ box '((200,300),(500,600))';
@@ -838,11 +838,11 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE quad_box_tbl_ord_seq2 AS
 SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
 FROM quad_box_tbl WHERE b <@ box '((200,300),(500,600))';
-WindowAgg  (cost=238.31..238.54 rows=12 width=20)
+WindowAgg  (cost=NNN.NN..NNN.NN rows=12 width=20)
   Window: w1 AS (ORDER BY ((b <-> '(123,456)'::point)) ROWS UNBOUNDED PRECEDING)
-  ->  Sort  (cost=238.30..238.33 rows=12 width=12)
+  ->  Sort  (cost=NNN.NN..NNN.NN rows=12 width=12)
         Sort Key: ((b <-> '(123,456)'::point))
-        ->  Seq Scan on quad_box_tbl  (cost=0.00..238.08 rows=12 width=12)
+        ->  Seq Scan on quad_box_tbl  (cost=N.NN..NNN.NN rows=12 width=12)
               Filter: (b <@ '(500,600),(200,300)'::box)
 SET enable_seqscan = OFF;
 SET enable_indexscan = ON;
@@ -850,10 +850,10 @@ SET enable_bitmapscan = ON;
 SELECT count(*) FROM quad_box_tbl WHERE b <<  box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b <<  box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b << '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b << '(300,500),(100,200)'::box)
  count 
 -------
@@ -863,10 +863,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b &<  box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b &<  box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b &< '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b &< '(300,500),(100,200)'::box)
  count 
 -------
@@ -876,10 +876,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b &&  box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b &&  box '((100,200),(300,500))';
-Aggregate  (cost=91.18..91.19 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=4.72..91.03 rows=58 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=N.NN..NN.NN rows=58 width=0)
         Recheck Cond: (b && '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..4.71 rows=58 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..N.NN rows=58 width=0)
               Index Cond: (b && '(300,500),(100,200)'::box)
  count 
 -------
@@ -889,10 +889,10 @@ Aggregate  (cost=91.18..91.19 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b &>  box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b &>  box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b &> '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b &> '(300,500),(100,200)'::box)
  count 
 -------
@@ -902,10 +902,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b >>  box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b >>  box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b >> '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b >> '(300,500),(100,200)'::box)
  count 
 -------
@@ -915,10 +915,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b >>  box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b >>  box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b >> '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b >> '(300,500),(100,200)'::box)
  count 
 -------
@@ -928,10 +928,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b <<| box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b <<| box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b <<| '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b <<| '(300,500),(100,200)'::box)
  count 
 -------
@@ -941,10 +941,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b &<| box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b &<| box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b &<| '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b &<| '(300,500),(100,200)'::box)
  count 
 -------
@@ -954,10 +954,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b |&> box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b |&> box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b |&> '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b |&> '(300,500),(100,200)'::box)
  count 
 -------
@@ -967,10 +967,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b |>> box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b |>> box '((100,200),(300,500))';
-Aggregate  (cost=166.85..166.86 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=57.33..163.93 rows=1168 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=NN.NN..NNN.NN rows=1168 width=0)
         Recheck Cond: (b |>> '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..57.03 rows=1168 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..NN.NN rows=1168 width=0)
               Index Cond: (b |>> '(300,500),(100,200)'::box)
  count 
 -------
@@ -980,10 +980,10 @@ Aggregate  (cost=166.85..166.86 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b @>  box '((201,301),(202,303))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b @>  box '((201,301),(202,303))';
-Aggregate  (cost=39.55..39.56 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=4.37..39.52 rows=12 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=N.NN..NN.NN rows=12 width=0)
         Recheck Cond: (b @> '(202,303),(201,301)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..4.37 rows=12 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..N.NN rows=12 width=0)
               Index Cond: (b @> '(202,303),(201,301)'::box)
  count 
 -------
@@ -993,10 +993,10 @@ Aggregate  (cost=39.55..39.56 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b <@  box '((100,200),(300,500))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b <@  box '((100,200),(300,500))';
-Aggregate  (cost=39.55..39.56 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=4.37..39.52 rows=12 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=N.NN..NN.NN rows=12 width=0)
         Recheck Cond: (b <@ '(300,500),(100,200)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..4.37 rows=12 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..N.NN rows=12 width=0)
               Index Cond: (b <@ '(300,500),(100,200)'::box)
  count 
 -------
@@ -1006,10 +1006,10 @@ Aggregate  (cost=39.55..39.56 rows=1 width=8)
 SELECT count(*) FROM quad_box_tbl WHERE b ~=  box '((200,300),(205,305))';
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM quad_box_tbl WHERE b ~=  box '((200,300),(205,305))';
-Aggregate  (cost=91.18..91.19 rows=1 width=8)
-  ->  Bitmap Heap Scan on quad_box_tbl  (cost=4.72..91.03 rows=58 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Bitmap Heap Scan on quad_box_tbl  (cost=N.NN..NN.NN rows=58 width=0)
         Recheck Cond: (b ~= '(205,305),(200,300)'::box)
-        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=0.00..4.71 rows=58 width=0)
+        ->  Bitmap Index Scan on quad_box_tbl_idx  (cost=N.NN..N.NN rows=58 width=0)
               Index Cond: (b ~= '(205,305),(200,300)'::box)
  count 
 -------
@@ -1026,9 +1026,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
 FROM quad_box_tbl;
-WindowAgg  (cost=0.38..1254.42 rows=11684 width=20)
+WindowAgg  (cost=N.NN..NNNN.NN rows=11684 width=20)
   Window: w1 AS (ORDER BY (b <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..1049.95 rows=11684 width=12)
+  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=N.NN..NNNN.NN rows=11684 width=12)
         Order By: (b <-> '(123,456)'::point)
                                    QUERY PLAN                                   
 --------------------------------------------------------------------------------
@@ -1045,9 +1045,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_box_tbl_ord_idx1 AS
 SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
 FROM quad_box_tbl;
-WindowAgg  (cost=0.38..1254.42 rows=11684 width=20)
+WindowAgg  (cost=N.NN..NNNN.NN rows=11684 width=20)
   Window: w1 AS (ORDER BY (b <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..1049.95 rows=11684 width=12)
+  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=N.NN..NNNN.NN rows=11684 width=12)
         Order By: (b <-> '(123,456)'::point)
 SELECT *
 FROM quad_box_tbl_ord_seq1 seq FULL JOIN quad_box_tbl_ord_idx1 idx
@@ -1060,14 +1060,14 @@ FROM quad_box_tbl_ord_seq1 seq FULL JOIN quad_box_tbl_ord_idx1 idx
 	ON seq.n = idx.n AND seq.id = idx.id AND
 		(seq.dist = idx.dist OR seq.dist IS NULL AND idx.dist IS NULL)
 WHERE seq.id IS NULL OR idx.id IS NULL;
-Hash Full Join  (cost=672.00..119648.76 rows=217 width=40)
+Hash Full Join  (cost=NNN.NN..NNNNNN.NN rows=217 width=40)
   Hash Cond: ((seq.n = idx.n) AND (seq.id = idx.id))
   Join Filter: ((seq.dist = idx.dist) OR ((seq.dist IS NULL) AND (idx.dist IS NULL)))
   Filter: ((seq.id IS NULL) OR (idx.id IS NULL))
-  ->  Seq Scan on quad_box_tbl_ord_seq1 seq  (cost=0.00..345.60 rows=21760 width=20)
+  ->  Seq Scan on quad_box_tbl_ord_seq1 seq  (cost=N.NN..NNN.NN rows=21760 width=20)
         Disabled: true
-  ->  Hash  (cost=345.60..345.60 rows=21760 width=20)
-        ->  Seq Scan on quad_box_tbl_ord_idx1 idx  (cost=0.00..345.60 rows=21760 width=20)
+  ->  Hash  (cost=NNN.NN..NNN.NN rows=21760 width=20)
+        ->  Seq Scan on quad_box_tbl_ord_idx1 idx  (cost=N.NN..NNN.NN rows=21760 width=20)
               Disabled: true
  n | dist | id | n | dist | id 
 ---+------+----+---+------+----
@@ -1080,9 +1080,9 @@ INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
 FROM quad_box_tbl WHERE b <@ box '((200,300),(500,600))';
-WindowAgg  (cost=4.65..52.75 rows=12 width=20)
+WindowAgg  (cost=N.NN..NN.NN rows=12 width=20)
   Window: w1 AS (ORDER BY (b <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..52.54 rows=12 width=12)
+  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=N.NN..NN.NN rows=12 width=12)
         Index Cond: (b <@ '(500,600),(200,300)'::box)
         Order By: (b <-> '(123,456)'::point)
                                    QUERY PLAN                                   
@@ -1101,9 +1101,9 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE quad_box_tbl_ord_idx2 AS
 SELECT rank() OVER (ORDER BY b <-> point '123,456') n, b <-> point '123,456' dist, id
 FROM quad_box_tbl WHERE b <@ box '((200,300),(500,600))';
-WindowAgg  (cost=4.65..52.75 rows=12 width=20)
+WindowAgg  (cost=N.NN..NN.NN rows=12 width=20)
   Window: w1 AS (ORDER BY (b <-> '(123,456)'::point) ROWS UNBOUNDED PRECEDING)
-  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=0.28..52.54 rows=12 width=12)
+  ->  Index Scan using quad_box_tbl_idx on quad_box_tbl  (cost=N.NN..NN.NN rows=12 width=12)
         Index Cond: (b <@ '(500,600),(200,300)'::box)
         Order By: (b <-> '(123,456)'::point)
 SELECT *
@@ -1117,14 +1117,14 @@ FROM quad_box_tbl_ord_seq2 seq FULL JOIN quad_box_tbl_ord_idx2 idx
 	ON seq.n = idx.n AND seq.id = idx.id AND
 		(seq.dist = idx.dist OR seq.dist IS NULL AND idx.dist IS NULL)
 WHERE seq.id IS NULL OR idx.id IS NULL;
-Hash Full Join  (cost=84.00..1992.71 rows=27 width=40)
+Hash Full Join  (cost=NN.NN..NNNN.NN rows=27 width=40)
   Hash Cond: ((seq.n = idx.n) AND (seq.id = idx.id))
   Join Filter: ((seq.dist = idx.dist) OR ((seq.dist IS NULL) AND (idx.dist IS NULL)))
   Filter: ((seq.id IS NULL) OR (idx.id IS NULL))
-  ->  Seq Scan on quad_box_tbl_ord_seq2 seq  (cost=0.00..43.20 rows=2720 width=20)
+  ->  Seq Scan on quad_box_tbl_ord_seq2 seq  (cost=N.NN..NN.NN rows=2720 width=20)
         Disabled: true
-  ->  Hash  (cost=43.20..43.20 rows=2720 width=20)
-        ->  Seq Scan on quad_box_tbl_ord_idx2 idx  (cost=0.00..43.20 rows=2720 width=20)
+  ->  Hash  (cost=NN.NN..NN.NN rows=2720 width=20)
+        ->  Seq Scan on quad_box_tbl_ord_idx2 idx  (cost=N.NN..NN.NN rows=2720 width=20)
               Disabled: true
  n | dist | id | n | dist | id 
 ---+------+----+---+------+----
@@ -1137,7 +1137,7 @@ RESET enable_bitmapscan;
 SELECT pg_input_is_valid('200', 'box');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('200', 'box');
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -1146,7 +1146,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT * FROM pg_input_error_info('200', 'box');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('200', 'box');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                  message                  | detail | hint | sql_error_code 
 ------------------------------------------+--------+------+----------------
  invalid input syntax for type box: "200" |        |      | 22P02
@@ -1155,7 +1155,7 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT pg_input_is_valid('((200,300),(500, xyz))', 'box');
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_input_is_valid('((200,300),(500, xyz))', 'box');
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -1164,7 +1164,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT * FROM pg_input_error_info('((200,300),(500, xyz))', 'box');
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM pg_input_error_info('((200,300),(500, xyz))', 'box');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
                            message                           | detail | hint | sql_error_code 
 -------------------------------------------------------------+--------+------+----------------
  invalid input syntax for type box: "((200,300),(500, xyz))" |        |      | 22P02

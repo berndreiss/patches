@@ -17,20 +17,20 @@ CREATE INDEX clean_aborted_self_key ON clean_aborted_self(key);
 INSERT INTO clean_aborted_self (key, data) VALUES (-1, 'just to allocate metapage');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self (key, data) VALUES (-1, 'just to allocate metapage');
-Insert on clean_aborted_self  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 -- save index size from before the changes, for comparison
 SELECT pg_relation_size('clean_aborted_self_key') AS clean_aborted_self_key_before \gset
 INFO:  duration: N ms  plan:
 Query Text: SELECT pg_relation_size('clean_aborted_self_key') AS clean_aborted_self_key_before 
-Result  (cost=0.00..0.01 rows=1 width=8)
+Result  (cost=N.NN..N.NN rows=1 width=8)
 DO $$
 BEGIN
     -- iterate often enough to see index growth even on larger-than-default page sizes
     FOR i IN 1..100 LOOP
         BEGIN
 	    -- perform index scan over all the inserted keys to get them to be seen as dead
-            IF EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN) THEN
+            IF EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100) THEN
 	        RAISE data_corrupted USING MESSAGE = 'these rows should not exist';
             END IF;
             INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i);
@@ -40,1013 +40,1013 @@ BEGIN
     END LOOP;
 END;$$;
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 INFO:  duration: N ms  plan:
-Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > N AND key < NNN)
-Result  (cost=4.17..4.18 rows=1 width=1)
+Query Text: EXISTS(SELECT * FROM clean_aborted_self WHERE key > 0 AND key < 100)
+Result  (cost=N.NN..N.NN rows=1 width=1)
   InitPlan exists_1
-    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=0.15..24.27 rows=6 width=0)
-          Index Cond: ((key > N) AND (key < NNN))
+    ->  Index Scan using clean_aborted_self_key on clean_aborted_self  (cost=N.NN..NN.NN rows=6 width=0)
+          Index Cond: ((key > 0) AND (key < 100))
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO clean_aborted_self SELECT g.i, 'rolling back in a sec' FROM generate_series(1, 100) g(i)
-Insert on clean_aborted_self  (cost=0.00..1.00 rows=0 width=0)
-  ->  Function Scan on generate_series g  (cost=0.00..1.00 rows=100 width=36)
+Insert on clean_aborted_self  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=100 width=36)
 -- show sizes only if they differ
 SELECT :clean_aborted_self_key_before AS size_before, pg_relation_size('clean_aborted_self_key') size_after
 WHERE :clean_aborted_self_key_before != pg_relation_size('clean_aborted_self_key');
 INFO:  duration: N ms  plan:
 Query Text: SELECT 16384 AS size_before, pg_relation_size('clean_aborted_self_key') size_after
 WHERE 16384 != pg_relation_size('clean_aborted_self_key');
-Result  (cost=0.01..0.02 rows=1 width=12)
-  One-Time Filter: (NNNNN <> pg_relation_size('clean_aborted_self_key'::regclass, 'main'::text))
+Result  (cost=N.NN..N.NN rows=1 width=12)
+  One-Time Filter: (16384 <> pg_relation_size('clean_aborted_self_key'::regclass, 'main'::text))
  size_before | size_after 
 -------------+------------
 (0 rows)

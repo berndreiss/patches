@@ -10,8 +10,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo (f2,f3)
   VALUES ('test', DEFAULT), ('More', 11), (upper('more'), 7+9)
   RETURNING *, f1+f3 AS sum;
-Insert on foo  (cost=0.00..0.05 rows=3 width=40)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=3 width=40)
+Insert on foo  (cost=N.NN..N.NN rows=3 width=40)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=40)
  f1 |  f2  | f3 | sum 
 ----+------+----+-----
   1 | test | 42 |  43
@@ -22,7 +22,7 @@ Insert on foo  (cost=0.00..0.05 rows=3 width=40)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
+Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=40)
  f1 |  f2  | f3 
 ----+------+----
   1 | test | 42
@@ -30,11 +30,11 @@ Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
   3 | MORE | 16
 (3 rows)
 
-UPDATE foo SET fN = lower(f2), fN = DEFAULT RETURNING foo.*, f1+f3 AS sum13;
+UPDATE foo SET f2 = lower(f2), f3 = DEFAULT RETURNING foo.*, f1+f3 AS sum13;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = lower(f2), fN = DEFAULT RETURNING foo.*, f1+f3 AS sum13;
-Update on foo  (cost=0.00..25.00 rows=1200 width=42)
-  ->  Seq Scan on foo  (cost=0.00..25.00 rows=1200 width=42)
+Query Text: UPDATE foo SET f2 = lower(f2), f3 = DEFAULT RETURNING foo.*, f1+f3 AS sum13;
+Update on foo  (cost=N.NN..NN.NN rows=1200 width=42)
+  ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=42)
  f1 |  f2  | f3 | sum13 
 ----+------+----+-------
   1 | test | 42 |    43
@@ -45,7 +45,7 @@ Update on foo  (cost=0.00..25.00 rows=1200 width=42)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
+Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=40)
  f1 |  f2  | f3 
 ----+------+----
   1 | test | 42
@@ -53,12 +53,12 @@ Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
   3 | more | 42
 (3 rows)
 
-DELETE FROM foo WHERE fN > N RETURNING f3, f2, f1, least(f1,f3);
+DELETE FROM foo WHERE f1 > 2 RETURNING f3, f2, f1, least(f1,f3);
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM foo WHERE fN > N RETURNING f3, f2, f1, least(f1,f3);
-Delete on foo  (cost=0.00..25.00 rows=400 width=6)
-  ->  Seq Scan on foo  (cost=0.00..25.00 rows=400 width=6)
-        Filter: (fN > N)
+Query Text: DELETE FROM foo WHERE f1 > 2 RETURNING f3, f2, f1, least(f1,f3);
+Delete on foo  (cost=N.NN..NN.NN rows=400 width=6)
+  ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=400 width=6)
+        Filter: (f1 > 2)
  f3 |  f2  | f1 | least 
 ----+------+----+-------
  42 | more |  3 |     3
@@ -67,7 +67,7 @@ Delete on foo  (cost=0.00..25.00 rows=400 width=6)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
+Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=40)
  f1 |  f2  | f3 
 ----+------+----
   1 | test | 42
@@ -82,34 +82,34 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo SELECT f1+10, f2, f3+99 FROM foo
   RETURNING *, f1+112 IN (SELECT q1 FROM int8_tbl) AS subplan,
     EXISTS(SELECT * FROM int4_tbl) AS initplan;
-Insert on foo  (cost=0.21..28.21 rows=1200 width=40)
+Insert on foo  (cost=N.NN..NN.NN rows=1200 width=40)
   InitPlan exists_1
-    ->  Seq Scan on int4_tbl  (cost=0.00..1.05 rows=5 width=0)
-  ->  Seq Scan on foo foo_1  (cost=0.00..28.00 rows=1200 width=40)
+    ->  Seq Scan on int4_tbl  (cost=N.NN..N.NN rows=5 width=0)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..NN.NN rows=1200 width=40)
   SubPlan any_1
-    ->  Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=8)
+    ->  Seq Scan on int8_tbl  (cost=N.NN..N.NN rows=5 width=8)
  f1 |  f2  | f3  | subplan | initplan 
 ----+------+-----+---------+----------
  11 | test | 141 | t       | t
  12 | more | 141 | f       | t
 (2 rows)
 
-UPDATE foo SET fN = f3 * 2
-  WHERE fN > NN
+UPDATE foo SET f3 = f3 * 2
+  WHERE f1 > 10
   RETURNING *, f1+112 IN (SELECT q1 FROM int8_tbl) AS subplan,
     EXISTS(SELECT * FROM int4_tbl) AS initplan;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = f3 * 2
-  WHERE fN > NN
+Query Text: UPDATE foo SET f3 = f3 * 2
+  WHERE f1 > 10
   RETURNING *, f1+112 IN (SELECT q1 FROM int8_tbl) AS subplan,
     EXISTS(SELECT * FROM int4_tbl) AS initplan;
-Update on foo  (cost=0.21..26.21 rows=400 width=10)
+Update on foo  (cost=N.NN..NN.NN rows=400 width=10)
   InitPlan exists_1
-    ->  Seq Scan on int4_tbl  (cost=0.00..1.05 rows=5 width=0)
-  ->  Seq Scan on foo  (cost=0.00..26.00 rows=400 width=10)
-        Filter: (fN > NN)
+    ->  Seq Scan on int4_tbl  (cost=N.NN..N.NN rows=5 width=0)
+  ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=400 width=10)
+        Filter: (f1 > 10)
   SubPlan any_1
-    ->  Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=8)
+    ->  Seq Scan on int8_tbl  (cost=N.NN..N.NN rows=5 width=8)
  f1 |  f2  | f3  | subplan | initplan 
 ----+------+-----+---------+----------
  11 | test | 282 | t       | t
@@ -117,21 +117,21 @@ Update on foo  (cost=0.21..26.21 rows=400 width=10)
 (2 rows)
 
 DELETE FROM foo
-  WHERE fN > NN
+  WHERE f1 > 10
   RETURNING *, f1+112 IN (SELECT q1 FROM int8_tbl) AS subplan,
     EXISTS(SELECT * FROM int4_tbl) AS initplan;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM foo
-  WHERE fN > NN
+  WHERE f1 > 10
   RETURNING *, f1+112 IN (SELECT q1 FROM int8_tbl) AS subplan,
     EXISTS(SELECT * FROM int4_tbl) AS initplan;
-Delete on foo  (cost=0.21..25.21 rows=400 width=6)
+Delete on foo  (cost=N.NN..NN.NN rows=400 width=6)
   InitPlan exists_1
-    ->  Seq Scan on int4_tbl  (cost=0.00..1.05 rows=5 width=0)
-  ->  Seq Scan on foo  (cost=0.00..25.00 rows=400 width=6)
-        Filter: (fN > NN)
+    ->  Seq Scan on int4_tbl  (cost=N.NN..N.NN rows=5 width=0)
+  ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=400 width=6)
+        Filter: (f1 > 10)
   SubPlan any_1
-    ->  Seq Scan on int8_tbl  (cost=0.00..1.05 rows=5 width=8)
+    ->  Seq Scan on int8_tbl  (cost=N.NN..N.NN rows=5 width=8)
  f1 |  f2  | f3  | subplan | initplan 
 ----+------+-----+---------+----------
  11 | test | 282 | t       | t
@@ -139,21 +139,21 @@ Delete on foo  (cost=0.21..25.21 rows=400 width=6)
 (2 rows)
 
 -- Joins
-UPDATE foo SET fN = f3*2
+UPDATE foo SET f3 = f3*2
   FROM int4_tbl i
-  WHERE foo.f1 + NNNNNN = i.f1
+  WHERE foo.f1 + 123455 = i.f1
   RETURNING foo.*, i.f1 as "i.f1";
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = f3*2
+Query Text: UPDATE foo SET f3 = f3*2
   FROM int4_tbl i
-  WHERE foo.f1 + NNNNNN = i.f1
+  WHERE foo.f1 + 123455 = i.f1
   RETURNING foo.*, i.f1 as "i.f1";
-Update on foo  (cost=1.11..29.49 rows=30 width=20)
-  ->  Hash Join  (cost=1.11..29.49 rows=30 width=20)
+Update on foo  (cost=N.NN..NN.NN rows=30 width=20)
+  ->  Hash Join  (cost=N.NN..NN.NN rows=30 width=20)
         Hash Cond: ((foo.f1 + 123455) = i.f1)
-        ->  Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=14)
-        ->  Hash  (cost=1.05..1.05 rows=5 width=10)
-              ->  Seq Scan on int4_tbl i  (cost=0.00..1.05 rows=5 width=10)
+        ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=14)
+        ->  Hash  (cost=N.NN..N.NN rows=5 width=10)
+              ->  Seq Scan on int4_tbl i  (cost=N.NN..N.NN rows=5 width=10)
  f1 |  f2  | f3 |  i.f1  
 ----+------+----+--------
   1 | test | 84 | 123456
@@ -162,7 +162,7 @@ Update on foo  (cost=1.11..29.49 rows=30 width=20)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
+Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=40)
  f1 |  f2  | f3 
 ----+------+----
   2 | more | 42
@@ -171,19 +171,19 @@ Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
 
 DELETE FROM foo
   USING int4_tbl i
-  WHERE foo.f1 + NNNNNN = i.f1
+  WHERE foo.f1 + 123455 = i.f1
   RETURNING foo.*, i.f1 as "i.f1";
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM foo
   USING int4_tbl i
-  WHERE foo.f1 + NNNNNN = i.f1
+  WHERE foo.f1 + 123455 = i.f1
   RETURNING foo.*, i.f1 as "i.f1";
-Delete on foo  (cost=1.11..29.41 rows=30 width=16)
-  ->  Hash Join  (cost=1.11..29.41 rows=30 width=16)
+Delete on foo  (cost=N.NN..NN.NN rows=30 width=16)
+  ->  Hash Join  (cost=N.NN..NN.NN rows=30 width=16)
         Hash Cond: ((foo.f1 + 123455) = i.f1)
-        ->  Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=10)
-        ->  Hash  (cost=1.05..1.05 rows=5 width=10)
-              ->  Seq Scan on int4_tbl i  (cost=0.00..1.05 rows=5 width=10)
+        ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=10)
+        ->  Hash  (cost=N.NN..N.NN rows=5 width=10)
+              ->  Seq Scan on int4_tbl i  (cost=N.NN..N.NN rows=5 width=10)
  f1 |  f2  | f3 |  i.f1  
 ----+------+----+--------
   1 | test | 84 | 123456
@@ -192,7 +192,7 @@ Delete on foo  (cost=1.11..29.41 rows=30 width=16)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..22.00 rows=1200 width=40)
+Seq Scan on foo  (cost=N.NN..NN.NN rows=1200 width=40)
  f1 |  f2  | f3 
 ----+------+----
   2 | more | 42
@@ -203,15 +203,15 @@ CREATE TEMP TABLE foochild (fc int) INHERITS (foo);
 INSERT INTO foochild VALUES(123,'child',999,-123);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foochild VALUES(123,'child',999,-123);
-Insert on foochild  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=44)
+Insert on foochild  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=44)
 ALTER TABLE foo ADD COLUMN f4 int8 DEFAULT 99;
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Append  (cost=0.00..27.91 rows=1127 width=48)
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=48)
-  ->  Seq Scan on foochild foo_2  (cost=0.00..20.20 rows=1020 width=48)
+Append  (cost=N.NN..NN.NN rows=1127 width=48)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=48)
+  ->  Seq Scan on foochild foo_2  (cost=N.NN..NN.NN rows=1020 width=48)
  f1  |  f2   | f3  | f4 
 -----+-------+-----+----
    2 | more  |  42 | 99
@@ -221,24 +221,24 @@ Append  (cost=0.00..27.91 rows=1127 width=48)
 SELECT * FROM foochild;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foochild;
-Seq Scan on foochild  (cost=0.00..20.20 rows=1020 width=52)
+Seq Scan on foochild  (cost=N.NN..NN.NN rows=1020 width=52)
  f1  |  f2   | f3  |  fc  | f4 
 -----+-------+-----+------+----
  123 | child | 999 | -123 | 99
 (1 row)
 
-UPDATE foo SET fN = f4 + f3 WHERE fN = NN RETURNING *;
+UPDATE foo SET f4 = f4 + f3 WHERE f4 = 99 RETURNING *;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = f4 + f3 WHERE fN = NN RETURNING *;
-Update on foo  (cost=0.00..25.19 rows=6 width=18)
+Query Text: UPDATE foo SET f4 = f4 + f3 WHERE f4 = 99 RETURNING *;
+Update on foo  (cost=N.NN..NN.NN rows=6 width=18)
   Update on foo foo_1
   Update on foochild foo_2
-  ->  Result  (cost=0.00..25.19 rows=6 width=18)
-        ->  Append  (cost=0.00..25.12 rows=6 width=22)
-              ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=22)
-                    Filter: (fN = NN)
-              ->  Seq Scan on foochild foo_2  (cost=0.00..22.75 rows=5 width=22)
-                    Filter: (fN = NN)
+  ->  Result  (cost=N.NN..NN.NN rows=6 width=18)
+        ->  Append  (cost=N.NN..NN.NN rows=6 width=22)
+              ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=22)
+                    Filter: (f4 = 99)
+              ->  Seq Scan on foochild foo_2  (cost=N.NN..NN.NN rows=5 width=22)
+                    Filter: (f4 = 99)
  f1  |  f2   | f3  |  f4  
 -----+-------+-----+------
    2 | more  |  42 |  141
@@ -248,9 +248,9 @@ Update on foo  (cost=0.00..25.19 rows=6 width=18)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Append  (cost=0.00..27.91 rows=1127 width=48)
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=48)
-  ->  Seq Scan on foochild foo_2  (cost=0.00..20.20 rows=1020 width=48)
+Append  (cost=N.NN..NN.NN rows=1127 width=48)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=48)
+  ->  Seq Scan on foochild foo_2  (cost=N.NN..NN.NN rows=1020 width=48)
  f1  |  f2   | f3  |  f4  
 -----+-------+-----+------
    2 | more  |  42 |  141
@@ -260,31 +260,31 @@ Append  (cost=0.00..27.91 rows=1127 width=48)
 SELECT * FROM foochild;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foochild;
-Seq Scan on foochild  (cost=0.00..20.20 rows=1020 width=52)
+Seq Scan on foochild  (cost=N.NN..NN.NN rows=1020 width=52)
  f1  |  f2   | f3  |  fc  |  f4  
 -----+-------+-----+------+------
  123 | child | 999 | -123 | 1098
 (1 row)
 
-UPDATE foo SET fN = f3*2
+UPDATE foo SET f3 = f3*2
   FROM int8_tbl i
-  WHERE foo.fN = i.q2
+  WHERE foo.f1 = i.q2
   RETURNING *;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = f3*2
+Query Text: UPDATE foo SET f3 = f3*2
   FROM int8_tbl i
-  WHERE foo.fN = i.q2
+  WHERE foo.f1 = i.q2
   RETURNING *;
-Update on foo  (cost=1.11..33.59 rows=28 width=36)
+Update on foo  (cost=N.NN..NN.NN rows=28 width=36)
   Update on foo foo_1
   Update on foochild foo_2
-  ->  Hash Join  (cost=1.11..33.59 rows=28 width=36)
-        Hash Cond: (foo.fN = i.q2)
-        ->  Append  (cost=0.00..27.91 rows=1127 width=18)
-              ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=18)
-              ->  Seq Scan on foochild foo_2  (cost=0.00..20.20 rows=1020 width=18)
-        ->  Hash  (cost=1.05..1.05 rows=5 width=22)
-              ->  Seq Scan on int8_tbl i  (cost=0.00..1.05 rows=5 width=22)
+  ->  Hash Join  (cost=N.NN..NN.NN rows=28 width=36)
+        Hash Cond: (foo.f1 = i.q2)
+        ->  Append  (cost=N.NN..NN.NN rows=1127 width=18)
+              ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=18)
+              ->  Seq Scan on foochild foo_2  (cost=N.NN..NN.NN rows=1020 width=18)
+        ->  Hash  (cost=N.NN..N.NN rows=5 width=22)
+              ->  Seq Scan on int8_tbl i  (cost=N.NN..N.NN rows=5 width=22)
  f1  |  f2   |  f3  |  f4  |        q1        | q2  
 -----+-------+------+------+------------------+-----
  123 | child | 1998 | 1098 | 4567890123456789 | 123
@@ -293,9 +293,9 @@ Update on foo  (cost=1.11..33.59 rows=28 width=36)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Append  (cost=0.00..27.91 rows=1127 width=48)
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=48)
-  ->  Seq Scan on foochild foo_2  (cost=0.00..20.20 rows=1020 width=48)
+Append  (cost=N.NN..NN.NN rows=1127 width=48)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=48)
+  ->  Seq Scan on foochild foo_2  (cost=N.NN..NN.NN rows=1020 width=48)
  f1  |  f2   |  f3  |  f4  
 -----+-------+------+------
    2 | more  |   42 |  141
@@ -305,7 +305,7 @@ Append  (cost=0.00..27.91 rows=1127 width=48)
 SELECT * FROM foochild;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foochild;
-Seq Scan on foochild  (cost=0.00..20.20 rows=1020 width=52)
+Seq Scan on foochild  (cost=N.NN..NN.NN rows=1020 width=52)
  f1  |  f2   |  f3  |  fc  |  f4  
 -----+-------+------+------+------
  123 | child | 1998 | -123 | 1098
@@ -313,23 +313,23 @@ Seq Scan on foochild  (cost=0.00..20.20 rows=1020 width=52)
 
 DELETE FROM foo
   USING int8_tbl i
-  WHERE foo.fN = i.q2
+  WHERE foo.f1 = i.q2
   RETURNING *;
 INFO:  duration: N ms  plan:
 Query Text: DELETE FROM foo
   USING int8_tbl i
-  WHERE foo.fN = i.q2
+  WHERE foo.f1 = i.q2
   RETURNING *;
-Delete on foo  (cost=1.11..33.52 rows=28 width=32)
+Delete on foo  (cost=N.NN..NN.NN rows=28 width=32)
   Delete on foo foo_1
   Delete on foochild foo_2
-  ->  Hash Join  (cost=1.11..33.52 rows=28 width=32)
-        Hash Cond: (foo.fN = i.q2)
-        ->  Append  (cost=0.00..27.91 rows=1127 width=14)
-              ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=14)
-              ->  Seq Scan on foochild foo_2  (cost=0.00..20.20 rows=1020 width=14)
-        ->  Hash  (cost=1.05..1.05 rows=5 width=22)
-              ->  Seq Scan on int8_tbl i  (cost=0.00..1.05 rows=5 width=22)
+  ->  Hash Join  (cost=N.NN..NN.NN rows=28 width=32)
+        Hash Cond: (foo.f1 = i.q2)
+        ->  Append  (cost=N.NN..NN.NN rows=1127 width=14)
+              ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=14)
+              ->  Seq Scan on foochild foo_2  (cost=N.NN..NN.NN rows=1020 width=14)
+        ->  Hash  (cost=N.NN..N.NN rows=5 width=22)
+              ->  Seq Scan on int8_tbl i  (cost=N.NN..N.NN rows=5 width=22)
  f1  |  f2   |  f3  |  f4  |        q1        | q2  
 -----+-------+------+------+------------------+-----
  123 | child | 1998 | 1098 | 4567890123456789 | 123
@@ -338,9 +338,9 @@ Delete on foo  (cost=1.11..33.52 rows=28 width=32)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Append  (cost=0.00..27.91 rows=1127 width=48)
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=48)
-  ->  Seq Scan on foochild foo_2  (cost=0.00..20.20 rows=1020 width=48)
+Append  (cost=N.NN..NN.NN rows=1127 width=48)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=48)
+  ->  Seq Scan on foochild foo_2  (cost=N.NN..NN.NN rows=1020 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -349,7 +349,7 @@ Append  (cost=0.00..27.91 rows=1127 width=48)
 SELECT * FROM foochild;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foochild;
-Seq Scan on foochild  (cost=0.00..20.20 rows=1020 width=52)
+Seq Scan on foochild  (cost=N.NN..NN.NN rows=1020 width=52)
  f1 | f2 | f3 | fc | f4 
 ----+----+----+----+----
 (0 rows)
@@ -362,8 +362,8 @@ CREATE RULE voo_i AS ON INSERT TO voo DO INSTEAD
 INSERT INTO voo VALUES(11,'zit');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO voo VALUES(11,'zit');
-Insert on foo  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
 -- fails:
 INSERT INTO voo VALUES(12,'zoo') RETURNING *, f1*2;
 ERROR:  cannot perform INSERT RETURNING on relation "voo"
@@ -378,14 +378,14 @@ CREATE OR REPLACE RULE voo_i AS ON INSERT TO voo DO INSTEAD
 INSERT INTO voo VALUES(13,'zit2');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO voo VALUES(13,'zit2');
-Insert on foo  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
 -- works now
 INSERT INTO voo VALUES(14,'zoo2') RETURNING *;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO voo VALUES(14,'zoo2') RETURNING *;
-Insert on foo  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
  f1 |  f2  
 ----+------
  14 | zoo2
@@ -394,7 +394,7 @@ Insert on foo  (cost=0.00..0.01 rows=1 width=48)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -406,7 +406,7 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
 SELECT * FROM voo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM voo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=36)
  f1 |  f2  
 ----+------
   2 | more
@@ -416,30 +416,30 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
 (4 rows)
 
 CREATE OR REPLACE RULE voo_u AS ON UPDATE TO voo DO INSTEAD
-  UPDATE foo SET fN = new.f1, fN = new.f2 WHERE fN = old.f1
+  UPDATE foo SET f1 = new.f1, f2 = new.f2 WHERE f1 = old.f1
   RETURNING f1, f2;
-update voo set fN = f1 + 1 where fN = 'zoo2';
+update voo set f1 = f1 + 1 where f2 = 'zoo2';
 INFO:  duration: N ms  plan:
-Query Text: update voo set fN = f1 + 1 where fN = 'zoo2';
-Update on foo  (cost=2.35..4.83 rows=0 width=0)
+Query Text: update voo set f1 = f1 + 1 where f2 = 'zoo2';
+Update on foo  (cost=N.NN..N.NN rows=0 width=0)
   Update on foo foo_1
-  ->  Hash Join  (cost=2.35..4.83 rows=1 width=56)
-        Hash Cond: (foo_1.fN = foo_2.f1)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=14)
-        ->  Hash  (cost=2.34..2.34 rows=1 width=46)
-              ->  Seq Scan on foo foo_2  (cost=0.00..2.34 rows=1 width=46)
-                    Filter: (fN = 'zoo2'::text)
-update voo set fN = f1 + 1 where fN = 'zoo2' RETURNING *, f1*2;
+  ->  Hash Join  (cost=N.NN..N.NN rows=1 width=56)
+        Hash Cond: (foo_1.f1 = foo_2.f1)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=14)
+        ->  Hash  (cost=N.NN..N.NN rows=1 width=46)
+              ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=1 width=46)
+                    Filter: (f2 = 'zoo2'::text)
+update voo set f1 = f1 + 1 where f2 = 'zoo2' RETURNING *, f1*2;
 INFO:  duration: N ms  plan:
-Query Text: update voo set fN = f1 + 1 where fN = 'zoo2' RETURNING *, f1*2;
-Update on foo  (cost=2.35..4.83 rows=1 width=56)
+Query Text: update voo set f1 = f1 + 1 where f2 = 'zoo2' RETURNING *, f1*2;
+Update on foo  (cost=N.NN..N.NN rows=1 width=56)
   Update on foo foo_1
-  ->  Hash Join  (cost=2.35..4.83 rows=1 width=56)
-        Hash Cond: (foo_1.fN = foo_2.f1)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=14)
-        ->  Hash  (cost=2.34..2.34 rows=1 width=46)
-              ->  Seq Scan on foo foo_2  (cost=0.00..2.34 rows=1 width=46)
-                    Filter: (fN = 'zoo2'::text)
+  ->  Hash Join  (cost=N.NN..N.NN rows=1 width=56)
+        Hash Cond: (foo_1.f1 = foo_2.f1)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=14)
+        ->  Hash  (cost=N.NN..N.NN rows=1 width=46)
+              ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=1 width=46)
+                    Filter: (f2 = 'zoo2'::text)
  f1 |  f2  | ?column? 
 ----+------+----------
  16 | zoo2 |       32
@@ -448,7 +448,7 @@ Update on foo  (cost=2.35..4.83 rows=1 width=56)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -460,7 +460,7 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
 SELECT * FROM voo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM voo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=36)
  f1 |  f2  
 ----+------
   2 | more
@@ -470,22 +470,22 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
 (4 rows)
 
 CREATE OR REPLACE RULE voo_d AS ON DELETE TO voo DO INSTEAD
-  DELETE FROM foo WHERE fN = old.f1
+  DELETE FROM foo WHERE f1 = old.f1
   RETURNING f1, f2;
-DELETE FROM foo WHERE fN = NN;
+DELETE FROM foo WHERE f1 = 13;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM foo WHERE fN = NN;
-Delete on foo  (cost=0.00..2.34 rows=0 width=0)
+Query Text: DELETE FROM foo WHERE f1 = 13;
+Delete on foo  (cost=N.NN..N.NN rows=0 width=0)
   Delete on foo foo_1
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-        Filter: (fN = NN)
-DELETE FROM foo WHERE fN = 'zit' RETURNING *;
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (f1 = 13)
+DELETE FROM foo WHERE f2 = 'zit' RETURNING *;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM foo WHERE fN = 'zit' RETURNING *;
-Delete on foo  (cost=0.00..2.34 rows=1 width=10)
+Query Text: DELETE FROM foo WHERE f2 = 'zit' RETURNING *;
+Delete on foo  (cost=N.NN..N.NN rows=1 width=10)
   Delete on foo foo_1
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-        Filter: (fN = 'zit'::text)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (f2 = 'zit'::text)
  f1 | f2  | f3 | f4 
 ----+-----+----+----
  11 | zit | 57 | 99
@@ -494,7 +494,7 @@ Delete on foo  (cost=0.00..2.34 rows=1 width=10)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -504,7 +504,7 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
 SELECT * FROM voo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM voo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=36)
  f1 |  f2  
 ----+------
   2 | more
@@ -513,19 +513,19 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
 
 -- Check use of a whole-row variable for an un-flattenable view
 CREATE TEMP VIEW foo_v AS SELECT * FROM foo OFFSET 0;
-UPDATE foo SET fN = foo_v.f2 FROM foo_v WHERE foo_v.fN = foo.f1
+UPDATE foo SET f2 = foo_v.f2 FROM foo_v WHERE foo_v.f1 = foo.f1
   RETURNING foo_v;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = foo_v.f2 FROM foo_v WHERE foo_v.fN = foo.f1
+Query Text: UPDATE foo SET f2 = foo_v.f2 FROM foo_v WHERE foo_v.f1 = foo.f1
   RETURNING foo_v;
-Update on foo  (cost=3.41..8.02 rows=107 width=114)
+Update on foo  (cost=N.NN..N.NN rows=107 width=114)
   Update on foo foo_1
-  ->  Hash Join  (cost=3.41..8.02 rows=107 width=114)
-        Hash Cond: (foo_v.fN = foo_1.f1)
-        ->  Subquery Scan on foo_v  (cost=0.00..3.14 rows=107 width=108)
-              ->  Seq Scan on foo foo_2  (cost=0.00..2.07 rows=107 width=48)
-        ->  Hash  (cost=2.07..2.07 rows=107 width=14)
-              ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=14)
+  ->  Hash Join  (cost=N.NN..N.NN rows=107 width=114)
+        Hash Cond: (foo_v.f1 = foo_1.f1)
+        ->  Subquery Scan on foo_v  (cost=N.NN..N.NN rows=107 width=108)
+              ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=107 width=48)
+        ->  Hash  (cost=N.NN..N.NN rows=107 width=14)
+              ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=14)
       foo_v      
 -----------------
  (2,more,42,141)
@@ -535,7 +535,7 @@ Update on foo  (cost=3.41..8.02 rows=107 width=114)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -547,19 +547,19 @@ CREATE FUNCTION foo_f() RETURNS SETOF foo AS
   $$ SELECT * FROM foo OFFSET 0 $$ LANGUAGE sql STABLE;
 NOTICE:  function "foo_f" will be effectively temporary
 DETAIL:  It depends on temporary type foo.
-UPDATE foo SET fN = foo_f.f2 FROM foo_f() WHERE foo_f.fN = foo.f1
+UPDATE foo SET f2 = foo_f.f2 FROM foo_f() WHERE foo_f.f1 = foo.f1
   RETURNING foo_f;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = foo_f.f2 FROM foo_f() WHERE foo_f.fN = foo.f1
+Query Text: UPDATE foo SET f2 = foo_f.f2 FROM foo_f() WHERE foo_f.f1 = foo.f1
   RETURNING foo_f;
-Update on foo  (cost=3.41..8.02 rows=107 width=114)
+Update on foo  (cost=N.NN..N.NN rows=107 width=114)
   Update on foo foo_1
-  ->  Hash Join  (cost=3.41..8.02 rows=107 width=114)
-        Hash Cond: (foo_f.fN = foo_1.f1)
-        ->  Subquery Scan on foo_f  (cost=0.00..3.14 rows=107 width=108)
-              ->  Seq Scan on foo foo_2  (cost=0.00..2.07 rows=107 width=48)
-        ->  Hash  (cost=2.07..2.07 rows=107 width=14)
-              ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=14)
+  ->  Hash Join  (cost=N.NN..N.NN rows=107 width=114)
+        Hash Cond: (foo_f.f1 = foo_1.f1)
+        ->  Subquery Scan on foo_f  (cost=N.NN..N.NN rows=107 width=108)
+              ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=107 width=48)
+        ->  Hash  (cost=N.NN..N.NN rows=107 width=14)
+              ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=14)
       foo_f      
 -----------------
  (2,more,42,141)
@@ -569,7 +569,7 @@ Update on foo  (cost=3.41..8.02 rows=107 width=114)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -581,19 +581,19 @@ DROP FUNCTION foo_f();
 CREATE TYPE foo_t AS (f1 int, f2 text, f3 int, f4 int8);
 CREATE FUNCTION foo_f() RETURNS SETOF foo_t AS
   $$ SELECT * FROM foo OFFSET 0 $$ LANGUAGE sql STABLE;
-UPDATE foo SET fN = foo_f.f2 FROM foo_f() WHERE foo_f.fN = foo.f1
+UPDATE foo SET f2 = foo_f.f2 FROM foo_f() WHERE foo_f.f1 = foo.f1
   RETURNING foo_f;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = foo_f.f2 FROM foo_f() WHERE foo_f.fN = foo.f1
+Query Text: UPDATE foo SET f2 = foo_f.f2 FROM foo_f() WHERE foo_f.f1 = foo.f1
   RETURNING foo_f;
-Update on foo  (cost=3.41..8.02 rows=107 width=114)
+Update on foo  (cost=N.NN..N.NN rows=107 width=114)
   Update on foo foo_1
-  ->  Hash Join  (cost=3.41..8.02 rows=107 width=114)
-        Hash Cond: (foo_f.fN = foo_1.f1)
-        ->  Subquery Scan on foo_f  (cost=0.00..3.14 rows=107 width=108)
-              ->  Seq Scan on foo foo_2  (cost=0.00..2.07 rows=107 width=48)
-        ->  Hash  (cost=2.07..2.07 rows=107 width=14)
-              ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=14)
+  ->  Hash Join  (cost=N.NN..N.NN rows=107 width=114)
+        Hash Cond: (foo_f.f1 = foo_1.f1)
+        ->  Subquery Scan on foo_f  (cost=N.NN..N.NN rows=107 width=108)
+              ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=107 width=48)
+        ->  Hash  (cost=N.NN..N.NN rows=107 width=14)
+              ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=14)
       foo_f      
 -----------------
  (2,more,42,141)
@@ -603,7 +603,7 @@ Update on foo  (cost=3.41..8.02 rows=107 width=114)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -617,28 +617,28 @@ CREATE TEMP TABLE joinme (f2j text, other int);
 INSERT INTO joinme VALUES('more', 12345);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO joinme VALUES('more', 12345);
-Insert on joinme  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on joinme  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 INSERT INTO joinme VALUES('zoo2', 54321);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO joinme VALUES('zoo2', 54321);
-Insert on joinme  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on joinme  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 INSERT INTO joinme VALUES('other', 0);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO joinme VALUES('other', 0);
-Insert on joinme  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=36)
+Insert on joinme  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=36)
 CREATE TEMP VIEW joinview AS
-  SELECT foo.*, other FROM foo JOIN joinme ON (fN = f2j);
+  SELECT foo.*, other FROM foo JOIN joinme ON (f2 = f2j);
 SELECT * FROM joinview;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM joinview;
-Hash Join  (cost=3.41..37.66 rows=679 width=52)
+Hash Join  (cost=N.NN..NN.NN rows=679 width=52)
   Hash Cond: (joinme.f2j = foo.f2)
-  ->  Seq Scan on joinme  (cost=0.00..22.70 rows=1270 width=36)
-  ->  Hash  (cost=2.07..2.07 rows=107 width=48)
-        ->  Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+  ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=1270 width=36)
+  ->  Hash  (cost=N.NN..N.NN rows=107 width=48)
+        ->  Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  | other 
 ----+------+----+-----+-------
   2 | more | 42 | 141 | 12345
@@ -646,28 +646,28 @@ Hash Join  (cost=3.41..37.66 rows=679 width=52)
 (2 rows)
 
 CREATE RULE joinview_u AS ON UPDATE TO joinview DO INSTEAD
-  UPDATE foo SET fN = new.f1, fN = new.f3
-    FROM joinme WHERE fN = f2j AND fN = old.f2
+  UPDATE foo SET f1 = new.f1, f3 = new.f3
+    FROM joinme WHERE f2 = f2j AND f2 = old.f2
     RETURNING foo.*, other;
-UPDATE joinview SET fN = f1 + 1 WHERE fN = NN RETURNING *, other + 1;
+UPDATE joinview SET f1 = f1 + 1 WHERE f3 = 57 RETURNING *, other + 1;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE joinview SET fN = f1 + 1 WHERE fN = NN RETURNING *, other + 1;
-Update on foo  (cost=32.44..60.38 rows=38 width=44)
+Query Text: UPDATE joinview SET f1 = f1 + 1 WHERE f3 = 57 RETURNING *, other + 1;
+Update on foo  (cost=NN.NN..NN.NN rows=38 width=44)
   Update on foo foo_1
-  ->  Hash Join  (cost=32.44..60.38 rows=38 width=44)
+  ->  Hash Join  (cost=NN.NN..NN.NN rows=38 width=44)
         Hash Cond: (joinme_1.f2j = foo_1.f2)
-        ->  Seq Scan on joinme joinme_1  (cost=0.00..22.70 rows=1270 width=38)
-        ->  Hash  (cost=32.37..32.37 rows=6 width=134)
-              ->  Hash Join  (cost=4.84..32.37 rows=6 width=134)
+        ->  Seq Scan on joinme joinme_1  (cost=N.NN..NN.NN rows=1270 width=38)
+        ->  Hash  (cost=NN.NN..NN.NN rows=6 width=134)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=6 width=134)
                     Hash Cond: (joinme.f2j = foo_1.f2)
-                    ->  Seq Scan on joinme  (cost=0.00..22.70 rows=1270 width=42)
-                    ->  Hash  (cost=4.83..4.83 rows=1 width=92)
-                          ->  Hash Join  (cost=2.35..4.83 rows=1 width=92)
-                                Hash Cond: (foo_1.fN = foo_2.f2)
-                                ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=42)
-                                ->  Hash  (cost=2.34..2.34 rows=1 width=50)
-                                      ->  Seq Scan on foo foo_2  (cost=0.00..2.34 rows=1 width=50)
-                                            Filter: (fN = NN)
+                    ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=1270 width=42)
+                    ->  Hash  (cost=N.NN..N.NN rows=1 width=92)
+                          ->  Hash Join  (cost=N.NN..N.NN rows=1 width=92)
+                                Hash Cond: (foo_1.f2 = foo_2.f2)
+                                ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=42)
+                                ->  Hash  (cost=N.NN..N.NN rows=1 width=50)
+                                      ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=1 width=50)
+                                            Filter: (f3 = 57)
  f1 |  f2  | f3 | f4 | other | ?column? 
 ----+------+----+----+-------+----------
  17 | zoo2 | 57 | 99 | 54321 |    54322
@@ -676,11 +676,11 @@ Update on foo  (cost=32.44..60.38 rows=38 width=44)
 SELECT * FROM joinview;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM joinview;
-Hash Join  (cost=3.41..37.66 rows=679 width=52)
+Hash Join  (cost=N.NN..NN.NN rows=679 width=52)
   Hash Cond: (joinme.f2j = foo.f2)
-  ->  Seq Scan on joinme  (cost=0.00..22.70 rows=1270 width=36)
-  ->  Hash  (cost=2.07..2.07 rows=107 width=48)
-        ->  Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+  ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=1270 width=36)
+  ->  Hash  (cost=N.NN..N.NN rows=107 width=48)
+        ->  Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  | other 
 ----+------+----+-----+-------
   2 | more | 42 | 141 | 12345
@@ -690,7 +690,7 @@ Hash Join  (cost=3.41..37.66 rows=679 width=52)
 SELECT * FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM foo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=48)
  f1 |  f2  | f3 | f4  
 ----+------+----+-----
   2 | more | 42 | 141
@@ -700,7 +700,7 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=48)
 SELECT * FROM voo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM voo;
-Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
+Seq Scan on foo  (cost=N.NN..N.NN rows=107 width=36)
  f1 |  f2  
 ----+------
   2 | more
@@ -711,8 +711,8 @@ Seq Scan on foo  (cost=0.00..2.07 rows=107 width=36)
 INSERT INTO foo AS bar DEFAULT VALUES RETURNING *; -- ok
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo AS bar DEFAULT VALUES RETURNING *;
-Insert on foo bar  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo bar  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
  f1 | f2 | f3 | f4 
 ----+----+----+----
   4 |    | 42 | 99
@@ -726,8 +726,8 @@ HINT:  Perhaps you meant to reference the table alias "bar".
 INSERT INTO foo AS bar DEFAULT VALUES RETURNING bar.*; -- ok
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo AS bar DEFAULT VALUES RETURNING bar.*;
-Insert on foo bar  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo bar  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
  f1 | f2 | f3 | f4 
 ----+----+----+----
   5 |    | 42 | 99
@@ -736,8 +736,8 @@ Insert on foo bar  (cost=0.00..0.01 rows=1 width=48)
 INSERT INTO foo AS bar DEFAULT VALUES RETURNING bar.f3; -- ok
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo AS bar DEFAULT VALUES RETURNING bar.f3;
-Insert on foo bar  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo bar  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
  f3 
 ----
  42
@@ -752,8 +752,8 @@ TRUNCATE foo;
 INSERT INTO foo VALUES (1, 'xxx', 10, 20), (2, 'more', 42, 141), (3, 'zoo2', 57, 99);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (1, 'xxx', 10, 20), (2, 'more', 42, 141), (3, 'zoo2', 57, 99);
-Insert on foo  (cost=0.00..0.04 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=48)
 -- Error cases
 INSERT INTO foo DEFAULT VALUES RETURNING WITH (nonsuch AS something) *;
 ERROR:  syntax error at or near "nonsuch"
@@ -785,8 +785,8 @@ Query Text: EXPLAIN (verbose, costs off)
 INSERT INTO foo VALUES (4)
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Insert on foo  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
                                                                                     QUERY PLAN                                                                                    
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Insert on pg_temp.foo
@@ -802,8 +802,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (4)
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Insert on foo  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
  tableoid | ctid | f1 | f2 | f3 | f4 | tableoid | ctid  | f1 | f2 | f3 | f4 | f1 | f2 | f3 | f4 
 ----------+------+----+----+----+----+----------+-------+----+----+----+----+----+----+----+----
           |      |    |    |    |    | foo      | (0,4) |  4 |    | 42 | 99 |  4 |    | 42 | 99
@@ -813,21 +813,21 @@ Insert on foo  (cost=0.00..0.01 rows=1 width=48)
 CREATE UNIQUE INDEX foo_f1_idx ON foo (f1);
 EXPLAIN (verbose, costs off)
 INSERT INTO foo VALUES (4, 'conflict'), (5, 'ok')
-  ON CONFLICT (f1) DO UPDATE SET fN = excluded.f2||'ed', fN = -1
+  ON CONFLICT (f1) DO UPDATE SET f2 = excluded.f2||'ed', f3 = -1
   RETURNING WITH (OLD AS o, NEW AS n)
             o.tableoid::regclass, o.ctid, o.*,
             n.tableoid::regclass, n.ctid, n.*, *;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
 INSERT INTO foo VALUES (4, 'conflict'), (5, 'ok')
-  ON CONFLICT (f1) DO UPDATE SET fN = excluded.f2||'ed', fN = -1
+  ON CONFLICT (f1) DO UPDATE SET f2 = excluded.f2||'ed', f3 = -1
   RETURNING WITH (OLD AS o, NEW AS n)
             o.tableoid::regclass, o.ctid, o.*,
             n.tableoid::regclass, n.ctid, n.*, *;
-Insert on foo  (cost=0.00..0.03 rows=2 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=2 width=48)
   Conflict Resolution: UPDATE
   Conflict Arbiter Indexes: foo_f1_idx
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=48)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=48)
                                                                         QUERY PLAN                                                                        
 ----------------------------------------------------------------------------------------------------------------------------------------------------------
  Insert on pg_temp.foo
@@ -839,20 +839,20 @@ Insert on foo  (cost=0.00..0.03 rows=2 width=48)
 (6 rows)
 
 INSERT INTO foo VALUES (4, 'conflict'), (5, 'ok')
-  ON CONFLICT (f1) DO UPDATE SET fN = excluded.f2||'ed', fN = -1
+  ON CONFLICT (f1) DO UPDATE SET f2 = excluded.f2||'ed', f3 = -1
   RETURNING WITH (OLD AS o, NEW AS n)
             o.tableoid::regclass, o.ctid, o.*,
             n.tableoid::regclass, n.ctid, n.*, *;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (4, 'conflict'), (5, 'ok')
-  ON CONFLICT (f1) DO UPDATE SET fN = excluded.f2||'ed', fN = -1
+  ON CONFLICT (f1) DO UPDATE SET f2 = excluded.f2||'ed', f3 = -1
   RETURNING WITH (OLD AS o, NEW AS n)
             o.tableoid::regclass, o.ctid, o.*,
             n.tableoid::regclass, n.ctid, n.*, *;
-Insert on foo  (cost=0.00..0.03 rows=2 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=2 width=48)
   Conflict Resolution: UPDATE
   Conflict Arbiter Indexes: foo_f1_idx
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=48)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=48)
  tableoid | ctid  | f1 | f2 | f3 | f4 | tableoid | ctid  | f1 |     f2     | f3 | f4 | f1 |     f2     | f3 | f4 
 ----------+-------+----+----+----+----+----------+-------+----+------------+----+----+----+------------+----+----
  foo      | (0,4) |  4 |    | 42 | 99 | foo      | (0,5) |  4 | conflicted | -1 | 99 |  4 | conflicted | -1 | 99
@@ -861,21 +861,21 @@ Insert on foo  (cost=0.00..0.03 rows=2 width=48)
 
 -- UPDATE has OLD and NEW
 EXPLAIN (verbose, costs off)
-UPDATE foo SET fN = NNN WHERE fN = N
+UPDATE foo SET f4 = 100 WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*, old,
             new.tableoid::regclass, new.ctid, new.*, new,
             old.f4::text||'->'||new.f4::text AS change;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
-UPDATE foo SET fN = NNN WHERE fN = N
+UPDATE foo SET f4 = 100 WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*, old,
             new.tableoid::regclass, new.ctid, new.*, new,
             old.f4::text||'->'||new.f4::text AS change;
-Update on foo  (cost=0.00..2.35 rows=1 width=18)
+Update on foo  (cost=N.NN..N.NN rows=1 width=18)
   Update on foo foo_1
-  ->  Result  (cost=0.00..2.35 rows=1 width=18)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-              Filter: (fN = N)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=18)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+              Filter: (f1 = 5)
                                                                                                      QUERY PLAN                                                                                                     
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Update on pg_temp.foo
@@ -885,23 +885,23 @@ Update on foo  (cost=0.00..2.35 rows=1 width=18)
          Output: '100'::bigint, foo_1.tableoid, foo_1.ctid
          ->  Seq Scan on pg_temp.foo foo_1
                Output: foo_1.tableoid, foo_1.ctid
-               Filter: (foo_1.fN = N)
+               Filter: (foo_1.f1 = 5)
 (8 rows)
 
-UPDATE foo SET fN = NNN WHERE fN = N
+UPDATE foo SET f4 = 100 WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*, old,
             new.tableoid::regclass, new.ctid, new.*, new,
             old.f4::text||'->'||new.f4::text AS change;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = NNN WHERE fN = N
+Query Text: UPDATE foo SET f4 = 100 WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*, old,
             new.tableoid::regclass, new.ctid, new.*, new,
             old.f4::text||'->'||new.f4::text AS change;
-Update on foo  (cost=0.00..2.35 rows=1 width=18)
+Update on foo  (cost=N.NN..N.NN rows=1 width=18)
   Update on foo foo_1
-  ->  Result  (cost=0.00..2.35 rows=1 width=18)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-              Filter: (fN = N)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=18)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+              Filter: (f1 = 5)
  tableoid | ctid  | f1 | f2 | f3 | f4 |     old      | tableoid | ctid  | f1 | f2 | f3 | f4  |      new      | change  
 ----------+-------+----+----+----+----+--------------+----------+-------+----+----+----+-----+---------------+---------
  foo      | (0,6) |  5 | ok | 42 | 99 | (5,ok,42,99) | foo      | (0,7) |  5 | ok | 42 | 100 | (5,ok,42,100) | 99->100
@@ -909,18 +909,18 @@ Update on foo  (cost=0.00..2.35 rows=1 width=18)
 
 -- DELETE has OLD, but not NEW
 EXPLAIN (verbose, costs off)
-DELETE FROM foo WHERE fN = N
+DELETE FROM foo WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
-DELETE FROM foo WHERE fN = N
+DELETE FROM foo WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Delete on foo  (cost=0.00..2.34 rows=1 width=10)
+Delete on foo  (cost=N.NN..N.NN rows=1 width=10)
   Delete on foo foo_1
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-        Filter: (fN = N)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (f1 = 5)
                                                                                         QUERY PLAN                                                                                        
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Delete on pg_temp.foo
@@ -928,20 +928,20 @@ Delete on foo  (cost=0.00..2.34 rows=1 width=10)
    Delete on pg_temp.foo foo_1
    ->  Seq Scan on pg_temp.foo foo_1
          Output: foo_1.tableoid, foo_1.ctid
-         Filter: (foo_1.fN = N)
+         Filter: (foo_1.f1 = 5)
 (6 rows)
 
-DELETE FROM foo WHERE fN = N
+DELETE FROM foo WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM foo WHERE fN = N
+Query Text: DELETE FROM foo WHERE f1 = 5
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Delete on foo  (cost=0.00..2.34 rows=1 width=10)
+Delete on foo  (cost=N.NN..N.NN rows=1 width=10)
   Delete on foo foo_1
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-        Filter: (fN = N)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (f1 = 5)
  tableoid | ctid  | f1 | f2 | f3 | f4  | tableoid | ctid | f1 | f2 | f3 | f4 | f1 | f2 | f3 | f4  
 ----------+-------+----+----+----+-----+----------+------+----+----+----+----+----+----+----+-----
  foo      | (0,7) |  5 | ok | 42 | 100 |          |      |    |    |    |    |  5 | ok | 42 | 100
@@ -955,41 +955,41 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (6, 'paren-test', 60, 600)
   RETURNING old, (old).f4, (old).*,
             new, (new).f4, (new).*;
-Insert on foo  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
  old | f4 | f1 | f2 | f3 | f4 |          new          | f4  | f1 |     f2     | f3 | f4  
 -----+----+----+----+----+----+-----------------------+-----+----+------------+----+-----
      |    |    |    |    |    | (6,paren-test,60,600) | 600 |  6 | paren-test | 60 | 600
 (1 row)
 
-UPDATE foo SET fN = NNN WHERE fN = N
+UPDATE foo SET f4 = 700 WHERE f1 = 6
   RETURNING old, (old).f4, (old).*,
             new, (new).f4, (new).*;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = NNN WHERE fN = N
+Query Text: UPDATE foo SET f4 = 700 WHERE f1 = 6
   RETURNING old, (old).f4, (old).*,
             new, (new).f4, (new).*;
-Update on foo  (cost=0.00..2.35 rows=1 width=18)
+Update on foo  (cost=N.NN..N.NN rows=1 width=18)
   Update on foo foo_1
-  ->  Result  (cost=0.00..2.35 rows=1 width=18)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-              Filter: (fN = N)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=18)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+              Filter: (f1 = 6)
           old          | f4  | f1 |     f2     | f3 | f4  |          new          | f4  | f1 |     f2     | f3 | f4  
 -----------------------+-----+----+------------+----+-----+-----------------------+-----+----+------------+----+-----
  (6,paren-test,60,600) | 600 |  6 | paren-test | 60 | 600 | (6,paren-test,60,700) | 700 |  6 | paren-test | 60 | 700
 (1 row)
 
-DELETE FROM foo WHERE fN = N
+DELETE FROM foo WHERE f1 = 6
   RETURNING old, (old).f4, (old).*,
             new, (new).f4, (new).*;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM foo WHERE fN = N
+Query Text: DELETE FROM foo WHERE f1 = 6
   RETURNING old, (old).f4, (old).*,
             new, (new).f4, (new).*;
-Delete on foo  (cost=0.00..2.34 rows=1 width=10)
+Delete on foo  (cost=N.NN..N.NN rows=1 width=10)
   Delete on foo foo_1
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-        Filter: (fN = N)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (f1 = 6)
           old          | f4  | f1 |     f2     | f3 | f4  | new | f4 | f1 | f2 | f3 | f4 
 -----------------------+-----+----+------------+----+-----+-----+----+----+----+----+----
  (6,paren-test,60,700) | 700 |  6 | paren-test | 60 | 700 |     |    |    |    |    |   
@@ -1005,14 +1005,14 @@ Query Text: EXPLAIN (verbose, costs off)
 INSERT INTO foo VALUES (5, 'subquery test')
   RETURNING (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
-Insert on foo  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
   SubPlan expr_1
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=4)
   SubPlan expr_2
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x_1  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x_1  (cost=N.NN..N.NN rows=10 width=4)
                           QUERY PLAN                           
 ---------------------------------------------------------------
  Insert on pg_temp.foo
@@ -1040,43 +1040,43 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (5, 'subquery test')
   RETURNING (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
-Insert on foo  (cost=0.00..0.01 rows=1 width=48)
-  ->  Result  (cost=0.00..0.01 rows=1 width=48)
+Insert on foo  (cost=N.NN..N.NN rows=1 width=48)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=48)
   SubPlan expr_1
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=4)
   SubPlan expr_2
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x_1  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x_1  (cost=N.NN..N.NN rows=10 width=4)
  old_max | new_max 
 ---------+---------
          |     109
 (1 row)
 
 EXPLAIN (verbose, costs off)
-UPDATE foo SET fN = NNN WHERE fN = N
-  RETURNING (SELECT old.fN = new.f4),
+UPDATE foo SET f4 = 100 WHERE f1 = 5
+  RETURNING (SELECT old.f4 = new.f4),
             (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
-UPDATE foo SET fN = NNN WHERE fN = N
-  RETURNING (SELECT old.fN = new.f4),
+UPDATE foo SET f4 = 100 WHERE f1 = 5
+  RETURNING (SELECT old.f4 = new.f4),
             (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
-Update on foo  (cost=0.00..2.35 rows=1 width=18)
+Update on foo  (cost=N.NN..N.NN rows=1 width=18)
   Update on foo foo_1
-  ->  Result  (cost=0.00..2.35 rows=1 width=18)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-              Filter: (fN = N)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=18)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+              Filter: (f1 = 5)
   SubPlan expr_1
-    ->  Result  (cost=0.00..0.01 rows=1 width=1)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=1)
   SubPlan expr_2
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=4)
   SubPlan expr_3
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x_1  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x_1  (cost=N.NN..N.NN rows=10 width=4)
                            QUERY PLAN                           
 ----------------------------------------------------------------
  Update on pg_temp.foo
@@ -1086,10 +1086,10 @@ Update on foo  (cost=0.00..2.35 rows=1 width=18)
          Output: '100'::bigint, foo_1.tableoid, foo_1.ctid
          ->  Seq Scan on pg_temp.foo foo_1
                Output: foo_1.tableoid, foo_1.ctid
-               Filter: (foo_1.fN = N)
+               Filter: (foo_1.f1 = 5)
    SubPlan expr_1
      ->  Result
-           Output: (old.fN = new.f4)
+           Output: (old.f4 = new.f4)
    SubPlan expr_2
      ->  Aggregate
            Output: max((old.f4 + x.x))
@@ -1104,52 +1104,52 @@ Update on foo  (cost=0.00..2.35 rows=1 width=18)
                  Function Call: generate_series(1, 10)
 (23 rows)
 
-UPDATE foo SET fN = NNN WHERE fN = N
-  RETURNING (SELECT old.fN = new.f4),
+UPDATE foo SET f4 = 100 WHERE f1 = 5
+  RETURNING (SELECT old.f4 = new.f4),
             (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = NNN WHERE fN = N
-  RETURNING (SELECT old.fN = new.f4),
+Query Text: UPDATE foo SET f4 = 100 WHERE f1 = 5
+  RETURNING (SELECT old.f4 = new.f4),
             (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
-Update on foo  (cost=0.00..2.35 rows=1 width=18)
+Update on foo  (cost=N.NN..N.NN rows=1 width=18)
   Update on foo foo_1
-  ->  Result  (cost=0.00..2.35 rows=1 width=18)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-              Filter: (fN = N)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=18)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+              Filter: (f1 = 5)
   SubPlan expr_1
-    ->  Result  (cost=0.00..0.01 rows=1 width=1)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=1)
   SubPlan expr_2
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=4)
   SubPlan expr_3
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x_1  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x_1  (cost=N.NN..N.NN rows=10 width=4)
  ?column? | old_max | new_max 
 ----------+---------+---------
  f        |     109 |     110
 (1 row)
 
 EXPLAIN (verbose, costs off)
-DELETE FROM foo WHERE fN = N
+DELETE FROM foo WHERE f1 = 5
   RETURNING (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
-DELETE FROM foo WHERE fN = N
+DELETE FROM foo WHERE f1 = 5
   RETURNING (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
-Delete on foo  (cost=0.00..2.34 rows=1 width=10)
+Delete on foo  (cost=N.NN..N.NN rows=1 width=10)
   Delete on foo foo_1
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-        Filter: (fN = N)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (f1 = 5)
   SubPlan expr_1
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=4)
   SubPlan expr_2
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x_1  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x_1  (cost=N.NN..N.NN rows=10 width=4)
                           QUERY PLAN                           
 ---------------------------------------------------------------
  Delete on pg_temp.foo
@@ -1157,7 +1157,7 @@ Delete on foo  (cost=0.00..2.34 rows=1 width=10)
    Delete on pg_temp.foo foo_1
    ->  Seq Scan on pg_temp.foo foo_1
          Output: foo_1.tableoid, foo_1.ctid
-         Filter: (foo_1.fN = N)
+         Filter: (foo_1.f1 = 5)
    SubPlan expr_1
      ->  Aggregate
            Output: max((old.f4 + x.x))
@@ -1172,23 +1172,23 @@ Delete on foo  (cost=0.00..2.34 rows=1 width=10)
                  Function Call: generate_series(1, 10)
 (18 rows)
 
-DELETE FROM foo WHERE fN = N
+DELETE FROM foo WHERE f1 = 5
   RETURNING (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM foo WHERE fN = N
+Query Text: DELETE FROM foo WHERE f1 = 5
   RETURNING (SELECT max(old.f4 + x) FROM generate_series(1, 10) x) old_max,
             (SELECT max(new.f4 + x) FROM generate_series(1, 10) x) new_max;
-Delete on foo  (cost=0.00..2.34 rows=1 width=10)
+Delete on foo  (cost=N.NN..N.NN rows=1 width=10)
   Delete on foo foo_1
-  ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=10)
-        Filter: (fN = N)
+  ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (f1 = 5)
   SubPlan expr_1
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=10 width=4)
   SubPlan expr_2
-    ->  Aggregate  (cost=0.15..0.16 rows=1 width=8)
-          ->  Function Scan on generate_series x_1  (cost=0.00..0.10 rows=10 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=8)
+          ->  Function Scan on generate_series x_1  (cost=N.NN..N.NN rows=10 width=4)
  old_max | new_max 
 ---------+---------
      110 |        
@@ -1196,20 +1196,20 @@ Delete on foo  (cost=0.00..2.34 rows=1 width=10)
 
 -- DELETE turned into UPDATE by a rule has OLD and NEW
 CREATE RULE foo_del_rule AS ON DELETE TO foo DO INSTEAD
-  UPDATE foo SET fN = f2||' (deleted)', fN = -1, fN = -1 WHERE fN = OLD.f1
+  UPDATE foo SET f2 = f2||' (deleted)', f3 = -1, f4 = -1 WHERE f1 = OLD.f1
   RETURNING *;
 EXPLAIN (verbose, costs off)
-DELETE FROM foo WHERE fN = N RETURNING old.*,new.*, *;
+DELETE FROM foo WHERE f1 = 4 RETURNING old.*,new.*, *;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
-DELETE FROM foo WHERE fN = N RETURNING old.*,new.*, *;
-Update on foo  (cost=0.00..4.69 rows=1 width=64)
+DELETE FROM foo WHERE f1 = 4 RETURNING old.*,new.*, *;
+Update on foo  (cost=N.NN..N.NN rows=1 width=64)
   Update on foo foo_2
-  ->  Nested Loop  (cost=0.00..4.69 rows=1 width=64)
-        ->  Seq Scan on foo foo_2  (cost=0.00..2.34 rows=1 width=46)
-              Filter: (fN = N)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=14)
-              Filter: (fN = N)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
+        ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=1 width=46)
+              Filter: (f1 = 4)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=14)
+              Filter: (f1 = 4)
                                                               QUERY PLAN                                                               
 ---------------------------------------------------------------------------------------------------------------------------------------
  Update on pg_temp.foo
@@ -1219,58 +1219,58 @@ Update on foo  (cost=0.00..4.69 rows=1 width=64)
          Output: (foo_2.f2 || ' (deleted)'::text), '-1'::integer, '-1'::bigint, foo_1.ctid, foo_1.tableoid, foo_2.tableoid, foo_2.ctid
          ->  Seq Scan on pg_temp.foo foo_2
                Output: foo_2.f2, foo_2.f1, foo_2.tableoid, foo_2.ctid
-               Filter: (foo_2.fN = N)
+               Filter: (foo_2.f1 = 4)
          ->  Seq Scan on pg_temp.foo foo_1
                Output: foo_1.ctid, foo_1.f1, foo_1.tableoid
-               Filter: (foo_1.fN = N)
+               Filter: (foo_1.f1 = 4)
 (11 rows)
 
-DELETE FROM foo WHERE fN = N RETURNING old.*,new.*, *;
+DELETE FROM foo WHERE f1 = 4 RETURNING old.*,new.*, *;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM foo WHERE fN = N RETURNING old.*,new.*, *;
-Update on foo  (cost=0.00..4.69 rows=1 width=64)
+Query Text: DELETE FROM foo WHERE f1 = 4 RETURNING old.*,new.*, *;
+Update on foo  (cost=N.NN..N.NN rows=1 width=64)
   Update on foo foo_2
-  ->  Nested Loop  (cost=0.00..4.69 rows=1 width=64)
-        ->  Seq Scan on foo foo_2  (cost=0.00..2.34 rows=1 width=46)
-              Filter: (fN = N)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=14)
-              Filter: (fN = N)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
+        ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=1 width=46)
+              Filter: (f1 = 4)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=14)
+              Filter: (f1 = 4)
  f1 |     f2     | f3 | f4 | f1 |          f2          | f3 | f4 | f1 |          f2          | f3 | f4 
 ----+------------+----+----+----+----------------------+----+----+----+----------------------+----+----
   4 | conflicted | -1 | 99 |  4 | conflicted (deleted) | -1 | -1 |  4 | conflicted (deleted) | -1 | -1
 (1 row)
 
 -- system columns are not available when the query is rewritten by a rule
-DELETE FROM foo WHERE fN = N RETURNING tableoid;
+DELETE FROM foo WHERE f1 = 4 RETURNING tableoid;
 ERROR:  cannot use system column "tableoid" in RETURNING list of a query that is rewritten by a rule
-DELETE FROM foo WHERE fN = N RETURNING old.ctid;
+DELETE FROM foo WHERE f1 = 4 RETURNING old.ctid;
 ERROR:  cannot use system column "ctid" in RETURNING list of a query that is rewritten by a rule
-DELETE FROM foo WHERE fN = N RETURNING new.xmin;
+DELETE FROM foo WHERE f1 = 4 RETURNING new.xmin;
 ERROR:  cannot use system column "xmin" in RETURNING list of a query that is rewritten by a rule
 -- UPDATE on view with rule
 EXPLAIN (verbose, costs off)
-UPDATE joinview SET fN = f3 + 1 WHERE fN = NN
+UPDATE joinview SET f3 = f3 + 1 WHERE f3 = 57
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
-UPDATE joinview SET fN = f3 + 1 WHERE fN = NN
+UPDATE joinview SET f3 = f3 + 1 WHERE f3 = 57
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;
-Update on foo  (cost=32.44..60.38 rows=38 width=44)
+Update on foo  (cost=NN.NN..NN.NN rows=38 width=44)
   Update on foo foo_1
-  ->  Hash Join  (cost=32.44..60.38 rows=38 width=44)
+  ->  Hash Join  (cost=NN.NN..NN.NN rows=38 width=44)
         Hash Cond: (joinme_1.f2j = foo_1.f2)
-        ->  Seq Scan on joinme joinme_1  (cost=0.00..22.70 rows=1270 width=38)
-        ->  Hash  (cost=32.37..32.37 rows=6 width=134)
-              ->  Hash Join  (cost=4.84..32.37 rows=6 width=134)
+        ->  Seq Scan on joinme joinme_1  (cost=N.NN..NN.NN rows=1270 width=38)
+        ->  Hash  (cost=NN.NN..NN.NN rows=6 width=134)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=6 width=134)
                     Hash Cond: (joinme.f2j = foo_1.f2)
-                    ->  Seq Scan on joinme  (cost=0.00..22.70 rows=1270 width=42)
-                    ->  Hash  (cost=4.83..4.83 rows=1 width=92)
-                          ->  Hash Join  (cost=2.35..4.83 rows=1 width=92)
-                                Hash Cond: (foo_1.fN = foo_2.f2)
-                                ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=42)
-                                ->  Hash  (cost=2.34..2.34 rows=1 width=50)
-                                      ->  Seq Scan on foo foo_2  (cost=0.00..2.34 rows=1 width=50)
-                                            Filter: (fN = NN)
+                    ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=1270 width=42)
+                    ->  Hash  (cost=N.NN..N.NN rows=1 width=92)
+                          ->  Hash Join  (cost=N.NN..N.NN rows=1 width=92)
+                                Hash Cond: (foo_1.f2 = foo_2.f2)
+                                ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=42)
+                                ->  Hash  (cost=N.NN..N.NN rows=1 width=50)
+                                      ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=1 width=50)
+                                            Filter: (f3 = 57)
                                                                                   QUERY PLAN                                                                                   
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Update on pg_temp.foo
@@ -1292,37 +1292,37 @@ Update on foo  (cost=32.44..60.38 rows=38 width=44)
                            Output: foo_1.f2, foo_1.tableoid, foo_1.ctid, foo_2.f1, foo_2.f3, foo_2.ctid, foo_2.f2, foo_2.tableoid
                            ->  Hash Join
                                  Output: foo_1.f2, foo_1.tableoid, foo_1.ctid, foo_2.f1, foo_2.f3, foo_2.ctid, foo_2.f2, foo_2.tableoid
-                                 Hash Cond: (foo_1.fN = foo_2.f2)
+                                 Hash Cond: (foo_1.f2 = foo_2.f2)
                                  ->  Seq Scan on pg_temp.foo foo_1
                                        Output: foo_1.f2, foo_1.tableoid, foo_1.ctid
                                  ->  Hash
                                        Output: foo_2.f1, foo_2.f3, foo_2.ctid, foo_2.f2, foo_2.tableoid
                                        ->  Seq Scan on pg_temp.foo foo_2
                                              Output: foo_2.f1, foo_2.f3, foo_2.ctid, foo_2.f2, foo_2.tableoid
-                                             Filter: (foo_2.fN = NN)
+                                             Filter: (foo_2.f3 = 57)
 (27 rows)
 
-UPDATE joinview SET fN = f3 + 1 WHERE fN = NN
+UPDATE joinview SET f3 = f3 + 1 WHERE f3 = 57
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE joinview SET fN = f3 + 1 WHERE fN = NN
+Query Text: UPDATE joinview SET f3 = f3 + 1 WHERE f3 = 57
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;
-Update on foo  (cost=32.44..60.38 rows=38 width=44)
+Update on foo  (cost=NN.NN..NN.NN rows=38 width=44)
   Update on foo foo_1
-  ->  Hash Join  (cost=32.44..60.38 rows=38 width=44)
+  ->  Hash Join  (cost=NN.NN..NN.NN rows=38 width=44)
         Hash Cond: (joinme_1.f2j = foo_1.f2)
-        ->  Seq Scan on joinme joinme_1  (cost=0.00..22.70 rows=1270 width=38)
-        ->  Hash  (cost=32.37..32.37 rows=6 width=134)
-              ->  Hash Join  (cost=4.84..32.37 rows=6 width=134)
+        ->  Seq Scan on joinme joinme_1  (cost=N.NN..NN.NN rows=1270 width=38)
+        ->  Hash  (cost=NN.NN..NN.NN rows=6 width=134)
+              ->  Hash Join  (cost=N.NN..NN.NN rows=6 width=134)
                     Hash Cond: (joinme.f2j = foo_1.f2)
-                    ->  Seq Scan on joinme  (cost=0.00..22.70 rows=1270 width=42)
-                    ->  Hash  (cost=4.83..4.83 rows=1 width=92)
-                          ->  Hash Join  (cost=2.35..4.83 rows=1 width=92)
-                                Hash Cond: (foo_1.fN = foo_2.f2)
-                                ->  Seq Scan on foo foo_1  (cost=0.00..2.07 rows=107 width=42)
-                                ->  Hash  (cost=2.34..2.34 rows=1 width=50)
-                                      ->  Seq Scan on foo foo_2  (cost=0.00..2.34 rows=1 width=50)
-                                            Filter: (fN = NN)
+                    ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=1270 width=42)
+                    ->  Hash  (cost=N.NN..N.NN rows=1 width=92)
+                          ->  Hash Join  (cost=N.NN..N.NN rows=1 width=92)
+                                Hash Cond: (foo_1.f2 = foo_2.f2)
+                                ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=107 width=42)
+                                ->  Hash  (cost=N.NN..N.NN rows=1 width=50)
+                                      ->  Seq Scan on foo foo_2  (cost=N.NN..N.NN rows=1 width=50)
+                                            Filter: (f3 = 57)
  f1 |  f2  | f3 | f4 | other | f1 |  f2  | f3 | f4 | other | f1 |  f2  | f3 | f4 | other | delta_f3 
 ----+------+----+----+-------+----+------+----+----+-------+----+------+----+----+-------+----------
   3 | zoo2 | 57 | 99 | 54321 |  3 | zoo2 | 58 | 99 | 54321 |  3 | zoo2 | 58 | 99 | 54321 |        1
@@ -1334,8 +1334,8 @@ LANGUAGE plpgsql AS
 $$
 BEGIN
   RAISE NOTICE 'UPDATE: % -> %', old, new;
-  UPDATE foo SET fN = new.f1, fN = new.f3, fN = new.f4 * 10
-    FROM joinme WHERE fN = f2j AND fN = old.f2
+  UPDATE foo SET f1 = new.f1, f3 = new.f3, f4 = new.f4 * 10
+    FROM joinme WHERE f2 = f2j AND f2 = old.f2
     RETURNING new.f1, new.f4 INTO new.f1, new.f4;  -- should fail
   RETURN NEW;
 END;
@@ -1343,15 +1343,15 @@ $$;
 CREATE TRIGGER joinview_upd_trig INSTEAD OF UPDATE ON joinview
   FOR EACH ROW EXECUTE FUNCTION joinview_upd_trig_fn();
 DROP RULE joinview_u ON joinview;
-UPDATE joinview SET fN = f3 + 1, fN = N WHERE fN = NN
+UPDATE joinview SET f3 = f3 + 1, f4 = 7 WHERE f3 = 58
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;  -- should fail
 NOTICE:  UPDATE: (3,zoo2,58,99,54321) -> (3,zoo2,59,7,54321)
 ERROR:  column reference "new.f1" is ambiguous
 LINE 3:     RETURNING new.f1, new.f4
                       ^
 DETAIL:  It could refer to either a PL/pgSQL variable or a table column.
-QUERY:  UPDATE foo SET fN = new.f1, fN = new.f3, fN = new.f4 * 10
-    FROM joinme WHERE fN = f2j AND fN = old.f2
+QUERY:  UPDATE foo SET f1 = new.f1, f3 = new.f3, f4 = new.f4 * 10
+    FROM joinme WHERE f2 = f2j AND f2 = old.f2
     RETURNING new.f1, new.f4
 CONTEXT:  PL/pgSQL function joinview_upd_trig_fn() line 4 at SQL statement
 CREATE OR REPLACE FUNCTION joinview_upd_trig_fn() RETURNS trigger
@@ -1359,26 +1359,26 @@ LANGUAGE plpgsql AS
 $$
 BEGIN
   RAISE NOTICE 'UPDATE: % -> %', old, new;
-  UPDATE foo SET fN = new.f1, fN = new.f3, fN = new.f4 * 10
-    FROM joinme WHERE fN = f2j AND fN = old.f2
+  UPDATE foo SET f1 = new.f1, f3 = new.f3, f4 = new.f4 * 10
+    FROM joinme WHERE f2 = f2j AND f2 = old.f2
     RETURNING WITH (new AS n) new.f1, n.f4 INTO new.f1, new.f4;  -- now ok
   RETURN NEW;
 END;
 $$;
 EXPLAIN (verbose, costs off)
-UPDATE joinview SET fN = f3 + 1, fN = N WHERE fN = NN
+UPDATE joinview SET f3 = f3 + 1, f4 = 7 WHERE f3 = 58
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (verbose, costs off)
-UPDATE joinview SET fN = f3 + 1, fN = N WHERE fN = NN
+UPDATE joinview SET f3 = f3 + 1, f4 = 7 WHERE f3 = 58
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;
-Update on joinview  (cost=2.35..29.89 rows=6 width=60)
-  ->  Hash Join  (cost=2.35..29.89 rows=6 width=60)
+Update on joinview  (cost=N.NN..NN.NN rows=6 width=60)
+  ->  Hash Join  (cost=N.NN..NN.NN rows=6 width=60)
         Hash Cond: (joinme.f2j = foo.f2)
-        ->  Seq Scan on joinme  (cost=0.00..22.70 rows=1270 width=42)
-        ->  Hash  (cost=2.34..2.34 rows=1 width=58)
-              ->  Seq Scan on foo  (cost=0.00..2.34 rows=1 width=58)
-                    Filter: (fN = NN)
+        ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=1270 width=42)
+        ->  Hash  (cost=N.NN..N.NN rows=1 width=58)
+              ->  Seq Scan on foo  (cost=N.NN..N.NN rows=1 width=58)
+                    Filter: (f3 = 58)
                                                                                       QUERY PLAN                                                                                       
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Update on pg_temp.joinview
@@ -1392,33 +1392,33 @@ Update on joinview  (cost=2.35..29.89 rows=6 width=60)
                Output: foo.f3, foo.f1, foo.f2, foo.f4, foo.ctid, foo.tableoid
                ->  Seq Scan on pg_temp.foo
                      Output: foo.f3, foo.f1, foo.f2, foo.f4, foo.ctid, foo.tableoid
-                     Filter: (foo.fN = NN)
+                     Filter: (foo.f3 = 58)
 (12 rows)
 
-UPDATE joinview SET fN = f3 + 1, fN = N WHERE fN = NN
+UPDATE joinview SET f3 = f3 + 1, f4 = 7 WHERE f3 = 58
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;  -- should succeed
 NOTICE:  UPDATE: (3,zoo2,58,99,54321) -> (3,zoo2,59,7,54321)
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = new.f1, fN = new.f3, fN = new.f4 * 10
-    FROM joinme WHERE fN = f2j AND fN = old.f2
+Query Text: UPDATE foo SET f1 = new.f1, f3 = new.f3, f4 = new.f4 * 10
+    FROM joinme WHERE f2 = f2j AND f2 = old.f2
     RETURNING WITH (new AS n) new.f1, n.f4
-Update on foo  (cost=0.00..28.27 rows=6 width=32)
+Update on foo  (cost=N.NN..NN.NN rows=6 width=32)
   Update on foo foo_1
-  ->  Nested Loop  (cost=0.00..28.27 rows=6 width=32)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.34 rows=1 width=42)
-              Filter: (fN = 'zoo2'::text)
-        ->  Seq Scan on joinme  (cost=0.00..25.88 rows=6 width=38)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=6 width=32)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=1 width=42)
+              Filter: (f2 = 'zoo2'::text)
+        ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=6 width=38)
               Filter: (f2j = 'zoo2'::text)
 INFO:  duration: N ms  plan:
-Query Text: UPDATE joinview SET fN = f3 + 1, fN = N WHERE fN = NN
+Query Text: UPDATE joinview SET f3 = f3 + 1, f4 = 7 WHERE f3 = 58
   RETURNING old.*, new.*, *, new.f3 - old.f3 AS delta_f3;
-Update on joinview  (cost=2.35..29.89 rows=6 width=60)
-  ->  Hash Join  (cost=2.35..29.89 rows=6 width=60)
+Update on joinview  (cost=N.NN..NN.NN rows=6 width=60)
+  ->  Hash Join  (cost=N.NN..NN.NN rows=6 width=60)
         Hash Cond: (joinme.f2j = foo.f2)
-        ->  Seq Scan on joinme  (cost=0.00..22.70 rows=1270 width=42)
-        ->  Hash  (cost=2.34..2.34 rows=1 width=58)
-              ->  Seq Scan on foo  (cost=0.00..2.34 rows=1 width=58)
-                    Filter: (fN = NN)
+        ->  Seq Scan on joinme  (cost=N.NN..NN.NN rows=1270 width=42)
+        ->  Hash  (cost=N.NN..N.NN rows=1 width=58)
+              ->  Seq Scan on foo  (cost=N.NN..N.NN rows=1 width=58)
+                    Filter: (f3 = 58)
  f1 |  f2  | f3 | f4 | other | f1 |  f2  | f3 | f4 | other | f1 |  f2  | f3 | f4 | other | delta_f3 
 ----+------+----+----+-------+----+------+----+----+-------+----+------+----+----+-------+----------
   3 | zoo2 | 58 | 99 | 54321 |  3 | zoo2 | 59 | 70 | 54321 |  3 | zoo2 | 59 | 70 | 54321 |        1
@@ -1431,17 +1431,17 @@ DETAIL:  drop cascades to rule voo_i on view voo
 drop cascades to view foo_v
 drop cascades to view joinview
 drop cascades to rule foo_del_rule on table foo
-UPDATE foo SET fN = f4 + 1 RETURNING old.f3;  -- should fail
+UPDATE foo SET f4 = f4 + 1 RETURNING old.f3;  -- should fail
 ERROR:  column old.f3 does not exist
-LINE 1: UPDATE foo SET fN = f4 + 1 RETURNING old.f3;
+LINE 1: UPDATE foo SET f4 = f4 + 1 RETURNING old.f3;
                                              ^
-UPDATE foo SET fN = f4 + 1 RETURNING old, new;
+UPDATE foo SET f4 = f4 + 1 RETURNING old, new;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo SET fN = f4 + 1 RETURNING old, new;
-Update on foo  (cost=0.00..3.54 rows=113 width=18)
+Query Text: UPDATE foo SET f4 = f4 + 1 RETURNING old, new;
+Update on foo  (cost=N.NN..N.NN rows=113 width=18)
   Update on foo foo_1
-  ->  Result  (cost=0.00..3.54 rows=113 width=18)
-        ->  Seq Scan on foo foo_1  (cost=0.00..2.13 rows=113 width=18)
+  ->  Result  (cost=N.NN..N.NN rows=113 width=18)
+        ->  Seq Scan on foo foo_1  (cost=N.NN..N.NN rows=113 width=18)
               old              |             new              
 -------------------------------+------------------------------
  (1,xxx,20)                    | (1,xxx,21)
@@ -1463,8 +1463,8 @@ INFO:  duration: N ms  plan:
 Query Text: INSERT INTO zerocol SELECT
   RETURNING old.tableoid::regclass, old.ctid,
             new.tableoid::regclass, new.ctid, ctid, *;
-Insert on zerocol  (cost=0.00..0.01 rows=1 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Insert on zerocol  (cost=N.NN..N.NN rows=1 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  tableoid | ctid | tableoid | ctid  | ctid  
 ----------+------+----------+-------+-------
           |      | zerocol  | (0,1) | (0,1)
@@ -1477,8 +1477,8 @@ INFO:  duration: N ms  plan:
 Query Text: DELETE FROM zerocol
   RETURNING old.tableoid::regclass, old.ctid,
             new.tableoid::regclass, new.ctid, ctid, *;
-Delete on zerocol  (cost=0.00..39.10 rows=2910 width=6)
-  ->  Seq Scan on zerocol  (cost=0.00..39.10 rows=2910 width=6)
+Delete on zerocol  (cost=N.NN..NN.NN rows=2910 width=6)
+  ->  Seq Scan on zerocol  (cost=N.NN..NN.NN rows=2910 width=6)
  tableoid | ctid  | tableoid | ctid | ctid  
 ----------+-------+----------+------+-------
  zerocol  | (0,1) |          |      | (0,1)
@@ -1490,13 +1490,13 @@ CREATE TABLE public.tt(a int, b int);
 INSERT INTO public.tt VALUES (1, 10);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO public.tt VALUES (1, 10);
-Insert on tt  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=8)
+Insert on tt  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=8)
 UPDATE public.tt SET b = b * 2 RETURNING a, b, old.b, new.b, tt.b, public.tt.b;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE public.tt SET b = b * 2 RETURNING a, b, old.b, new.b, tt.b, public.tt.b;
-Update on tt  (cost=0.00..38.25 rows=2260 width=10)
-  ->  Seq Scan on tt  (cost=0.00..38.25 rows=2260 width=10)
+Update on tt  (cost=N.NN..NN.NN rows=2260 width=10)
+  ->  Seq Scan on tt  (cost=N.NN..NN.NN rows=2260 width=10)
  a | b  | b  | b  | b  | b  
 ---+----+----+----+----+----
  1 | 20 | 10 | 20 | 20 | 20
@@ -1520,8 +1520,8 @@ Query Text: INSERT INTO foo_parted
   VALUES (1, 17.1, 'P1'), (2, 17.2, 'P2'), (3, 17.3, 'P3'), (4, 17.4, 'P4')
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Insert on foo_parted  (cost=0.00..0.05 rows=4 width=44)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.05 rows=4 width=44)
+Insert on foo_parted  (cost=N.NN..N.NN rows=4 width=44)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=4 width=44)
  tableoid | ctid | a | b | c |  tableoid   | ctid  | a |  b   | c  | a |  b   | c  
 ----------+------+---+---+---+-------------+-------+---+------+----+---+------+----
           |      |   |   |   | foo_part_s1 | (0,1) | 1 | 17.1 | P1 | 1 | 17.1 | P1
@@ -1530,65 +1530,65 @@ Insert on foo_parted  (cost=0.00..0.05 rows=4 width=44)
           |      |   |   |   | foo_part_d2 | (0,1) | 4 | 17.4 | P4 | 4 | 17.4 | P4
 (4 rows)
 
-UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P2' WHERE a = N
+UPDATE foo_parted SET a = 2, b = b + 1, c = c || '->P2' WHERE a = 1
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P2' WHERE a = N
+Query Text: UPDATE foo_parted SET a = 2, b = b + 1, c = c || '->P2' WHERE a = 1
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Update on foo_parted  (cost=0.00..24.16 rows=6 width=54)
+Update on foo_parted  (cost=N.NN..NN.NN rows=6 width=54)
   Update on foo_part_s1 foo_parted_1
-  ->  Seq Scan on foo_part_s1 foo_parted_1  (cost=0.00..24.16 rows=6 width=54)
-        Filter: (a = N)
+  ->  Seq Scan on foo_part_s1 foo_parted_1  (cost=N.NN..NN.NN rows=6 width=54)
+        Filter: (a = 1)
   tableoid   | ctid  | a |  b   | c  |  tableoid   | ctid  | a |  b   |   c    | a |  b   |   c    
 -------------+-------+---+------+----+-------------+-------+---+------+--------+---+------+--------
  foo_part_s1 | (0,1) | 1 | 17.1 | P1 | foo_part_s2 | (0,2) | 2 | 18.1 | P1->P2 | 2 | 18.1 | P1->P2
 (1 row)
 
-UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P1' WHERE a = N
+UPDATE foo_parted SET a = 1, b = b + 1, c = c || '->P1' WHERE a = 3
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P1' WHERE a = N
+Query Text: UPDATE foo_parted SET a = 1, b = b + 1, c = c || '->P1' WHERE a = 3
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Update on foo_parted  (cost=0.00..24.16 rows=6 width=54)
+Update on foo_parted  (cost=N.NN..NN.NN rows=6 width=54)
   Update on foo_part_d1 foo_parted_1
-  ->  Seq Scan on foo_part_d1 foo_parted_1  (cost=0.00..24.16 rows=6 width=54)
-        Filter: (a = N)
+  ->  Seq Scan on foo_part_d1 foo_parted_1  (cost=N.NN..NN.NN rows=6 width=54)
+        Filter: (a = 3)
   tableoid   | ctid  | a |  b   | c  |  tableoid   | ctid  | a |  b   |   c    | a |  b   |   c    
 -------------+-------+---+------+----+-------------+-------+---+------+--------+---+------+--------
  foo_part_d1 | (0,1) | 3 | 17.3 | P3 | foo_part_s1 | (0,2) | 1 | 18.3 | P3->P1 | 1 | 18.3 | P3->P1
 (1 row)
 
-UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P3' WHERE a = N
+UPDATE foo_parted SET a = 3, b = b + 1, c = c || '->P3' WHERE a = 1
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P3' WHERE a = N
+Query Text: UPDATE foo_parted SET a = 3, b = b + 1, c = c || '->P3' WHERE a = 1
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Update on foo_parted  (cost=0.00..24.16 rows=6 width=54)
+Update on foo_parted  (cost=N.NN..NN.NN rows=6 width=54)
   Update on foo_part_s1 foo_parted_1
-  ->  Seq Scan on foo_part_s1 foo_parted_1  (cost=0.00..24.16 rows=6 width=54)
-        Filter: (a = N)
+  ->  Seq Scan on foo_part_s1 foo_parted_1  (cost=N.NN..NN.NN rows=6 width=54)
+        Filter: (a = 1)
   tableoid   | ctid  | a |  b   |   c    |  tableoid   | ctid  | a |  b   |     c      | a |  b   |     c      
 -------------+-------+---+------+--------+-------------+-------+---+------+------------+---+------+------------
  foo_part_s1 | (0,2) | 1 | 18.3 | P3->P1 | foo_part_d1 | (0,2) | 3 | 19.3 | P3->P1->P3 | 3 | 19.3 | P3->P1->P3
 (1 row)
 
-UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P4' WHERE a = N
+UPDATE foo_parted SET a = 4, b = b + 1, c = c || '->P4' WHERE a = 3
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo_parted SET a = N, b = b + 1, c = c || '->P4' WHERE a = N
+Query Text: UPDATE foo_parted SET a = 4, b = b + 1, c = c || '->P4' WHERE a = 3
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Update on foo_parted  (cost=0.00..24.16 rows=6 width=54)
+Update on foo_parted  (cost=N.NN..NN.NN rows=6 width=54)
   Update on foo_part_d1 foo_parted_1
-  ->  Seq Scan on foo_part_d1 foo_parted_1  (cost=0.00..24.16 rows=6 width=54)
-        Filter: (a = N)
+  ->  Seq Scan on foo_part_d1 foo_parted_1  (cost=N.NN..NN.NN rows=6 width=54)
+        Filter: (a = 3)
   tableoid   | ctid  | a |  b   |     c      |  tableoid   | ctid  | a |  b   |       c        | a |  b   |       c        
 -------------+-------+---+------+------------+-------------+-------+---+------+----------------+---+------+----------------
  foo_part_d1 | (0,2) | 3 | 19.3 | P3->P1->P3 | foo_part_d2 | (0,2) | 4 | 20.3 | P3->P1->P3->P4 | 4 | 20.3 | P3->P1->P3->P4
@@ -1597,15 +1597,15 @@ Update on foo_parted  (cost=0.00..24.16 rows=6 width=54)
 -- cross-partition update that uses ReturningExpr nodes, without returning
 -- old/new table values
 CREATE VIEW foo_parted_v AS SELECT *, 'xxx' AS dummy FROM foo_parted;
-UPDATE foo_parted_v SET a = N, c = c || '->P1' WHERE a = N AND c = 'P2'
+UPDATE foo_parted_v SET a = 1, c = c || '->P1' WHERE a = 2 AND c = 'P2'
   RETURNING 'P2:'||old.dummy, 'P1:'||new.dummy;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE foo_parted_v SET a = N, c = c || '->P1' WHERE a = N AND c = 'P2'
+Query Text: UPDATE foo_parted_v SET a = 1, c = c || '->P1' WHERE a = 2 AND c = 'P2'
   RETURNING 'P2:'||old.dummy, 'P1:'||new.dummy;
-Update on foo_parted  (cost=0.00..26.95 rows=1 width=46)
+Update on foo_parted  (cost=N.NN..NN.NN rows=1 width=46)
   Update on foo_part_s2 foo_parted_1
-  ->  Seq Scan on foo_part_s2 foo_parted_1  (cost=0.00..26.95 rows=1 width=46)
-        Filter: ((a = N) AND (c = 'P2'::text))
+  ->  Seq Scan on foo_part_s2 foo_parted_1  (cost=N.NN..NN.NN rows=1 width=46)
+        Filter: ((a = 2) AND (c = 'P2'::text))
  ?column? | ?column? 
 ----------+----------
  P2:xxx   | P1:xxx
@@ -1618,16 +1618,16 @@ INFO:  duration: N ms  plan:
 Query Text: DELETE FROM foo_parted
   RETURNING old.tableoid::regclass, old.ctid, old.*,
             new.tableoid::regclass, new.ctid, new.*, *;
-Delete on foo_parted  (cost=0.00..107.80 rows=4520 width=10)
+Delete on foo_parted  (cost=N.NN..NNN.NN rows=4520 width=10)
   Delete on foo_part_s1 foo_parted_1
   Delete on foo_part_s2 foo_parted_2
   Delete on foo_part_d1 foo_parted_3
   Delete on foo_part_d2 foo_parted_4
-  ->  Append  (cost=0.00..107.80 rows=4520 width=10)
-        ->  Seq Scan on foo_part_s1 foo_parted_1  (cost=0.00..21.30 rows=1130 width=10)
-        ->  Seq Scan on foo_part_s2 foo_parted_2  (cost=0.00..21.30 rows=1130 width=10)
-        ->  Seq Scan on foo_part_d1 foo_parted_3  (cost=0.00..21.30 rows=1130 width=10)
-        ->  Seq Scan on foo_part_d2 foo_parted_4  (cost=0.00..21.30 rows=1130 width=10)
+  ->  Append  (cost=N.NN..NNN.NN rows=4520 width=10)
+        ->  Seq Scan on foo_part_s1 foo_parted_1  (cost=N.NN..NN.NN rows=1130 width=10)
+        ->  Seq Scan on foo_part_s2 foo_parted_2  (cost=N.NN..NN.NN rows=1130 width=10)
+        ->  Seq Scan on foo_part_d1 foo_parted_3  (cost=N.NN..NN.NN rows=1130 width=10)
+        ->  Seq Scan on foo_part_d2 foo_parted_4  (cost=N.NN..NN.NN rows=1130 width=10)
   tableoid   | ctid  | a |  b   |       c        | tableoid | ctid | a | b | c | a |  b   |       c        
 -------------+-------+---+------+----------------+----------+------+---+---+---+---+------+----------------
  foo_part_s1 | (0,3) | 1 | 17.2 | P2->P1         |          |      |   |   |   | 1 | 17.2 | P2->P1
@@ -1644,18 +1644,18 @@ CREATE FUNCTION foo_update()
   LANGUAGE sql
 BEGIN ATOMIC
   WITH u1 AS (
-    UPDATE foo SET fN = f1 + 1 RETURNING old.*, new.*
+    UPDATE foo SET f1 = f1 + 1 RETURNING old.*, new.*
   ), u2 AS (
-    UPDATE foo SET fN = f1 + 1 RETURNING WITH (OLD AS "old foo") "old foo".*, new.*
+    UPDATE foo SET f1 = f1 + 1 RETURNING WITH (OLD AS "old foo") "old foo".*, new.*
   ), u3 AS (
-    UPDATE foo SET fN = f1 + 1 RETURNING WITH (NEW AS "new foo") old.*, "new foo".*
+    UPDATE foo SET f1 = f1 + 1 RETURNING WITH (NEW AS "new foo") old.*, "new foo".*
   )
-  UPDATE foo SET fN = f1 + 1
+  UPDATE foo SET f1 = f1 + 1
     RETURNING WITH (OLD AS o, NEW AS n)
-              o.*, n.*, o, n, o.fN = n.f1, o = n,
-              (SELECT o.fN = n.f2),
-              (SELECT count(*) FROM foo WHERE foo.fN = o.f4),
-              (SELECT count(*) FROM foo WHERE foo.fN = n.f4),
+              o.*, n.*, o, n, o.f1 = n.f1, o = n,
+              (SELECT o.f2 = n.f2),
+              (SELECT count(*) FROM foo WHERE foo.f1 = o.f4),
+              (SELECT count(*) FROM foo WHERE foo.f4 = n.f4),
               (SELECT count(*) FROM foo WHERE foo = o),
               (SELECT count(*) FROM foo WHERE foo = n);
 END;
@@ -1665,17 +1665,17 @@ DETAIL:  It depends on temporary table foo.
 INFO:  duration: N ms  plan:
 Query Text: /* Get function's OID */
 SELECT 'foo_update'::pg_catalog.regproc::pg_catalog.oid
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: /* Get function's definition */
 SELECT pg_catalog.pg_get_functiondef(46625)
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
 CREATE OR REPLACE FUNCTION public.foo_update()
  RETURNS void
  LANGUAGE sql
 BEGIN ATOMIC
  WITH u1 AS (
-          UPDATE foo AS foo_1 SET fN = (foo_1.f1 + 1)
+          UPDATE foo AS foo_1 SET f1 = (foo_1.f1 + 1)
            RETURNING old.f1,
              old.f2,
              old.f4,
@@ -1683,7 +1683,7 @@ BEGIN ATOMIC
              new.f2,
              new.f4
          ), u2 AS (
-          UPDATE foo AS foo_1 SET fN = (foo_1.f1 + 1)
+          UPDATE foo AS foo_1 SET f1 = (foo_1.f1 + 1)
            RETURNING WITH (OLD AS "old foo") "old foo".f1,
              "old foo".f2,
              "old foo".f4,
@@ -1691,7 +1691,7 @@ BEGIN ATOMIC
              new.f2,
              new.f4
          ), u3 AS (
-          UPDATE foo AS foo_1 SET fN = (foo_1.f1 + 1)
+          UPDATE foo AS foo_1 SET f1 = (foo_1.f1 + 1)
            RETURNING WITH (NEW AS "new foo") old.f1,
              old.f2,
              old.f4,
@@ -1699,7 +1699,7 @@ BEGIN ATOMIC
              "new foo".f2,
              "new foo".f4
          )
-  UPDATE foo SET fN = (foo.f1 + 1)
+  UPDATE foo SET f1 = (foo.f1 + 1)
    RETURNING WITH (OLD AS o, NEW AS n) o.f1,
      o.f2,
      o.f4,
@@ -1708,15 +1708,15 @@ BEGIN ATOMIC
      n.f4,
      o.*::foo AS o,
      n.*::foo AS n,
-     (o.fN = n.f1),
+     (o.f1 = n.f1),
      (o.* = n.*),
-     ( SELECT (o.fN = n.f2)),
+     ( SELECT (o.f2 = n.f2)),
      ( SELECT count(*) AS count
             FROM foo foo_1
-           WHERE (foo_1.fN = o.f4)) AS count,
+           WHERE (foo_1.f1 = o.f4)) AS count,
      ( SELECT count(*) AS count
             FROM foo foo_1
-           WHERE (foo_1.fN = n.f4)) AS count,
+           WHERE (foo_1.f4 = n.f4)) AS count,
      ( SELECT count(*) AS count
             FROM foo foo_1
            WHERE (foo_1.* = o.*)) AS count,
@@ -1745,18 +1745,18 @@ UPDATE returning_e1 SET c = c + 1
   RETURNING WITH (OLD AS p, NEW AS q) p.c,
     (SELECT count(*) FROM returning_e2 WHERE returning_e2.c = p.c) AS m,
     (SELECT count(*) FROM returning_e2 WHERE returning_e2.c = q.c) AS m2;
-Update on returning_e1  (cost=38.25..76.50 rows=2260 width=10)
+Update on returning_e1  (cost=NN.NN..NN.NN rows=2260 width=10)
   CTE x
-    ->  Update on returning_e2  (cost=0.00..38.25 rows=2260 width=10)
-          ->  Seq Scan on returning_e2  (cost=0.00..38.25 rows=2260 width=10)
-  ->  Seq Scan on returning_e1  (cost=0.00..38.25 rows=2260 width=10)
+    ->  Update on returning_e2  (cost=N.NN..NN.NN rows=2260 width=10)
+          ->  Seq Scan on returning_e2  (cost=N.NN..NN.NN rows=2260 width=10)
+  ->  Seq Scan on returning_e1  (cost=N.NN..NN.NN rows=2260 width=10)
   SubPlan expr_1
-    ->  Aggregate  (cost=38.28..38.29 rows=1 width=8)
-          ->  Seq Scan on returning_e2 returning_e2_1  (cost=0.00..38.25 rows=11 width=0)
+    ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+          ->  Seq Scan on returning_e2 returning_e2_1  (cost=N.NN..NN.NN rows=11 width=0)
                 Filter: (c = p.c)
   SubPlan expr_2
-    ->  Aggregate  (cost=38.28..38.29 rows=1 width=8)
-          ->  Seq Scan on returning_e2 returning_e2_2  (cost=0.00..38.25 rows=11 width=0)
+    ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+          ->  Seq Scan on returning_e2 returning_e2_2  (cost=N.NN..NN.NN rows=11 width=0)
                 Filter: (c = q.c)
                            QUERY PLAN                            
 -----------------------------------------------------------------
@@ -1797,14 +1797,14 @@ WITH x AS (UPDATE returning_e2 SET c = c + 1
 UPDATE returning_e1 SET c = c + 1
   RETURNING WITH (OLD AS p) p.c,
     (SELECT count(*) FROM x WHERE x.oc = p.c) AS m;
-Update on returning_e1  (cost=38.25..76.50 rows=2260 width=10)
+Update on returning_e1  (cost=NN.NN..NN.NN rows=2260 width=10)
   CTE x
-    ->  Update on returning_e2  (cost=0.00..38.25 rows=2260 width=10)
-          ->  Seq Scan on returning_e2  (cost=0.00..38.25 rows=2260 width=10)
-  ->  Seq Scan on returning_e1  (cost=0.00..38.25 rows=2260 width=10)
+    ->  Update on returning_e2  (cost=N.NN..NN.NN rows=2260 width=10)
+          ->  Seq Scan on returning_e2  (cost=N.NN..NN.NN rows=2260 width=10)
+  ->  Seq Scan on returning_e1  (cost=N.NN..NN.NN rows=2260 width=10)
   SubPlan expr_1
-    ->  Aggregate  (cost=50.88..50.89 rows=1 width=8)
-          ->  CTE Scan on x  (cost=0.00..50.85 rows=11 width=0)
+    ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+          ->  CTE Scan on x  (cost=N.NN..NN.NN rows=11 width=0)
                 Filter: (oc = p.c)
                            QUERY PLAN                            
 -----------------------------------------------------------------
@@ -1834,20 +1834,20 @@ CREATE TEMP TABLE ret_nn (a int NOT NULL);
 INSERT INTO ret_nn VALUES (1) RETURNING old.a IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO ret_nn VALUES (1) RETURNING old.a IS NULL;
-Insert on ret_nn  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on ret_nn  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
  ?column? 
 ----------
  t
 (1 row)
 
 -- DELETE has no NEW row, should return true
-DELETE FROM ret_nn WHERE a = N RETURNING new.a IS NULL;
+DELETE FROM ret_nn WHERE a = 1 RETURNING new.a IS NULL;
 INFO:  duration: N ms  plan:
-Query Text: DELETE FROM ret_nn WHERE a = N RETURNING new.a IS NULL;
-Delete on ret_nn  (cost=0.00..41.88 rows=13 width=6)
-  ->  Seq Scan on ret_nn  (cost=0.00..41.88 rows=13 width=6)
-        Filter: (a = N)
+Query Text: DELETE FROM ret_nn WHERE a = 1 RETURNING new.a IS NULL;
+Delete on ret_nn  (cost=N.NN..NN.NN rows=13 width=6)
+  ->  Seq Scan on ret_nn  (cost=N.NN..NN.NN rows=13 width=6)
+        Filter: (a = 1)
  ?column? 
 ----------
  t
@@ -1857,8 +1857,8 @@ Delete on ret_nn  (cost=0.00..41.88 rows=13 width=6)
 INSERT INTO ret_nn VALUES (2);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO ret_nn VALUES (2);
-Insert on ret_nn  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on ret_nn  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 MERGE INTO ret_nn USING (VALUES (2), (3)) AS src(a) ON ret_nn.a = src.a
   WHEN MATCHED THEN DELETE
   WHEN NOT MATCHED THEN INSERT VALUES (src.a)
@@ -1868,12 +1868,12 @@ Query Text: MERGE INTO ret_nn USING (VALUES (2), (3)) AS src(a) ON ret_nn.a = sr
   WHEN MATCHED THEN DELETE
   WHEN NOT MATCHED THEN INSERT VALUES (src.a)
   RETURNING merge_action(), old.a IS NULL, new.a IS NULL;
-Merge on ret_nn  (cost=0.05..45.37 rows=26 width=38)
-  ->  Hash Right Join  (cost=0.05..45.37 rows=26 width=38)
+Merge on ret_nn  (cost=N.NN..NN.NN rows=26 width=38)
+  ->  Hash Right Join  (cost=N.NN..NN.NN rows=26 width=38)
         Hash Cond: (ret_nn.a = "*VALUES*".column1)
-        ->  Seq Scan on ret_nn  (cost=0.00..35.50 rows=2550 width=10)
-        ->  Hash  (cost=0.03..0.03 rows=2 width=32)
-              ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=32)
+        ->  Seq Scan on ret_nn  (cost=N.NN..NN.NN rows=2550 width=10)
+        ->  Hash  (cost=N.NN..N.NN rows=2 width=32)
+              ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=32)
  merge_action | ?column? | ?column? 
 --------------+----------+----------
  DELETE       | f        | t

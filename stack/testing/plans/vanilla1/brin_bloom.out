@@ -71,10 +71,10 @@ Query Text: INSERT INTO brintest_bloom SELECT
 	format('%s%s-%s-%s-%s-%s%s%s', to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'))::uuid,
 	format('%s/%s%s', odd, even, tenthous)::pg_lsn
 FROM tenk1 ORDER BY unique2 LIMIT 100;
-Insert on brintest_bloom  (cost=0.29..26.43 rows=0 width=0)
-  ->  Subquery Scan on unnamed_subquery  (cost=0.29..26.43 rows=100 width=349)
-        ->  Limit  (cost=0.29..24.18 rows=100 width=403)
-              ->  Index Scan using tenk1_unique2 on tenk1  (cost=0.29..2389.29 rows=10000 width=403)
+Insert on brintest_bloom  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Subquery Scan on unnamed_subquery  (cost=N.NN..NN.NN rows=100 width=349)
+        ->  Limit  (cost=N.NN..NN.NN rows=100 width=403)
+              ->  Index Scan using tenk1_unique2 on tenk1  (cost=N.NN..NNNN.NN rows=10000 width=403)
 -- throw in some NULL's and different values
 INSERT INTO brintest_bloom (inetcol, cidrcol) SELECT
 	inet 'fe80::6e40:8ff:fea9:8c46' + tenthous,
@@ -85,10 +85,10 @@ Query Text: INSERT INTO brintest_bloom (inetcol, cidrcol) SELECT
 	inet 'fe80::6e40:8ff:fea9:8c46' + tenthous,
 	cidr 'fe80::6e40:8ff:fea9:8c46' + tenthous
 FROM tenk1 ORDER BY thousand, tenthous LIMIT 25;
-Insert on brintest_bloom  (cost=0.29..1.51 rows=0 width=0)
-  ->  Subquery Scan on unnamed_subquery  (cost=0.29..1.51 rows=25 width=349)
-        ->  Limit  (cost=0.29..1.20 rows=25 width=72)
-              ->  Index Only Scan using tenk1_thous_tenthous on tenk1  (cost=0.29..366.29 rows=10000 width=72)
+Insert on brintest_bloom  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=25 width=349)
+        ->  Limit  (cost=N.NN..N.NN rows=25 width=72)
+              ->  Index Only Scan using tenk1_thous_tenthous on tenk1  (cost=N.NN..NNN.NN rows=10000 width=72)
 -- test bloom specific index options
 -- ndistinct must be >= -1.0
 CREATE INDEX brinidx_bloom ON brintest_bloom USING brin (
@@ -98,12 +98,12 @@ ERROR:  value -1.1 out of bounds for option "n_distinct_per_range"
 DETAIL:  Valid values are between "-1.000000" and "2147483647.000000".
 -- false_positive_rate must be between 0.0001 and 0.25
 CREATE INDEX brinidx_bloom ON brintest_bloom USING brin (
-	byteacol bytea_bloom_ops(false_positive_rate = N.00009)
+	byteacol bytea_bloom_ops(false_positive_rate = 0.00009)
 );
 ERROR:  value 0.00009 out of bounds for option "false_positive_rate"
 DETAIL:  Valid values are between "0.000100" and "0.250000".
 CREATE INDEX brinidx_bloom ON brintest_bloom USING brin (
-	byteacol bytea_bloom_ops(false_positive_rate = N.26)
+	byteacol bytea_bloom_ops(false_positive_rate = 0.26)
 );
 ERROR:  value 0.26 out of bounds for option "false_positive_rate"
 DETAIL:  Valid values are between "0.000100" and "0.250000".
@@ -131,7 +131,7 @@ CREATE INDEX brinidx_bloom ON brintest_bloom USING brin (
 	numericcol numeric_bloom_ops,
 	uuidcol uuid_bloom_ops,
 	lsncol pg_lsn_bloom_ops
-) with (pages_per_range = N);
+) with (pages_per_range = 1);
 CREATE TABLE brinopers_bloom (colname name, typ text,
 	op text[], value text[], matches int[],
 	check (cardinality(op) = cardinality(value)),
@@ -355,8 +355,8 @@ Query Text: INSERT INTO brinopers_bloom VALUES
 	 '{=, IS, IS NOT}',
 	 '{44/455222, NULL, NULL}',
 	 '{1, 25, 100}');
-Insert on brinopers_bloom  (cost=0.00..0.34 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.34 rows=27 width=192)
+Insert on brinopers_bloom  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=27 width=192)
 DO $x$
 DECLARE
 	r record;
@@ -378,8 +378,8 @@ BEGIN
 		END IF;
 
 		-- run the query using the brin index
-		SET enable_seqscan = N;
-		SET enable_bitmapscan = N;
+		SET enable_seqscan = 0;
+		SET enable_bitmapscan = 1;
 
 		plan_ok := false;
 		FOR plan_line IN EXECUTE format($y$EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE %s $y$, cond) LOOP
@@ -395,8 +395,8 @@ BEGIN
 			INTO idx_ctids;
 
 		-- run the query using a seqscan
-		SET enable_seqscan = N;
-		SET enable_bitmapscan = N;
+		SET enable_seqscan = 1;
+		SET enable_bitmapscan = 0;
 
 		plan_ok := false;
 		FOR plan_line IN EXECUTE format($y$EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE %s $y$, cond) LOOP
@@ -419,14 +419,14 @@ BEGIN
 				idx_ctids <@ ss_ctids) THEN
 			-- report the results of each scan to make the differences obvious
 			RAISE WARNING 'something not right in %: count %', r, count;
-			SET enable_seqscan = N;
-			SET enable_bitmapscan = N;
+			SET enable_seqscan = 1;
+			SET enable_bitmapscan = 0;
 			FOR r2 IN EXECUTE 'SELECT ' || r.colname || ' FROM brintest_bloom WHERE ' || cond LOOP
 				RAISE NOTICE 'seqscan: %', r2;
 			END LOOP;
 
-			SET enable_seqscan = N;
-			SET enable_bitmapscan = N;
+			SET enable_seqscan = 0;
+			SET enable_bitmapscan = 1;
 			FOR r2 IN EXECUTE 'SELECT ' || r.colname || ' FROM brintest_bloom WHERE ' || cond LOOP
 				RAISE NOTICE 'bitmapscan: %', r2;
 			END LOOP;
@@ -439,705 +439,705 @@ END;
 $x$;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE byteacol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::bytea 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (byteacol = '\x424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141'::bytea)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (byteacol = '\x424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141'::bytea)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE byteacol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::bytea 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (byteacol = '\x424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141'::bytea)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (byteacol = '\x424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141'::bytea)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE byteacol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::bytea 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (byteacol = '\x424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141'::bytea)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE byteacol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::bytea 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (byteacol = '\x424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141424e41414141'::bytea)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE charcol = 'M'::"char" 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (charcol = 'M'::"char")
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (charcol = 'M'::"char")
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE charcol = 'M'::"char" 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (charcol = 'M'::"char")
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (charcol = 'M'::"char")
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE charcol = 'M'::"char" 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (charcol = 'M'::"char")
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE charcol = 'M'::"char" 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (charcol = 'M'::"char")
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE namecol = 'MAAAAA'::name 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (namecol = 'MAAAAA'::name)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (namecol = 'MAAAAA'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE namecol = 'MAAAAA'::name 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (namecol = 'MAAAAA'::name)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (namecol = 'MAAAAA'::name)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE namecol = 'MAAAAA'::name 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (namecol = 'MAAAAA'::name)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE namecol = 'MAAAAA'::name 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (namecol = 'MAAAAA'::name)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = 'NN'::int2 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (int2col = 'NN'::smallint)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (int2col = 'NN'::smallint)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = '800'::int2 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (int2col = '800'::smallint)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (int2col = '800'::smallint)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = 'NN'::int2 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (int2col = 'NN'::smallint)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (int2col = 'NN'::smallint)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = '800'::int2 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (int2col = '800'::smallint)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (int2col = '800'::smallint)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = 'NN'::int2 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (int2col = 'NN'::smallint)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = '800'::int2 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (int2col = '800'::smallint)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = 'NN'::int2 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (int2col = 'NN'::smallint)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int2col = '800'::int2 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (int2col = '800'::smallint)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = 'NN'::int4 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (int4col = NNN)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (int4col = NNN)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = '800'::int4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (int4col = 800)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (int4col = 800)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = 'NN'::int4 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (int4col = NNN)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (int4col = NNN)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = '800'::int4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (int4col = 800)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (int4col = 800)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = 'NN'::int4 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (int4col = NNN)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = '800'::int4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (int4col = 800)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = 'NN'::int4 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (int4col = NNN)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int4col = '800'::int4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (int4col = 800)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = 'NN'::int8 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (int8col = 'NN'::bigint)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (int8col = 'NN'::bigint)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = '1257141600'::int8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (int8col = '1257141600'::bigint)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (int8col = '1257141600'::bigint)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = 'NN'::int8 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (int8col = 'NN'::bigint)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (int8col = 'NN'::bigint)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = '1257141600'::int8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (int8col = '1257141600'::bigint)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (int8col = '1257141600'::bigint)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = 'NN'::int8 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (int8col = 'NN'::bigint)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = '1257141600'::int8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (int8col = '1257141600'::bigint)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = 'NN'::int8 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (int8col = 'NN'::bigint)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE int8col = '1257141600'::int8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (int8col = '1257141600'::bigint)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (textcol = 'BNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAABNAAAA'::text)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = 'NN'::oid 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (oidcol = 'NN'::oid)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (oidcol = 'NN'::oid)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = '8800'::oid 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (oidcol = '8800'::oid)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (oidcol = '8800'::oid)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = 'NN'::oid 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (oidcol = 'NN'::oid)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (oidcol = 'NN'::oid)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = '8800'::oid 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (oidcol = '8800'::oid)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (oidcol = '8800'::oid)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = 'NN'::oid 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (oidcol = 'NN'::oid)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = '8800'::oid 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (oidcol = '8800'::oid)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = 'NN'::oid 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (oidcol = 'NN'::oid)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE oidcol = '8800'::oid 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (oidcol = '8800'::oid)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = 'NN'::float4 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (float4col = 'NN'::real)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (float4col = 'NN'::real)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = '1'::float4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (float4col = '1'::real)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (float4col = '1'::real)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = 'NN'::float4 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (float4col = 'NN'::real)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (float4col = 'NN'::real)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = '1'::float4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (float4col = '1'::real)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (float4col = '1'::real)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = 'NN'::float4 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (float4col = 'NN'::real)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = '1'::float4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (float4col = '1'::real)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = 'NN'::float4 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (float4col = 'NN'::real)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float4col = '1'::float4 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (float4col = '1'::real)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = 'NN'::float8 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (float8col = 'NN'::double precision)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (float8col = 'NN'::double precision)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = '0'::float8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (float8col = '0'::double precision)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (float8col = '0'::double precision)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = 'NN'::float8 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (float8col = 'NN'::double precision)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (float8col = 'NN'::double precision)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = '0'::float8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (float8col = '0'::double precision)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (float8col = '0'::double precision)
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = 'NN'::float8 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (float8col = 'NN'::double precision)
+Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = '0'::float8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (float8col = '0'::double precision)
 INFO:  duration: N ms  plan:
-Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = 'NN'::float8 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (float8col = 'NN'::double precision)
+Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE float8col = '0'::float8 
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (float8col = '0'::double precision)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE macaddrcol = '2c:00:2d:00:16:00'::macaddr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (macaddrcol = '2c:00:2d:00:16:00'::macaddr)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (macaddrcol = '2c:00:2d:00:16:00'::macaddr)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE macaddrcol = '2c:00:2d:00:16:00'::macaddr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (macaddrcol = '2c:00:2d:00:16:00'::macaddr)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (macaddrcol = '2c:00:2d:00:16:00'::macaddr)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE macaddrcol = '2c:00:2d:00:16:00'::macaddr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (macaddrcol = '2c:00:2d:00:16:00'::macaddr)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE macaddrcol = '2c:00:2d:00:16:00'::macaddr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (macaddrcol = '2c:00:2d:00:16:00'::macaddr)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = '10.2.14.231/24'::inet 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (inetcol = '10.2.14.231/24'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (inetcol = '10.2.14.231/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = '10.2.14.231/24'::inet 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (inetcol = '10.2.14.231/24'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (inetcol = '10.2.14.231/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = '10.2.14.231/24'::inet 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (inetcol = '10.2.14.231/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = '10.2.14.231/24'::inet 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (inetcol = '10.2.14.231/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (inetcol = 'fe80::6e40:8ff:fea9:8c46'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (inetcol = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (inetcol = 'fe80::6e40:8ff:fea9:8c46'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (inetcol = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (inetcol = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE inetcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (inetcol = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::inet 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::inet 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::inet 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::inet 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::inet 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::inet 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::inet 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::inet 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::cidr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::cidr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::cidr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = '10.2.14/24'::cidr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = '10.2.14.0/24'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE cidrcol = 'fe80::6e40:8ff:fea9:8c46'::cidr 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: ((cidrcol)::inet = 'fe80::6e40:8ff:fea9:8c46'::inet)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE bpcharcol = 'W'::bpchar 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (bpcharcol = 'W'::bpchar)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (bpcharcol = 'W'::bpchar)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE bpcharcol = 'W'::bpchar 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (bpcharcol = 'W'::bpchar)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (bpcharcol = 'W'::bpchar)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE bpcharcol = 'W'::bpchar 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (bpcharcol = 'W'::bpchar)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE bpcharcol = 'W'::bpchar 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (bpcharcol = 'W'::bpchar)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE datecol = '2009-12-01'::date 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (datecol = '12-01-2009'::date)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (datecol = '12-01-2009'::date)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE datecol = '2009-12-01'::date 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (datecol = '12-01-2009'::date)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (datecol = '12-01-2009'::date)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE datecol = '2009-12-01'::date 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (datecol = '12-01-2009'::date)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE datecol = '2009-12-01'::date 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (datecol = '12-01-2009'::date)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timecol = '02:28:57'::time 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timecol = '02:28:57'::time without time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timecol = '02:28:57'::time without time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timecol = '02:28:57'::time 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timecol = '02:28:57'::time without time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timecol = '02:28:57'::time without time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timecol = '02:28:57'::time 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timecol = '02:28:57'::time without time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timecol = '02:28:57'::time 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timecol = '02:28:57'::time without time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timestampcol = 'NNNN'::timestamp 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timestampcol = 'NNNN'::timestamp without time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timestampcol = 'NNNN'::timestamp without time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timestampcol = 'NNNN'::timestamp 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timestampcol = 'NNNN'::timestamp without time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timestampcol = 'NNNN'::timestamp without time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timestampcol = 'NNNN'::timestamp 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timestampcol = 'NNNN'::timestamp without time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timestampcol = 'NNNN'::timestamp 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timestampcol = 'NNNN'::timestamp without time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timestamptzcol = 'NNNN'::timestamptz 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timestamptzcol = 'NNNN'::timestamp with time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timestamptzcol = 'NNNN'::timestamp with time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timestamptzcol = 'NNNN'::timestamptz 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timestamptzcol = 'NNNN'::timestamp with time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timestamptzcol = 'NNNN'::timestamp with time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timestamptzcol = 'NNNN'::timestamptz 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timestamptzcol = 'NNNN'::timestamp with time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timestamptzcol = 'NNNN'::timestamptz 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timestamptzcol = 'NNNN'::timestamp with time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE intervalcol = '1 mons 13 days 12:24'::interval 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (intervalcol = '@ 1 mon 13 days 12 hours 24 mins'::interval)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (intervalcol = '@ 1 mon 13 days 12 hours 24 mins'::interval)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE intervalcol = '1 mons 13 days 12:24'::interval 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (intervalcol = '@ 1 mon 13 days 12 hours 24 mins'::interval)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (intervalcol = '@ 1 mon 13 days 12 hours 24 mins'::interval)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE intervalcol = '1 mons 13 days 12:24'::interval 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (intervalcol = '@ 1 mon 13 days 12 hours 24 mins'::interval)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE intervalcol = '1 mons 13 days 12:24'::interval 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (intervalcol = '@ 1 mon 13 days 12 hours 24 mins'::interval)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timetzcol = '01:35:50+02'::timetz 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timetzcol = '01:35:50+02'::time with time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timetzcol = '01:35:50+02'::time with time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timetzcol = '01:35:50+02'::timetz 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (timetzcol = '01:35:50+02'::time with time zone)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (timetzcol = '01:35:50+02'::time with time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE timetzcol = '01:35:50+02'::timetz 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timetzcol = '01:35:50+02'::time with time zone)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE timetzcol = '01:35:50+02'::timetz 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (timetzcol = '01:35:50+02'::time with time zone)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE numericcol = '2268164.347826086956521739130434782609'::numeric 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (numericcol = NNNNNNN.347826086956521739130434782609)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (numericcol = NNNNNNN.347826086956521739130434782609)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (numericcol = 2268164.347826086956521739130434782609)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (numericcol = 2268164.347826086956521739130434782609)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE numericcol = '2268164.347826086956521739130434782609'::numeric 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
-        Recheck Cond: (numericcol = NNNNNNN.347826086956521739130434782609)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
-              Index Cond: (numericcol = NNNNNNN.347826086956521739130434782609)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
+        Recheck Cond: (numericcol = 2268164.347826086956521739130434782609)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
+              Index Cond: (numericcol = 2268164.347826086956521739130434782609)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE numericcol = '2268164.347826086956521739130434782609'::numeric 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (numericcol = NNNNNNN.347826086956521739130434782609)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (numericcol = 2268164.347826086956521739130434782609)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE numericcol = '2268164.347826086956521739130434782609'::numeric 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
-        Filter: (numericcol = NNNNNNN.347826086956521739130434782609)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
+        Filter: (numericcol = 2268164.347826086956521739130434782609)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE uuidcol = '52225222-5222-5222-5222-522252225222'::uuid 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (uuidcol = '52225222-5222-5222-5222-522252225222'::uuid)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (uuidcol = '52225222-5222-5222-5222-522252225222'::uuid)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE uuidcol = '52225222-5222-5222-5222-522252225222'::uuid 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (uuidcol = '52225222-5222-5222-5222-522252225222'::uuid)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (uuidcol = '52225222-5222-5222-5222-522252225222'::uuid)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE uuidcol = '52225222-5222-5222-5222-522252225222'::uuid 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (uuidcol = '52225222-5222-5222-5222-522252225222'::uuid)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE uuidcol = '52225222-5222-5222-5222-522252225222'::uuid 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (uuidcol = '52225222-5222-5222-5222-522252225222'::uuid)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol = '44/455222'::pg_lsn 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (lsncol = '44/00455222'::pg_lsn)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (lsncol = '44/00455222'::pg_lsn)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol = '44/455222'::pg_lsn 
-Aggregate  (cost=94.34..94.35 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.34 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (lsncol = '44/00455222'::pg_lsn)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (lsncol = '44/00455222'::pg_lsn)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol = '44/455222'::pg_lsn 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (lsncol = '44/00455222'::pg_lsn)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol = '44/455222'::pg_lsn 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.33 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (lsncol = '44/00455222'::pg_lsn)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NULL 
-Aggregate  (cost=94.08..94.09 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.07 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (lsncol IS NULL)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (lsncol IS NULL)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NULL 
-Aggregate  (cost=94.08..94.09 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.01..94.07 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=1 width=6)
         Recheck Cond: (lsncol IS NULL)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (lsncol IS NULL)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NULL 
-Aggregate  (cost=54.06..54.07 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.06 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (lsncol IS NULL)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NULL 
-Aggregate  (cost=54.06..54.07 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.06 rows=1 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=1 width=6)
         Filter: (lsncol IS NULL)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NOT NULL 
-Aggregate  (cost=94.36..94.37 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.04..94.10 rows=105 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=105 width=6)
         Recheck Cond: (lsncol IS NOT NULL)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (lsncol IS NOT NULL)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NOT NULL 
-Aggregate  (cost=94.36..94.37 rows=1 width=32)
-  ->  Bitmap Heap Scan on brintest_bloom  (cost=40.04..94.10 rows=105 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Bitmap Heap Scan on brintest_bloom  (cost=NN.NN..NN.NN rows=105 width=6)
         Recheck Cond: (lsncol IS NOT NULL)
-        ->  Bitmap Index Scan on brinidx_bloom  (cost=0.00..40.01 rows=106 width=0)
+        ->  Bitmap Index Scan on brinidx_bloom  (cost=N.NN..NN.NN rows=106 width=0)
               Index Cond: (lsncol IS NOT NULL)
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NOT NULL 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.06 rows=105 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=105 width=6)
         Filter: (lsncol IS NOT NULL)
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_agg(ctid) FROM brintest_bloom WHERE lsncol IS NOT NULL 
-Aggregate  (cost=54.33..54.34 rows=1 width=32)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..54.06 rows=105 width=6)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=105 width=6)
         Filter: (lsncol IS NOT NULL)
 INFO:  duration: N ms  plan:
 Query Text: SELECT colname, oper, typ, value[ordinality], matches[ordinality] FROM brinopers_bloom, unnest(op) WITH ORDINALITY AS oper
-Nested Loop  (cost=0.00..106.20 rows=3700 width=164)
-  ->  Seq Scan on brinopers_bloom  (cost=0.00..13.70 rows=370 width=192)
-  ->  Function Scan on unnest oper  (cost=0.00..0.10 rows=10 width=40)
+Nested Loop  (cost=N.NN..NNN.NN rows=3700 width=164)
+  ->  Seq Scan on brinopers_bloom  (cost=N.NN..NN.NN rows=370 width=192)
+  ->  Function Scan on unnest oper  (cost=N.NN..N.NN rows=10 width=40)
 RESET enable_seqscan;
 RESET enable_bitmapscan;
 INSERT INTO brintest_bloom SELECT
@@ -1189,14 +1189,14 @@ Query Text: INSERT INTO brintest_bloom SELECT
 	format('%s%s-%s-%s-%s-%s%s%s', to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'), to_char(tenthous, 'FM0000'))::uuid,
 	format('%s/%s%s', odd, even, tenthous)::pg_lsn
 FROM tenk1 ORDER BY unique2 LIMIT 5 OFFSET 5;
-Insert on brintest_bloom  (cost=1.48..2.79 rows=0 width=0)
-  ->  Subquery Scan on unnamed_subquery  (cost=1.48..2.79 rows=5 width=349)
-        ->  Limit  (cost=1.48..2.67 rows=5 width=403)
-              ->  Index Scan using tenk1_unique2 on tenk1  (cost=0.29..2389.29 rows=10000 width=403)
+Insert on brintest_bloom  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Subquery Scan on unnamed_subquery  (cost=N.NN..N.NN rows=5 width=349)
+        ->  Limit  (cost=N.NN..N.NN rows=5 width=403)
+              ->  Index Scan using tenk1_unique2 on tenk1  (cost=N.NN..NNNN.NN rows=10000 width=403)
 SELECT brin_desummarize_range('brinidx_bloom', 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_desummarize_range('brinidx_bloom', 0);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_desummarize_range 
 ------------------------
  
@@ -1206,13 +1206,13 @@ VACUUM brintest_bloom;  -- force a summarization cycle in brinidx
 UPDATE brintest_bloom SET int8col = int8col * int4col;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE brintest_bloom SET int8col = int8col * int4col;
-Update on brintest_bloom  (cost=0.00..59.62 rows=0 width=0)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..59.62 rows=130 width=14)
+Update on brintest_bloom  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=130 width=14)
 UPDATE brintest_bloom SET textcol = '' WHERE textcol IS NOT NULL;
 INFO:  duration: N ms  plan:
 Query Text: UPDATE brintest_bloom SET textcol = '' WHERE textcol IS NOT NULL;
-Update on brintest_bloom  (cost=0.00..59.30 rows=0 width=0)
-  ->  Seq Scan on brintest_bloom  (cost=0.00..59.30 rows=129 width=38)
+Update on brintest_bloom  (cost=N.NN..NN.NN rows=0 width=0)
+  ->  Seq Scan on brintest_bloom  (cost=N.NN..NN.NN rows=129 width=38)
         Filter: (textcol IS NOT NULL)
 -- Tests for brin_summarize_new_values
 SELECT brin_summarize_new_values('brintest_bloom'); -- error, not an index
@@ -1222,7 +1222,7 @@ ERROR:  "tenk1_unique1" is not a BRIN index
 SELECT brin_summarize_new_values('brinidx_bloom'); -- ok, no change expected
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_summarize_new_values('brinidx_bloom');
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_summarize_new_values 
 ---------------------------
                          0
@@ -1234,7 +1234,7 @@ ERROR:  block number out of range: -1
 SELECT brin_desummarize_range('brinidx_bloom', 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_desummarize_range('brinidx_bloom', 0);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_desummarize_range 
 ------------------------
  
@@ -1243,7 +1243,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT brin_desummarize_range('brinidx_bloom', 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_desummarize_range('brinidx_bloom', 0);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_desummarize_range 
 ------------------------
  
@@ -1252,7 +1252,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT brin_desummarize_range('brinidx_bloom', 100000000);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_desummarize_range('brinidx_bloom', 100000000);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_desummarize_range 
 ------------------------
  
@@ -1275,189 +1275,189 @@ END;
 $$;
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_summarize_bloom VALUES (1) RETURNING ctid
-Insert on brin_summarize_bloom  (cost=0.00..0.01 rows=1 width=4)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on brin_summarize_bloom  (cost=N.NN..N.NN rows=1 width=4)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 -- summarize one range
 SELECT brin_summarize_range('brin_summarize_bloom_idx', 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_summarize_range('brin_summarize_bloom_idx', 0);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_summarize_range 
 ----------------------
                     0
@@ -1467,7 +1467,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT brin_summarize_range('brin_summarize_bloom_idx', 1);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_summarize_range('brin_summarize_bloom_idx', 1);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_summarize_range 
 ----------------------
                     0
@@ -1477,7 +1477,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT brin_summarize_range('brin_summarize_bloom_idx', 2);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_summarize_range('brin_summarize_bloom_idx', 2);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_summarize_range 
 ----------------------
                     1
@@ -1487,7 +1487,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT brin_summarize_range('brin_summarize_bloom_idx', 4294967295);
 INFO:  duration: N ms  plan:
 Query Text: SELECT brin_summarize_range('brin_summarize_bloom_idx', 4294967295);
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  brin_summarize_range 
 ----------------------
                     0
@@ -1503,36 +1503,36 @@ CREATE TABLE brin_test_bloom (a INT, b INT);
 INSERT INTO brin_test_bloom SELECT x/100,x%100 FROM generate_series(1,10000) x(x);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO brin_test_bloom SELECT x/100,x%100 FROM generate_series(1,10000) x(x);
-Insert on brin_test_bloom  (cost=0.00..150.00 rows=0 width=0)
-  ->  Function Scan on generate_series x  (cost=0.00..150.00 rows=10000 width=8)
-CREATE INDEX brin_test_bloom_a_idx ON brin_test_bloom USING brin (a) WITH (pages_per_range = N);
-CREATE INDEX brin_test_bloom_b_idx ON brin_test_bloom USING brin (b) WITH (pages_per_range = N);
+Insert on brin_test_bloom  (cost=N.NN..NNN.NN rows=0 width=0)
+  ->  Function Scan on generate_series x  (cost=N.NN..NNN.NN rows=10000 width=8)
+CREATE INDEX brin_test_bloom_a_idx ON brin_test_bloom USING brin (a) WITH (pages_per_range = 2);
+CREATE INDEX brin_test_bloom_b_idx ON brin_test_bloom USING brin (b) WITH (pages_per_range = 2);
 VACUUM ANALYZE brin_test_bloom;
 -- Ensure brin index is used when columns are perfectly correlated
-EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE a = N;
+EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE a = 1;
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE a = N;
-Bitmap Heap Scan on brin_test_bloom  (cost=12.03..62.46 rows=100 width=8)
-  Recheck Cond: (a = N)
-  ->  Bitmap Index Scan on brin_test_bloom_a_idx  (cost=0.00..12.00 rows=435 width=0)
-        Index Cond: (a = N)
+Query Text: EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE a = 1;
+Bitmap Heap Scan on brin_test_bloom  (cost=NN.NN..NN.NN rows=100 width=8)
+  Recheck Cond: (a = 1)
+  ->  Bitmap Index Scan on brin_test_bloom_a_idx  (cost=N.NN..NN.NN rows=435 width=0)
+        Index Cond: (a = 1)
                     QUERY PLAN                    
 --------------------------------------------------
  Bitmap Heap Scan on brin_test_bloom
-   Recheck Cond: (a = N)
+   Recheck Cond: (a = 1)
    ->  Bitmap Index Scan on brin_test_bloom_a_idx
-         Index Cond: (a = N)
+         Index Cond: (a = 1)
 (4 rows)
 
 -- Ensure brin index is not used when values are not correlated
-EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE b = N;
+EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE b = 1;
 INFO:  duration: N ms  plan:
-Query Text: EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE b = N;
-Seq Scan on brin_test_bloom  (cost=0.00..170.00 rows=100 width=8)
-  Filter: (b = N)
+Query Text: EXPLAIN (COSTS OFF) SELECT * FROM brin_test_bloom WHERE b = 1;
+Seq Scan on brin_test_bloom  (cost=N.NN..NNN.NN rows=100 width=8)
+  Filter: (b = 1)
          QUERY PLAN          
 -----------------------------
  Seq Scan on brin_test_bloom
-   Filter: (b = N)
+   Filter: (b = 1)
 (2 rows)
 

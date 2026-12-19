@@ -19,8 +19,8 @@
 -- Look for illegal values in pg_type fields.
 SELECT t1.oid, t1.typname
 FROM pg_type as t1
-WHERE t1.typnamespace = N OR
-    (t1.typlen <= N AND t1.typlen != -1 AND t1.typlen != -2) OR
+WHERE t1.typnamespace = 0 OR
+    (t1.typlen <= 0 AND t1.typlen != -1 AND t1.typlen != -2) OR
     (t1.typtype not in ('b', 'c', 'd', 'e', 'm', 'p', 'r')) OR
     NOT t1.typisdefined OR
     (t1.typalign not in ('c', 's', 'i', 'd')) OR
@@ -28,14 +28,14 @@ WHERE t1.typnamespace = N OR
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname
 FROM pg_type as t1
-WHERE t1.typnamespace = N OR
-    (t1.typlen <= N AND t1.typlen != -1 AND t1.typlen != -2) OR
+WHERE t1.typnamespace = 0 OR
+    (t1.typlen <= 0 AND t1.typlen != -1 AND t1.typlen != -2) OR
     (t1.typtype not in ('b', 'c', 'd', 'e', 'm', 'p', 'r')) OR
     NOT t1.typisdefined OR
     (t1.typalign not in ('c', 's', 'i', 'd')) OR
     (t1.typstorage not in ('p', 'x', 'e', 'm'));
-Seq Scan on pg_type t1  (cost=0.00..50.47 rows=351 width=68)
-  Filter: ((typnamespace = 'NN'::oid) OR ((typlen <= N) AND (typlen <> '-1'::integer) AND (typlen <> '-2'::integer)) OR (typtype <> ALL ('{b,c,d,e,m,p,r}'::"char"[])) OR (NOT typisdefined) OR (typalign <> ALL ('{c,s,i,d}'::"char"[])) OR (typstorage <> ALL ('{p,x,e,m}'::"char"[])))
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=351 width=68)
+  Filter: ((typnamespace = '0'::oid) OR ((typlen <= 0) AND (typlen <> '-1'::integer) AND (typlen <> '-2'::integer)) OR (typtype <> ALL ('{b,c,d,e,m,p,r}'::"char"[])) OR (NOT typisdefined) OR (typalign <> ALL ('{c,s,i,d}'::"char"[])) OR (typstorage <> ALL ('{p,x,e,m}'::"char"[])))
  oid | typname 
 -----+---------
 (0 rows)
@@ -44,20 +44,20 @@ Seq Scan on pg_type t1  (cost=0.00..50.47 rows=351 width=68)
 SELECT t1.oid, t1.typname
 FROM pg_type as t1
 WHERE t1.typbyval AND
-    (t1.typlen != N OR t1.typalign != 'c') AND
-    (t1.typlen != N OR t1.typalign != 's') AND
-    (t1.typlen != N OR t1.typalign != 'i') AND
-    (t1.typlen != N OR t1.typalign != 'd');
+    (t1.typlen != 1 OR t1.typalign != 'c') AND
+    (t1.typlen != 2 OR t1.typalign != 's') AND
+    (t1.typlen != 4 OR t1.typalign != 'i') AND
+    (t1.typlen != 8 OR t1.typalign != 'd');
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname
 FROM pg_type as t1
 WHERE t1.typbyval AND
-    (t1.typlen != N OR t1.typalign != 'c') AND
-    (t1.typlen != N OR t1.typalign != 's') AND
-    (t1.typlen != N OR t1.typalign != 'i') AND
-    (t1.typlen != N OR t1.typalign != 'd');
-Seq Scan on pg_type t1  (cost=0.00..43.36 rows=59 width=68)
-  Filter: (typbyval AND ((typlen <> N) OR (typalign <> 'c'::"char")) AND ((typlen <> N) OR (typalign <> 's'::"char")) AND ((typlen <> N) OR (typalign <> 'i'::"char")) AND ((typlen <> N) OR (typalign <> 'd'::"char")))
+    (t1.typlen != 1 OR t1.typalign != 'c') AND
+    (t1.typlen != 2 OR t1.typalign != 's') AND
+    (t1.typlen != 4 OR t1.typalign != 'i') AND
+    (t1.typlen != 8 OR t1.typalign != 'd');
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=59 width=68)
+  Filter: (typbyval AND ((typlen <> 1) OR (typalign <> 'c'::"char")) AND ((typlen <> 2) OR (typalign <> 's'::"char")) AND ((typlen <> 4) OR (typalign <> 'i'::"char")) AND ((typlen <> 8) OR (typalign <> 'd'::"char")))
  oid | typname 
 -----+---------
 (0 rows)
@@ -72,7 +72,7 @@ Query Text: SELECT t1.oid, t1.typname
 FROM pg_type as t1
 WHERE t1.typstorage != 'p' AND
     (t1.typbyval OR t1.typlen != -1);
-Seq Scan on pg_type t1  (cost=0.00..31.18 rows=121 width=68)
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=121 width=68)
   Filter: ((typstorage <> 'p'::"char") AND (typbyval OR (typlen <> '-1'::integer)))
  oid | typname 
 -----+---------
@@ -82,15 +82,15 @@ Seq Scan on pg_type t1  (cost=0.00..31.18 rows=121 width=68)
 -- or basic types that do.
 SELECT t1.oid, t1.typname
 FROM pg_type as t1
-WHERE (t1.typtype = 'c' AND t1.typrelid = N) OR
-    (t1.typtype != 'c' AND t1.typrelid != N);
+WHERE (t1.typtype = 'c' AND t1.typrelid = 0) OR
+    (t1.typtype != 'c' AND t1.typrelid != 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname
 FROM pg_type as t1
-WHERE (t1.typtype = 'c' AND t1.typrelid = N) OR
-    (t1.typtype != 'c' AND t1.typrelid != N);
-Seq Scan on pg_type t1  (cost=0.00..35.24 rows=325 width=68)
-  Filter: (((typtype = 'c'::"char") AND (typrelid = 'NN'::oid)) OR ((typtype <> 'c'::"char") AND (typrelid <> 'NN'::oid)))
+WHERE (t1.typtype = 'c' AND t1.typrelid = 0) OR
+    (t1.typtype != 'c' AND t1.typrelid != 0);
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=325 width=68)
+  Filter: (((typtype = 'c'::"char") AND (typrelid = '0'::oid)) OR ((typtype <> 'c'::"char") AND (typrelid <> '0'::oid)))
  oid | typname 
 -----+---------
 (0 rows)
@@ -115,13 +115,13 @@ WHERE t1.typtype not in ('p') AND t1.typname NOT LIKE E'\\_%'
      WHERE t2.typname = ('_' || t1.typname)::name AND
            t2.typelem = t1.oid and t1.typarray = t2.oid)
 ORDER BY t1.oid;
-Sort  (cost=87.58..88.34 rows=304 width=68)
+Sort  (cost=NN.NN..NN.NN rows=304 width=68)
   Sort Key: t1.oid
-  ->  Hash Right Anti Join  (cost=38.18..75.05 rows=304 width=68)
+  ->  Hash Right Anti Join  (cost=NN.NN..NN.NN rows=304 width=68)
         Hash Cond: ((t2.oid = t1.typarray) AND (t2.typname = (('_'::text || (t1.typname)::text))::name) AND (t2.typelem = t1.oid))
-        ->  Seq Scan on pg_type t2  (cost=0.00..27.12 rows=812 width=72)
-        ->  Hash  (cost=31.18..31.18 rows=400 width=72)
-              ->  Seq Scan on pg_type t1  (cost=0.00..31.18 rows=400 width=72)
+        ->  Seq Scan on pg_type t2  (cost=N.NN..NN.NN rows=812 width=72)
+        ->  Hash  (cost=NN.NN..NN.NN rows=400 width=72)
+              ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=400 width=72)
                     Filter: ((typtype <> 'p'::"char") AND (typname !~~ '\_%'::text))
  oid  |           typname            
 ------+------------------------------
@@ -137,23 +137,23 @@ Sort  (cost=87.58..88.34 rows=304 width=68)
 SELECT t1.oid, t1.typname as basetype, t2.typname as arraytype,
        t2.typsubscript
 FROM   pg_type t1 LEFT JOIN pg_type t2 ON (t1.typarray = t2.oid)
-WHERE  t1.typarray <> N AND
+WHERE  t1.typarray <> 0 AND
        (t2.oid IS NULL OR
         t2.typsubscript <> 'array_subscript_handler'::regproc);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname as basetype, t2.typname as arraytype,
        t2.typsubscript
 FROM   pg_type t1 LEFT JOIN pg_type t2 ON (t1.typarray = t2.oid)
-WHERE  t1.typarray <> N AND
+WHERE  t1.typarray <> 0 AND
        (t2.oid IS NULL OR
         t2.typsubscript <> 'array_subscript_handler'::regproc);
-Hash Left Join  (cost=37.27..67.44 rows=202 width=136)
+Hash Left Join  (cost=NN.NN..NN.NN rows=202 width=136)
   Hash Cond: (t1.typarray = t2.oid)
-  Filter: ((t2.oid IS NULL) OR ((t2.typsubscript)::oid <> 'NN'::oid))
-  ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=388 width=72)
-        Filter: (typarray <> 'NN'::oid)
-  ->  Hash  (cost=27.12..27.12 rows=812 width=72)
-        ->  Seq Scan on pg_type t2  (cost=0.00..27.12 rows=812 width=72)
+  Filter: ((t2.oid IS NULL) OR ((t2.typsubscript)::oid <> '6179'::oid))
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=388 width=72)
+        Filter: (typarray <> '0'::oid)
+  ->  Hash  (cost=NN.NN..NN.NN rows=812 width=72)
+        ->  Seq Scan on pg_type t2  (cost=N.NN..NN.NN rows=812 width=72)
  oid | basetype | arraytype | typsubscript 
 -----+----------+-----------+--------------
 (0 rows)
@@ -168,12 +168,12 @@ Query Text: SELECT t1.oid, t1.typname
 FROM pg_type as t1
 WHERE t1.typtype = 'r' AND
    NOT EXISTS(SELECT 1 FROM pg_range r WHERE rngtypid = t1.oid);
-Hash Anti Join  (cost=1.14..30.39 rows=8 width=68)
+Hash Anti Join  (cost=N.NN..NN.NN rows=8 width=68)
   Hash Cond: (t1.oid = r.rngtypid)
-  ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=8 width=68)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=8 width=68)
         Filter: (typtype = 'r'::"char")
-  ->  Hash  (cost=1.06..1.06 rows=6 width=4)
-        ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=4)
+  ->  Hash  (cost=N.NN..N.NN rows=6 width=4)
+        ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=4)
  oid | typname 
 -----+---------
 (0 rows)
@@ -196,18 +196,18 @@ WHERE t1.typtype = 'r' AND
     (t1.typalign != (CASE WHEN t2.typalign = 'd' THEN 'd'::"char"
                           ELSE 'i'::"char" END)
      OR t2.oid IS NULL);
-Hash Left Join  (cost=10.21..39.40 rows=8 width=134)
+Hash Left Join  (cost=NN.NN..NN.NN rows=8 width=134)
   Hash Cond: (t1.oid = r.rngtypid)
   Filter: ((t1.typalign <> CASE WHEN (t2.typalign = 'd'::"char") THEN 'd'::"char" ELSE 'i'::"char" END) OR (t2.oid IS NULL))
-  ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=8 width=69)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=8 width=69)
         Filter: (typtype = 'r'::"char")
-  ->  Hash  (cost=10.13..10.13 rows=6 width=73)
-        ->  Merge Right Join  (cost=1.75..10.13 rows=6 width=73)
+  ->  Hash  (cost=NN.NN..NN.NN rows=6 width=73)
+        ->  Merge Right Join  (cost=N.NN..NN.NN rows=6 width=73)
               Merge Cond: (t2.oid = r.rngsubtype)
-              ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=0.28..52.58 rows=812 width=69)
-              ->  Sort  (cost=1.14..1.15 rows=6 width=8)
+              ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=N.NN..NN.NN rows=812 width=69)
+              ->  Sort  (cost=N.NN..N.NN rows=6 width=8)
                     Sort Key: r.rngsubtype
-                    ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=8)
+                    ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=8)
  oid | typname | typalign | typname | typalign 
 -----+---------+----------+---------+----------
 (0 rows)
@@ -215,13 +215,13 @@ Hash Left Join  (cost=10.21..39.40 rows=8 width=134)
 -- Text conversion routines must be provided.
 SELECT t1.oid, t1.typname
 FROM pg_type as t1
-WHERE (t1.typinput = N OR t1.typoutput = N);
+WHERE (t1.typinput = 0 OR t1.typoutput = 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname
 FROM pg_type as t1
-WHERE (t1.typinput = N OR t1.typoutput = N);
-Seq Scan on pg_type t1  (cost=0.00..31.18 rows=2 width=68)
-  Filter: (((typinput)::oid = 'NN'::oid) OR ((typoutput)::oid = 'NN'::oid))
+WHERE (t1.typinput = 0 OR t1.typoutput = 0);
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=2 width=68)
+  Filter: (((typinput)::oid = '0'::oid) OR ((typoutput)::oid = '0'::oid))
  oid | typname 
 -----+---------
 (0 rows)
@@ -230,31 +230,31 @@ Seq Scan on pg_type t1  (cost=0.00..31.18 rows=2 width=68)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typinput = p1.oid AND NOT
-    ((p1.pronargs = N AND p1.proargtypes[0] = 'cstring'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'cstring'::regtype AND
+    ((p1.pronargs = 1 AND p1.proargtypes[0] = 'cstring'::regtype) OR
+     (p1.pronargs = 2 AND p1.proargtypes[0] = 'cstring'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'cstring'::regtype AND
+     (p1.pronargs = 3 AND p1.proargtypes[0] = 'cstring'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype AND
       p1.proargtypes[2] = 'int4'::regtype));
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typinput = p1.oid AND NOT
-    ((p1.pronargs = N AND p1.proargtypes[0] = 'cstring'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'cstring'::regtype AND
+    ((p1.pronargs = 1 AND p1.proargtypes[0] = 'cstring'::regtype) OR
+     (p1.pronargs = 2 AND p1.proargtypes[0] = 'cstring'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'cstring'::regtype AND
+     (p1.pronargs = 3 AND p1.proargtypes[0] = 'cstring'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype AND
       p1.proargtypes[2] = 'int4'::regtype));
-Nested Loop  (cost=0.29..160.75 rows=810 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.90 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=810 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typinput
         Cache Mode: logical
         Estimates: capacity=127 distinct keys=127 lookups=812 hit percent=84.36%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.89 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typinput)::oid)
-              Filter: (((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid)) AND ((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid) OR (proargtypes[1] <> 'NN'::oid)) AND ((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid) OR (proargtypes[1] <> 'NN'::oid) OR (proargtypes[2] <> 'NN'::oid)))
+              Filter: (((pronargs <> 1) OR (proargtypes[0] <> '2275'::oid)) AND ((pronargs <> 2) OR (proargtypes[0] <> '2275'::oid) OR (proargtypes[1] <> '26'::oid)) AND ((pronargs <> 3) OR (proargtypes[0] <> '2275'::oid) OR (proargtypes[1] <> '26'::oid) OR (proargtypes[2] <> '23'::oid)))
  oid | typname | oid | proname 
 -----+---------+-----+---------
 (0 rows)
@@ -264,25 +264,25 @@ Nested Loop  (cost=0.29..160.75 rows=810 width=136)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typinput = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.prorettype = t1.oid AND NOT p1.proretset)
 ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typinput = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.prorettype = t1.oid AND NOT p1.proretset)
 ORDER BY 1;
-Sort  (cost=227.15..227.86 rows=285 width=136)
+Sort  (cost=NNN.NN..NNN.NN rows=285 width=136)
   Sort Key: t1.oid
-  ->  Hash Join  (cost=181.57..215.53 rows=285 width=136)
+  ->  Hash Join  (cost=NNN.NN..NNN.NN rows=285 width=136)
         Hash Cond: ((t1.typinput)::oid = p1.oid)
         Join Filter: ((p1.prorettype <> t1.oid) OR p1.proretset)
-        ->  Seq Scan on pg_type t1  (cost=0.00..33.21 rows=285 width=72)
-              Filter: ((typtype = ANY ('{b,p}'::"char"[])) AND ((typelem = 'NN'::oid) OR (typlen >= N)))
-        ->  Hash  (cost=137.92..137.92 rows=3492 width=73)
-              ->  Seq Scan on pg_proc p1  (cost=0.00..137.92 rows=3492 width=73)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=285 width=72)
+              Filter: ((typtype = ANY ('{b,p}'::"char"[])) AND ((typelem = '0'::oid) OR (typlen >= 0)))
+        ->  Hash  (cost=NNN.NN..NNN.NN rows=3492 width=73)
+              ->  Seq Scan on pg_proc p1  (cost=N.NN..NNN.NN rows=3492 width=73)
  oid  |  typname  | oid | proname 
 ------+-----------+-----+---------
  1790 | refcursor |  46 | textin
@@ -293,25 +293,25 @@ Sort  (cost=227.15..227.86 rows=285 width=136)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typinput = p1.oid AND
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.oid = 'array_in'::regproc)
 ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typinput = p1.oid AND
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.oid = 'array_in'::regproc)
 ORDER BY 1;
-Sort  (cost=237.59..238.49 rows=358 width=136)
+Sort  (cost=NNN.NN..NNN.NN rows=358 width=136)
   Sort Key: t1.oid
-  ->  Hash Join  (cost=190.29..222.41 rows=358 width=136)
+  ->  Hash Join  (cost=NNN.NN..NNN.NN rows=358 width=136)
         Hash Cond: ((t1.typinput)::oid = p1.oid)
-        ->  Seq Scan on pg_type t1  (cost=0.00..31.18 rows=358 width=72)
-              Filter: ((typelem <> 'NN'::oid) AND (typlen < N))
-        ->  Hash  (cost=146.65..146.65 rows=3491 width=68)
-              ->  Seq Scan on pg_proc p1  (cost=0.00..146.65 rows=3491 width=68)
-                    Filter: (oid <> 'NN'::oid)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=358 width=72)
+              Filter: ((typelem <> '0'::oid) AND (typlen < 0))
+        ->  Hash  (cost=NNN.NN..NNN.NN rows=3491 width=68)
+              ->  Seq Scan on pg_proc p1  (cost=N.NN..NNN.NN rows=3491 width=68)
+                    Filter: (oid <> '750'::oid)
  oid |  typname   | oid |   proname    
 -----+------------+-----+--------------
   22 | int2vector |  40 | int2vectorin
@@ -326,13 +326,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typinput = p1.oid AND p1.provolatile NOT IN ('i', 's');
-Nested Loop  (cost=0.29..158.19 rows=72 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=72 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typinput
         Cache Mode: logical
         Estimates: capacity=127 distinct keys=127 lookups=812 hit percent=84.36%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typinput)::oid)
               Filter: (provolatile <> ALL ('{i,s}'::"char"[]))
  oid | typname | oid | proname 
@@ -349,11 +349,11 @@ Query Text: SELECT DISTINCT typtype, typinput
 FROM pg_type AS t1
 WHERE t1.typtype not in ('b', 'p')
 ORDER BY 1;
-Sort  (cost=36.00..36.30 rows=120 width=5)
+Sort  (cost=NN.NN..NN.NN rows=120 width=5)
   Sort Key: typtype
-  ->  HashAggregate  (cost=30.65..31.85 rows=120 width=5)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=120 width=5)
         Group Key: typtype, typinput
-        ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=301 width=5)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=301 width=5)
               Filter: (typtype <> ALL ('{b,p}'::"char"[]))
  typtype |   typinput    
 ---------+---------------
@@ -370,29 +370,29 @@ Sort  (cost=36.00..36.30 rows=120 width=5)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typoutput = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      (p1.proargtypes[0] = t1.oid OR
       (p1.oid = 'array_out'::regproc AND
-       t1.typelem != N AND t1.typlen = -1)))
+       t1.typelem != 0 AND t1.typlen = -1)))
 ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typoutput = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      (p1.proargtypes[0] = t1.oid OR
       (p1.oid = 'array_out'::regproc AND
-       t1.typelem != N AND t1.typlen = -1)))
+       t1.typelem != 0 AND t1.typlen = -1)))
 ORDER BY 1;
-Sort  (cost=235.05..236.33 rows=511 width=136)
+Sort  (cost=NNN.NN..NNN.NN rows=511 width=136)
   Sort Key: t1.oid
-  ->  Hash Join  (cost=181.57..212.06 rows=511 width=136)
+  ->  Hash Join  (cost=NNN.NN..NNN.NN rows=511 width=136)
         Hash Cond: ((t1.typoutput)::oid = p1.oid)
-        Join Filter: ((p1.pronargs <> N) OR ((p1.proargtypes[0] <> t1.oid) AND ((p1.oid <> 'NN'::oid) OR (t1.typelem = 'NN'::oid) OR (t1.typlen <> '-1'::integer))))
-        ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=511 width=78)
+        Join Filter: ((p1.pronargs <> 1) OR ((p1.proargtypes[0] <> t1.oid) AND ((p1.oid <> '751'::oid) OR (t1.typelem = '0'::oid) OR (t1.typlen <> '-1'::integer))))
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=511 width=78)
               Filter: (typtype = ANY ('{b,p}'::"char"[]))
-        ->  Hash  (cost=137.92..137.92 rows=3492 width=101)
-              ->  Seq Scan on pg_proc p1  (cost=0.00..137.92 rows=3492 width=101)
+        ->  Hash  (cost=NNN.NN..NNN.NN rows=3492 width=101)
+              ->  Seq Scan on pg_proc p1  (cost=N.NN..NNN.NN rows=3492 width=101)
  oid  |  typname  | oid | proname 
 ------+-----------+-----+---------
  1790 | refcursor |  47 | textout
@@ -407,15 +407,15 @@ Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typoutput = p1.oid AND NOT
     (p1.prorettype = 'cstring'::regtype AND NOT p1.proretset);
-Nested Loop  (cost=0.29..156.46 rows=786 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=786 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typoutput
         Cache Mode: logical
         Estimates: capacity=125 distinct keys=125 lookups=812 hit percent=84.61%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typoutput)::oid)
-              Filter: ((prorettype <> 'NN'::oid) OR proretset)
+              Filter: ((prorettype <> '2275'::oid) OR proretset)
  oid | typname | oid | proname 
 -----+---------+-----+---------
 (0 rows)
@@ -428,13 +428,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typoutput = p1.oid AND p1.provolatile NOT IN ('i', 's');
-Nested Loop  (cost=0.29..156.46 rows=72 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=72 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typoutput
         Cache Mode: logical
         Estimates: capacity=125 distinct keys=125 lookups=812 hit percent=84.61%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typoutput)::oid)
               Filter: (provolatile <> ALL ('{i,s}'::"char"[]))
  oid | typname | oid | proname 
@@ -451,11 +451,11 @@ Query Text: SELECT DISTINCT typtype, typoutput
 FROM pg_type AS t1
 WHERE t1.typtype not in ('b', 'd', 'p')
 ORDER BY 1;
-Sort  (cost=36.88..37.18 rows=118 width=5)
+Sort  (cost=NN.NN..NN.NN rows=118 width=5)
   Sort Key: typtype
-  ->  HashAggregate  (cost=31.64..32.82 rows=118 width=5)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=118 width=5)
         Group Key: typtype, typoutput
-        ->  Seq Scan on pg_type t1  (cost=0.00..30.16 rows=295 width=5)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=295 width=5)
               Filter: (typtype <> ALL ('{b,d,p}'::"char"[]))
  typtype |   typoutput    
 ---------+----------------
@@ -473,13 +473,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, t2.oid, t2.typname
 FROM pg_type AS t1 LEFT JOIN pg_type AS t2 ON t1.typbasetype = t2.oid
 WHERE t1.typtype = 'd' AND t1.typoutput IS DISTINCT FROM t2.typoutput;
-Merge Right Join  (cost=29.50..37.24 rows=4 width=136)
+Merge Right Join  (cost=NN.NN..NN.NN rows=4 width=136)
   Merge Cond: (t2.oid = t1.typbasetype)
   Filter: ((t1.typoutput)::oid IS DISTINCT FROM (t2.typoutput)::oid)
-  ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=0.28..52.58 rows=812 width=72)
-  ->  Sort  (cost=29.23..29.24 rows=6 width=76)
+  ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Sort  (cost=NN.NN..NN.NN rows=6 width=76)
         Sort Key: t1.typbasetype
-        ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=6 width=76)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=6 width=76)
               Filter: (typtype = 'd'::"char")
  oid | typname | oid | typname 
 -----+---------+-----+---------
@@ -489,31 +489,31 @@ Merge Right Join  (cost=29.50..37.24 rows=4 width=136)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typreceive = p1.oid AND NOT
-    ((p1.pronargs = N AND p1.proargtypes[0] = 'internal'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'internal'::regtype AND
+    ((p1.pronargs = 1 AND p1.proargtypes[0] = 'internal'::regtype) OR
+     (p1.pronargs = 2 AND p1.proargtypes[0] = 'internal'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'internal'::regtype AND
+     (p1.pronargs = 3 AND p1.proargtypes[0] = 'internal'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype AND
       p1.proargtypes[2] = 'int4'::regtype));
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typreceive = p1.oid AND NOT
-    ((p1.pronargs = N AND p1.proargtypes[0] = 'internal'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'internal'::regtype AND
+    ((p1.pronargs = 1 AND p1.proargtypes[0] = 'internal'::regtype) OR
+     (p1.pronargs = 2 AND p1.proargtypes[0] = 'internal'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype) OR
-     (p1.pronargs = N AND p1.proargtypes[0] = 'internal'::regtype AND
+     (p1.pronargs = 3 AND p1.proargtypes[0] = 'internal'::regtype AND
       p1.proargtypes[1] = 'oid'::regtype AND
       p1.proargtypes[2] = 'int4'::regtype));
-Nested Loop  (cost=0.29..139.50 rows=810 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.90 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=810 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typreceive
         Cache Mode: logical
         Estimates: capacity=103 distinct keys=103 lookups=812 hit percent=87.32%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.89 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typreceive)::oid)
-              Filter: (((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid)) AND ((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid) OR (proargtypes[1] <> 'NN'::oid)) AND ((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid) OR (proargtypes[1] <> 'NN'::oid) OR (proargtypes[2] <> 'NN'::oid)))
+              Filter: (((pronargs <> 1) OR (proargtypes[0] <> '2281'::oid)) AND ((pronargs <> 2) OR (proargtypes[0] <> '2281'::oid) OR (proargtypes[1] <> '26'::oid)) AND ((pronargs <> 3) OR (proargtypes[0] <> '2281'::oid) OR (proargtypes[1] <> '26'::oid) OR (proargtypes[2] <> '23'::oid)))
  oid | typname | oid | proname 
 -----+---------+-----+---------
 (0 rows)
@@ -523,25 +523,25 @@ Nested Loop  (cost=0.29..139.50 rows=810 width=136)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typreceive = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.prorettype = t1.oid AND NOT p1.proretset)
 ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typreceive = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.prorettype = t1.oid AND NOT p1.proretset)
 ORDER BY 1;
-Sort  (cost=227.15..227.86 rows=285 width=136)
+Sort  (cost=NNN.NN..NNN.NN rows=285 width=136)
   Sort Key: t1.oid
-  ->  Hash Join  (cost=181.57..215.53 rows=285 width=136)
+  ->  Hash Join  (cost=NNN.NN..NNN.NN rows=285 width=136)
         Hash Cond: ((t1.typreceive)::oid = p1.oid)
         Join Filter: ((p1.prorettype <> t1.oid) OR p1.proretset)
-        ->  Seq Scan on pg_type t1  (cost=0.00..33.21 rows=285 width=72)
-              Filter: ((typtype = ANY ('{b,p}'::"char"[])) AND ((typelem = 'NN'::oid) OR (typlen >= N)))
-        ->  Hash  (cost=137.92..137.92 rows=3492 width=73)
-              ->  Seq Scan on pg_proc p1  (cost=0.00..137.92 rows=3492 width=73)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=285 width=72)
+              Filter: ((typtype = ANY ('{b,p}'::"char"[])) AND ((typelem = '0'::oid) OR (typlen >= 0)))
+        ->  Hash  (cost=NNN.NN..NNN.NN rows=3492 width=73)
+              ->  Seq Scan on pg_proc p1  (cost=N.NN..NNN.NN rows=3492 width=73)
  oid  |  typname  | oid  | proname  
 ------+-----------+------+----------
  1790 | refcursor | 2414 | textrecv
@@ -552,28 +552,28 @@ Sort  (cost=227.15..227.86 rows=285 width=136)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typreceive = p1.oid AND
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.oid = 'array_recv'::regproc)
 ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typreceive = p1.oid AND
-    (t1.typelem != N AND t1.typlen < N) AND NOT
+    (t1.typelem != 0 AND t1.typlen < 0) AND NOT
     (p1.oid = 'array_recv'::regproc)
 ORDER BY 1;
-Sort  (cost=218.11..219.00 rows=358 width=136)
+Sort  (cost=NNN.NN..NNN.NN rows=358 width=136)
   Sort Key: t1.oid
-  ->  Nested Loop  (cost=0.29..202.92 rows=358 width=136)
-        ->  Seq Scan on pg_type t1  (cost=0.00..31.18 rows=358 width=72)
-              Filter: ((typelem <> 'NN'::oid) AND (typlen < N))
-        ->  Memoize  (cost=0.29..1.59 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..NNN.NN rows=358 width=136)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=358 width=72)
+              Filter: ((typelem <> '0'::oid) AND (typlen < 0))
+        ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
               Cache Key: t1.typreceive
               Cache Mode: logical
               Estimates: capacity=102 distinct keys=102 lookups=358 hit percent=71.51%
-              ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..1.58 rows=1 width=68)
+              ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = (t1.typreceive)::oid)
-                    Filter: (oid <> 'NN'::oid)
+                    Filter: (oid <> '2400'::oid)
  oid |  typname   | oid  |    proname     
 -----+------------+------+----------------
   22 | int2vector | 2410 | int2vectorrecv
@@ -590,19 +590,19 @@ Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname, p2.oid, p2.proname
 FROM pg_type AS t1, pg_proc AS p1, pg_proc AS p2
 WHERE t1.typinput = p1.oid AND t1.typreceive = p2.oid AND
     p1.pronargs != p2.pronargs;
-Hash Join  (cost=181.86..320.86 rows=539 width=204)
+Hash Join  (cost=NNN.NN..NNN.NN rows=539 width=204)
   Hash Cond: ((t1.typinput)::oid = p1.oid)
   Join Filter: (p1.pronargs <> p2.pronargs)
-  ->  Nested Loop  (cost=0.29..137.16 rows=812 width=142)
-        ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=76)
-        ->  Memoize  (cost=0.29..0.87 rows=1 width=70)
+  ->  Nested Loop  (cost=N.NN..NNN.NN rows=812 width=142)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=76)
+        ->  Memoize  (cost=N.NN..N.NN rows=1 width=70)
               Cache Key: t1.typreceive
               Cache Mode: logical
               Estimates: capacity=103 distinct keys=103 lookups=812 hit percent=87.32%
-              ->  Index Scan using pg_proc_oid_index on pg_proc p2  (cost=0.28..0.86 rows=1 width=70)
+              ->  Index Scan using pg_proc_oid_index on pg_proc p2  (cost=N.NN..N.NN rows=1 width=70)
                     Index Cond: (oid = (t1.typreceive)::oid)
-  ->  Hash  (cost=137.92..137.92 rows=3492 width=70)
-        ->  Seq Scan on pg_proc p1  (cost=0.00..137.92 rows=3492 width=70)
+  ->  Hash  (cost=NNN.NN..NNN.NN rows=3492 width=70)
+        ->  Seq Scan on pg_proc p1  (cost=N.NN..NNN.NN rows=3492 width=70)
  oid | typname | oid | proname | oid | proname 
 -----+---------+-----+---------+-----+---------
 (0 rows)
@@ -615,13 +615,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typreceive = p1.oid AND p1.provolatile NOT IN ('i', 's');
-Nested Loop  (cost=0.29..137.42 rows=72 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=72 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typreceive
         Cache Mode: logical
         Estimates: capacity=103 distinct keys=103 lookups=812 hit percent=87.32%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typreceive)::oid)
               Filter: (provolatile <> ALL ('{i,s}'::"char"[]))
  oid | typname | oid | proname 
@@ -638,11 +638,11 @@ Query Text: SELECT DISTINCT typtype, typreceive
 FROM pg_type AS t1
 WHERE t1.typtype not in ('b', 'p')
 ORDER BY 1;
-Sort  (cost=34.98..35.23 rows=100 width=5)
+Sort  (cost=NN.NN..NN.NN rows=100 width=5)
   Sort Key: typtype
-  ->  HashAggregate  (cost=30.65..31.65 rows=100 width=5)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=100 width=5)
         Group Key: typtype, typreceive
-        ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=301 width=5)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=301 width=5)
               Filter: (typtype <> ALL ('{b,p}'::"char"[]))
  typtype |   typreceive    
 ---------+-----------------
@@ -659,29 +659,29 @@ Sort  (cost=34.98..35.23 rows=100 width=5)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typsend = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      (p1.proargtypes[0] = t1.oid OR
       (p1.oid = 'array_send'::regproc AND
-       t1.typelem != N AND t1.typlen = -1)))
+       t1.typelem != 0 AND t1.typlen = -1)))
 ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typsend = p1.oid AND t1.typtype in ('b', 'p') AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      (p1.proargtypes[0] = t1.oid OR
       (p1.oid = 'array_send'::regproc AND
-       t1.typelem != N AND t1.typlen = -1)))
+       t1.typelem != 0 AND t1.typlen = -1)))
 ORDER BY 1;
-Sort  (cost=235.05..236.33 rows=511 width=136)
+Sort  (cost=NNN.NN..NNN.NN rows=511 width=136)
   Sort Key: t1.oid
-  ->  Hash Join  (cost=181.57..212.06 rows=511 width=136)
+  ->  Hash Join  (cost=NNN.NN..NNN.NN rows=511 width=136)
         Hash Cond: ((t1.typsend)::oid = p1.oid)
-        Join Filter: ((p1.pronargs <> N) OR ((p1.proargtypes[0] <> t1.oid) AND ((p1.oid <> 'NN'::oid) OR (t1.typelem = 'NN'::oid) OR (t1.typlen <> '-1'::integer))))
-        ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=511 width=78)
+        Join Filter: ((p1.pronargs <> 1) OR ((p1.proargtypes[0] <> t1.oid) AND ((p1.oid <> '2401'::oid) OR (t1.typelem = '0'::oid) OR (t1.typlen <> '-1'::integer))))
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=511 width=78)
               Filter: (typtype = ANY ('{b,p}'::"char"[]))
-        ->  Hash  (cost=137.92..137.92 rows=3492 width=101)
-              ->  Seq Scan on pg_proc p1  (cost=0.00..137.92 rows=3492 width=101)
+        ->  Hash  (cost=NNN.NN..NNN.NN rows=3492 width=101)
+              ->  Seq Scan on pg_proc p1  (cost=N.NN..NNN.NN rows=3492 width=101)
  oid  |  typname  | oid  | proname  
 ------+-----------+------+----------
  1790 | refcursor | 2415 | textsend
@@ -696,15 +696,15 @@ Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typsend = p1.oid AND NOT
     (p1.prorettype = 'bytea'::regtype AND NOT p1.proretset);
-Nested Loop  (cost=0.29..135.69 rows=783 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=783 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typsend
         Cache Mode: logical
         Estimates: capacity=101 distinct keys=101 lookups=812 hit percent=87.56%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typsend)::oid)
-              Filter: ((prorettype <> 'NN'::oid) OR proretset)
+              Filter: ((prorettype <> '17'::oid) OR proretset)
  oid | typname | oid | proname 
 -----+---------+-----+---------
 (0 rows)
@@ -717,13 +717,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typsend = p1.oid AND p1.provolatile NOT IN ('i', 's');
-Nested Loop  (cost=0.29..135.69 rows=72 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NNN.NN rows=72 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typsend
         Cache Mode: logical
         Estimates: capacity=101 distinct keys=101 lookups=812 hit percent=87.56%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typsend)::oid)
               Filter: (provolatile <> ALL ('{i,s}'::"char"[]))
  oid | typname | oid | proname 
@@ -740,11 +740,11 @@ Query Text: SELECT DISTINCT typtype, typsend
 FROM pg_type AS t1
 WHERE t1.typtype not in ('b', 'd', 'p')
 ORDER BY 1;
-Sort  (cost=35.86..36.11 rows=98 width=5)
+Sort  (cost=NN.NN..NN.NN rows=98 width=5)
   Sort Key: typtype
-  ->  HashAggregate  (cost=31.64..32.62 rows=98 width=5)
+  ->  HashAggregate  (cost=NN.NN..NN.NN rows=98 width=5)
         Group Key: typtype, typsend
-        ->  Seq Scan on pg_type t1  (cost=0.00..30.16 rows=295 width=5)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=295 width=5)
               Filter: (typtype <> ALL ('{b,d,p}'::"char"[]))
  typtype |     typsend     
 ---------+-----------------
@@ -762,13 +762,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, t2.oid, t2.typname
 FROM pg_type AS t1 LEFT JOIN pg_type AS t2 ON t1.typbasetype = t2.oid
 WHERE t1.typtype = 'd' AND t1.typsend IS DISTINCT FROM t2.typsend;
-Merge Right Join  (cost=29.50..37.24 rows=4 width=136)
+Merge Right Join  (cost=NN.NN..NN.NN rows=4 width=136)
   Merge Cond: (t2.oid = t1.typbasetype)
   Filter: ((t1.typsend)::oid IS DISTINCT FROM (t2.typsend)::oid)
-  ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=0.28..52.58 rows=812 width=72)
-  ->  Sort  (cost=29.23..29.24 rows=6 width=76)
+  ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Sort  (cost=NN.NN..NN.NN rows=6 width=76)
         Sort Key: t1.typbasetype
-        ->  Seq Scan on pg_type t1  (cost=0.00..29.15 rows=6 width=76)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=6 width=76)
               Filter: (typtype = 'd'::"char")
  oid | typname | oid | typname 
 -----+---------+-----+---------
@@ -778,25 +778,25 @@ Merge Right Join  (cost=29.50..37.24 rows=4 width=136)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typmodin = p1.oid AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      p1.proargtypes[0] = 'cstring[]'::regtype AND
      p1.prorettype = 'int4'::regtype AND NOT p1.proretset);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typmodin = p1.oid AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      p1.proargtypes[0] = 'cstring[]'::regtype AND
      p1.prorettype = 'int4'::regtype AND NOT p1.proretset);
-Nested Loop  (cost=0.29..57.86 rows=812 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NN.NN rows=812 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typmodin
         Cache Mode: logical
         Estimates: capacity=11 distinct keys=11 lookups=812 hit percent=98.65%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typmodin)::oid)
-              Filter: ((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid) OR (prorettype <> 'NN'::oid) OR proretset)
+              Filter: ((pronargs <> 1) OR (proargtypes[0] <> '1263'::oid) OR (prorettype <> '23'::oid) OR proretset)
  oid | typname | oid | proname 
 -----+---------+-----+---------
 (0 rows)
@@ -809,13 +809,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typmodin = p1.oid AND p1.provolatile NOT IN ('i', 's');
-Nested Loop  (cost=0.29..57.80 rows=72 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NN.NN rows=72 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typmodin
         Cache Mode: logical
         Estimates: capacity=11 distinct keys=11 lookups=812 hit percent=98.65%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typmodin)::oid)
               Filter: (provolatile <> ALL ('{i,s}'::"char"[]))
  oid | typname | oid | proname 
@@ -826,25 +826,25 @@ Nested Loop  (cost=0.29..57.80 rows=72 width=136)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typmodout = p1.oid AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      p1.proargtypes[0] = 'int4'::regtype AND
      p1.prorettype = 'cstring'::regtype AND NOT p1.proretset);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typmodout = p1.oid AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      p1.proargtypes[0] = 'int4'::regtype AND
      p1.prorettype = 'cstring'::regtype AND NOT p1.proretset);
-Nested Loop  (cost=0.29..57.86 rows=812 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NN.NN rows=812 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typmodout
         Cache Mode: logical
         Estimates: capacity=11 distinct keys=11 lookups=812 hit percent=98.65%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typmodout)::oid)
-              Filter: ((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid) OR (prorettype <> 'NN'::oid) OR proretset)
+              Filter: ((pronargs <> 1) OR (proargtypes[0] <> '23'::oid) OR (prorettype <> '2275'::oid) OR proretset)
  oid | typname | oid | proname 
 -----+---------+-----+---------
 (0 rows)
@@ -857,13 +857,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typmodout = p1.oid AND p1.provolatile NOT IN ('i', 's');
-Nested Loop  (cost=0.29..57.80 rows=72 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NN.NN rows=72 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typmodout
         Cache Mode: logical
         Estimates: capacity=11 distinct keys=11 lookups=812 hit percent=98.65%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typmodout)::oid)
               Filter: (provolatile <> ALL ('{i,s}'::"char"[]))
  oid | typname | oid | proname 
@@ -880,12 +880,12 @@ Query Text: SELECT t1.oid, t1.typname, t2.oid, t2.typname
 FROM pg_type AS t1, pg_type AS t2
 WHERE t1.typelem = t2.oid AND NOT
     (t1.typmodin = t2.typmodin AND t1.typmodout = t2.typmodout);
-Hash Join  (cost=37.27..66.54 rows=97 width=136)
+Hash Join  (cost=NN.NN..NN.NN rows=97 width=136)
   Hash Cond: (t1.typelem = t2.oid)
   Join Filter: (((t1.typmodin)::oid <> (t2.typmodin)::oid) OR ((t1.typmodout)::oid <> (t2.typmodout)::oid))
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=80)
-  ->  Hash  (cost=27.12..27.12 rows=812 width=76)
-        ->  Seq Scan on pg_type t2  (cost=0.00..27.12 rows=812 width=76)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=80)
+  ->  Hash  (cost=NN.NN..NN.NN rows=812 width=76)
+        ->  Seq Scan on pg_type t2  (cost=N.NN..NN.NN rows=812 width=76)
  oid | typname | oid | typname 
 -----+---------+-----+---------
 (0 rows)
@@ -898,12 +898,12 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, t2.oid, t2.typname
 FROM pg_type AS t1, pg_type AS t2
 WHERE t1.typarray = t2.oid AND NOT (t1.typdelim = t2.typdelim);
-Hash Join  (cost=37.27..66.54 rows=5 width=136)
+Hash Join  (cost=NN.NN..NN.NN rows=5 width=136)
   Hash Cond: (t1.typarray = t2.oid)
   Join Filter: (t1.typdelim <> t2.typdelim)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=73)
-  ->  Hash  (cost=27.12..27.12 rows=812 width=69)
-        ->  Seq Scan on pg_type t2  (cost=0.00..27.12 rows=812 width=69)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=73)
+  ->  Hash  (cost=NN.NN..NN.NN rows=812 width=69)
+        ->  Seq Scan on pg_type t2  (cost=N.NN..NN.NN rows=812 width=69)
  oid | typname | oid | typname 
 -----+---------+-----+---------
 (0 rows)
@@ -920,12 +920,12 @@ FROM pg_type AS t1, pg_type AS t2
 WHERE t1.typarray = t2.oid AND
     t2.typalign != (CASE WHEN t1.typalign = 'd' THEN 'd'::"char"
                          ELSE 'i'::"char" END);
-Hash Join  (cost=37.27..66.54 rows=808 width=134)
+Hash Join  (cost=NN.NN..NN.NN rows=808 width=134)
   Hash Cond: (t1.typarray = t2.oid)
   Join Filter: (t2.typalign <> CASE WHEN (t1.typalign = 'd'::"char") THEN 'd'::"char" ELSE 'i'::"char" END)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=73)
-  ->  Hash  (cost=27.12..27.12 rows=812 width=69)
-        ->  Seq Scan on pg_type t2  (cost=0.00..27.12 rows=812 width=69)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=73)
+  ->  Hash  (cost=NN.NN..NN.NN rows=812 width=69)
+        ->  Seq Scan on pg_type t2  (cost=N.NN..NN.NN rows=812 width=69)
  oid | typname | typalign | typname | typalign 
 -----+---------+----------+---------+----------
 (0 rows)
@@ -933,13 +933,13 @@ Hash Join  (cost=37.27..66.54 rows=808 width=134)
 -- Check for typelem set without a handler
 SELECT t1.oid, t1.typname, t1.typelem
 FROM pg_type AS t1
-WHERE t1.typelem != N AND t1.typsubscript = N;
+WHERE t1.typelem != 0 AND t1.typsubscript = 0;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, t1.typelem
 FROM pg_type AS t1
-WHERE t1.typelem != N AND t1.typsubscript = N;
-Seq Scan on pg_type t1  (cost=0.00..31.18 rows=202 width=72)
-  Filter: ((typelem <> 'NN'::oid) AND ((typsubscript)::oid = 'NN'::oid))
+WHERE t1.typelem != 0 AND t1.typsubscript = 0;
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=202 width=72)
+  Filter: ((typelem <> '0'::oid) AND ((typsubscript)::oid = '0'::oid))
  oid | typname | typelem 
 -----+---------+---------
 (0 rows)
@@ -949,15 +949,15 @@ SELECT t1.oid, t1.typname,
        t1.typelem, t1.typlen, t1.typbyval
 FROM pg_type AS t1
 WHERE t1.typsubscript = 'array_subscript_handler'::regproc AND NOT
-    (t1.typelem != N AND t1.typlen = -1 AND NOT t1.typbyval);
+    (t1.typelem != 0 AND t1.typlen = -1 AND NOT t1.typbyval);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname,
        t1.typelem, t1.typlen, t1.typbyval
 FROM pg_type AS t1
 WHERE t1.typsubscript = 'array_subscript_handler'::regproc AND NOT
-    (t1.typelem != N AND t1.typlen = -1 AND NOT t1.typbyval);
-Seq Scan on pg_type t1  (cost=0.00..33.21 rows=232 width=75)
-  Filter: (((typsubscript)::oid = 'NN'::oid) AND ((typelem = 'NN'::oid) OR (typlen <> '-1'::integer) OR typbyval))
+    (t1.typelem != 0 AND t1.typlen = -1 AND NOT t1.typbyval);
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=232 width=75)
+  Filter: (((typsubscript)::oid = '6179'::oid) AND ((typelem = '0'::oid) OR (typlen <> '-1'::integer) OR typbyval))
  oid | typname | typelem | typlen | typbyval 
 -----+---------+---------+--------+----------
 (0 rows)
@@ -966,15 +966,15 @@ SELECT t1.oid, t1.typname,
        t1.typelem, t1.typlen, t1.typbyval
 FROM pg_type AS t1
 WHERE t1.typsubscript = 'raw_array_subscript_handler'::regproc AND NOT
-    (t1.typelem != N AND t1.typlen > N AND NOT t1.typbyval);
+    (t1.typelem != 0 AND t1.typlen > 0 AND NOT t1.typbyval);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname,
        t1.typelem, t1.typlen, t1.typbyval
 FROM pg_type AS t1
 WHERE t1.typsubscript = 'raw_array_subscript_handler'::regproc AND NOT
-    (t1.typelem != N AND t1.typlen > N AND NOT t1.typbyval);
-Seq Scan on pg_type t1  (cost=0.00..33.21 rows=6 width=75)
-  Filter: (((typsubscript)::oid = 'NN'::oid) AND ((typelem = 'NN'::oid) OR (typlen <= N) OR typbyval))
+    (t1.typelem != 0 AND t1.typlen > 0 AND NOT t1.typbyval);
+Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=6 width=75)
+  Filter: (((typsubscript)::oid = '6180'::oid) AND ((typelem = '0'::oid) OR (typlen <= 0) OR typbyval))
  oid | typname | typelem | typlen | typbyval 
 -----+---------+---------+--------+----------
 (0 rows)
@@ -983,25 +983,25 @@ Seq Scan on pg_type t1  (cost=0.00..33.21 rows=6 width=75)
 SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typanalyze = p1.oid AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      p1.proargtypes[0] = 'internal'::regtype AND
      p1.prorettype = 'bool'::regtype AND NOT p1.proretset);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t1.oid, t1.typname, p1.oid, p1.proname
 FROM pg_type AS t1, pg_proc AS p1
 WHERE t1.typanalyze = p1.oid AND NOT
-    (p1.pronargs = N AND
+    (p1.pronargs = 1 AND
      p1.proargtypes[0] = 'internal'::regtype AND
      p1.prorettype = 'bool'::regtype AND NOT p1.proretset);
-Nested Loop  (cost=0.29..52.64 rows=812 width=136)
-  ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=72)
-  ->  Memoize  (cost=0.29..0.88 rows=1 width=68)
+Nested Loop  (cost=N.NN..NN.NN rows=812 width=136)
+  ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=72)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
         Cache Key: t1.typanalyze
         Cache Mode: logical
         Estimates: capacity=5 distinct keys=5 lookups=812 hit percent=99.38%
-        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=0.28..0.87 rows=1 width=68)
+        ->  Index Scan using pg_proc_oid_index on pg_proc p1  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = (t1.typanalyze)::oid)
-              Filter: ((pronargs <> N) OR (proargtypes[0] <> 'NN'::oid) OR (prorettype <> 'NN'::oid) OR proretset)
+              Filter: ((pronargs <> 1) OR (proargtypes[0] <> '2281'::oid) OR (prorettype <> '16'::oid) OR proretset)
  oid | typname | oid | proname 
 -----+---------+-----+---------
 (0 rows)
@@ -1015,13 +1015,13 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT d.oid, d.typname, d.typanalyze, t.oid, t.typname, t.typanalyze
 FROM pg_type d JOIN pg_type t ON d.typbasetype = t.oid
 WHERE d.typanalyze != t.typanalyze;
-Nested Loop  (cost=0.29..58.13 rows=422 width=144)
-  ->  Seq Scan on pg_type d  (cost=0.00..27.12 rows=812 width=76)
-  ->  Memoize  (cost=0.29..0.42 rows=1 width=72)
+Nested Loop  (cost=N.NN..NN.NN rows=422 width=144)
+  ->  Seq Scan on pg_type d  (cost=N.NN..NN.NN rows=812 width=76)
+  ->  Memoize  (cost=N.NN..N.NN rows=1 width=72)
         Cache Key: d.typanalyze, d.typbasetype
         Cache Mode: binary
         Estimates: capacity=25 distinct keys=25 lookups=812 hit percent=96.92%
-        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..0.41 rows=1 width=72)
+        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..N.NN rows=1 width=72)
               Index Cond: (oid = d.typbasetype)
               Filter: ((d.typanalyze)::oid <> (typanalyze)::oid)
  oid | typname | typanalyze | oid | typname | typanalyze 
@@ -1032,20 +1032,20 @@ Nested Loop  (cost=0.29..58.13 rows=422 width=144)
 -- (but exclude domains, which we checked above)
 SELECT t.oid, t.typname, t.typanalyze
 FROM pg_type t LEFT JOIN pg_range r on t.oid = r.rngtypid
-WHERE t.typbasetype = N AND
+WHERE t.typbasetype = 0 AND
     (t.typanalyze = 'range_typanalyze'::regproc) != (r.rngtypid IS NOT NULL);
 INFO:  duration: N ms  plan:
 Query Text: SELECT t.oid, t.typname, t.typanalyze
 FROM pg_type t LEFT JOIN pg_range r on t.oid = r.rngtypid
-WHERE t.typbasetype = N AND
+WHERE t.typbasetype = 0 AND
     (t.typanalyze = 'range_typanalyze'::regproc) != (r.rngtypid IS NOT NULL);
-Hash Left Join  (cost=1.14..32.42 rows=403 width=72)
+Hash Left Join  (cost=N.NN..NN.NN rows=403 width=72)
   Hash Cond: (t.oid = r.rngtypid)
-  Filter: (((t.typanalyze)::oid = 'NN'::oid) <> (r.rngtypid IS NOT NULL))
-  ->  Seq Scan on pg_type t  (cost=0.00..29.15 rows=806 width=72)
-        Filter: (typbasetype = 'NN'::oid)
-  ->  Hash  (cost=1.06..1.06 rows=6 width=4)
-        ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=4)
+  Filter: (((t.typanalyze)::oid = '3916'::oid) <> (r.rngtypid IS NOT NULL))
+  ->  Seq Scan on pg_type t  (cost=N.NN..NN.NN rows=806 width=72)
+        Filter: (typbasetype = '0'::oid)
+  ->  Hash  (cost=N.NN..N.NN rows=6 width=4)
+        ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=4)
  oid | typname | typanalyze 
 -----+---------+------------
 (0 rows)
@@ -1055,19 +1055,19 @@ Hash Left Join  (cost=1.14..32.42 rows=403 width=72)
 -- As of 9.2 this finds int2vector and oidvector, which are weird anyway
 SELECT t.oid, t.typname, t.typanalyze
 FROM pg_type t
-WHERE t.typbasetype = N AND
+WHERE t.typbasetype = 0 AND
     (t.typanalyze = 'array_typanalyze'::regproc) !=
     (t.typsubscript = 'array_subscript_handler'::regproc)
 ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT t.oid, t.typname, t.typanalyze
 FROM pg_type t
-WHERE t.typbasetype = N AND
+WHERE t.typbasetype = 0 AND
     (t.typanalyze = 'array_typanalyze'::regproc) !=
     (t.typsubscript = 'array_subscript_handler'::regproc)
 ORDER BY 1;
-Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..60.70 rows=802 width=72)
-  Filter: ((typbasetype = 'NN'::oid) AND (((typanalyze)::oid = 'NN'::oid) <> ((typsubscript)::oid = 'NN'::oid)))
+Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..NN.NN rows=802 width=72)
+  Filter: ((typbasetype = '0'::oid) AND (((typanalyze)::oid = '3816'::oid) <> ((typsubscript)::oid = '6179'::oid)))
  oid |  typname   | typanalyze 
 -----+------------+------------
   22 | int2vector | -
@@ -1087,7 +1087,7 @@ FROM pg_class as c1
 WHERE relkind NOT IN ('r', 'i', 'S', 't', 'v', 'm', 'c', 'f', 'p', 'I') OR
     relpersistence NOT IN ('p', 'u', 't') OR
     relreplident NOT IN ('d', 'n', 'f', 'i');
-Seq Scan on pg_class c1  (cost=0.03..25.09 rows=129 width=68)
+Seq Scan on pg_class c1  (cost=N.NN..NN.NN rows=129 width=68)
   Filter: ((relkind <> ALL ('{r,i,S,t,v,m,c,f,p,I}'::"char"[])) OR (relpersistence <> ALL ('{p,u,t}'::"char"[])) OR (relreplident <> ALL ('{d,n,f,i}'::"char"[])))
  oid | relname 
 -----+---------
@@ -1098,14 +1098,14 @@ Seq Scan on pg_class c1  (cost=0.03..25.09 rows=129 width=68)
 SELECT c1.oid, c1.relname
 FROM pg_class as c1
 WHERE c1.relkind NOT IN ('S', 'v', 'f', 'c', 'p') and
-    c1.relam = N;
+    c1.relam = 0;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.oid, c1.relname
 FROM pg_class as c1
 WHERE c1.relkind NOT IN ('S', 'v', 'f', 'c', 'p') and
-    c1.relam = N;
-Seq Scan on pg_class c1  (cost=0.00..22.95 rows=98 width=68)
-  Filter: ((relam = 'NN'::oid) AND (relkind <> ALL ('{S,v,f,c,p}'::"char"[])))
+    c1.relam = 0;
+Seq Scan on pg_class c1  (cost=N.NN..NN.NN rows=98 width=68)
+  Filter: ((relam = '0'::oid) AND (relkind <> ALL ('{S,v,f,c,p}'::"char"[])))
  oid | relname 
 -----+---------
 (0 rows)
@@ -1115,14 +1115,14 @@ Seq Scan on pg_class c1  (cost=0.00..22.95 rows=98 width=68)
 SELECT c1.oid, c1.relname
 FROM pg_class as c1
 WHERE c1.relkind IN ('S', 'v', 'f', 'c', 'p') and
-    c1.relam != N;
+    c1.relam != 0;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.oid, c1.relname
 FROM pg_class as c1
 WHERE c1.relkind IN ('S', 'v', 'f', 'c', 'p') and
-    c1.relam != N;
-Seq Scan on pg_class c1  (cost=0.00..22.95 rows=98 width=68)
-  Filter: ((relam <> 'NN'::oid) AND (relkind = ANY ('{S,v,f,c,p}'::"char"[])))
+    c1.relam != 0;
+Seq Scan on pg_class c1  (cost=N.NN..NN.NN rows=98 width=68)
+  Filter: ((relam <> '0'::oid) AND (relkind = ANY ('{S,v,f,c,p}'::"char"[])))
  oid | relname 
 -----+---------
 (0 rows)
@@ -1137,12 +1137,12 @@ Query Text: SELECT pc.oid, pc.relname, pa.amname, pa.amtype
 FROM pg_class as pc JOIN pg_am AS pa ON (pc.relam = pa.oid)
 WHERE pc.relkind IN ('i', 'I') and
     pa.amtype != 'i';
-Hash Join  (cost=1.10..22.09 rows=23 width=133)
+Hash Join  (cost=N.NN..NN.NN rows=23 width=133)
   Hash Cond: (pc.relam = pa.oid)
-  ->  Seq Scan on pg_class pc  (cost=0.00..20.30 rows=164 width=72)
+  ->  Seq Scan on pg_class pc  (cost=N.NN..NN.NN rows=164 width=72)
         Filter: (relkind = ANY ('{i,I}'::"char"[]))
-  ->  Hash  (cost=1.09..1.09 rows=1 width=69)
-        ->  Seq Scan on pg_am pa  (cost=0.00..1.09 rows=1 width=69)
+  ->  Hash  (cost=N.NN..N.NN rows=1 width=69)
+        ->  Seq Scan on pg_am pa  (cost=N.NN..N.NN rows=1 width=69)
               Filter: (amtype <> 'i'::"char")
  oid | relname | amname | amtype 
 -----+---------+--------+--------
@@ -1158,12 +1158,12 @@ Query Text: SELECT pc.oid, pc.relname, pa.amname, pa.amtype
 FROM pg_class as pc JOIN pg_am AS pa ON (pc.relam = pa.oid)
 WHERE pc.relkind IN ('r', 't', 'm') and
     pa.amtype != 't';
-Hash Join  (cost=1.16..22.44 rows=92 width=133)
+Hash Join  (cost=N.NN..NN.NN rows=92 width=133)
   Hash Cond: (pc.relam = pa.oid)
-  ->  Seq Scan on pg_class pc  (cost=0.00..20.83 rows=107 width=72)
+  ->  Seq Scan on pg_class pc  (cost=N.NN..NN.NN rows=107 width=72)
         Filter: (relkind = ANY ('{r,t,m}'::"char"[]))
-  ->  Hash  (cost=1.09..1.09 rows=6 width=69)
-        ->  Seq Scan on pg_am pa  (cost=0.00..1.09 rows=6 width=69)
+  ->  Hash  (cost=N.NN..N.NN rows=6 width=69)
+        ->  Seq Scan on pg_am pa  (cost=N.NN..N.NN rows=6 width=69)
               Filter: (amtype <> 't'::"char")
  oid | relname | amname | amtype 
 -----+---------+--------+--------
@@ -1173,15 +1173,15 @@ Hash Join  (cost=1.16..22.44 rows=92 width=133)
 -- Look for illegal values in pg_attribute fields
 SELECT a1.attrelid, a1.attname
 FROM pg_attribute as a1
-WHERE a1.attrelid = N OR a1.atttypid = N OR a1.attnum = N OR
-    a1.attinhcount < N OR (a1.attinhcount = N AND NOT a1.attislocal);
+WHERE a1.attrelid = 0 OR a1.atttypid = 0 OR a1.attnum = 0 OR
+    a1.attinhcount < 0 OR (a1.attinhcount = 0 AND NOT a1.attislocal);
 INFO:  duration: N ms  plan:
 Query Text: SELECT a1.attrelid, a1.attname
 FROM pg_attribute as a1
-WHERE a1.attrelid = N OR a1.atttypid = N OR a1.attnum = N OR
-    a1.attinhcount < N OR (a1.attinhcount = N AND NOT a1.attislocal);
-Seq Scan on pg_attribute a1  (cost=0.00..187.96 rows=7 width=68)
-  Filter: ((attrelid = 'NN'::oid) OR (atttypid = 'NN'::oid) OR (attnum = N) OR (attinhcount < N) OR ((attinhcount = N) AND (NOT attislocal)))
+WHERE a1.attrelid = 0 OR a1.atttypid = 0 OR a1.attnum = 0 OR
+    a1.attinhcount < 0 OR (a1.attinhcount = 0 AND NOT a1.attislocal);
+Seq Scan on pg_attribute a1  (cost=N.NN..NNN.NN rows=7 width=68)
+  Filter: ((attrelid = '0'::oid) OR (atttypid = '0'::oid) OR (attnum = 0) OR (attinhcount < 0) OR ((attinhcount = 0) AND (NOT attislocal)))
  attrelid | attname 
 ----------+---------
 (0 rows)
@@ -1194,12 +1194,12 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT a1.attrelid, a1.attname, c1.oid, c1.relname
 FROM pg_attribute AS a1, pg_class AS c1
 WHERE a1.attrelid = c1.oid AND a1.attnum > c1.relnatts;
-Hash Join  (cost=24.54..167.35 rows=1094 width=136)
+Hash Join  (cost=NN.NN..NNN.NN rows=1094 width=136)
   Hash Cond: (a1.attrelid = c1.oid)
   Join Filter: (a1.attnum > c1.relnatts)
-  ->  Seq Scan on pg_attribute a1  (cost=0.00..130.76 rows=4576 width=70)
-  ->  Hash  (cost=19.24..19.24 rows=424 width=70)
-        ->  Seq Scan on pg_class c1  (cost=0.00..19.24 rows=424 width=70)
+  ->  Seq Scan on pg_attribute a1  (cost=N.NN..NNN.NN rows=4576 width=70)
+  ->  Hash  (cost=NN.NN..NN.NN rows=424 width=70)
+        ->  Seq Scan on pg_class c1  (cost=N.NN..NN.NN rows=424 width=70)
  attrelid | attname | oid | relname 
 ----------+---------+-----+---------
 (0 rows)
@@ -1209,18 +1209,18 @@ Hash Join  (cost=24.54..167.35 rows=1094 width=136)
 SELECT c1.oid, c1.relname
 FROM pg_class AS c1
 WHERE c1.relnatts != (SELECT count(*) FROM pg_attribute AS a1
-                      WHERE a1.attrelid = c1.oid AND a1.attnum > N);
+                      WHERE a1.attrelid = c1.oid AND a1.attnum > 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT c1.oid, c1.relname
 FROM pg_class AS c1
 WHERE c1.relnatts != (SELECT count(*) FROM pg_attribute AS a1
-                      WHERE a1.attrelid = c1.oid AND a1.attnum > N);
-Seq Scan on pg_class c1  (cost=0.00..4422.42 rows=422 width=68)
+                      WHERE a1.attrelid = c1.oid AND a1.attnum > 0);
+Seq Scan on pg_class c1  (cost=N.NN..NNNN.NN rows=422 width=68)
   Filter: (relnatts <> (SubPlan expr_1))
   SubPlan expr_1
-    ->  Aggregate  (cost=10.37..10.38 rows=1 width=8)
-          ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute a1  (cost=0.28..10.36 rows=6 width=0)
-                Index Cond: ((attrelid = c1.oid) AND (attnum > N))
+    ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+          ->  Index Only Scan using pg_attribute_relid_attnum_index on pg_attribute a1  (cost=N.NN..NN.NN rows=6 width=0)
+                Index Cond: ((attrelid = c1.oid) AND (attnum > 0))
  oid | relname 
 -----+---------
 (0 rows)
@@ -1243,12 +1243,12 @@ WHERE a1.atttypid = t1.oid AND
      a1.attalign != t1.typalign OR
      a1.attbyval != t1.typbyval OR
      (a1.attstorage != t1.typstorage AND a1.attstorage != 'p'));
-Hash Join  (cost=37.27..180.18 rows=4516 width=136)
+Hash Join  (cost=NN.NN..NNN.NN rows=4516 width=136)
   Hash Cond: (a1.atttypid = t1.oid)
   Join Filter: ((a1.attlen <> t1.typlen) OR (a1.attalign <> t1.typalign) OR (a1.attbyval <> t1.typbyval) OR ((a1.attstorage <> t1.typstorage) AND (a1.attstorage <> 'p'::"char")))
-  ->  Seq Scan on pg_attribute a1  (cost=0.00..130.76 rows=4576 width=77)
-  ->  Hash  (cost=27.12..27.12 rows=812 width=73)
-        ->  Seq Scan on pg_type t1  (cost=0.00..27.12 rows=812 width=73)
+  ->  Seq Scan on pg_attribute a1  (cost=N.NN..NNN.NN rows=4576 width=77)
+  ->  Hash  (cost=NN.NN..NN.NN rows=812 width=73)
+        ->  Seq Scan on pg_type t1  (cost=N.NN..NN.NN rows=812 width=73)
  attrelid | attname | oid | typname 
 ----------+---------+-----+---------
 (0 rows)
@@ -1261,7 +1261,7 @@ SELECT indexrelid::regclass
 FROM pg_index
 WHERE (is_catalog_text_unique_index_oid(indexrelid) <>
        (indisunique AND
-        indexrelid < NNNNN AND
+        indexrelid < 16384 AND
         EXISTS (SELECT 1 FROM pg_attribute
                 WHERE attrelid = indexrelid AND atttypid = 'text'::regtype)));
 INFO:  duration: N ms  plan:
@@ -1269,14 +1269,14 @@ Query Text: SELECT indexrelid::regclass
 FROM pg_index
 WHERE (is_catalog_text_unique_index_oid(indexrelid) <>
        (indisunique AND
-        indexrelid < NNNNN AND
+        indexrelid < 16384 AND
         EXISTS (SELECT 1 FROM pg_attribute
                 WHERE attrelid = indexrelid AND atttypid = 'text'::regtype)));
-Seq Scan on pg_index  (cost=0.00..4544.53 rows=204 width=4)
-  Filter: (is_catalog_text_unique_index_oid(indexrelid) <> (indisunique AND (indexrelid < 'NN'::oid) AND (ANY (indexrelid = (hashed SubPlan exists_to_any_1).col1))))
+Seq Scan on pg_index  (cost=N.NN..NNNN.NN rows=204 width=4)
+  Filter: (is_catalog_text_unique_index_oid(indexrelid) <> (indisunique AND (indexrelid < '16384'::oid) AND (ANY (indexrelid = (hashed SubPlan exists_to_any_1).col1))))
   SubPlan exists_to_any_1
-    ->  Seq Scan on pg_attribute  (cost=0.00..142.20 rows=238 width=4)
-          Filter: (atttypid = 'NN'::oid)
+    ->  Seq Scan on pg_attribute  (cost=N.NN..NNN.NN rows=238 width=4)
+          Filter: (atttypid = '25'::oid)
  indexrelid 
 ------------
 (0 rows)
@@ -1285,17 +1285,17 @@ Seq Scan on pg_index  (cost=0.00..4544.53 rows=204 width=4)
 -- Look for illegal values in pg_range fields.
 SELECT r.rngtypid, r.rngsubtype
 FROM pg_range as r
-WHERE r.rngtypid = N OR r.rngsubtype = N OR r.rngsubopc = N
-    OR r.rngconstructN = N OR r.rngconstructN = N
-    OR r.rngmltconstructN = N OR r.rngmltconstructN = N OR r.rngmltconstructN = N;
+WHERE r.rngtypid = 0 OR r.rngsubtype = 0 OR r.rngsubopc = 0
+    OR r.rngconstruct2 = 0 OR r.rngconstruct3 = 0
+    OR r.rngmltconstruct0 = 0 OR r.rngmltconstruct1 = 0 OR r.rngmltconstruct2 = 0;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype
 FROM pg_range as r
-WHERE r.rngtypid = N OR r.rngsubtype = N OR r.rngsubopc = N
-    OR r.rngconstructN = N OR r.rngconstructN = N
-    OR r.rngmltconstructN = N OR r.rngmltconstructN = N OR r.rngmltconstructN = N;
-Seq Scan on pg_range r  (cost=0.00..1.18 rows=5 width=8)
-  Filter: ((rngtypid = 'NN'::oid) OR (rngsubtype = 'NN'::oid) OR (rngsubopc = 'NN'::oid) OR ((rngconstruct2)::oid = 'NN'::oid) OR ((rngconstruct3)::oid = 'NN'::oid) OR ((rngmltconstruct0)::oid = 'NN'::oid) OR ((rngmltconstruct1)::oid = 'NN'::oid) OR ((rngmltconstruct2)::oid = 'NN'::oid))
+WHERE r.rngtypid = 0 OR r.rngsubtype = 0 OR r.rngsubopc = 0
+    OR r.rngconstruct2 = 0 OR r.rngconstruct3 = 0
+    OR r.rngmltconstruct0 = 0 OR r.rngmltconstruct1 = 0 OR r.rngmltconstruct2 = 0;
+Seq Scan on pg_range r  (cost=N.NN..N.NN rows=5 width=8)
+  Filter: ((rngtypid = '0'::oid) OR (rngsubtype = '0'::oid) OR (rngsubopc = '0'::oid) OR ((rngconstruct2)::oid = '0'::oid) OR ((rngconstruct3)::oid = '0'::oid) OR ((rngmltconstruct0)::oid = '0'::oid) OR ((rngmltconstruct1)::oid = '0'::oid) OR ((rngmltconstruct2)::oid = '0'::oid))
  rngtypid | rngsubtype 
 ----------+------------
 (0 rows)
@@ -1303,18 +1303,18 @@ Seq Scan on pg_range r  (cost=0.00..1.18 rows=5 width=8)
 -- rngcollation should be specified iff subtype is collatable
 SELECT r.rngtypid, r.rngsubtype, r.rngcollation, t.typcollation
 FROM pg_range r JOIN pg_type t ON t.oid = r.rngsubtype
-WHERE (rngcollation = N) != (typcollation = N);
+WHERE (rngcollation = 0) != (typcollation = 0);
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, r.rngcollation, t.typcollation
 FROM pg_range r JOIN pg_type t ON t.oid = r.rngsubtype
-WHERE (rngcollation = N) != (typcollation = N);
-Merge Join  (cost=1.75..10.18 rows=3 width=16)
+WHERE (rngcollation = 0) != (typcollation = 0);
+Merge Join  (cost=N.NN..NN.NN rows=3 width=16)
   Merge Cond: (t.oid = r.rngsubtype)
-  Join Filter: ((r.rngcollation = 'NN'::oid) <> (t.typcollation = 'NN'::oid))
-  ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..52.58 rows=812 width=8)
-  ->  Sort  (cost=1.14..1.15 rows=6 width=12)
+  Join Filter: ((r.rngcollation = '0'::oid) <> (t.typcollation = '0'::oid))
+  ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..NN.NN rows=812 width=8)
+  ->  Sort  (cost=N.NN..N.NN rows=6 width=12)
         Sort Key: r.rngsubtype
-        ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=12)
+        ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=12)
  rngtypid | rngsubtype | rngcollation | typcollation 
 ----------+------------+--------------+--------------
 (0 rows)
@@ -1323,30 +1323,30 @@ Merge Join  (cost=1.75..10.18 rows=3 width=16)
 -- We must allow anyarray matches, cf IsBinaryCoercible()
 SELECT r.rngtypid, r.rngsubtype, o.opcmethod, o.opcname
 FROM pg_range r JOIN pg_opclass o ON o.oid = r.rngsubopc
-WHERE o.opcmethod != NNN OR
+WHERE o.opcmethod != 403 OR
     ((o.opcintype != r.rngsubtype) AND NOT
      (o.opcintype = 'pg_catalog.anyarray'::regtype AND
       EXISTS(select 1 from pg_catalog.pg_type where
-             oid = r.rngsubtype and typelem != N and
+             oid = r.rngsubtype and typelem != 0 and
              typsubscript = 'array_subscript_handler'::regproc)));
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, o.opcmethod, o.opcname
 FROM pg_range r JOIN pg_opclass o ON o.oid = r.rngsubopc
-WHERE o.opcmethod != NNN OR
+WHERE o.opcmethod != 403 OR
     ((o.opcintype != r.rngsubtype) AND NOT
      (o.opcintype = 'pg_catalog.anyarray'::regtype AND
       EXISTS(select 1 from pg_catalog.pg_type where
-             oid = r.rngsubtype and typelem != N and
+             oid = r.rngsubtype and typelem != 0 and
              typsubscript = 'array_subscript_handler'::regproc)));
-Hash Join  (cost=7.03..8.10 rows=6 width=76)
+Hash Join  (cost=N.NN..N.NN rows=6 width=76)
   Hash Cond: (r.rngsubopc = o.oid)
-  Join Filter: ((o.opcmethod <> 'NN'::oid) OR ((o.opcintype <> r.rngsubtype) AND ((o.opcintype <> 'NN'::oid) OR (NOT (ANY (r.rngsubtype = (hashed SubPlan exists_to_any_1).col1))))))
-  ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=12)
-  ->  Hash  (cost=4.79..4.79 rows=179 width=76)
-        ->  Seq Scan on pg_opclass o  (cost=0.00..4.79 rows=179 width=76)
+  Join Filter: ((o.opcmethod <> '403'::oid) OR ((o.opcintype <> r.rngsubtype) AND ((o.opcintype <> '2277'::oid) OR (NOT (ANY (r.rngsubtype = (hashed SubPlan exists_to_any_1).col1))))))
+  ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=12)
+  ->  Hash  (cost=N.NN..N.NN rows=179 width=76)
+        ->  Seq Scan on pg_opclass o  (cost=N.NN..N.NN rows=179 width=76)
   SubPlan exists_to_any_1
-    ->  Seq Scan on pg_type  (cost=0.00..31.18 rows=191 width=4)
-          Filter: ((typelem <> 'NN'::oid) AND ((typsubscript)::oid = 'NN'::oid))
+    ->  Seq Scan on pg_type  (cost=N.NN..NN.NN rows=191 width=4)
+          Filter: ((typelem <> '0'::oid) AND ((typsubscript)::oid = '6179'::oid))
  rngtypid | rngsubtype | opcmethod | opcname 
 ----------+------------+-----------+---------
 (0 rows)
@@ -1354,16 +1354,16 @@ Hash Join  (cost=7.03..8.10 rows=6 width=76)
 -- canonical function, if any, had better match the range type
 SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngcanonical
-WHERE pronargs != N OR proargtypes[0] != rngtypid OR prorettype != rngtypid;
+WHERE pronargs != 1 OR proargtypes[0] != rngtypid OR prorettype != rngtypid;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngcanonical
-WHERE pronargs != N OR proargtypes[0] != rngtypid OR prorettype != rngtypid;
-Nested Loop  (cost=0.28..46.95 rows=6 width=72)
-  ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=12)
-  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..7.64 rows=1 width=105)
+WHERE pronargs != 1 OR proargtypes[0] != rngtypid OR prorettype != rngtypid;
+Nested Loop  (cost=N.NN..NN.NN rows=6 width=72)
+  ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=12)
+  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=105)
         Index Cond: (oid = (r.rngcanonical)::oid)
-        Filter: ((pronargs <> N) OR (proargtypes[0] <> r.rngtypid) OR (prorettype <> r.rngtypid))
+        Filter: ((pronargs <> 1) OR (proargtypes[0] <> r.rngtypid) OR (prorettype <> r.rngtypid))
  rngtypid | rngsubtype | proname 
 ----------+------------+---------
 (0 rows)
@@ -1371,20 +1371,20 @@ Nested Loop  (cost=0.28..46.95 rows=6 width=72)
 -- subdiff function, if any, had better match the subtype
 SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngsubdiff
-WHERE pronargs != N
+WHERE pronargs != 2
     OR proargtypes[0] != rngsubtype OR proargtypes[1] != rngsubtype
     OR prorettype != 'pg_catalog.float8'::regtype;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngsubdiff
-WHERE pronargs != N
+WHERE pronargs != 2
     OR proargtypes[0] != rngsubtype OR proargtypes[1] != rngsubtype
     OR prorettype != 'pg_catalog.float8'::regtype;
-Nested Loop  (cost=0.28..46.97 rows=6 width=72)
-  ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=12)
-  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..7.64 rows=1 width=105)
+Nested Loop  (cost=N.NN..NN.NN rows=6 width=72)
+  ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=12)
+  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=105)
         Index Cond: (oid = (r.rngsubdiff)::oid)
-        Filter: ((pronargs <> N) OR (proargtypes[0] <> r.rngsubtype) OR (proargtypes[1] <> r.rngsubtype) OR (prorettype <> 'NN'::oid))
+        Filter: ((pronargs <> 2) OR (proargtypes[0] <> r.rngsubtype) OR (proargtypes[1] <> r.rngsubtype) OR (prorettype <> '701'::oid))
  rngtypid | rngsubtype | proname 
 ----------+------------+---------
 (0 rows)
@@ -1392,13 +1392,13 @@ Nested Loop  (cost=0.28..46.97 rows=6 width=72)
 -- every range should have a valid multirange
 SELECT r.rngtypid, r.rngsubtype, r.rngmultitypid
 FROM pg_range r
-WHERE r.rngmultitypid IS NULL OR r.rngmultitypid = N;
+WHERE r.rngmultitypid IS NULL OR r.rngmultitypid = 0;
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, r.rngmultitypid
 FROM pg_range r
-WHERE r.rngmultitypid IS NULL OR r.rngmultitypid = N;
-Seq Scan on pg_range r  (cost=0.00..1.07 rows=1 width=12)
-  Filter: (rngmultitypid = 'NN'::oid)
+WHERE r.rngmultitypid IS NULL OR r.rngmultitypid = 0;
+Seq Scan on pg_range r  (cost=N.NN..N.NN rows=1 width=12)
+  Filter: (rngmultitypid = '0'::oid)
  rngtypid | rngsubtype | rngmultitypid 
 ----------+------------+---------------
 (0 rows)
@@ -1410,26 +1410,26 @@ Seq Scan on pg_range r  (cost=0.00..1.07 rows=1 width=12)
 -- sanity-check the catalog entries for built-in types.
 SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngconstruct2 JOIN pg_type t ON r.rngtypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 2
     OR p.proargtypes[0] != r.rngsubtype OR p.proargtypes[1] != r.rngsubtype
     OR p.prorettype != r.rngtypid
     OR p.proname != t.typname OR p.prosrc != 'range_constructor2';
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngconstruct2 JOIN pg_type t ON r.rngtypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 2
     OR p.proargtypes[0] != r.rngsubtype OR p.proargtypes[1] != r.rngsubtype
     OR p.prorettype != r.rngtypid
     OR p.proname != t.typname OR p.prosrc != 'range_constructor2';
-Nested Loop  (cost=14.67..61.09 rows=6 width=72)
-  Join Filter: ((p.pronargs <> N) OR (p.proargtypes[0] <> r.rngsubtype) OR (p.proargtypes[1] <> r.rngsubtype) OR (p.prorettype <> r.rngtypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'range_constructor2'::text))
-  ->  Merge Join  (cost=14.39..15.15 rows=6 width=76)
+Nested Loop  (cost=NN.NN..NN.NN rows=6 width=72)
+  Join Filter: ((p.pronargs <> 2) OR (p.proargtypes[0] <> r.rngsubtype) OR (p.proargtypes[1] <> r.rngsubtype) OR (p.prorettype <> r.rngtypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'range_constructor2'::text))
+  ->  Merge Join  (cost=NN.NN..NN.NN rows=6 width=76)
         Merge Cond: (t.oid = r.rngtypid)
-        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..52.58 rows=812 width=68)
-        ->  Sort  (cost=1.14..1.15 rows=6 width=12)
+        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..NN.NN rows=812 width=68)
+        ->  Sort  (cost=N.NN..N.NN rows=6 width=12)
               Sort Key: r.rngtypid
-              ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=12)
-  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..7.63 rows=1 width=121)
+              ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=12)
+  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=121)
         Index Cond: (oid = (r.rngconstruct2)::oid)
  rngtypid | rngsubtype | proname 
 ----------+------------+---------
@@ -1437,26 +1437,26 @@ Nested Loop  (cost=14.67..61.09 rows=6 width=72)
 
 SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngconstruct3 JOIN pg_type t ON r.rngtypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 3
     OR p.proargtypes[0] != r.rngsubtype OR p.proargtypes[1] != r.rngsubtype OR p.proargtypes[2] != 'pg_catalog.text'::regtype
     OR p.prorettype != r.rngtypid
     OR p.proname != t.typname OR p.prosrc != 'range_constructor3';
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngconstruct3 JOIN pg_type t ON r.rngtypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 3
     OR p.proargtypes[0] != r.rngsubtype OR p.proargtypes[1] != r.rngsubtype OR p.proargtypes[2] != 'pg_catalog.text'::regtype
     OR p.prorettype != r.rngtypid
     OR p.proname != t.typname OR p.prosrc != 'range_constructor3';
-Nested Loop  (cost=14.67..61.10 rows=6 width=72)
-  Join Filter: ((p.pronargs <> N) OR (p.proargtypes[0] <> r.rngsubtype) OR (p.proargtypes[1] <> r.rngsubtype) OR (p.proargtypes[2] <> 'NN'::oid) OR (p.prorettype <> r.rngtypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'range_constructor3'::text))
-  ->  Merge Join  (cost=14.39..15.15 rows=6 width=76)
+Nested Loop  (cost=NN.NN..NN.NN rows=6 width=72)
+  Join Filter: ((p.pronargs <> 3) OR (p.proargtypes[0] <> r.rngsubtype) OR (p.proargtypes[1] <> r.rngsubtype) OR (p.proargtypes[2] <> '25'::oid) OR (p.prorettype <> r.rngtypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'range_constructor3'::text))
+  ->  Merge Join  (cost=NN.NN..NN.NN rows=6 width=76)
         Merge Cond: (t.oid = r.rngtypid)
-        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..52.58 rows=812 width=68)
-        ->  Sort  (cost=1.14..1.15 rows=6 width=12)
+        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..NN.NN rows=812 width=68)
+        ->  Sort  (cost=N.NN..N.NN rows=6 width=12)
               Sort Key: r.rngtypid
-              ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=12)
-  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..7.63 rows=1 width=121)
+              ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=12)
+  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=121)
         Index Cond: (oid = (r.rngconstruct3)::oid)
  rngtypid | rngsubtype | proname 
 ----------+------------+---------
@@ -1464,24 +1464,24 @@ Nested Loop  (cost=14.67..61.10 rows=6 width=72)
 
 SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngmltconstruct0 JOIN pg_type t ON r.rngmultitypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 0
     OR p.prorettype != r.rngmultitypid
     OR p.proname != t.typname OR p.prosrc != 'multirange_constructor0';
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngmltconstruct0 JOIN pg_type t ON r.rngmultitypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 0
     OR p.prorettype != r.rngmultitypid
     OR p.proname != t.typname OR p.prosrc != 'multirange_constructor0';
-Nested Loop  (cost=16.68..62.60 rows=6 width=72)
-  Join Filter: ((p.pronargs <> N) OR (p.prorettype <> r.rngmultitypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'multirange_constructor0'::text))
-  ->  Merge Join  (cost=16.40..16.69 rows=6 width=80)
+Nested Loop  (cost=NN.NN..NN.NN rows=6 width=72)
+  Join Filter: ((p.pronargs <> 0) OR (p.prorettype <> r.rngmultitypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'multirange_constructor0'::text))
+  ->  Merge Join  (cost=NN.NN..NN.NN rows=6 width=80)
         Merge Cond: (t.oid = r.rngmultitypid)
-        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..52.58 rows=812 width=68)
-        ->  Sort  (cost=1.14..1.15 rows=6 width=16)
+        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..NN.NN rows=812 width=68)
+        ->  Sort  (cost=N.NN..N.NN rows=6 width=16)
               Sort Key: r.rngmultitypid
-              ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=16)
-  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..7.63 rows=1 width=90)
+              ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=16)
+  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=90)
         Index Cond: (oid = (r.rngmltconstruct0)::oid)
  rngtypid | rngsubtype | proname 
 ----------+------------+---------
@@ -1489,26 +1489,26 @@ Nested Loop  (cost=16.68..62.60 rows=6 width=72)
 
 SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngmltconstruct1 JOIN pg_type t ON r.rngmultitypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 1
     OR p.proargtypes[0] != r.rngtypid
     OR p.prorettype != r.rngmultitypid
     OR p.proname != t.typname OR p.prosrc != 'multirange_constructor1';
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngmltconstruct1 JOIN pg_type t ON r.rngmultitypid = t.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 1
     OR p.proargtypes[0] != r.rngtypid
     OR p.prorettype != r.rngmultitypid
     OR p.proname != t.typname OR p.prosrc != 'multirange_constructor1';
-Nested Loop  (cost=16.68..62.61 rows=6 width=72)
-  Join Filter: ((p.pronargs <> N) OR (p.proargtypes[0] <> r.rngtypid) OR (p.prorettype <> r.rngmultitypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'multirange_constructor1'::text))
-  ->  Merge Join  (cost=16.40..16.69 rows=6 width=80)
+Nested Loop  (cost=NN.NN..NN.NN rows=6 width=72)
+  Join Filter: ((p.pronargs <> 1) OR (p.proargtypes[0] <> r.rngtypid) OR (p.prorettype <> r.rngmultitypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'multirange_constructor1'::text))
+  ->  Merge Join  (cost=NN.NN..NN.NN rows=6 width=80)
         Merge Cond: (t.oid = r.rngmultitypid)
-        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..52.58 rows=812 width=68)
-        ->  Sort  (cost=1.14..1.15 rows=6 width=16)
+        ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..NN.NN rows=812 width=68)
+        ->  Sort  (cost=N.NN..N.NN rows=6 width=16)
               Sort Key: r.rngmultitypid
-              ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=16)
-  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..7.63 rows=1 width=121)
+              ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=16)
+  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=121)
         Index Cond: (oid = (r.rngmltconstruct1)::oid)
  rngtypid | rngsubtype | proname 
 ----------+------------+---------
@@ -1516,31 +1516,31 @@ Nested Loop  (cost=16.68..62.61 rows=6 width=72)
 
 SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngmltconstruct2 JOIN pg_type t ON r.rngmultitypid = t.oid JOIN pg_type t2 ON r.rngtypid = t2.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 1
     OR p.proargtypes[0] != t2.typarray
     OR p.prorettype != r.rngmultitypid
     OR p.proname != t.typname OR p.prosrc != 'multirange_constructor2';
 INFO:  duration: N ms  plan:
 Query Text: SELECT r.rngtypid, r.rngsubtype, p.proname
 FROM pg_range r JOIN pg_proc p ON p.oid = r.rngmltconstruct2 JOIN pg_type t ON r.rngmultitypid = t.oid JOIN pg_type t2 ON r.rngtypid = t2.oid
-WHERE p.pronargs != N
+WHERE p.pronargs != 1
     OR p.proargtypes[0] != t2.typarray
     OR p.prorettype != r.rngmultitypid
     OR p.proname != t.typname OR p.prosrc != 'multirange_constructor2';
-Nested Loop  (cost=30.30..76.70 rows=6 width=72)
-  Join Filter: ((p.pronargs <> N) OR (p.proargtypes[0] <> t2.typarray) OR (p.prorettype <> r.rngmultitypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'multirange_constructor2'::text))
-  ->  Merge Join  (cost=30.02..30.78 rows=6 width=84)
+Nested Loop  (cost=NN.NN..NN.NN rows=6 width=72)
+  Join Filter: ((p.pronargs <> 1) OR (p.proargtypes[0] <> t2.typarray) OR (p.prorettype <> r.rngmultitypid) OR (p.proname <> t.typname) OR (p.prosrc <> 'multirange_constructor2'::text))
+  ->  Merge Join  (cost=NN.NN..NN.NN rows=6 width=84)
         Merge Cond: (t2.oid = r.rngtypid)
-        ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=0.28..52.58 rows=812 width=8)
-        ->  Sort  (cost=16.77..16.78 rows=6 width=80)
+        ->  Index Scan using pg_type_oid_index on pg_type t2  (cost=N.NN..NN.NN rows=812 width=8)
+        ->  Sort  (cost=NN.NN..NN.NN rows=6 width=80)
               Sort Key: r.rngtypid
-              ->  Merge Join  (cost=16.40..16.69 rows=6 width=80)
+              ->  Merge Join  (cost=NN.NN..NN.NN rows=6 width=80)
                     Merge Cond: (t.oid = r.rngmultitypid)
-                    ->  Index Scan using pg_type_oid_index on pg_type t  (cost=0.28..52.58 rows=812 width=68)
-                    ->  Sort  (cost=1.14..1.15 rows=6 width=16)
+                    ->  Index Scan using pg_type_oid_index on pg_type t  (cost=N.NN..NN.NN rows=812 width=68)
+                    ->  Sort  (cost=N.NN..N.NN rows=6 width=16)
                           Sort Key: r.rngmultitypid
-                          ->  Seq Scan on pg_range r  (cost=0.00..1.06 rows=6 width=16)
-  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=0.28..7.63 rows=1 width=121)
+                          ->  Seq Scan on pg_range r  (cost=N.NN..N.NN rows=6 width=16)
+  ->  Index Scan using pg_proc_oid_index on pg_proc p  (cost=N.NN..N.NN rows=1 width=121)
         Index Cond: (oid = (r.rngmltconstruct2)::oid)
  rngtypid | rngsubtype | proname 
 ----------+------------+---------
@@ -1566,7 +1566,7 @@ CREATE TABLE tab_core_types AS SELECT
   '12 seconds'::interval,
   '{"reason":"because"}'::json,
   '{"when":"now"}'::jsonb,
-  '$.a[*] ? (@ > N)'::jsonpath,
+  '$.a[*] ? (@ > 2)'::jsonpath,
   '127.0.0.1'::inet,
   '127.0.0.0/8'::cidr,
   '00:01:03:86:1c:ba'::macaddr8,
@@ -1586,7 +1586,7 @@ CREATE TABLE tab_core_types AS SELECT
   'abc'::refcursor,
   '1 2'::int2vector,
   '1 2'::oidvector,
-  'NN'::oid8,
+  '1234'::oid8,
   format('%I=UC/%I', USER, USER)::aclitem AS aclitem,
   'a fat cat sat on a mat and ate a fat rat'::tsvector,
   'fat & rat'::tsquery,
@@ -1633,7 +1633,7 @@ Query Text: CREATE TABLE tab_core_types AS SELECT
   '12 seconds'::interval,
   '{"reason":"because"}'::json,
   '{"when":"now"}'::jsonb,
-  '$.a[*] ? (@ > N)'::jsonpath,
+  '$.a[*] ? (@ > 2)'::jsonpath,
   '127.0.0.1'::inet,
   '127.0.0.0/8'::cidr,
   '00:01:03:86:1c:ba'::macaddr8,
@@ -1653,7 +1653,7 @@ Query Text: CREATE TABLE tab_core_types AS SELECT
   'abc'::refcursor,
   '1 2'::int2vector,
   '1 2'::oidvector,
-  'NN'::oid8,
+  '1234'::oid8,
   format('%I=UC/%I', USER, USER)::aclitem AS aclitem,
   'a fat cat sat on a mat and ate a fat rat'::tsvector,
   'fat & rat'::tsquery,
@@ -1682,12 +1682,12 @@ Query Text: CREATE TABLE tab_core_types AS SELECT
   '{(2020-01-02 03:04:05, 2021-02-03 06:07:08)}'::tsmultirange,
   '(2020-01-02 03:04:05, 2021-02-03 06:07:08)'::tstzrange,
   '{(2020-01-02 03:04:05, 2021-02-03 06:07:08)}'::tstzmultirange;
-Result  (cost=0.00..0.03 rows=1 width=1593)
+Result  (cost=N.NN..N.NN rows=1 width=1593)
 -- Sanity check on the previous table, checking that all core types are
 -- included in this table.
 SELECT oid, typname, typtype, typelem, typarray
   FROM pg_type t
-  WHERE oid < NNNNN AND
+  WHERE oid < 16384 AND
     -- Exclude pseudotypes and composite types.
     typtype NOT IN ('p', 'c') AND
     -- These reg* types cannot be pg_upgraded, so discard them.
@@ -1708,12 +1708,12 @@ SELECT oid, typname, typtype, typelem, typarray
     AND NOT EXISTS (SELECT 1
                     FROM pg_attribute a
                     WHERE a.atttypid=t.oid AND
-                          a.attnum > N AND
+                          a.attnum > 0 AND
                           a.attrelid='tab_core_types'::regclass);
 INFO:  duration: N ms  plan:
 Query Text: SELECT oid, typname, typtype, typelem, typarray
   FROM pg_type t
-  WHERE oid < NNNNN AND
+  WHERE oid < 16384 AND
     -- Exclude pseudotypes and composite types.
     typtype NOT IN ('p', 'c') AND
     -- These reg* types cannot be pg_upgraded, so discard them.
@@ -1734,19 +1734,19 @@ Query Text: SELECT oid, typname, typtype, typelem, typarray
     AND NOT EXISTS (SELECT 1
                     FROM pg_attribute a
                     WHERE a.atttypid=t.oid AND
-                          a.attnum > N AND
+                          a.attnum > 0 AND
                           a.attrelid='tab_core_types'::regclass);
-Hash Anti Join  (cost=65.80..101.34 rows=253 width=77)
+Hash Anti Join  (cost=NN.NN..NNN.NN rows=253 width=77)
   Hash Cond: (t.oid = a.atttypid)
-  ->  Hash Right Anti Join  (cost=53.51..85.85 rows=254 width=77)
+  ->  Hash Right Anti Join  (cost=NN.NN..NN.NN rows=254 width=77)
         Hash Cond: (u.typarray = t.oid)
-        ->  Seq Scan on pg_type u  (cost=0.00..27.12 rows=812 width=4)
-        ->  Hash  (cost=47.42..47.42 rows=487 width=77)
-              ->  Seq Scan on pg_type t  (cost=0.00..47.42 rows=487 width=77)
-                    Filter: ((oid < 'NN'::oid) AND (typtype <> ALL ('{p,c}'::"char"[])) AND (oid <> ALL ('NN'::oid[])) AND (oid <> ALL ('NN'::oid[])))
-  ->  Hash  (cost=12.25..12.25 rows=3 width=4)
-        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.28..12.25 rows=3 width=4)
-              Index Cond: ((attrelid = 'NN'::oid) AND (attnum > N))
+        ->  Seq Scan on pg_type u  (cost=N.NN..NN.NN rows=812 width=4)
+        ->  Hash  (cost=NN.NN..NN.NN rows=487 width=77)
+              ->  Seq Scan on pg_type t  (cost=N.NN..NN.NN rows=487 width=77)
+                    Filter: ((oid < '16384'::oid) AND (typtype <> ALL ('{p,c}'::"char"[])) AND (oid <> ALL ('{24,2202,2203,2204,3734,3769,4089,4191}'::oid[])) AND (oid <> ALL ('{3642,194,3361,3402,5017,4600,4601,142}'::oid[])))
+  ->  Hash  (cost=NN.NN..NN.NN rows=3 width=4)
+        ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..NN.NN rows=3 width=4)
+              Index Cond: ((attrelid = '17484'::oid) AND (attnum > 0))
  oid | typname | typtype | typelem | typarray 
 -----+---------+---------+---------+----------
 (0 rows)

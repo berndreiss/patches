@@ -2,7 +2,7 @@
 SELECT '""'::json;				-- OK.
 INFO:  duration: N ms  plan:
 Query Text: SELECT '""'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  ""
@@ -17,7 +17,7 @@ CONTEXT:  JSON data, line 1: '...
 SELECT '"abc"'::json;			-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '"abc"'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json  
 -------
  "abc"
@@ -39,7 +39,7 @@ CONTEXT:  JSON data, line 1: "abc
 SELECT '"\n\"\\"'::json;		-- OK, legal escapes
 INFO:  duration: N ms  plan:
 Query Text: SELECT '"\n\"\\"'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    json   
 ----------
  "\n\"\\"
@@ -55,7 +55,7 @@ CONTEXT:  JSON data, line 1: "\v...
 SELECT ('"'||repeat('.', 12)||'abc"')::json; -- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT ('"'||repeat('.', 12)||'abc"')::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
        json        
 -------------------
  "............abc"
@@ -64,7 +64,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT ('"'||repeat('.', 12)||'abc\n"')::json; -- OK, legal escapes
 INFO:  duration: N ms  plan:
 Query Text: SELECT ('"'||repeat('.', 12)||'abc\n"')::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         json         
 ---------------------
  "............abc\n"
@@ -81,7 +81,7 @@ Query Text: SELECT row_to_json(j)::jsonb FROM (
   SELECT left(E'abcdefghijklmnopqrstuv"\twxyz012345678', a) AS a
   FROM generate_series(0,37) a
 ) j;
-Function Scan on generate_series a  (cost=0.00..0.76 rows=38 width=32)
+Function Scan on generate_series a  (cost=N.NN..N.NN rows=38 width=32)
                    row_to_json                    
 --------------------------------------------------
  {"a": ""}
@@ -129,7 +129,7 @@ Function Scan on generate_series a  (cost=0.00..0.76 rows=38 width=32)
 SELECT '1'::json;				-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '1'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  1
@@ -138,7 +138,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '0'::json;				-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  0
@@ -153,7 +153,7 @@ CONTEXT:  JSON data, line 1: 01
 SELECT '0.1'::json;				-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '0.1'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  0.1
@@ -162,7 +162,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '9223372036854775808'::json;	-- OK, even though it's too large for int8
 INFO:  duration: N ms  plan:
 Query Text: SELECT '9223372036854775808'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         json         
 ---------------------
  9223372036854775808
@@ -171,7 +171,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '1e100'::json;			-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '1e100'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json  
 -------
  1e100
@@ -180,7 +180,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '1.3e100'::json;			-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '1.3e100'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   json   
 ---------
  1.3e100
@@ -208,7 +208,7 @@ CONTEXT:  JSON data, line 1: 1.3ex100
 SELECT '[]'::json;				-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '[]'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  []
@@ -217,7 +217,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]'::json;  -- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                                                                                    json                                                                                                   
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
@@ -226,7 +226,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT '[1,2]'::json;			-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '[1,2]'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json  
 -------
  [1,2]
@@ -254,7 +254,7 @@ CONTEXT:  JSON data, line 1: [1,[2]
 SELECT '{}'::json;				-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '{}'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  {}
@@ -269,7 +269,7 @@ CONTEXT:  JSON data, line 1: {"abc"}
 SELECT '{"abc":1}'::json;		-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '{"abc":1}'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    json    
 -----------
  {"abc":1}
@@ -302,7 +302,7 @@ CONTEXT:  JSON data, line 1: {"abc"::...
 SELECT '{"abc":1,"def":2,"ghi":[3,4],"hij":{"klm":5,"nop":[6]}}'::json; -- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '{"abc":1,"def":2,"ghi":[3,4],"hij":{"klm":5,"nop":[6]}}'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                           json                           
 ---------------------------------------------------------
  {"abc":1,"def":2,"ghi":[3,4],"hij":{"klm":5,"nop":[6]}}
@@ -333,7 +333,7 @@ RESET max_stack_depth;
 SELECT 'true'::json;			-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'true'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  true
@@ -342,7 +342,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT 'false'::json;			-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'false'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json  
 -------
  false
@@ -351,7 +351,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT 'null'::json;			-- OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'null'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json 
 ------
  null
@@ -360,7 +360,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT ' true '::json;			-- OK, even with extra whitespace
 INFO:  duration: N ms  plan:
 Query Text: SELECT ' true '::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   json  
 --------
   true 
@@ -414,7 +414,7 @@ Query Text: SELECT '{
 		"two":"two",
 		"three":
 		true}'::json;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
              json             
 ------------------------------
  {                           +
@@ -448,7 +448,7 @@ CONTEXT:  JSON data, line 4: ...yveryveryveryveryveryveryveryverylongfieldname":
 select pg_input_is_valid('{"a":true}', 'json');
 INFO:  duration: N ms  plan:
 Query Text: select pg_input_is_valid('{"a":true}', 'json');
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  pg_input_is_valid 
 -------------------
  t
@@ -457,7 +457,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select pg_input_is_valid('{"a":true', 'json');
 INFO:  duration: N ms  plan:
 Query Text: select pg_input_is_valid('{"a":true', 'json');
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  pg_input_is_valid 
 -------------------
  f
@@ -466,7 +466,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select * from pg_input_error_info('{"a":true', 'json');
 INFO:  duration: N ms  plan:
 Query Text: select * from pg_input_error_info('{"a":true', 'json');
-Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
+Function Scan on pg_input_error_info  (cost=N.NN..N.NN rows=1 width=128)
               message               |                detail                | hint | sql_error_code 
 ------------------------------------+--------------------------------------+------+----------------
  invalid input syntax for type json | The input string ended unexpectedly. |      | 22P02
@@ -477,9 +477,9 @@ Function Scan on pg_input_error_info  (cost=0.00..0.01 rows=1 width=128)
 SELECT array_to_json(array(select 1 as a));
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_to_json(array(select 1 as a));
-Result  (cost=0.01..0.02 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   InitPlan array_1
-    ->  Result  (cost=0.00..0.01 rows=1 width=4)
+    ->  Result  (cost=N.NN..N.NN rows=1 width=4)
  array_to_json 
 ---------------
  [1]
@@ -488,8 +488,8 @@ Result  (cost=0.01..0.02 rows=1 width=32)
 SELECT array_to_json(array_agg(q),false) from (select x as b, x * 2 as c from generate_series(1,3) x) q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_to_json(array_agg(q),false) from (select x as b, x * 2 as c from generate_series(1,3) x) q;
-Aggregate  (cost=0.05..0.06 rows=1 width=32)
-  ->  Function Scan on generate_series x  (cost=0.00..0.03 rows=3 width=4)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=3 width=4)
                 array_to_json                
 ---------------------------------------------
  [{"b":1,"c":2},{"b":2,"c":4},{"b":3,"c":6}]
@@ -498,8 +498,8 @@ Aggregate  (cost=0.05..0.06 rows=1 width=32)
 SELECT array_to_json(array_agg(q),true) from (select x as b, x * 2 as c from generate_series(1,3) x) q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_to_json(array_agg(q),true) from (select x as b, x * 2 as c from generate_series(1,3) x) q;
-Aggregate  (cost=0.05..0.06 rows=1 width=32)
-  ->  Function Scan on generate_series x  (cost=0.00..0.03 rows=3 width=4)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=3 width=4)
   array_to_json  
 -----------------
  [{"b":1,"c":2},+
@@ -520,10 +520,10 @@ Query Text: SELECT array_to_json(array_agg(q),false)
                ROW(y.*,ARRAY[4,5,6])] AS z
          FROM generate_series(1,2) x,
               generate_series(4,5) y) q;
-Aggregate  (cost=0.15..0.16 rows=1 width=32)
-  ->  Nested Loop  (cost=0.01..0.11 rows=4 width=8)
-        ->  Function Scan on generate_series x  (cost=0.00..0.02 rows=2 width=4)
-        ->  Function Scan on generate_series y  (cost=0.00..0.02 rows=2 width=4)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=4 width=8)
+        ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=2 width=4)
+        ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=2 width=4)
                                                                                                                                  array_to_json                                                                                                                                 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  [{"b":"a1","c":4,"z":[{"f1":1,"f2":[1,2,3]},{"f1":4,"f2":[4,5,6]}]},{"b":"a1","c":5,"z":[{"f1":1,"f2":[1,2,3]},{"f1":5,"f2":[4,5,6]}]},{"b":"a2","c":4,"z":[{"f1":2,"f2":[1,2,3]},{"f1":4,"f2":[4,5,6]}]},{"b":"a2","c":5,"z":[{"f1":2,"f2":[1,2,3]},{"f1":5,"f2":[4,5,6]}]}]
@@ -532,8 +532,8 @@ Aggregate  (cost=0.15..0.16 rows=1 width=32)
 SELECT array_to_json(array_agg(x),false) from generate_series(5,10) x;
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_to_json(array_agg(x),false) from generate_series(5,10) x;
-Aggregate  (cost=0.08..0.09 rows=1 width=32)
-  ->  Function Scan on generate_series x  (cost=0.00..0.06 rows=6 width=4)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=6 width=4)
  array_to_json  
 ----------------
  [5,6,7,8,9,10]
@@ -542,7 +542,7 @@ Aggregate  (cost=0.08..0.09 rows=1 width=32)
 SELECT array_to_json('{{1,5},{99,100}}'::int[]);
 INFO:  duration: N ms  plan:
 Query Text: SELECT array_to_json('{{1,5},{99,100}}'::int[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   array_to_json   
 ------------------
  [[1,5],[99,100]]
@@ -552,7 +552,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT row_to_json(row(1,'foo'));
 INFO:  duration: N ms  plan:
 Query Text: SELECT row_to_json(row(1,'foo'));
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
      row_to_json     
 ---------------------
  {"f1":1,"f2":"foo"}
@@ -573,9 +573,9 @@ FROM (SELECT $$a$$ || x AS b,
                ROW(y.*,ARRAY[4,5,6])] AS z
       FROM generate_series(1,2) x,
            generate_series(4,5) y) q;
-Nested Loop  (cost=0.01..0.15 rows=4 width=32)
-  ->  Function Scan on generate_series x  (cost=0.00..0.02 rows=2 width=4)
-  ->  Function Scan on generate_series y  (cost=0.00..0.02 rows=2 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=4 width=32)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=2 width=4)
+  ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=2 width=4)
                             row_to_json                             
 --------------------------------------------------------------------
  {"b":"a1","c":4,"z":[{"f1":1,"f2":[1,2,3]},{"f1":4,"f2":[4,5,6]}]}
@@ -599,9 +599,9 @@ FROM (SELECT $$a$$ || x AS b,
                ROW(y.*,ARRAY[4,5,6])] AS z
       FROM generate_series(1,2) x,
            generate_series(4,5) y) q;
-Nested Loop  (cost=0.01..0.15 rows=4 width=32)
-  ->  Function Scan on generate_series x  (cost=0.00..0.02 rows=2 width=4)
-  ->  Function Scan on generate_series y  (cost=0.00..0.02 rows=2 width=4)
+Nested Loop  (cost=N.NN..N.NN rows=4 width=32)
+  ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=2 width=4)
+  ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=2 width=4)
                      row_to_json                     
 -----------------------------------------------------
  {"b":"a1",                                         +
@@ -625,13 +625,13 @@ INFO:  duration: N ms  plan:
 Query Text: CREATE TEMP TABLE rows AS
 SELECT x, 'txt' || x as y
 FROM generate_series(1,3) AS x;
-Function Scan on generate_series x  (cost=0.00..0.06 rows=3 width=36)
+Function Scan on generate_series x  (cost=N.NN..N.NN rows=3 width=36)
 SELECT row_to_json(q,true)
 FROM rows q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT row_to_json(q,true)
 FROM rows q;
-Seq Scan on rows q  (cost=0.00..25.88 rows=1270 width=32)
+Seq Scan on rows q  (cost=N.NN..NN.NN rows=1270 width=32)
  row_to_json  
 --------------
  {"x":1,     +
@@ -645,10 +645,10 @@ Seq Scan on rows q  (cost=0.00..25.88 rows=1270 width=32)
 SELECT row_to_json(row((select array_agg(x) as d from generate_series(5,10) x)),false);
 INFO:  duration: N ms  plan:
 Query Text: SELECT row_to_json(row((select array_agg(x) as d from generate_series(5,10) x)),false);
-Result  (cost=0.09..0.10 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Aggregate  (cost=0.08..0.09 rows=1 width=32)
-          ->  Function Scan on generate_series x  (cost=0.00..0.06 rows=6 width=4)
+    ->  Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+          ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=6 width=4)
       row_to_json      
 -----------------------
  {"f1":[5,6,7,8,9,10]}
@@ -667,25 +667,25 @@ from pg_stats
 where tablename = 'rows' and
       schemaname = pg_my_temp_schema()::regnamespace::text
 order by 1;
-Sort  (cost=32.57..32.57 rows=1 width=96)
+Sort  (cost=NN.NN..NN.NN rows=1 width=96)
   Sort Key: pg_stats.attname
-  ->  Subquery Scan on pg_stats  (cost=4.87..32.56 rows=1 width=96)
-        ->  Nested Loop  (cost=4.87..32.54 rows=1 width=475)
+  ->  Subquery Scan on pg_stats  (cost=N.NN..NN.NN rows=1 width=96)
+        ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=475)
               Join Filter: (c.relnamespace = n.oid)
-              ->  Nested Loop  (cost=4.87..28.32 rows=1 width=238)
+              ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=238)
                     Join Filter: (has_column_privilege(c.oid, a.attnum, 'select'::text) AND (c.oid = a.attrelid))
-                    ->  Nested Loop  (cost=4.59..25.20 rows=1 width=184)
-                          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=8)
+                    ->  Nested Loop  (cost=N.NN..NN.NN rows=1 width=184)
+                          ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=8)
                                 Index Cond: (relname = 'rows'::name)
                                 Filter: ((NOT relrowsecurity) OR (NOT row_security_active(oid)))
-                          ->  Bitmap Heap Scan on pg_statistic s  (cost=4.31..16.86 rows=4 width=176)
+                          ->  Bitmap Heap Scan on pg_statistic s  (cost=N.NN..NN.NN rows=4 width=176)
                                 Recheck Cond: (starelid = c.oid)
-                                ->  Bitmap Index Scan on pg_statistic_relid_att_inh_index  (cost=0.00..4.31 rows=4 width=0)
+                                ->  Bitmap Index Scan on pg_statistic_relid_att_inh_index  (cost=N.NN..N.NN rows=4 width=0)
                                       Index Cond: (starelid = c.oid)
-                    ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=0.29..3.11 rows=1 width=70)
+                    ->  Index Scan using pg_attribute_relid_attnum_index on pg_attribute a  (cost=N.NN..N.NN rows=1 width=70)
                           Index Cond: ((attrelid = s.starelid) AND (attnum = s.staattnum))
                           Filter: (NOT attisdropped)
-              ->  Seq Scan on pg_namespace n  (cost=0.00..4.20 rows=1 width=4)
+              ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=4)
                     Filter: (nspname = ((pg_my_temp_schema())::regnamespace)::text)
  attname |    histogram_bounds    
 ---------+------------------------
@@ -697,7 +697,7 @@ Sort  (cost=32.57..32.57 rows=1 width=96)
 select to_json(timestamp '2014-05-28 12:22:35.614298');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(timestamp '2014-05-28 12:22:35.614298');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
            to_json            
 ------------------------------
  "2014-05-28T12:22:35.614298"
@@ -708,7 +708,7 @@ SET LOCAL TIME ZONE 10.5;
 select to_json(timestamptz '2014-05-28 12:22:35.614298-04');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(timestamptz '2014-05-28 12:22:35.614298-04');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
               to_json               
 ------------------------------------
  "2014-05-29T02:52:35.614298+10:30"
@@ -718,7 +718,7 @@ SET LOCAL TIME ZONE -8;
 select to_json(timestamptz '2014-05-28 12:22:35.614298-04');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(timestamptz '2014-05-28 12:22:35.614298-04');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
               to_json               
 ------------------------------------
  "2014-05-28T08:22:35.614298-08:00"
@@ -728,7 +728,7 @@ COMMIT;
 select to_json(date '2014-05-28');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(date '2014-05-28');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    to_json    
 --------------
  "2014-05-28"
@@ -737,7 +737,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_json(date 'Infinity');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(date 'Infinity');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   to_json   
 ------------
  "infinity"
@@ -746,7 +746,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_json(date '-Infinity');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(date '-Infinity');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    to_json   
 -------------
  "-infinity"
@@ -755,7 +755,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_json(timestamp 'Infinity');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(timestamp 'Infinity');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   to_json   
 ------------
  "infinity"
@@ -764,7 +764,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_json(timestamp '-Infinity');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(timestamp '-Infinity');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    to_json   
 -------------
  "-infinity"
@@ -773,7 +773,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_json(timestamptz 'Infinity');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(timestamptz 'Infinity');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   to_json   
 ------------
  "infinity"
@@ -782,7 +782,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_json(timestamptz '-Infinity');
 INFO:  duration: N ms  plan:
 Query Text: select to_json(timestamptz '-Infinity');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    to_json   
 -------------
  "-infinity"
@@ -802,10 +802,10 @@ Query Text: SELECT json_agg(q)
                ROW(y.*,ARRAY[4,5,6])] AS z
          FROM generate_series(1,2) x,
               generate_series(4,5) y) q;
-Aggregate  (cost=0.15..0.16 rows=1 width=32)
-  ->  Nested Loop  (cost=0.01..0.11 rows=4 width=8)
-        ->  Function Scan on generate_series x  (cost=0.00..0.02 rows=2 width=4)
-        ->  Function Scan on generate_series y  (cost=0.00..0.02 rows=2 width=4)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=4 width=8)
+        ->  Function Scan on generate_series x  (cost=N.NN..N.NN rows=2 width=4)
+        ->  Function Scan on generate_series y  (cost=N.NN..N.NN rows=2 width=4)
                                json_agg                                
 -----------------------------------------------------------------------
  [{"b":"a1","c":4,"z":[{"f1":1,"f2":[1,2,3]},{"f1":4,"f2":[4,5,6]}]}, +
@@ -819,10 +819,10 @@ SELECT json_agg(q ORDER BY x, y)
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_agg(q ORDER BY x, y)
   FROM rows q;
-Aggregate  (cost=1.07..1.08 rows=1 width=32)
-  ->  Sort  (cost=1.05..1.06 rows=3 width=42)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Sort  (cost=N.NN..N.NN rows=3 width=42)
         Sort Key: x, y
-        ->  Seq Scan on rows q  (cost=0.00..1.03 rows=3 width=42)
+        ->  Seq Scan on rows q  (cost=N.NN..N.NN rows=3 width=42)
        json_agg        
 -----------------------
  [{"x":1,"y":"txt1"}, +
@@ -830,21 +830,21 @@ Aggregate  (cost=1.07..1.08 rows=1 width=32)
   {"x":3,"y":"txt3"}]
 (1 row)
 
-UPDATE rows SET x = NULL WHERE x = N;
+UPDATE rows SET x = NULL WHERE x = 1;
 INFO:  duration: N ms  plan:
-Query Text: UPDATE rows SET x = NULL WHERE x = N;
-Update on rows  (cost=0.00..1.04 rows=0 width=0)
-  ->  Seq Scan on rows  (cost=0.00..1.04 rows=1 width=10)
-        Filter: (x = N)
+Query Text: UPDATE rows SET x = NULL WHERE x = 1;
+Update on rows  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Seq Scan on rows  (cost=N.NN..N.NN rows=1 width=10)
+        Filter: (x = 1)
 SELECT json_agg(q ORDER BY x NULLS FIRST, y)
   FROM rows q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_agg(q ORDER BY x NULLS FIRST, y)
   FROM rows q;
-Aggregate  (cost=1.07..1.08 rows=1 width=32)
-  ->  Sort  (cost=1.05..1.06 rows=3 width=42)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Sort  (cost=N.NN..N.NN rows=3 width=42)
         Sort Key: x NULLS FIRST, y
-        ->  Seq Scan on rows q  (cost=0.00..1.03 rows=3 width=42)
+        ->  Seq Scan on rows q  (cost=N.NN..N.NN rows=3 width=42)
          json_agg         
 --------------------------
  [{"x":null,"y":"txt1"}, +
@@ -858,7 +858,7 @@ FROM (SELECT 'NaN'::float8 AS "float8field") q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT row_to_json(q)
 FROM (SELECT 'NaN'::float8 AS "float8field") q;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       row_to_json      
 -----------------------
  {"float8field":"NaN"}
@@ -869,7 +869,7 @@ FROM (SELECT 'Infinity'::float8 AS "float8field") q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT row_to_json(q)
 FROM (SELECT 'Infinity'::float8 AS "float8field") q;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         row_to_json         
 ----------------------------
  {"float8field":"Infinity"}
@@ -880,7 +880,7 @@ FROM (SELECT '-Infinity'::float8 AS "float8field") q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT row_to_json(q)
 FROM (SELECT '-Infinity'::float8 AS "float8field") q;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
          row_to_json         
 -----------------------------
  {"float8field":"-Infinity"}
@@ -892,7 +892,7 @@ FROM (SELECT '{"a":1,"b": [2,3,4,"d","e","f"],"c":{"p":1,"q":2}}'::json AS "json
 INFO:  duration: N ms  plan:
 Query Text: SELECT row_to_json(q)
 FROM (SELECT '{"a":1,"b": [2,3,4,"d","e","f"],"c":{"p":1,"q":2}}'::json AS "jsonfield") q;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                            row_to_json                            
 ------------------------------------------------------------------
  {"jsonfield":{"a":1,"b": [2,3,4,"d","e","f"],"c":{"p":1,"q":2}}}
@@ -912,8 +912,8 @@ Query Text: INSERT INTO test_json VALUES
 ('scalar','"a scalar"'),
 ('array','["zero", "one","two",null,"four","five", [1,2,3],{"f1":9}]'),
 ('object','{"field1":"val1","field2":"val2","field3":null, "field4": 4, "field5": [1,2,3], "field6": {"f1":9}}');
-Insert on test_json  (cost=0.00..0.04 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=64)
+Insert on test_json  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=64)
 SELECT test_json -> 'x'
 FROM test_json
 WHERE json_type = 'scalar';
@@ -921,7 +921,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT test_json -> 'x'
 FROM test_json
 WHERE json_type = 'scalar';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'scalar'::text)
  ?column? 
 ----------
@@ -935,7 +935,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT test_json -> 'x'
 FROM test_json
 WHERE json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'array'::text)
  ?column? 
 ----------
@@ -949,7 +949,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT test_json -> 'x'
 FROM test_json
 WHERE json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'object'::text)
  ?column? 
 ----------
@@ -963,7 +963,7 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT test_json->'field2'
 FROM test_json
 WHERE json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'object'::text)
  ?column? 
 ----------
@@ -977,35 +977,35 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT test_json->>'field2'
 FROM test_json
 WHERE json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'object'::text)
  ?column? 
 ----------
  val2
 (1 row)
 
-SELECT test_json -> N
+SELECT test_json -> 2
 FROM test_json
 WHERE json_type = 'scalar';
 INFO:  duration: N ms  plan:
-Query Text: SELECT test_json -> N
+Query Text: SELECT test_json -> 2
 FROM test_json
 WHERE json_type = 'scalar';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'scalar'::text)
  ?column? 
 ----------
  
 (1 row)
 
-SELECT test_json -> N
+SELECT test_json -> 2
 FROM test_json
 WHERE json_type = 'array';
 INFO:  duration: N ms  plan:
-Query Text: SELECT test_json -> N
+Query Text: SELECT test_json -> 2
 FROM test_json
 WHERE json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'array'::text)
  ?column? 
 ----------
@@ -1019,21 +1019,21 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT test_json -> -1
 FROM test_json
 WHERE json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'array'::text)
  ?column? 
 ----------
  {"f1":9}
 (1 row)
 
-SELECT test_json -> N
+SELECT test_json -> 2
 FROM test_json
 WHERE json_type = 'object';
 INFO:  duration: N ms  plan:
-Query Text: SELECT test_json -> N
+Query Text: SELECT test_json -> 2
 FROM test_json
 WHERE json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'object'::text)
  ?column? 
 ----------
@@ -1047,27 +1047,27 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT test_json->>2
 FROM test_json
 WHERE json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'array'::text)
  ?column? 
 ----------
  two
 (1 row)
 
-SELECT test_json ->> N FROM test_json WHERE json_type = 'array';
+SELECT test_json ->> 6 FROM test_json WHERE json_type = 'array';
 INFO:  duration: N ms  plan:
-Query Text: SELECT test_json ->> N FROM test_json WHERE json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Query Text: SELECT test_json ->> 6 FROM test_json WHERE json_type = 'array';
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'array'::text)
  ?column? 
 ----------
  [1,2,3]
 (1 row)
 
-SELECT test_json ->> N FROM test_json WHERE json_type = 'array';
+SELECT test_json ->> 7 FROM test_json WHERE json_type = 'array';
 INFO:  duration: N ms  plan:
-Query Text: SELECT test_json ->> N FROM test_json WHERE json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Query Text: SELECT test_json ->> 7 FROM test_json WHERE json_type = 'array';
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'array'::text)
  ?column? 
 ----------
@@ -1077,7 +1077,7 @@ Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
 SELECT test_json ->> 'field4' FROM test_json WHERE json_type = 'object';
 INFO:  duration: N ms  plan:
 Query Text: SELECT test_json ->> 'field4' FROM test_json WHERE json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'object'::text)
  ?column? 
 ----------
@@ -1087,7 +1087,7 @@ Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
 SELECT test_json ->> 'field5' FROM test_json WHERE json_type = 'object';
 INFO:  duration: N ms  plan:
 Query Text: SELECT test_json ->> 'field5' FROM test_json WHERE json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'object'::text)
  ?column? 
 ----------
@@ -1097,7 +1097,7 @@ Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
 SELECT test_json ->> 'field6' FROM test_json WHERE json_type = 'object';
 INFO:  duration: N ms  plan:
 Query Text: SELECT test_json ->> 'field6' FROM test_json WHERE json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=32)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
   Filter: (json_type = 'object'::text)
  ?column? 
 ----------
@@ -1119,8 +1119,8 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT json_object_keys(test_json)
 FROM test_json
 WHERE json_type = 'object';
-ProjectSet  (cost=0.00..23.03 rows=400 width=32)
-  ->  Seq Scan on test_json  (cost=0.00..21.00 rows=4 width=32)
+ProjectSet  (cost=N.NN..NN.NN rows=400 width=32)
+  ->  Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=32)
         Filter: (json_type = 'object'::text)
  json_object_keys 
 ------------------
@@ -1142,11 +1142,11 @@ Query Text: select count(*) from
     (select json_object_keys(json_object(array_agg(g)))
      from (select unnest(array['f'||n,n::text])as g
            from generate_series(1,300) as n) x ) y;
-Aggregate  (cost=15.27..15.28 rows=1 width=8)
-  ->  ProjectSet  (cost=13.50..14.02 rows=100 width=32)
-        ->  Aggregate  (cost=13.50..13.51 rows=1 width=32)
-              ->  ProjectSet  (cost=0.00..12.00 rows=600 width=32)
-                    ->  Function Scan on generate_series n  (cost=0.00..3.00 rows=300 width=4)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  ProjectSet  (cost=NN.NN..NN.NN rows=100 width=32)
+        ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+              ->  ProjectSet  (cost=N.NN..NN.NN rows=600 width=32)
+                    ->  Function Scan on generate_series n  (cost=N.NN..N.NN rows=300 width=4)
  count 
 -------
    300
@@ -1160,7 +1160,7 @@ INFO:  duration: N ms  plan:
 Query Text: select (test_json->'field3') is null as expect_false
 from test_json
 where json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=1)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=1)
   Filter: (json_type = 'object'::text)
  expect_false 
 --------------
@@ -1174,7 +1174,7 @@ INFO:  duration: N ms  plan:
 Query Text: select (test_json->>'field3') is null as expect_true
 from test_json
 where json_type = 'object';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=1)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=1)
   Filter: (json_type = 'object'::text)
  expect_true 
 -------------
@@ -1188,7 +1188,7 @@ INFO:  duration: N ms  plan:
 Query Text: select (test_json->3) is null as expect_false
 from test_json
 where json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=1)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=1)
   Filter: (json_type = 'array'::text)
  expect_false 
 --------------
@@ -1202,7 +1202,7 @@ INFO:  duration: N ms  plan:
 Query Text: select (test_json->>3) is null as expect_true
 from test_json
 where json_type = 'array';
-Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=1)
+Seq Scan on test_json  (cost=N.NN..NN.NN rows=4 width=1)
   Filter: (json_type = 'array'::text)
  expect_true 
 -------------
@@ -1213,7 +1213,7 @@ Seq Scan on test_json  (cost=0.00..21.01 rows=4 width=1)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> null::text;
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> null::text;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1222,16 +1222,16 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> null::int;
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> null::int;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
 (1 row)
 
-select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> N;
+select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> 1;
 INFO:  duration: N ms  plan:
-Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> 1;
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1240,7 +1240,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> -1;
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> -1;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1249,7 +1249,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> 'z';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> 'z';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1258,25 +1258,25 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> '';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json -> '';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
 (1 row)
 
-select '[{"b": "c"}, {"b": "cc"}]'::json -> N;
+select '[{"b": "c"}, {"b": "cc"}]'::json -> 1;
 INFO:  duration: N ms  plan:
-Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json -> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json -> 1;
+Result  (cost=N.NN..N.NN rows=1 width=32)
   ?column?   
 -------------
  {"b": "cc"}
 (1 row)
 
-select '[{"b": "c"}, {"b": "cc"}]'::json -> N;
+select '[{"b": "c"}, {"b": "cc"}]'::json -> 3;
 INFO:  duration: N ms  plan:
-Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json -> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json -> 3;
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1285,7 +1285,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": "cc"}]'::json -> 'z';
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json -> 'z';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1294,16 +1294,16 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": "c", "b": null}'::json -> 'b';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": "c", "b": null}'::json -> 'b';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  null
 (1 row)
 
-select '"foo"'::json -> N;
+select '"foo"'::json -> 1;
 INFO:  duration: N ms  plan:
-Query Text: select '"foo"'::json -> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '"foo"'::json -> 1;
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1312,7 +1312,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"foo"'::json -> 'z';
 INFO:  duration: N ms  plan:
 Query Text: select '"foo"'::json -> 'z';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1321,7 +1321,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> null::text;
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> null::text;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1330,16 +1330,16 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> null::int;
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> null::int;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
 (1 row)
 
-select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> N;
+select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> 1;
 INFO:  duration: N ms  plan:
-Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> 1;
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1348,7 +1348,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> 'z';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> 'z';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1357,25 +1357,25 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> '';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json ->> '';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
 (1 row)
 
-select '[{"b": "c"}, {"b": "cc"}]'::json ->> N;
+select '[{"b": "c"}, {"b": "cc"}]'::json ->> 1;
 INFO:  duration: N ms  plan:
-Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json ->> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json ->> 1;
+Result  (cost=N.NN..N.NN rows=1 width=32)
   ?column?   
 -------------
  {"b": "cc"}
 (1 row)
 
-select '[{"b": "c"}, {"b": "cc"}]'::json ->> N;
+select '[{"b": "c"}, {"b": "cc"}]'::json ->> 3;
 INFO:  duration: N ms  plan:
-Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json ->> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json ->> 3;
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1384,7 +1384,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": "cc"}]'::json ->> 'z';
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json ->> 'z';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1393,16 +1393,16 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": "c", "b": null}'::json ->> 'b';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": "c", "b": null}'::json ->> 'b';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
 (1 row)
 
-select '"foo"'::json ->> N;
+select '"foo"'::json ->> 1;
 INFO:  duration: N ms  plan:
-Query Text: select '"foo"'::json ->> N;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Query Text: select '"foo"'::json ->> 1;
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1411,7 +1411,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"foo"'::json ->> 'z';
 INFO:  duration: N ms  plan:
 Query Text: select '"foo"'::json ->> 'z';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1421,7 +1421,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_array_length('[1,2,3,{"f1":1,"f2":[5,6]},4]');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_array_length('[1,2,3,{"f1":1,"f2":[5,6]},4]');
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  json_array_length 
 -------------------
                  5
@@ -1430,7 +1430,7 @@ Result  (cost=0.00..0.01 rows=1 width=4)
 SELECT json_array_length('[]');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_array_length('[]');
-Result  (cost=0.00..0.01 rows=1 width=4)
+Result  (cost=N.NN..N.NN rows=1 width=4)
  json_array_length 
 -------------------
                  0
@@ -1444,8 +1444,8 @@ ERROR:  cannot get array length of a scalar
 select json_each('{"f1":[1,2,3],"f2":{"f3":1},"f4":null}');
 INFO:  duration: N ms  plan:
 Query Text: select json_each('{"f1":[1,2,3],"f2":{"f3":1},"f4":null}');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
      json_each     
 -------------------
  (f1,"[1,2,3]")
@@ -1456,7 +1456,7 @@ ProjectSet  (cost=0.00..0.52 rows=100 width=32)
 select * from json_each('{"f1":[1,2,3],"f2":{"f3":1},"f4":null,"f5":99,"f6":"stringy"}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_each('{"f1":[1,2,3],"f2":{"f3":1},"f4":null,"f5":99,"f6":"stringy"}') q;
-Function Scan on json_each q  (cost=0.00..1.00 rows=100 width=64)
+Function Scan on json_each q  (cost=N.NN..N.NN rows=100 width=64)
  key |   value   
 -----+-----------
  f1  | [1,2,3]
@@ -1469,8 +1469,8 @@ Function Scan on json_each q  (cost=0.00..1.00 rows=100 width=64)
 select json_each_text('{"f1":[1,2,3],"f2":{"f3":1},"f4":null,"f5":"null"}');
 INFO:  duration: N ms  plan:
 Query Text: select json_each_text('{"f1":[1,2,3],"f2":{"f3":1},"f4":null,"f5":"null"}');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
   json_each_text   
 -------------------
  (f1,"[1,2,3]")
@@ -1482,7 +1482,7 @@ ProjectSet  (cost=0.00..0.52 rows=100 width=32)
 select * from json_each_text('{"f1":[1,2,3],"f2":{"f3":1},"f4":null,"f5":99,"f6":"stringy"}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_each_text('{"f1":[1,2,3],"f2":{"f3":1},"f4":null,"f5":99,"f6":"stringy"}') q;
-Function Scan on json_each_text q  (cost=0.00..1.00 rows=100 width=64)
+Function Scan on json_each_text q  (cost=N.NN..N.NN rows=100 width=64)
  key |  value   
 -----+----------
  f1  | [1,2,3]
@@ -1496,7 +1496,7 @@ Function Scan on json_each_text q  (cost=0.00..1.00 rows=100 width=64)
 select json_extract_path('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f4','f6');
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f4','f6');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path 
 -------------------
  "stringy"
@@ -1505,7 +1505,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f2');
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f2');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path 
 -------------------
  {"f3":1}
@@ -1514,7 +1514,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',0::text);
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',0::text);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path 
 -------------------
  "f3"
@@ -1523,7 +1523,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',1::text);
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',1::text);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path 
 -------------------
  1
@@ -1532,7 +1532,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path_text('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f4','f6');
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path_text('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f4','f6');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path_text 
 ------------------------
  stringy
@@ -1541,7 +1541,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path_text('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f2');
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path_text('{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}','f2');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path_text 
 ------------------------
  {"f3":1}
@@ -1550,7 +1550,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path_text('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',0::text);
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path_text('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',0::text);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path_text 
 ------------------------
  f3
@@ -1559,7 +1559,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path_text('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',1::text);
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path_text('{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}','f2',1::text);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_extract_path_text 
 ------------------------
  1
@@ -1569,7 +1569,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_extract_path('{"f2":{"f3":1},"f4":{"f5":null,"f6":"stringy"}}','f4','f5') is null as expect_false;
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path('{"f2":{"f3":1},"f4":{"f5":null,"f6":"stringy"}}','f4','f5') is null as expect_false;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  expect_false 
 --------------
  f
@@ -1578,7 +1578,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select json_extract_path_text('{"f2":{"f3":1},"f4":{"f5":null,"f6":"stringy"}}','f4','f5') is null as expect_true;
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path_text('{"f2":{"f3":1},"f4":{"f5":null,"f6":"stringy"}}','f4','f5') is null as expect_true;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  expect_true 
 -------------
  t
@@ -1587,7 +1587,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select json_extract_path('{"f2":{"f3":1},"f4":[0,1,2,null]}','f4','3') is null as expect_false;
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path('{"f2":{"f3":1},"f4":[0,1,2,null]}','f4','3') is null as expect_false;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  expect_false 
 --------------
  f
@@ -1596,7 +1596,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select json_extract_path_text('{"f2":{"f3":1},"f4":[0,1,2,null]}','f4','3') is null as expect_true;
 INFO:  duration: N ms  plan:
 Query Text: select json_extract_path_text('{"f2":{"f3":1},"f4":[0,1,2,null]}','f4','3') is null as expect_true;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  expect_true 
 -------------
  t
@@ -1606,7 +1606,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f4','f6'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f4','f6'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column?  
 -----------
  "stringy"
@@ -1615,7 +1615,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f2'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f2'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  {"f3":1}
@@ -1624,7 +1624,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f2','0'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f2','0'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  "f3"
@@ -1633,7 +1633,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f2','1'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>array['f2','1'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  1
@@ -1642,7 +1642,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f4','f6'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f4','f6'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  stringy
@@ -1651,7 +1651,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f2'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":{"f3":1},"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f2'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  {"f3":1}
@@ -1660,7 +1660,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f2','0'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f2','0'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  f3
@@ -1669,7 +1669,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f2','1'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"f2":["f3",1],"f4":{"f5":99,"f6":"stringy"}}'::json#>>array['f2','1'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  1
@@ -1679,7 +1679,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
          ?column?          
 ---------------------------
  {"a": {"b":{"c": "foo"}}}
@@ -1688,7 +1688,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[1,2,3]'::json #> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '[1,2,3]'::json #> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  [1,2,3]
@@ -1697,7 +1697,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"foo"'::json #> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '"foo"'::json #> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  "foo"
@@ -1706,7 +1706,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '42'::json #> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '42'::json #> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  42
@@ -1715,7 +1715,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select 'null'::json #> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select 'null'::json #> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  null
@@ -1724,7 +1724,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> array['a'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> array['a'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       ?column?      
 --------------------
  {"b":{"c": "foo"}}
@@ -1733,7 +1733,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> array['a', null];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> array['a', null];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1742,7 +1742,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> array['a', ''];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> array['a', ''];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1751,7 +1751,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    ?column?   
 --------------
  {"c": "foo"}
@@ -1760,7 +1760,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','b','c'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','b','c'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  "foo"
@@ -1769,7 +1769,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','b','c','d'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','b','c','d'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1778,7 +1778,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','z','c'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #> array['a','z','c'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1787,7 +1787,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #> array['a','1','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #> array['a','1','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  "cc"
@@ -1796,7 +1796,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #> array['a','z','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #> array['a','z','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1805,7 +1805,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": "cc"}]'::json #> array['1','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json #> array['1','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  "cc"
@@ -1814,7 +1814,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": "cc"}]'::json #> array['z','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json #> array['z','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1823,7 +1823,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": null}]'::json #> array['1','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": null}]'::json #> array['1','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  null
@@ -1832,7 +1832,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"foo"'::json #> array['z'];
 INFO:  duration: N ms  plan:
 Query Text: select '"foo"'::json #> array['z'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1841,7 +1841,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '42'::json #> array['f2'];
 INFO:  duration: N ms  plan:
 Query Text: select '42'::json #> array['f2'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1850,7 +1850,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '42'::json #> array['0'];
 INFO:  duration: N ms  plan:
 Query Text: select '42'::json #> array['0'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1859,7 +1859,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
          ?column?          
 ---------------------------
  {"a": {"b":{"c": "foo"}}}
@@ -1868,7 +1868,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[1,2,3]'::json #>> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '[1,2,3]'::json #>> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  [1,2,3]
@@ -1877,7 +1877,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"foo"'::json #>> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '"foo"'::json #>> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  foo
@@ -1886,7 +1886,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '42'::json #>> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select '42'::json #>> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  42
@@ -1895,7 +1895,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select 'null'::json #>> '{}';
 INFO:  duration: N ms  plan:
 Query Text: select 'null'::json #>> '{}';
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1904,7 +1904,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       ?column?      
 --------------------
  {"b":{"c": "foo"}}
@@ -1913,7 +1913,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a', null];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a', null];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1922,7 +1922,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a', ''];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a', ''];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1931,7 +1931,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    ?column?   
 --------------
  {"c": "foo"}
@@ -1940,7 +1940,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','b','c'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','b','c'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  foo
@@ -1949,7 +1949,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','b','c','d'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','b','c','d'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1958,7 +1958,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','z','c'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": {"b":{"c": "foo"}}}'::json #>> array['a','z','c'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1967,7 +1967,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #>> array['a','1','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #>> array['a','1','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  cc
@@ -1976,7 +1976,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #>> array['a','z','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '{"a": [{"b": "c"}, {"b": "cc"}]}'::json #>> array['a','z','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -1985,7 +1985,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": "cc"}]'::json #>> array['1','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json #>> array['1','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  cc
@@ -1994,7 +1994,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": "cc"}]'::json #>> array['z','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": "cc"}]'::json #>> array['z','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -2003,7 +2003,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '[{"b": "c"}, {"b": null}]'::json #>> array['1','b'];
 INFO:  duration: N ms  plan:
 Query Text: select '[{"b": "c"}, {"b": null}]'::json #>> array['1','b'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -2012,7 +2012,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"foo"'::json #>> array['z'];
 INFO:  duration: N ms  plan:
 Query Text: select '"foo"'::json #>> array['z'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -2021,7 +2021,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '42'::json #>> array['f2'];
 INFO:  duration: N ms  plan:
 Query Text: select '42'::json #>> array['f2'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -2030,7 +2030,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '42'::json #>> array['0'];
 INFO:  duration: N ms  plan:
 Query Text: select '42'::json #>> array['0'];
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ?column? 
 ----------
  
@@ -2040,8 +2040,8 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_array_elements('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]');
 INFO:  duration: N ms  plan:
 Query Text: select json_array_elements('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
   json_array_elements  
 -----------------------
  1
@@ -2056,7 +2056,7 @@ ProjectSet  (cost=0.00..0.52 rows=100 width=32)
 select * from json_array_elements('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_array_elements('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]') q;
-Function Scan on json_array_elements q  (cost=0.00..1.00 rows=100 width=32)
+Function Scan on json_array_elements q  (cost=N.NN..N.NN rows=100 width=32)
          value         
 -----------------------
  1
@@ -2071,8 +2071,8 @@ Function Scan on json_array_elements q  (cost=0.00..1.00 rows=100 width=32)
 select json_array_elements_text('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]');
 INFO:  duration: N ms  plan:
 Query Text: select json_array_elements_text('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  json_array_elements_text 
 --------------------------
  1
@@ -2087,7 +2087,7 @@ ProjectSet  (cost=0.00..0.52 rows=100 width=32)
 select * from json_array_elements_text('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_array_elements_text('[1,true,[1,[2,3]],null,{"f1":1,"f2":[7,8,9]},false,"stringy"]') q;
-Function Scan on json_array_elements_text q  (cost=0.00..1.00 rows=100 width=32)
+Function Scan on json_array_elements_text q  (cost=N.NN..N.NN rows=100 width=32)
          value         
 -----------------------
  1
@@ -2102,8 +2102,8 @@ Function Scan on json_array_elements_text q  (cost=0.00..1.00 rows=100 width=32)
 -- populate_record
 create type jpop as (a text, b int, c timestamp);
 CREATE DOMAIN js_int_not_null  AS int     NOT NULL;
-CREATE DOMAIN js_int_array_1d  AS int[]   CHECK(array_length(VALUE, 1) = N);
-CREATE DOMAIN js_int_array_2d  AS int[][] CHECK(array_length(VALUE, 2) = N);
+CREATE DOMAIN js_int_array_1d  AS int[]   CHECK(array_length(VALUE, 1) = 3);
+CREATE DOMAIN js_int_array_2d  AS int[][] CHECK(array_length(VALUE, 2) = 3);
 create type j_unordered_pair as (x int, y int);
 create domain j_ordered_pair as j_unordered_pair check((value).x <= (value).y);
 CREATE TYPE jsrec AS (
@@ -2131,7 +2131,7 @@ CREATE TYPE jsrec_i_not_null AS (
 select * from json_populate_record(null::jpop,'{"a":"blurfl","x":43.2}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_record(null::jpop,'{"a":"blurfl","x":43.2}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
    a    | b | c 
 --------+---+---
  blurfl |   | 
@@ -2140,7 +2140,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
 select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{"a":"blurfl","x":43.2}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{"a":"blurfl","x":43.2}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
    a    | b |            c             
 --------+---+--------------------------
  blurfl | 3 | Mon Dec 31 15:30:56 2012
@@ -2149,7 +2149,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
 select * from json_populate_record(null::jpop,'{"a":"blurfl","x":43.2}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_record(null::jpop,'{"a":"blurfl","x":43.2}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
    a    | b | c 
 --------+---+---
  blurfl |   | 
@@ -2158,7 +2158,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
 select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{"a":"blurfl","x":43.2}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{"a":"blurfl","x":43.2}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
    a    | b |            c             
 --------+---+--------------------------
  blurfl | 3 | Mon Dec 31 15:30:56 2012
@@ -2167,7 +2167,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
 select * from json_populate_record(null::jpop,'{"a":[100,200,false],"x":43.2}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_record(null::jpop,'{"a":[100,200,false],"x":43.2}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
         a        | b | c 
 -----------------+---+---
  [100,200,false] |   | 
@@ -2176,7 +2176,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
 select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{"a":[100,200,false],"x":43.2}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{"a":[100,200,false],"x":43.2}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
         a        | b |            c             
 -----------------+---+--------------------------
  [100,200,false] | 3 | Mon Dec 31 15:30:56 2012
@@ -2187,7 +2187,7 @@ ERROR:  invalid input syntax for type timestamp: "[100,200,false]"
 select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{}') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_record(row('x',3,'2012-12-31 15:30:56')::jpop,'{}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
  a | b |            c             
 ---+---+--------------------------
  x | 3 | Mon Dec 31 15:30:56 2012
@@ -2200,7 +2200,7 @@ ERROR:  domain js_int_not_null does not allow null values
 SELECT i FROM json_populate_record(NULL::jsrec_i_not_null, '{"i": 12345}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT i FROM json_populate_record(NULL::jsrec_i_not_null, '{"i": 12345}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=4)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=4)
    i   
 -------
  12345
@@ -2209,7 +2209,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=4)
 SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  ia 
 ----
  
@@ -2221,7 +2221,7 @@ HINT:  See the value of key "ia".
 SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": [1, "2", null, 4]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": [1, "2", null, 4]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
       ia      
 --------------
  {1,2,NULL,4}
@@ -2230,7 +2230,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": [[1, 2], [3, 4]]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": [[1, 2], [3, 4]]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
       ia       
 ---------------
  {{1,2},{3,4}}
@@ -2245,7 +2245,7 @@ DETAIL:  Multidimensional arrays must have sub-arrays with matching dimensions.
 SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": "{1,2,3}"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia FROM json_populate_record(NULL::jsrec, '{"ia": "{1,2,3}"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
    ia    
 ---------
  {1,2,3}
@@ -2254,7 +2254,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia1 FROM json_populate_record(NULL::jsrec, '{"ia1": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia1 FROM json_populate_record(NULL::jsrec, '{"ia1": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  ia1 
 -----
  
@@ -2266,7 +2266,7 @@ HINT:  See the value of key "ia1".
 SELECT ia1 FROM json_populate_record(NULL::jsrec, '{"ia1": [1, "2", null, 4]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia1 FROM json_populate_record(NULL::jsrec, '{"ia1": [1, "2", null, 4]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
      ia1      
 --------------
  {1,2,NULL,4}
@@ -2275,7 +2275,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia1 FROM json_populate_record(NULL::jsrec, '{"ia1": [[1, 2, 3]]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia1 FROM json_populate_record(NULL::jsrec, '{"ia1": [[1, 2, 3]]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
     ia1    
 -----------
  {{1,2,3}}
@@ -2284,7 +2284,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia1d FROM json_populate_record(NULL::jsrec, '{"ia1d": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia1d FROM json_populate_record(NULL::jsrec, '{"ia1d": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  ia1d 
 ------
  
@@ -2298,7 +2298,7 @@ ERROR:  value for domain js_int_array_1d violates check constraint "js_int_array
 SELECT ia1d FROM json_populate_record(NULL::jsrec, '{"ia1d": [1, "2", null]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia1d FROM json_populate_record(NULL::jsrec, '{"ia1d": [1, "2", null]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
     ia1d    
 ------------
  {1,2,NULL}
@@ -2307,7 +2307,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia2 FROM json_populate_record(NULL::jsrec, '{"ia2": [1, "2", null, 4]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia2 FROM json_populate_record(NULL::jsrec, '{"ia2": [1, "2", null, 4]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
      ia2      
 --------------
  {1,2,NULL,4}
@@ -2316,7 +2316,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia2 FROM json_populate_record(NULL::jsrec, '{"ia2": [[1, 2], [null, 4]]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia2 FROM json_populate_record(NULL::jsrec, '{"ia2": [[1, 2], [null, 4]]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
        ia2        
 ------------------
  {{1,2},{NULL,4}}
@@ -2325,7 +2325,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia2 FROM json_populate_record(NULL::jsrec, '{"ia2": [[], []]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia2 FROM json_populate_record(NULL::jsrec, '{"ia2": [[], []]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  ia2 
 -----
  {}
@@ -2342,7 +2342,7 @@ ERROR:  value for domain js_int_array_2d violates check constraint "js_int_array
 SELECT ia2d FROM json_populate_record(NULL::jsrec, '{"ia2d": [[1, "2", 3], [null, 5, 6]]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia2d FROM json_populate_record(NULL::jsrec, '{"ia2d": [[1, "2", 3], [null, 5, 6]]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
          ia2d         
 ----------------------
  {{1,2,3},{NULL,5,6}}
@@ -2351,7 +2351,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [1, "2", null, 4]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [1, "2", null, 4]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
      ia3      
 --------------
  {1,2,NULL,4}
@@ -2360,7 +2360,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [[1, 2], [null, 4]]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [[1, 2], [null, 4]]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
        ia3        
 ------------------
  {{1,2},{NULL,4}}
@@ -2369,7 +2369,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [ [[], []], [[], []], [[], []] ]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [ [[], []], [[], []], [[], []] ]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  ia3 
 -----
  {}
@@ -2378,7 +2378,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [ [[1, 2]], [[3, 4]] ]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [ [[1, 2]], [[3, 4]] ]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
         ia3        
 -------------------
  {{{1,2}},{{3,4}}}
@@ -2387,7 +2387,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [ [[1, 2], [3, 4]], [[5, 6], [7, 8]] ]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ia3 FROM json_populate_record(NULL::jsrec, '{"ia3": [ [[1, 2], [3, 4]], [[5, 6], [7, 8]] ]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
               ia3              
 -------------------------------
  {{{1,2},{3,4}},{{5,6},{7,8}}}
@@ -2399,7 +2399,7 @@ DETAIL:  Multidimensional arrays must have sub-arrays with matching dimensions.
 SELECT ta FROM json_populate_record(NULL::jsrec, '{"ta": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ta FROM json_populate_record(NULL::jsrec, '{"ta": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  ta 
 ----
  
@@ -2411,7 +2411,7 @@ HINT:  See the value of key "ta".
 SELECT ta FROM json_populate_record(NULL::jsrec, '{"ta": [1, "2", null, 4]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ta FROM json_populate_record(NULL::jsrec, '{"ta": [1, "2", null, 4]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
       ta      
 --------------
  {1,2,NULL,4}
@@ -2423,7 +2423,7 @@ HINT:  See the array element [1] of key "ta".
 SELECT c FROM json_populate_record(NULL::jsrec, '{"c": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c FROM json_populate_record(NULL::jsrec, '{"c": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
  c 
 ---
  
@@ -2432,7 +2432,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
 SELECT c FROM json_populate_record(NULL::jsrec, '{"c": "aaa"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c FROM json_populate_record(NULL::jsrec, '{"c": "aaa"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
      c      
 ------------
  aaa       
@@ -2441,7 +2441,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
 SELECT c FROM json_populate_record(NULL::jsrec, '{"c": "aaaaaaaaaa"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c FROM json_populate_record(NULL::jsrec, '{"c": "aaaaaaaaaa"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=44)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=44)
      c      
 ------------
  aaaaaaaaaa
@@ -2452,7 +2452,7 @@ ERROR:  value too long for type character(10)
 SELECT ca FROM json_populate_record(NULL::jsrec, '{"ca": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ca FROM json_populate_record(NULL::jsrec, '{"ca": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  ca 
 ----
  
@@ -2464,7 +2464,7 @@ HINT:  See the value of key "ca".
 SELECT ca FROM json_populate_record(NULL::jsrec, '{"ca": [1, "2", null, 4]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT ca FROM json_populate_record(NULL::jsrec, '{"ca": [1, "2", null, 4]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                       ca                       
 -----------------------------------------------
  {"1         ","2         ",NULL,"4         "}
@@ -2478,7 +2478,7 @@ HINT:  See the array element [1] of key "ca".
 SELECT js FROM json_populate_record(NULL::jsrec, '{"js": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT js FROM json_populate_record(NULL::jsrec, '{"js": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  js 
 ----
  
@@ -2487,7 +2487,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT js FROM json_populate_record(NULL::jsrec, '{"js": true}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT js FROM json_populate_record(NULL::jsrec, '{"js": true}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
   js  
 ------
  true
@@ -2496,7 +2496,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT js FROM json_populate_record(NULL::jsrec, '{"js": 123.45}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT js FROM json_populate_record(NULL::jsrec, '{"js": 123.45}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
    js   
 --------
  123.45
@@ -2505,7 +2505,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT js FROM json_populate_record(NULL::jsrec, '{"js": "123.45"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT js FROM json_populate_record(NULL::jsrec, '{"js": "123.45"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
     js    
 ----------
  "123.45"
@@ -2514,7 +2514,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT js FROM json_populate_record(NULL::jsrec, '{"js": "abc"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT js FROM json_populate_record(NULL::jsrec, '{"js": "abc"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
   js   
 -------
  "abc"
@@ -2523,7 +2523,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT js FROM json_populate_record(NULL::jsrec, '{"js": [123, "123", null, {"key": "value"}]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT js FROM json_populate_record(NULL::jsrec, '{"js": [123, "123", null, {"key": "value"}]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                   js                  
 --------------------------------------
  [123, "123", null, {"key": "value"}]
@@ -2532,7 +2532,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT js FROM json_populate_record(NULL::jsrec, '{"js": {"a": "bbb", "b": null, "c": 123.45}}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT js FROM json_populate_record(NULL::jsrec, '{"js": {"a": "bbb", "b": null, "c": 123.45}}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                   js                  
 --------------------------------------
  {"a": "bbb", "b": null, "c": 123.45}
@@ -2541,7 +2541,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  jsb 
 -----
  
@@ -2550,7 +2550,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": true}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": true}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  jsb  
 ------
  true
@@ -2559,7 +2559,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": 123.45}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": 123.45}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
   jsb   
 --------
  123.45
@@ -2568,7 +2568,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": "123.45"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": "123.45"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
    jsb    
 ----------
  "123.45"
@@ -2577,7 +2577,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": "abc"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": "abc"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
   jsb  
 -------
  "abc"
@@ -2586,7 +2586,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": [123, "123", null, {"key": "value"}]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": [123, "123", null, {"key": "value"}]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                  jsb                  
 --------------------------------------
  [123, "123", null, {"key": "value"}]
@@ -2595,7 +2595,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": {"a": "bbb", "b": null, "c": 123.45}}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsb FROM json_populate_record(NULL::jsrec, '{"jsb": {"a": "bbb", "b": null, "c": 123.45}}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                  jsb                  
 --------------------------------------
  {"a": "bbb", "b": null, "c": 123.45}
@@ -2604,7 +2604,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsa FROM json_populate_record(NULL::jsrec, '{"jsa": null}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsa FROM json_populate_record(NULL::jsrec, '{"jsa": null}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
  jsa 
 -----
  
@@ -2616,7 +2616,7 @@ HINT:  See the value of key "jsa".
 SELECT jsa FROM json_populate_record(NULL::jsrec, '{"jsa": [1, "2", null, 4]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsa FROM json_populate_record(NULL::jsrec, '{"jsa": [1, "2", null, 4]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
         jsa         
 --------------------
  {1,"\"2\"",NULL,4}
@@ -2625,7 +2625,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT jsa FROM json_populate_record(NULL::jsrec, '{"jsa": ["aaa", null, [1, 2, "3", {}], { "k" : "v" }]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT jsa FROM json_populate_record(NULL::jsrec, '{"jsa": ["aaa", null, [1, 2, "3", {}], { "k" : "v" }]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                            jsa                            
 ----------------------------------------------------------
  {"\"aaa\"",NULL,"[1, 2, \"3\", {}]","{ \"k\" : \"v\" }"}
@@ -2638,7 +2638,7 @@ ERROR:  cannot call populate_composite on an array
 SELECT rec FROM json_populate_record(NULL::jsrec, '{"rec": {"a": "abc", "c": "01.02.2003", "x": 43.2}}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT rec FROM json_populate_record(NULL::jsrec, '{"rec": {"a": "abc", "c": "01.02.2003", "x": 43.2}}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                 rec                
 -----------------------------------
  (abc,,"Thu Jan 02 00:00:00 2003")
@@ -2647,7 +2647,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT rec FROM json_populate_record(NULL::jsrec, '{"rec": "(abc,42,01.02.2003)"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT rec FROM json_populate_record(NULL::jsrec, '{"rec": "(abc,42,01.02.2003)"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                  rec                 
 -------------------------------------
  (abc,42,"Thu Jan 02 00:00:00 2003")
@@ -2661,7 +2661,7 @@ ERROR:  cannot call populate_composite on a scalar
 SELECT reca FROM json_populate_record(NULL::jsrec, '{"reca": [{"a": "abc", "b": 456}, null, {"c": "01.02.2003", "x": 43.2}]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reca FROM json_populate_record(NULL::jsrec, '{"reca": [{"a": "abc", "b": 456}, null, {"c": "01.02.2003", "x": 43.2}]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                           reca                          
 --------------------------------------------------------
  {"(abc,456,)",NULL,"(,,\"Thu Jan 02 00:00:00 2003\")"}
@@ -2670,7 +2670,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT reca FROM json_populate_record(NULL::jsrec, '{"reca": ["(abc,42,01.02.2003)"]}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reca FROM json_populate_record(NULL::jsrec, '{"reca": ["(abc,42,01.02.2003)"]}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                    reca                    
 -------------------------------------------
  {"(abc,42,\"Thu Jan 02 00:00:00 2003\")"}
@@ -2679,7 +2679,7 @@ Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
 SELECT reca FROM json_populate_record(NULL::jsrec, '{"reca": "{\"(abc,42,01.02.2003)\"}"}') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT reca FROM json_populate_record(NULL::jsrec, '{"reca": "{\"(abc,42,01.02.2003)\"}"}') q;
-Function Scan on json_populate_record q  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                    reca                    
 -------------------------------------------
  {"(abc,42,\"Thu Jan 02 00:00:00 2003\")"}
@@ -2696,7 +2696,7 @@ Query Text: SELECT rec FROM json_populate_record(
 		row('x',3,'2012-12-31 15:30:56')::jpop,NULL)::jsrec,
 	'{"rec": {"a": "abc", "c": "01.02.2003", "x": 43.2}}'
 ) q;
-Function Scan on json_populate_record q  (cost=0.01..0.02 rows=1 width=32)
+Function Scan on json_populate_record q  (cost=N.NN..N.NN rows=1 width=32)
                 rec                 
 ------------------------------------
  (abc,3,"Thu Jan 02 00:00:00 2003")
@@ -2709,7 +2709,7 @@ HINT:  Provide a non-null record argument, or call the function in the FROM clau
 SELECT json_populate_record(row(1,2), '{"f1": 0, "f2": 1}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_populate_record(row(1,2), '{"f1": 0, "f2": 1}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_populate_record 
 ----------------------
  (0,1)
@@ -2720,7 +2720,7 @@ SELECT * FROM
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM
   json_populate_record(null::record, '{"x": 776}') AS (x int, y int);
-Function Scan on json_populate_record  (cost=0.00..0.01 rows=1 width=8)
+Function Scan on json_populate_record  (cost=N.NN..N.NN rows=1 width=8)
   x  | y 
 -----+---
  776 |  
@@ -2730,7 +2730,7 @@ Function Scan on json_populate_record  (cost=0.00..0.01 rows=1 width=8)
 SELECT json_populate_record(null::j_ordered_pair, '{"x": 0, "y": 1}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_populate_record(null::j_ordered_pair, '{"x": 0, "y": 1}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_populate_record 
 ----------------------
  (0,1)
@@ -2739,7 +2739,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_populate_record(row(1,2)::j_ordered_pair, '{"x": 0}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_populate_record(row(1,2)::j_ordered_pair, '{"x": 0}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_populate_record 
 ----------------------
  (0,2)
@@ -2751,7 +2751,7 @@ ERROR:  value for domain j_ordered_pair violates check constraint "j_ordered_pai
 select * from json_populate_recordset(null::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(null::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
    a    | b |            c             
 --------+---+--------------------------
  blurfl |   | 
@@ -2761,7 +2761,7 @@ Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
 select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
    a    | b  |            c             
 --------+----+--------------------------
  blurfl | 99 | 
@@ -2771,7 +2771,7 @@ Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
 select * from json_populate_recordset(null::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(null::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
    a    | b |            c             
 --------+---+--------------------------
  blurfl |   | 
@@ -2781,7 +2781,7 @@ Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
 select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
    a    | b  |            c             
 --------+----+--------------------------
  blurfl | 99 | 
@@ -2791,7 +2791,7 @@ Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
 select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":[100,200,300],"x":43.2},{"a":{"z":true},"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":[100,200,300],"x":43.2},{"a":{"z":true},"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
        a       | b  |            c             
 ---------------+----+--------------------------
  [100,200,300] | 99 | 
@@ -2804,7 +2804,7 @@ create type jpop2 as (a int, b json, c int, d int);
 select * from json_populate_recordset(null::jpop2, '[{"a":2,"c":3,"b":{"z":4},"d":6}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(null::jpop2, '[{"a":2,"c":3,"b":{"z":4},"d":6}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
  a |    b    | c | d 
 ---+---------+---+---
  2 | {"z":4} | 3 | 6
@@ -2813,7 +2813,7 @@ Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
 select * from json_populate_recordset(null::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(null::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
    a    | b |            c             
 --------+---+--------------------------
  blurfl |   | 
@@ -2823,7 +2823,7 @@ Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
 select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":"blurfl","x":43.2},{"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
    a    | b  |            c             
 --------+----+--------------------------
  blurfl | 99 | 
@@ -2833,7 +2833,7 @@ Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
 select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":[100,200,300],"x":43.2},{"a":{"z":true},"b":3,"c":"2012-01-20 10:42:53"}]') q;
 INFO:  duration: N ms  plan:
 Query Text: select * from json_populate_recordset(row('def',99,null)::jpop,'[{"a":[100,200,300],"x":43.2},{"a":{"z":true},"b":3,"c":"2012-01-20 10:42:53"}]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
        a       | b  |            c             
 ---------------+----+--------------------------
  [100,200,300] | 99 | 
@@ -2847,8 +2847,8 @@ HINT:  Provide a non-null record argument, or call the function in the FROM clau
 SELECT json_populate_recordset(row(1,2), '[{"f1": 0, "f2": 1}]');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_populate_recordset(row(1,2), '[{"f1": 0, "f2": 1}]');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  json_populate_recordset 
 -------------------------
  (0,1)
@@ -2859,8 +2859,8 @@ FROM (VALUES (1),(2)) v(i);
 INFO:  duration: N ms  plan:
 Query Text: SELECT i, json_populate_recordset(row(i,50), '[{"f1":"42"},{"f2":"43"}]')
 FROM (VALUES (1),(2)) v(i);
-ProjectSet  (cost=0.00..1.04 rows=200 width=36)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.03 rows=2 width=4)
+ProjectSet  (cost=N.NN..N.NN rows=200 width=36)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=2 width=4)
  i | json_populate_recordset 
 ---+-------------------------
  1 | (42,50)
@@ -2874,7 +2874,7 @@ SELECT * FROM
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM
   json_populate_recordset(null::record, '[{"x": 776}]') AS (x int, y int);
-Function Scan on json_populate_recordset  (cost=0.00..1.00 rows=100 width=8)
+Function Scan on json_populate_recordset  (cost=N.NN..N.NN rows=100 width=8)
   x  | y 
 -----+---
  776 |  
@@ -2888,8 +2888,8 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT i,
   json_populate_recordset(r, '[{"f1":"10000","f2":"20000","f3":"30000"}]')
 FROM (VALUES (1, row(0,0)), (2, row(0,0,0)), (3, row(0,0))) v(i, r);
-ProjectSet  (cost=0.00..1.56 rows=300 width=36)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.04 rows=3 width=36)
+ProjectSet  (cost=N.NN..N.NN rows=300 width=36)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=3 width=36)
  i | json_populate_recordset 
 ---+-------------------------
  1 | (10000,20000)
@@ -2904,8 +2904,8 @@ HINT:  Provide a non-null record argument, or call the function in the FROM clau
 SELECT json_populate_recordset(row(1,2), '[]');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_populate_recordset(row(1,2), '[]');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  json_populate_recordset 
 -------------------------
 (0 rows)
@@ -2913,7 +2913,7 @@ ProjectSet  (cost=0.00..0.52 rows=100 width=32)
 SELECT * FROM json_populate_recordset(NULL::jpop,'[]') q;
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM json_populate_recordset(NULL::jpop,'[]') q;
-Function Scan on json_populate_recordset q  (cost=0.00..1.00 rows=100 width=44)
+Function Scan on json_populate_recordset q  (cost=N.NN..N.NN rows=100 width=44)
  a | b | c 
 ---+---+---
 (0 rows)
@@ -2923,7 +2923,7 @@ SELECT * FROM
 INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM
   json_populate_recordset(null::record, '[]') AS (x int, y int);
-Function Scan on json_populate_recordset  (cost=0.00..1.00 rows=100 width=8)
+Function Scan on json_populate_recordset  (cost=N.NN..N.NN rows=100 width=8)
  x | y 
 ---+---
 (0 rows)
@@ -2932,8 +2932,8 @@ Function Scan on json_populate_recordset  (cost=0.00..1.00 rows=100 width=8)
 SELECT json_populate_recordset(null::j_ordered_pair, '[{"x": 0, "y": 1}]');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_populate_recordset(null::j_ordered_pair, '[{"x": 0, "y": 1}]');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  json_populate_recordset 
 -------------------------
  (0,1)
@@ -2942,8 +2942,8 @@ ProjectSet  (cost=0.00..0.52 rows=100 width=32)
 SELECT json_populate_recordset(row(1,2)::j_ordered_pair, '[{"x": 0}, {"y": 3}]');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_populate_recordset(row(1,2)::j_ordered_pair, '[{"x": 0}, {"y": 3}]');
-ProjectSet  (cost=0.00..0.52 rows=100 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+ProjectSet  (cost=N.NN..N.NN rows=100 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  json_populate_recordset 
 -------------------------
  (0,2)
@@ -2982,12 +2982,12 @@ SELECT '{
 	"reca": [{"a": "abc", "b": 456}, null, {"c": "01.02.2003", "x": 43.2}]
 }'::json
 FROM generate_series(1, 3);
-Insert on jspoptest  (cost=0.00..0.03 rows=0 width=0)
-  ->  Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=32)
+Insert on jspoptest  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Function Scan on generate_series  (cost=N.NN..N.NN rows=3 width=32)
 SELECT (json_populate_record(NULL::jsrec, js)).* FROM jspoptest;
 INFO:  duration: N ms  plan:
 Query Text: SELECT (json_populate_record(NULL::jsrec, js)).* FROM jspoptest;
-Seq Scan on jspoptest  (cost=0.00..81.40 rows=1360 width=504)
+Seq Scan on jspoptest  (cost=N.NN..NN.NN rows=1360 width=504)
  i | ia | ia1 | ia2 | ia3 | ia1d | ia2d | t | ta | c | ca | ts | js | jsb |        jsa         |                rec                |                          reca                          
 ---+----+-----+-----+-----+------+------+---+----+---+----+----+----+-----+--------------------+-----------------------------------+--------------------------------------------------------
    |    |     |     |     |      |      |   |    |   |    |    |    |     | {1,"\"2\"",NULL,4} | (abc,,"Thu Jan 02 00:00:00 2003") | {"(abc,456,)",NULL,"(,,\"Thu Jan 02 00:00:00 2003\")"}
@@ -3030,7 +3030,7 @@ Query Text: select value, json_typeof(value)
                (json '{}'),
                (NULL::json))
       as data(value);
-Values Scan on "*VALUES*"  (cost=0.00..0.17 rows=11 width=64)
+Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=11 width=64)
         value         | json_typeof 
 ----------------------+-------------
  123.4                | number
@@ -3050,7 +3050,7 @@ Values Scan on "*VALUES*"  (cost=0.00..0.17 rows=11 width=64)
 SELECT json_build_array('a',1,'b',1.2,'c',true,'d',null,'e',json '{"x": 3, "y": [1,2,3]}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array('a',1,'b',1.2,'c',true,'d',null,'e',json '{"x": 3, "y": [1,2,3]}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                            json_build_array                            
 -----------------------------------------------------------------------
  ["a", 1, "b", 1.2, "c", true, "d", null, "e", {"x": 3, "y": [1,2,3]}]
@@ -3059,7 +3059,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array('a', NULL); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array('a', NULL);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_array 
 ------------------
  ["a", null]
@@ -3068,7 +3068,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array(VARIADIC NULL::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array(VARIADIC NULL::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_array 
 ------------------
  
@@ -3077,7 +3077,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array(VARIADIC '{}'::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array(VARIADIC '{}'::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_array 
 ------------------
  []
@@ -3086,7 +3086,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array(VARIADIC '{a,b,c}'::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array(VARIADIC '{a,b,c}'::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_array 
 ------------------
  ["a", "b", "c"]
@@ -3095,7 +3095,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array(VARIADIC ARRAY['a', NULL]::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array(VARIADIC ARRAY['a', NULL]::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_array 
 ------------------
  ["a", null]
@@ -3104,7 +3104,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array(VARIADIC '{1,2,3,4}'::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array(VARIADIC '{1,2,3,4}'::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    json_build_array   
 ----------------------
  ["1", "2", "3", "4"]
@@ -3113,7 +3113,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array(VARIADIC '{1,2,3,4}'::int[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array(VARIADIC '{1,2,3,4}'::int[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_array 
 ------------------
  [1, 2, 3, 4]
@@ -3122,7 +3122,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array(VARIADIC '{{1,4},{2,5},{3,6}}'::int[][]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array(VARIADIC '{{1,4},{2,5},{3,6}}'::int[][]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   json_build_array  
 --------------------
  [1, 4, 2, 5, 3, 6]
@@ -3131,7 +3131,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_object('a',1,'b',1.2,'c',true,'d',null,'e',json '{"x": 3, "y": [1,2,3]}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object('a',1,'b',1.2,'c',true,'d',null,'e',json '{"x": 3, "y": [1,2,3]}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                              json_build_object                              
 ----------------------------------------------------------------------------
  {"a" : 1, "b" : 1.2, "c" : true, "d" : null, "e" : {"x": 3, "y": [1,2,3]}}
@@ -3146,9 +3146,9 @@ Query Text: SELECT json_build_object(
        'a', json_build_object('b',false,'c',99),
        'd', json_build_object('e',array[9,8,7]::int[],
            'f', (select row_to_json(r) from ( select relkind, oid::regclass as name from pg_class where relname = 'pg_class') r)));
-Result  (cost=8.30..8.32 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   InitPlan expr_1
-    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.30 rows=1 width=32)
+    ->  Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=32)
           Index Cond: (relname = 'pg_class'::name)
                                         json_build_object                                        
 -------------------------------------------------------------------------------------------------
@@ -3168,7 +3168,7 @@ ERROR:  null value not allowed for object key
 SELECT json_build_object('a', NULL); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object('a', NULL);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_object 
 -------------------
  {"a" : null}
@@ -3177,7 +3177,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_object(VARIADIC NULL::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object(VARIADIC NULL::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_object 
 -------------------
  
@@ -3186,7 +3186,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_object(VARIADIC '{}'::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object(VARIADIC '{}'::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_object 
 -------------------
  {}
@@ -3198,7 +3198,7 @@ HINT:  The arguments of json_build_object() must consist of alternating keys and
 SELECT json_build_object(VARIADIC ARRAY['a', NULL]::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object(VARIADIC ARRAY['a', NULL]::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_object 
 -------------------
  {"a" : null}
@@ -3209,7 +3209,7 @@ ERROR:  null value not allowed for object key
 SELECT json_build_object(VARIADIC '{1,2,3,4}'::text[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object(VARIADIC '{1,2,3,4}'::text[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    json_build_object    
 ------------------------
  {"1" : "2", "3" : "4"}
@@ -3218,7 +3218,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_object(VARIADIC '{1,2,3,4}'::int[]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object(VARIADIC '{1,2,3,4}'::int[]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_object  
 --------------------
  {"1" : 2, "3" : 4}
@@ -3227,7 +3227,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_object(VARIADIC '{{1,4},{2,5},{3,6}}'::int[][]); -- ok
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object(VARIADIC '{{1,4},{2,5},{3,6}}'::int[][]);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       json_build_object      
 -----------------------------
  {"1" : 4, "2" : 5, "3" : 6}
@@ -3237,7 +3237,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_array();
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_array();
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_array 
 ------------------
  []
@@ -3246,7 +3246,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_object();
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object();
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_object 
 -------------------
  {}
@@ -3256,7 +3256,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_build_object(1,2);
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object(1,2);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_build_object 
 -------------------
  {"1" : 2}
@@ -3275,8 +3275,8 @@ ERROR:  key value must be scalar, not array, composite, or json
 SELECT json_object_agg(1, NULL::json);
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object_agg(1, NULL::json);
-Aggregate  (cost=0.02..0.03 rows=1 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  json_object_agg 
 -----------------
  { "1" : null }
@@ -3289,11 +3289,11 @@ SELECT json_object_agg_unique(i, null) OVER (ORDER BY i)
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object_agg_unique(i, null) OVER (ORDER BY i)
   FROM generate_series(1, 10) g(i);
-WindowAgg  (cost=0.29..0.44 rows=10 width=36)
+WindowAgg  (cost=N.NN..N.NN rows=10 width=36)
   Window: w1 AS (ORDER BY i)
-  ->  Sort  (cost=0.27..0.29 rows=10 width=4)
+  ->  Sort  (cost=N.NN..N.NN rows=10 width=4)
         Sort Key: i
-        ->  Function Scan on generate_series g  (cost=0.00..0.10 rows=10 width=4)
+        ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=10 width=4)
                                                    json_object_agg_unique                                                    
 -----------------------------------------------------------------------------------------------------------------------------
  { "1" : null }
@@ -3313,11 +3313,11 @@ SELECT json_object_agg_unique_strict(i, null) OVER (ORDER BY i)
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object_agg_unique_strict(i, null) OVER (ORDER BY i)
   FROM generate_series(1, 10) g(i);
-WindowAgg  (cost=0.29..0.44 rows=10 width=36)
+WindowAgg  (cost=N.NN..N.NN rows=10 width=36)
   Window: w1 AS (ORDER BY i)
-  ->  Sort  (cost=0.27..0.29 rows=10 width=4)
+  ->  Sort  (cost=N.NN..N.NN rows=10 width=4)
         Sort Key: i
-        ->  Function Scan on generate_series g  (cost=0.00..0.10 rows=10 width=4)
+        ->  Function Scan on generate_series g  (cost=N.NN..N.NN rows=10 width=4)
  json_object_agg_unique_strict 
 -------------------------------
  {  }
@@ -3340,25 +3340,25 @@ CREATE TEMP TABLE foo (serial_num int, name text, type text);
 INSERT INTO foo VALUES (847001,'t15','GE1043');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (847001,'t15','GE1043');
-Insert on foo  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+Insert on foo  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=68)
 INSERT INTO foo VALUES (847002,'t16','GE1043');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (847002,'t16','GE1043');
-Insert on foo  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+Insert on foo  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=68)
 INSERT INTO foo VALUES (847003,'sub-alpha','GESS90');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (847003,'sub-alpha','GESS90');
-Insert on foo  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+Insert on foo  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=68)
 SELECT json_build_object('turbines',json_object_agg(serial_num,json_build_object('name',name,'type',type)))
 FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_build_object('turbines',json_object_agg(serial_num,json_build_object('name',name,'type',type)))
 FROM foo;
-Aggregate  (cost=22.75..22.77 rows=1 width=32)
-  ->  Seq Scan on foo  (cost=0.00..18.50 rows=850 width=68)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=850 width=68)
                                                                             json_build_object                                                                            
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  {"turbines" : { "847001" : {"name" : "t15", "type" : "GE1043"}, "847002" : {"name" : "t16", "type" : "GE1043"}, "847003" : {"name" : "sub-alpha", "type" : "GESS90"} }}
@@ -3367,8 +3367,8 @@ Aggregate  (cost=22.75..22.77 rows=1 width=32)
 SELECT json_object_agg(name, type) FROM foo;
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object_agg(name, type) FROM foo;
-Aggregate  (cost=20.63..20.64 rows=1 width=32)
-  ->  Seq Scan on foo  (cost=0.00..18.50 rows=850 width=64)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=32)
+  ->  Seq Scan on foo  (cost=N.NN..NN.NN rows=850 width=64)
                         json_object_agg                         
 ----------------------------------------------------------------
  { "t15" : "GE1043", "t16" : "GE1043", "sub-alpha" : "GESS90" }
@@ -3377,8 +3377,8 @@ Aggregate  (cost=20.63..20.64 rows=1 width=32)
 INSERT INTO foo VALUES (999999, NULL, 'bar');
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO foo VALUES (999999, NULL, 'bar');
-Insert on foo  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=68)
+Insert on foo  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=68)
 SELECT json_object_agg(name, type) FROM foo;
 ERROR:  null value not allowed for object key
 -- the final function runs once per row, but later pairs must still win
@@ -3387,11 +3387,11 @@ SELECT g, json_object_agg(k, v) OVER (ORDER BY g)
 INFO:  duration: N ms  plan:
 Query Text: SELECT g, json_object_agg(k, v) OVER (ORDER BY g)
   FROM (VALUES (1,'a',1),(1,'a',2),(1,'a',3),(1,'b',5),(2,'b',6),(3,'a',7)) t(g,k,v);
-WindowAgg  (cost=0.17..0.26 rows=6 width=36)
+WindowAgg  (cost=N.NN..N.NN rows=6 width=36)
   Window: w1 AS (ORDER BY "*VALUES*".column1)
-  ->  Sort  (cost=0.15..0.17 rows=6 width=40)
+  ->  Sort  (cost=N.NN..N.NN rows=6 width=40)
         Sort Key: "*VALUES*".column1
-        ->  Values Scan on "*VALUES*"  (cost=0.00..0.08 rows=6 width=40)
+        ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=6 width=40)
  g |                     json_object_agg                      
 ---+----------------------------------------------------------
  1 | { "a" : 1, "a" : 2, "a" : 3, "b" : 5 }
@@ -3406,8 +3406,8 @@ WindowAgg  (cost=0.17..0.26 rows=6 width=36)
 SELECT json_object_agg(DISTINCT 'a', 'abc');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object_agg(DISTINCT 'a', 'abc');
-Aggregate  (cost=0.02..0.03 rows=1 width=32)
-  ->  Result  (cost=0.00..0.01 rows=1 width=0)
+Aggregate  (cost=N.NN..N.NN rows=1 width=32)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=0)
  json_object_agg 
 -----------------
  { "a" : "abc" }
@@ -3418,7 +3418,7 @@ Aggregate  (cost=0.02..0.03 rows=1 width=32)
 SELECT json_object('{}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object('{}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_object 
 -------------
  {}
@@ -3428,7 +3428,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_object('{}', '{}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object('{}', '{}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_object 
 -------------
  {}
@@ -3438,7 +3438,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_object('{a,1,b,2,3,NULL,"d e f","a b c"}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object('{a,1,b,2,3,NULL,"d e f","a b c"}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                       json_object                      
 -------------------------------------------------------
  {"a" : "1", "b" : "2", "3" : null, "d e f" : "a b c"}
@@ -3448,7 +3448,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT json_object('{{a,1},{b,2},{3,NULL},{"d e f","a b c"}}');
 INFO:  duration: N ms  plan:
 Query Text: SELECT json_object('{{a,1},{b,2},{3,NULL},{"d e f","a b c"}}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                       json_object                      
 -------------------------------------------------------
  {"a" : "1", "b" : "2", "3" : null, "d e f" : "a b c"}
@@ -3470,7 +3470,7 @@ ERROR:  wrong number of array subscripts
 select json_object('{a,b,c,"d e f"}','{1,2,3,"a b c"}');
 INFO:  duration: N ms  plan:
 Query Text: select json_object('{a,b,c,"d e f"}','{1,2,3,"a b c"}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                      json_object                      
 ------------------------------------------------------
  {"a" : "1", "b" : "2", "c" : "3", "d e f" : "a b c"}
@@ -3491,7 +3491,7 @@ ERROR:  null value not allowed for object key
 select json_object('{a,b,"","d e f"}','{1,2,3,"a b c"}');
 INFO:  duration: N ms  plan:
 Query Text: select json_object('{a,b,"","d e f"}','{1,2,3,"a b c"}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                      json_object                     
 -----------------------------------------------------
  {"a" : "1", "b" : "2", "" : "3", "d e f" : "a b c"}
@@ -3506,7 +3506,7 @@ select * from json_to_record('{"a":1,"b":"foo","c":"bar"}')
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"a":1,"b":"foo","c":"bar"}')
     as x(a int, b text, d text);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=68)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=68)
  a |  b  | d 
 ---+-----+---
  1 | foo | 
@@ -3517,7 +3517,7 @@ select * from json_to_recordset('[{"a":1,"b":"foo","d":false},{"a":2,"b":"bar","
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_recordset('[{"a":1,"b":"foo","d":false},{"a":2,"b":"bar","c":true}]')
     as x(a int, b text, c boolean);
-Function Scan on json_to_recordset x  (cost=0.00..1.00 rows=100 width=37)
+Function Scan on json_to_recordset x  (cost=N.NN..N.NN rows=100 width=37)
  a |  b  | c 
 ---+-----+---
  1 | foo | 
@@ -3529,7 +3529,7 @@ select * from json_to_recordset('[{"a":1,"b":{"d":"foo"},"c":true},{"a":2,"c":fa
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_recordset('[{"a":1,"b":{"d":"foo"},"c":true},{"a":2,"c":false,"b":{"d":"bar"}}]')
     as x(a int, b json, c boolean);
-Function Scan on json_to_recordset x  (cost=0.00..1.00 rows=100 width=37)
+Function Scan on json_to_recordset x  (cost=N.NN..N.NN rows=100 width=37)
  a |      b      | c 
 ---+-------------+---
  1 | {"d":"foo"} | t
@@ -3543,7 +3543,7 @@ INFO:  duration: N ms  plan:
 Query Text: select *, c is null as c_is_null
 from json_to_record('{"a":1, "b":{"c":16, "d":2}, "x":8, "ca": ["1 2", 3], "ia": [[1,2],[3,4]], "r": {"a": "aaa", "b": 123}}'::json)
     as t(a int, b json, c text, x int, ca char(5)[], ia int[][], r jpop);
-Function Scan on json_to_record t  (cost=0.00..0.01 rows=1 width=169)
+Function Scan on json_to_record t  (cost=N.NN..N.NN rows=1 width=169)
  a |        b        | c | x |        ca         |      ia       |     r      | c_is_null 
 ---+-----------------+---+---+-------------------+---------------+------------+-----------
  1 | {"c":16, "d":2} |   | 8 | {"1 2  ","3    "} | {{1,2},{3,4}} | (aaa,123,) | t
@@ -3556,7 +3556,7 @@ INFO:  duration: N ms  plan:
 Query Text: select *, c is null as c_is_null
 from json_to_recordset('[{"a":1, "b":{"c":16, "d":2}, "x":8}]'::json)
     as t(a int, b json, c text, x int);
-Function Scan on json_to_recordset t  (cost=0.00..1.00 rows=100 width=73)
+Function Scan on json_to_recordset t  (cost=N.NN..N.NN rows=100 width=73)
  a |        b        | c | x | c_is_null 
 ---+-----------------+---+---+-----------
  1 | {"c":16, "d":2} |   | 8 | t
@@ -3565,7 +3565,7 @@ Function Scan on json_to_recordset t  (cost=0.00..1.00 rows=100 width=73)
 select * from json_to_record('{"ia": null}') as x(ia _int4);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"ia": null}') as x(ia _int4);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
  ia 
 ----
  
@@ -3577,7 +3577,7 @@ HINT:  See the value of key "ia".
 select * from json_to_record('{"ia": [1, "2", null, 4]}') as x(ia _int4);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"ia": [1, "2", null, 4]}') as x(ia _int4);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
       ia      
 --------------
  {1,2,NULL,4}
@@ -3586,7 +3586,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"ia": [[1, 2], [3, 4]]}') as x(ia _int4);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"ia": [[1, 2], [3, 4]]}') as x(ia _int4);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
       ia       
 ---------------
  {{1,2},{3,4}}
@@ -3601,7 +3601,7 @@ DETAIL:  Multidimensional arrays must have sub-arrays with matching dimensions.
 select * from json_to_record('{"ia2": [1, 2, 3]}') as x(ia2 int[][]);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"ia2": [1, 2, 3]}') as x(ia2 int[][]);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
    ia2   
 ---------
  {1,2,3}
@@ -3610,7 +3610,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"ia2": [[1, 2], [3, 4]]}') as x(ia2 int4[][]);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"ia2": [[1, 2], [3, 4]]}') as x(ia2 int4[][]);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
       ia2      
 ---------------
  {{1,2},{3,4}}
@@ -3619,7 +3619,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"ia2": [[[1], [2], [3]]]}') as x(ia2 int4[][]);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"ia2": [[[1], [2], [3]]]}') as x(ia2 int4[][]);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
        ia2       
 -----------------
  {{{1},{2},{3}}}
@@ -3628,7 +3628,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"out": {"key": 1}}') as x(out json);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"out": {"key": 1}}') as x(out json);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
     out     
 ------------
  {"key": 1}
@@ -3637,7 +3637,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"out": [{"key": 1}]}') as x(out json);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"out": [{"key": 1}]}') as x(out json);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
      out      
 --------------
  [{"key": 1}]
@@ -3646,7 +3646,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"out": "{\"key\": 1}"}') as x(out json);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"out": "{\"key\": 1}"}') as x(out json);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
       out       
 ----------------
  "{\"key\": 1}"
@@ -3655,7 +3655,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"out": {"key": 1}}') as x(out jsonb);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"out": {"key": 1}}') as x(out jsonb);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
     out     
 ------------
  {"key": 1}
@@ -3664,7 +3664,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"out": [{"key": 1}]}') as x(out jsonb);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"out": [{"key": 1}]}') as x(out jsonb);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
      out      
 --------------
  [{"key": 1}]
@@ -3673,7 +3673,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select * from json_to_record('{"out": "{\"key\": 1}"}') as x(out jsonb);
 INFO:  duration: N ms  plan:
 Query Text: select * from json_to_record('{"out": "{\"key\": 1}"}') as x(out jsonb);
-Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
+Function Scan on json_to_record x  (cost=N.NN..N.NN rows=1 width=32)
       out       
 ----------------
  "{\"key\": 1}"
@@ -3683,7 +3683,7 @@ Function Scan on json_to_record x  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls(null);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls(null);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  
@@ -3692,7 +3692,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('1');
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('1');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  1
@@ -3701,7 +3701,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('"a string"');
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('"a string"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  "a string"
@@ -3710,7 +3710,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('null');
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('null');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  null
@@ -3719,7 +3719,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('[1,2,null,3,4]');
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('[1,2,null,3,4]');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  [1,2,null,3,4]
@@ -3728,7 +3728,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('{"a":1,"b":null,"c":[2,null,3],"d":{"e":4,"f":null}}');
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('{"a":1,"b":null,"c":[2,null,3],"d":{"e":4,"f":null}}');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
           json_strip_nulls          
 ------------------------------------
  {"a":1,"c":[2,null,3],"d":{"e":4}}
@@ -3737,7 +3737,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('[1,{"a":1,"b":null,"c":2},3]');
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('[1,{"a":1,"b":null,"c":2},3]');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   json_strip_nulls   
 ---------------------
  [1,{"a":1,"c":2},3]
@@ -3747,7 +3747,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('{"a": {"b": null, "c": null}, "d": {} }');
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('{"a": {"b": null, "c": null}, "d": {} }');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  {"a":{},"d":{}}
@@ -3757,7 +3757,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls(null, true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls(null, true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  
@@ -3766,7 +3766,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('1', true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('1', true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  1
@@ -3775,7 +3775,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('"a string"', true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('"a string"', true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  "a string"
@@ -3784,7 +3784,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('null', true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('null', true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  null
@@ -3793,7 +3793,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('[1,2,null,3,4]', true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('[1,2,null,3,4]', true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  [1,2,3,4]
@@ -3802,7 +3802,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('{"a":1,"b":null,"c":[2,null,3],"d":{"e":4,"f":null}}', true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('{"a":1,"b":null,"c":[2,null,3],"d":{"e":4,"f":null}}', true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
        json_strip_nulls        
 -------------------------------
  {"a":1,"c":[2,3],"d":{"e":4}}
@@ -3811,7 +3811,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('[1,{"a":1,"b":null,"c":2},3]', true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('[1,{"a":1,"b":null,"c":2},3]', true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   json_strip_nulls   
 ---------------------
  [1,{"a":1,"c":2},3]
@@ -3821,7 +3821,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_strip_nulls('{"a": {"b": null, "c": null}, "d": {} }', true);
 INFO:  duration: N ms  plan:
 Query Text: select json_strip_nulls('{"a": {"b": null, "c": null}, "d": {} }', true);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_strip_nulls 
 ------------------
  {"a":{},"d":{}}
@@ -3831,7 +3831,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_tsvector('{"a": "aaa bbb ddd ccc", "b": ["eee fff ggg"], "c": {"d": "hhh iii"}}'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('{"a": "aaa bbb ddd ccc", "b": ["eee fff ggg"], "c": {"d": "hhh iii"}}'::json);
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                 to_tsvector                                
 ---------------------------------------------------------------------------
  'aaa':1 'bbb':2 'ccc':4 'ddd':3 'eee':6 'fff':7 'ggg':8 'hhh':10 'iii':11
@@ -3841,7 +3841,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select to_tsvector('simple', '{"a": "aaa bbb ddd ccc", "b": ["eee fff ggg"], "c": {"d": "hhh iii"}}'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('simple', '{"a": "aaa bbb ddd ccc", "b": ["eee fff ggg"], "c": {"d": "hhh iii"}}'::json);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                 to_tsvector                                
 ---------------------------------------------------------------------------
  'aaa':1 'bbb':2 'ccc':4 'ddd':3 'eee':6 'fff':7 'ggg':8 'hhh':10 'iii':11
@@ -3851,7 +3851,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_tsvector('english', '{"a": "aaa in bbb ddd ccc", "b": ["the eee fff ggg"], "c": {"d": "hhh. iii"}}'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('english', '{"a": "aaa in bbb ddd ccc", "b": ["the eee fff ggg"], "c": {"d": "hhh. iii"}}'::json);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                 to_tsvector                                 
 ----------------------------------------------------------------------------
  'aaa':1 'bbb':3 'ccc':5 'ddd':4 'eee':8 'fff':9 'ggg':10 'hhh':12 'iii':13
@@ -3861,7 +3861,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_tsvector('english', '{"a": "aaa in bbb ddd ccc", "b": 123, "c": 456}'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('english', '{"a": "aaa in bbb ddd ccc", "b": 123, "c": 456}'::json);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
            to_tsvector           
 ---------------------------------
  'aaa':1 'bbb':3 'ccc':5 'ddd':4
@@ -3871,7 +3871,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"all"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"all"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                     json_to_tsvector                                    
 ----------------------------------------------------------------------------------------
  '123':8 '456':12 'aaa':2 'b':6 'bbb':4 'c':10 'd':14 'f':18 'fals':20 'g':22 'true':16
@@ -3880,7 +3880,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"key"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"key"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         json_to_tsvector        
 --------------------------------
  'b':2 'c':4 'd':6 'f':8 'g':10
@@ -3889,7 +3889,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"string"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"string"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  'aaa':1 'bbb':3
@@ -3898,7 +3898,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"numeric"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"numeric"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  '123':1 '456':3
@@ -3907,7 +3907,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"boolean"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"boolean"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector  
 -------------------
  'fals':3 'true':1
@@ -3916,7 +3916,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '["string", "numeric"]');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '["string", "numeric"]');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         json_to_tsvector         
 ---------------------------------
  '123':5 '456':7 'aaa':1 'bbb':3
@@ -3925,7 +3925,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"all"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"all"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                     json_to_tsvector                                    
 ----------------------------------------------------------------------------------------
  '123':8 '456':12 'aaa':2 'b':6 'bbb':4 'c':10 'd':14 'f':18 'fals':20 'g':22 'true':16
@@ -3934,7 +3934,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"key"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"key"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         json_to_tsvector        
 --------------------------------
  'b':2 'c':4 'd':6 'f':8 'g':10
@@ -3943,7 +3943,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"string"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"string"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  'aaa':1 'bbb':3
@@ -3952,7 +3952,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"numeric"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"numeric"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  '123':1 '456':3
@@ -3961,7 +3961,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"boolean"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '"boolean"');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector  
 -------------------
  'fals':3 'true':1
@@ -3970,7 +3970,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '["string", "numeric"]');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '["string", "numeric"]');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         json_to_tsvector         
 ---------------------------------
  '123':5 '456':7 'aaa':1 'bbb':3
@@ -3980,7 +3980,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select to_tsvector('""'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('""'::json);
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  to_tsvector 
 -------------
  
@@ -3989,7 +3989,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select to_tsvector('{}'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('{}'::json);
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  to_tsvector 
 -------------
  
@@ -3998,7 +3998,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select to_tsvector('[]'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('[]'::json);
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  to_tsvector 
 -------------
  
@@ -4007,7 +4007,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select to_tsvector('null'::json);
 INFO:  duration: N ms  plan:
 Query Text: select to_tsvector('null'::json);
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  to_tsvector 
 -------------
  
@@ -4017,7 +4017,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select json_to_tsvector('""'::json, '"all"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('""'::json, '"all"');
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  
@@ -4026,7 +4026,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select json_to_tsvector('{}'::json, '"all"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('{}'::json, '"all"');
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  
@@ -4035,7 +4035,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select json_to_tsvector('[]'::json, '"all"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('[]'::json, '"all"');
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  
@@ -4044,7 +4044,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select json_to_tsvector('null'::json, '"all"');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('null'::json, '"all"');
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  
@@ -4059,7 +4059,7 @@ DETAIL:  Flags argument must be a string or array of strings.
 select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '[]');
 INFO:  duration: N ms  plan:
 Query Text: select json_to_tsvector('english', '{"a": "aaa in bbb", "b": 123, "c": 456, "d": true, "f": false, "g": null}'::json, '[]');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  json_to_tsvector 
 ------------------
  
@@ -4075,7 +4075,7 @@ HINT:  Possible values are: "string", "numeric", "boolean", "key", and "all".
 select ts_headline('{"a": "aaa bbb", "b": {"c": "ccc ddd fff", "c1": "ccc1 ddd1"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'));
 INFO:  duration: N ms  plan:
 Query Text: select ts_headline('{"a": "aaa bbb", "b": {"c": "ccc ddd fff", "c1": "ccc1 ddd1"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'));
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                                ts_headline                                               
 ---------------------------------------------------------------------------------------------------------
  {"a":"aaa <b>bbb</b>","b":{"c":"ccc <b>ddd</b> fff","c1":"ccc1 ddd1"},"d":["ggg <b>hhh</b>","iii jjj"]}
@@ -4084,7 +4084,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select ts_headline('english', '{"a": "aaa bbb", "b": {"c": "ccc ddd fff"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'));
 INFO:  duration: N ms  plan:
 Query Text: select ts_headline('english', '{"a": "aaa bbb", "b": {"c": "ccc ddd fff"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'));
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                       ts_headline                                       
 ----------------------------------------------------------------------------------------
  {"a":"aaa <b>bbb</b>","b":{"c":"ccc <b>ddd</b> fff"},"d":["ggg <b>hhh</b>","iii jjj"]}
@@ -4093,7 +4093,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select ts_headline('{"a": "aaa bbb", "b": {"c": "ccc ddd fff", "c1": "ccc1 ddd1"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'), 'StartSel = <, StopSel = >');
 INFO:  duration: N ms  plan:
 Query Text: select ts_headline('{"a": "aaa bbb", "b": {"c": "ccc ddd fff", "c1": "ccc1 ddd1"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'), 'StartSel = <, StopSel = >');
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                        ts_headline                                        
 ------------------------------------------------------------------------------------------
  {"a":"aaa <bbb>","b":{"c":"ccc <ddd> fff","c1":"ccc1 ddd1"},"d":["ggg <hhh>","iii jjj"]}
@@ -4102,7 +4102,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select ts_headline('english', '{"a": "aaa bbb", "b": {"c": "ccc ddd fff", "c1": "ccc1 ddd1"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'), 'StartSel = <, StopSel = >');
 INFO:  duration: N ms  plan:
 Query Text: select ts_headline('english', '{"a": "aaa bbb", "b": {"c": "ccc ddd fff", "c1": "ccc1 ddd1"}, "d": ["ggg hhh", "iii jjj"]}'::json, tsquery('bbb & ddd & hhh'), 'StartSel = <, StopSel = >');
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
                                        ts_headline                                        
 ------------------------------------------------------------------------------------------
  {"a":"aaa <bbb>","b":{"c":"ccc <ddd> fff","c1":"ccc1 ddd1"},"d":["ggg <hhh>","iii jjj"]}
@@ -4112,7 +4112,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select ts_headline('null'::json, tsquery('aaa & bbb'));
 INFO:  duration: N ms  plan:
 Query Text: select ts_headline('null'::json, tsquery('aaa & bbb'));
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ts_headline 
 -------------
  null
@@ -4121,7 +4121,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select ts_headline('{}'::json, tsquery('aaa & bbb'));
 INFO:  duration: N ms  plan:
 Query Text: select ts_headline('{}'::json, tsquery('aaa & bbb'));
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ts_headline 
 -------------
  {}
@@ -4130,7 +4130,7 @@ Result  (cost=0.00..0.26 rows=1 width=32)
 select ts_headline('[]'::json, tsquery('aaa & bbb'));
 INFO:  duration: N ms  plan:
 Query Text: select ts_headline('[]'::json, tsquery('aaa & bbb'));
-Result  (cost=0.00..0.26 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  ts_headline 
 -------------
  []

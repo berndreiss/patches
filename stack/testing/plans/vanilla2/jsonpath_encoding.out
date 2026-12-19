@@ -8,14 +8,14 @@ SELECT getdatabaseencoding() NOT IN ('UTF8', 'SQL_ASCII')
 INFO:  duration: N ms  plan:
 Query Text: SELECT getdatabaseencoding() NOT IN ('UTF8', 'SQL_ASCII')
        AS skip_test 
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
 \if :skip_test
 \quit
 \endif
 SELECT getdatabaseencoding();           -- just to label the results files
 INFO:  duration: N ms  plan:
 Query Text: SELECT getdatabaseencoding();
-Result  (cost=0.00..0.01 rows=1 width=64)
+Result  (cost=N.NN..N.NN rows=1 width=64)
  getdatabaseencoding 
 ---------------------
  UTF8
@@ -43,7 +43,7 @@ DETAIL:  \u0000 cannot be converted to text.
 SELECT '"\uaBcD"'::jsonpath;	-- OK, uppercase and lower case both OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '"\uaBcD"'::jsonpath;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  jsonpath 
 ----------
  "ꯍ"
@@ -53,7 +53,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"\ud83d\ude04\ud83d\udc36"'::jsonpath as correct_in_utf8;
 INFO:  duration: N ms  plan:
 Query Text: select '"\ud83d\ude04\ud83d\udc36"'::jsonpath as correct_in_utf8;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  correct_in_utf8 
 -----------------
  "😄🐶"
@@ -83,7 +83,7 @@ DETAIL:  Unicode low surrogate must follow a high surrogate.
 select '"the Copyright \u00a9 sign"'::jsonpath as correct_in_utf8;
 INFO:  duration: N ms  plan:
 Query Text: select '"the Copyright \u00a9 sign"'::jsonpath as correct_in_utf8;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
     correct_in_utf8     
 ------------------------
  "the Copyright © sign"
@@ -92,7 +92,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"dollar \u0024 character"'::jsonpath as correct_everywhere;
 INFO:  duration: N ms  plan:
 Query Text: select '"dollar \u0024 character"'::jsonpath as correct_everywhere;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
   correct_everywhere  
 ----------------------
  "dollar $ character"
@@ -101,7 +101,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '"dollar \\u0024 character"'::jsonpath as not_an_escape;
 INFO:  duration: N ms  plan:
 Query Text: select '"dollar \\u0024 character"'::jsonpath as not_an_escape;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
        not_an_escape        
 ----------------------------
  "dollar \\u0024 character"
@@ -115,7 +115,7 @@ DETAIL:  \u0000 cannot be converted to text.
 select '"null \\u0000 escape"'::jsonpath as not_an_escape;
 INFO:  duration: N ms  plan:
 Query Text: select '"null \\u0000 escape"'::jsonpath as not_an_escape;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
      not_an_escape     
 -----------------------
  "null \\u0000 escape"
@@ -143,7 +143,7 @@ DETAIL:  \u0000 cannot be converted to text.
 SELECT '$."\uaBcD"'::jsonpath;	-- OK, uppercase and lower case both OK
 INFO:  duration: N ms  plan:
 Query Text: SELECT '$."\uaBcD"'::jsonpath;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  jsonpath 
 ----------
  $."ꯍ"
@@ -153,7 +153,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '$."\ud83d\ude04\ud83d\udc36"'::jsonpath as correct_in_utf8;
 INFO:  duration: N ms  plan:
 Query Text: select '$."\ud83d\ude04\ud83d\udc36"'::jsonpath as correct_in_utf8;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  correct_in_utf8 
 -----------------
  $."😄🐶"
@@ -183,7 +183,7 @@ DETAIL:  Unicode low surrogate must follow a high surrogate.
 select '$."the Copyright \u00a9 sign"'::jsonpath as correct_in_utf8;
 INFO:  duration: N ms  plan:
 Query Text: select '$."the Copyright \u00a9 sign"'::jsonpath as correct_in_utf8;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
      correct_in_utf8      
 --------------------------
  $."the Copyright © sign"
@@ -192,7 +192,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '$."dollar \u0024 character"'::jsonpath as correct_everywhere;
 INFO:  duration: N ms  plan:
 Query Text: select '$."dollar \u0024 character"'::jsonpath as correct_everywhere;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
    correct_everywhere   
 ------------------------
  $."dollar $ character"
@@ -201,7 +201,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 select '$."dollar \\u0024 character"'::jsonpath as not_an_escape;
 INFO:  duration: N ms  plan:
 Query Text: select '$."dollar \\u0024 character"'::jsonpath as not_an_escape;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
         not_an_escape         
 ------------------------------
  $."dollar \\u0024 character"
@@ -215,7 +215,7 @@ DETAIL:  \u0000 cannot be converted to text.
 select '$."null \\u0000 escape"'::jsonpath as not_an_escape;
 INFO:  duration: N ms  plan:
 Query Text: select '$."null \\u0000 escape"'::jsonpath as not_an_escape;
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
       not_an_escape      
 -------------------------
  $."null \\u0000 escape"

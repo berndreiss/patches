@@ -31,10 +31,10 @@ CREATE FUNCTION alt_func1(int) RETURNS int LANGUAGE sql
 CREATE FUNCTION alt_func2(int) RETURNS int LANGUAGE sql
   AS 'SELECT $1 - 1';
 CREATE AGGREGATE alt_agg1 (
-  sfuncN = int4pl, basetype = int4, stypeN = int4, initcond = N
+  sfunc1 = int4pl, basetype = int4, stype1 = int4, initcond = 0
 );
 CREATE AGGREGATE alt_agg2 (
-  sfuncN = int4mi, basetype = int4, stypeN = int4, initcond = N
+  sfunc1 = int4mi, basetype = int4, stype1 = int4, initcond = 0
 );
 ALTER AGGREGATE alt_func1(int) RENAME TO alt_func3;  -- failed (not aggregate)
 ERROR:  function alt_func1(integer) is not an aggregate
@@ -63,10 +63,10 @@ CREATE FUNCTION alt_func1(int) RETURNS int LANGUAGE sql
 CREATE FUNCTION alt_func2(int) RETURNS int LANGUAGE sql
   AS 'SELECT $1 - 2';
 CREATE AGGREGATE alt_agg1 (
-  sfuncN = int4pl, basetype = int4, stypeN = int4, initcond = NNN
+  sfunc1 = int4pl, basetype = int4, stype1 = int4, initcond = 100
 );
 CREATE AGGREGATE alt_agg2 (
-  sfuncN = int4mi, basetype = int4, stypeN = int4, initcond = -100
+  sfunc1 = int4mi, basetype = int4, stype1 = int4, initcond = -100
 );
 ALTER FUNCTION alt_func3(int) RENAME TO alt_func4;	-- failed (not owner)
 ERROR:  must be owner of function alt_func3
@@ -102,20 +102,20 @@ Query Text: SELECT n.nspname, proname, prorettype::regtype, prokind, a.rolname
   WHERE p.pronamespace = n.oid AND p.proowner = a.oid
     AND n.nspname IN ('alt_nsp1', 'alt_nsp2')
   ORDER BY nspname, proname;
-Sort  (cost=160.69..160.85 rows=65 width=197)
+Sort  (cost=NNN.NN..NNN.NN rows=65 width=197)
   Sort Key: n.nspname, p.proname
-  ->  Nested Loop  (cost=3.55..158.73 rows=65 width=197)
-        ->  Hash Join  (cost=3.40..156.85 rows=65 width=137)
+  ->  Nested Loop  (cost=N.NN..NNN.NN rows=65 width=197)
+        ->  Hash Join  (cost=N.NN..NNN.NN rows=65 width=137)
               Hash Cond: (p.pronamespace = n.oid)
-              ->  Seq Scan on pg_proc p  (cost=0.00..143.72 rows=3572 width=77)
-              ->  Hash  (cost=3.38..3.38 rows=2 width=68)
-                    ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=2 width=68)
+              ->  Seq Scan on pg_proc p  (cost=N.NN..NNN.NN rows=3572 width=77)
+              ->  Hash  (cost=N.NN..N.NN rows=2 width=68)
+                    ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=2 width=68)
                           Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-        ->  Memoize  (cost=0.15..0.17 rows=1 width=68)
+        ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
               Cache Key: p.proowner
               Cache Mode: logical
               Estimates: capacity=1 distinct keys=1 lookups=65 hit percent=98.46%
-              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.16 rows=1 width=68)
+              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = p.proowner)
  nspname  |  proname  | prorettype | prokind |           rolname           
 ----------+-----------+------------+---------+-----------------------------
@@ -172,23 +172,23 @@ Query Text: SELECT n.nspname, c.conname, a.rolname
   WHERE c.connamespace = n.oid AND c.conowner = a.oid
     AND n.nspname IN ('alt_nsp1', 'alt_nsp2')
   ORDER BY nspname, conname;
-Sort  (cost=6.54..6.54 rows=2 width=192)
+Sort  (cost=N.NN..N.NN rows=2 width=192)
   Sort Key: n.nspname, c.conname
-  ->  Nested Loop  (cost=0.30..6.53 rows=2 width=192)
-        ->  Nested Loop  (cost=0.15..6.07 rows=2 width=132)
-              ->  Seq Scan on pg_conversion c  (cost=0.00..2.98 rows=98 width=72)
-              ->  Memoize  (cost=0.15..0.34 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=2 width=192)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=2 width=132)
+              ->  Seq Scan on pg_conversion c  (cost=N.NN..N.NN rows=98 width=72)
+              ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
                     Cache Key: c.connamespace
                     Cache Mode: logical
                     Estimates: capacity=1 distinct keys=1 lookups=98 hit percent=98.98%
-                    ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.33 rows=1 width=68)
+                    ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
                           Index Cond: (oid = c.connamespace)
                           Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-        ->  Memoize  (cost=0.15..0.29 rows=1 width=68)
+        ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
               Cache Key: c.conowner
               Cache Mode: logical
               Estimates: capacity=1 distinct keys=1 lookups=2 hit percent=50.00%
-              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.28 rows=1 width=68)
+              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = c.conowner)
  nspname  |  conname  |           rolname           
 ----------+-----------+-----------------------------
@@ -214,7 +214,7 @@ ALTER SERVER alt_fserv1 RENAME TO alt_fserv3;   -- OK
 SELECT fdwname FROM pg_foreign_data_wrapper WHERE fdwname like 'alt_fdw%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT fdwname FROM pg_foreign_data_wrapper WHERE fdwname like 'alt_fdw%';
-Seq Scan on pg_foreign_data_wrapper  (cost=0.00..1.58 rows=1 width=64)
+Seq Scan on pg_foreign_data_wrapper  (cost=N.NN..N.NN rows=1 width=64)
   Filter: (fdwname ~~ 'alt_fdw%'::text)
  fdwname  
 ----------
@@ -225,7 +225,7 @@ Seq Scan on pg_foreign_data_wrapper  (cost=0.00..1.58 rows=1 width=64)
 SELECT srvname FROM pg_foreign_server WHERE srvname like 'alt_fserv%';
 INFO:  duration: N ms  plan:
 Query Text: SELECT srvname FROM pg_foreign_server WHERE srvname like 'alt_fserv%';
-Seq Scan on pg_foreign_server  (cost=0.00..1.44 rows=1 width=64)
+Seq Scan on pg_foreign_server  (cost=N.NN..N.NN rows=1 width=64)
   Filter: (srvname ~~ 'alt_fserv%'::text)
   srvname   
 ------------
@@ -261,14 +261,14 @@ Query Text: SELECT lanname, a.rolname
   FROM pg_language l, pg_authid a
   WHERE l.lanowner = a.oid AND l.lanname like 'alt_lang%'
   ORDER BY lanname;
-Sort  (cost=1.71..1.72 rows=1 width=128)
+Sort  (cost=N.NN..N.NN rows=1 width=128)
   Sort Key: l.lanname
-  ->  Merge Join  (cost=1.20..1.70 rows=1 width=128)
+  ->  Merge Join  (cost=N.NN..N.NN rows=1 width=128)
         Merge Cond: (a.oid = l.lanowner)
-        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..8.39 rows=17 width=68)
-        ->  Sort  (cost=1.06..1.06 rows=1 width=68)
+        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=17 width=68)
+        ->  Sort  (cost=N.NN..N.NN rows=1 width=68)
               Sort Key: l.lanowner
-              ->  Seq Scan on pg_language l  (cost=0.00..1.05 rows=1 width=68)
+              ->  Seq Scan on pg_language l  (cost=N.NN..N.NN rows=1 width=68)
                     Filter: (lanname ~~ 'alt_lang%'::text)
   lanname  |           rolname           
 -----------+-----------------------------
@@ -310,20 +310,20 @@ Query Text: SELECT n.nspname, oprname, a.rolname,
   WHERE o.oprnamespace = n.oid AND o.oprowner = a.oid
     AND n.nspname IN ('alt_nsp1', 'alt_nsp2')
   ORDER BY nspname, oprname;
-Sort  (cost=29.71..29.74 rows=15 width=204)
+Sort  (cost=NN.NN..NN.NN rows=15 width=204)
   Sort Key: n.nspname, o.oprname
-  ->  Nested Loop  (cost=3.55..29.41 rows=15 width=204)
-        ->  Hash Join  (cost=3.40..28.73 rows=15 width=144)
+  ->  Nested Loop  (cost=N.NN..NN.NN rows=15 width=204)
+        ->  Hash Join  (cost=N.NN..NN.NN rows=15 width=144)
               Hash Cond: (o.oprnamespace = n.oid)
-              ->  Seq Scan on pg_operator o  (cost=0.00..23.12 rows=812 width=84)
-              ->  Hash  (cost=3.38..3.38 rows=2 width=68)
-                    ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=2 width=68)
+              ->  Seq Scan on pg_operator o  (cost=N.NN..NN.NN rows=812 width=84)
+              ->  Hash  (cost=N.NN..N.NN rows=2 width=68)
+                    ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=2 width=68)
                           Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-        ->  Memoize  (cost=0.15..0.18 rows=1 width=68)
+        ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
               Cache Key: o.oprowner
               Cache Mode: logical
               Estimates: capacity=1 distinct keys=1 lookups=15 hit percent=93.33%
-              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.17 rows=1 width=68)
+              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = o.oprowner)
  nspname  | oprname |           rolname           | oprleft | oprright | oprcode 
 ----------+---------+-----------------------------+---------+----------+---------
@@ -404,24 +404,24 @@ Query Text: SELECT nspname, opfname, amname, rolname
     AND n.nspname IN ('alt_nsp1', 'alt_nsp2')
 	AND NOT opfname LIKE 'alt_opc%'
   ORDER BY nspname, opfname;
-Sort  (cost=9.89..9.90 rows=3 width=256)
+Sort  (cost=N.NN..N.NN rows=3 width=256)
   Sort Key: n.nspname, o.opfname
-  ->  Nested Loop  (cost=3.68..9.87 rows=3 width=256)
-        ->  Nested Loop  (cost=3.53..9.40 rows=3 width=196)
-              ->  Hash Join  (cost=3.40..8.70 rows=3 width=136)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=3 width=256)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=3 width=196)
+              ->  Hash Join  (cost=N.NN..N.NN rows=3 width=136)
                     Hash Cond: (o.opfnamespace = n.oid)
-                    ->  Seq Scan on pg_opfamily o  (cost=0.00..4.89 rows=151 width=76)
+                    ->  Seq Scan on pg_opfamily o  (cost=N.NN..N.NN rows=151 width=76)
                           Filter: (opfname !~~ 'alt_opc%'::text)
-                    ->  Hash  (cost=3.38..3.38 rows=2 width=68)
-                          ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=2 width=68)
+                    ->  Hash  (cost=N.NN..N.NN rows=2 width=68)
+                          ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=2 width=68)
                                 Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-              ->  Index Scan using pg_am_oid_index on pg_am m  (cost=0.13..0.23 rows=1 width=68)
+              ->  Index Scan using pg_am_oid_index on pg_am m  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = o.opfmethod)
-        ->  Memoize  (cost=0.15..0.24 rows=1 width=68)
+        ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
               Cache Key: o.opfowner
               Cache Mode: logical
               Estimates: capacity=1 distinct keys=1 lookups=3 hit percent=66.67%
-              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.23 rows=1 width=68)
+              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = o.opfowner)
  nspname  | opfname  | amname |           rolname           
 ----------+----------+--------+-----------------------------
@@ -442,23 +442,23 @@ Query Text: SELECT nspname, opcname, amname, rolname
   WHERE o.opcmethod = m.oid AND o.opcnamespace = n.oid AND o.opcowner = a.oid
     AND n.nspname IN ('alt_nsp1', 'alt_nsp2')
   ORDER BY nspname, opcname;
-Sort  (cost=9.84..9.84 rows=3 width=256)
+Sort  (cost=N.NN..N.NN rows=3 width=256)
   Sort Key: n.nspname, o.opcname
-  ->  Nested Loop  (cost=3.68..9.81 rows=3 width=256)
-        ->  Nested Loop  (cost=3.53..9.37 rows=3 width=196)
-              ->  Hash Join  (cost=3.40..8.71 rows=3 width=136)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=3 width=256)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=3 width=196)
+              ->  Hash Join  (cost=N.NN..N.NN rows=3 width=136)
                     Hash Cond: (o.opcnamespace = n.oid)
-                    ->  Seq Scan on pg_opclass o  (cost=0.00..4.81 rows=181 width=76)
-                    ->  Hash  (cost=3.38..3.38 rows=2 width=68)
-                          ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=2 width=68)
+                    ->  Seq Scan on pg_opclass o  (cost=N.NN..N.NN rows=181 width=76)
+                    ->  Hash  (cost=N.NN..N.NN rows=2 width=68)
+                          ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=2 width=68)
                                 Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-              ->  Index Scan using pg_am_oid_index on pg_am m  (cost=0.13..0.22 rows=1 width=68)
+              ->  Index Scan using pg_am_oid_index on pg_am m  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = o.opcmethod)
-        ->  Memoize  (cost=0.15..0.23 rows=1 width=68)
+        ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
               Cache Key: o.opcowner
               Cache Mode: logical
               Estimates: capacity=1 distinct keys=1 lookups=3 hit percent=66.67%
-              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.22 rows=1 width=68)
+              ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: (oid = o.opcowner)
  nspname  | opcname  | amname |           rolname           
 ----------+----------+--------+-----------------------------
@@ -474,11 +474,11 @@ BEGIN TRANSACTION;
 CREATE OPERATOR FAMILY alt_opf4 USING btree;
 ALTER OPERATOR FAMILY alt_opf4 USING btree ADD
   -- int4 vs int2
-  OPERATOR N < (int4, int2) ,
-  OPERATOR N <= (int4, int2) ,
-  OPERATOR N = (int4, int2) ,
-  OPERATOR N >= (int4, int2) ,
-  OPERATOR N > (int4, int2) ,
+  OPERATOR 1 < (int4, int2) ,
+  OPERATOR 2 <= (int4, int2) ,
+  OPERATOR 3 = (int4, int2) ,
+  OPERATOR 4 >= (int4, int2) ,
+  OPERATOR 5 > (int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2);
 ALTER OPERATOR FAMILY alt_opf4 USING btree DROP
   -- int4 vs int2
@@ -492,13 +492,13 @@ DROP OPERATOR FAMILY alt_opf4 USING btree;
 ROLLBACK;
 -- Should fail. Invalid values for ALTER OPERATOR FAMILY .. ADD / DROP
 CREATE OPERATOR FAMILY alt_opf4 USING btree;
-ALTER OPERATOR FAMILY alt_opf4 USING invalid_index_method ADD  OPERATOR N < (int4, int2); -- invalid indexing_method
+ALTER OPERATOR FAMILY alt_opf4 USING invalid_index_method ADD  OPERATOR 1 < (int4, int2); -- invalid indexing_method
 ERROR:  access method "invalid_index_method" does not exist
-ALTER OPERATOR FAMILY alt_opf4 USING btree ADD OPERATOR N < (int4, int2); -- operator number should be between 1 and 5
+ALTER OPERATOR FAMILY alt_opf4 USING btree ADD OPERATOR 6 < (int4, int2); -- operator number should be between 1 and 5
 ERROR:  invalid operator number 6, must be between 1 and 5
-ALTER OPERATOR FAMILY alt_opf4 USING btree ADD OPERATOR N < (int4, int2); -- operator number should be between 1 and 5
+ALTER OPERATOR FAMILY alt_opf4 USING btree ADD OPERATOR 0 < (int4, int2); -- operator number should be between 1 and 5
 ERROR:  invalid operator number 0, must be between 1 and 5
-ALTER OPERATOR FAMILY alt_opf4 USING btree ADD OPERATOR N < ; -- operator without argument types
+ALTER OPERATOR FAMILY alt_opf4 USING btree ADD OPERATOR 1 < ; -- operator without argument types
 ERROR:  operator argument types must be specified in ALTER OPERATOR FAMILY
 ALTER OPERATOR FAMILY alt_opf4 USING btree ADD FUNCTION 0 btint42cmp(int4, int2); -- invalid options parsing function
 ERROR:  invalid function number 0, must be between 1 and 6
@@ -512,7 +512,7 @@ BEGIN TRANSACTION;
 CREATE ROLE regress_alter_generic_user5 NOSUPERUSER;
 CREATE OPERATOR FAMILY alt_opf5 USING btree;
 SET ROLE regress_alter_generic_user5;
-ALTER OPERATOR FAMILY alt_opf5 USING btree ADD OPERATOR N < (int4, int2), FUNCTION 1 btint42cmp(int4, int2);
+ALTER OPERATOR FAMILY alt_opf5 USING btree ADD OPERATOR 1 < (int4, int2), FUNCTION 1 btint42cmp(int4, int2);
 ERROR:  must be superuser to alter an operator family
 RESET ROLE;
 ERROR:  current transaction is aborted, commands ignored until end of transaction block
@@ -526,32 +526,32 @@ CREATE SCHEMA alt_nsp6;
 REVOKE ALL ON SCHEMA alt_nsp6 FROM regress_alter_generic_user6;
 CREATE OPERATOR FAMILY alt_nsp6.alt_opf6 USING btree;
 SET ROLE regress_alter_generic_user6;
-ALTER OPERATOR FAMILY alt_nsp6.alt_opf6 USING btree ADD OPERATOR N < (int4, int2);
+ALTER OPERATOR FAMILY alt_nsp6.alt_opf6 USING btree ADD OPERATOR 1 < (int4, int2);
 ERROR:  permission denied for schema alt_nsp6
 ROLLBACK;
 -- Should fail. Only two arguments required for ALTER OPERATOR FAMILY ... DROP OPERATOR
 CREATE OPERATOR FAMILY alt_opf7 USING btree;
-ALTER OPERATOR FAMILY alt_opf7 USING btree ADD OPERATOR N < (int4, int2);
+ALTER OPERATOR FAMILY alt_opf7 USING btree ADD OPERATOR 1 < (int4, int2);
 ALTER OPERATOR FAMILY alt_opf7 USING btree DROP OPERATOR 1 (int4, int2, int8);
 ERROR:  one or two argument types must be specified
 DROP OPERATOR FAMILY alt_opf7 USING btree;
 -- Should work. During ALTER OPERATOR FAMILY ... DROP OPERATOR
 -- when left type is the same as right type, a DROP with only one argument type should work
 CREATE OPERATOR FAMILY alt_opf8 USING btree;
-ALTER OPERATOR FAMILY alt_opf8 USING btree ADD OPERATOR N < (int4, int4);
+ALTER OPERATOR FAMILY alt_opf8 USING btree ADD OPERATOR 1 < (int4, int4);
 DROP OPERATOR FAMILY alt_opf8 USING btree;
 -- Should work. Textbook case of ALTER OPERATOR FAMILY ... ADD OPERATOR with FOR ORDER BY
 CREATE OPERATOR FAMILY alt_opf9 USING gist;
-ALTER OPERATOR FAMILY alt_opf9 USING gist ADD OPERATOR N < (int4, int4) FOR ORDER BY float_ops;
+ALTER OPERATOR FAMILY alt_opf9 USING gist ADD OPERATOR 1 < (int4, int4) FOR ORDER BY float_ops;
 DROP OPERATOR FAMILY alt_opf9 USING gist;
 -- Should fail. Ensure correct ordering methods in ALTER OPERATOR FAMILY ... ADD OPERATOR .. FOR ORDER BY
 CREATE OPERATOR FAMILY alt_opf10 USING btree;
-ALTER OPERATOR FAMILY alt_opf10 USING btree ADD OPERATOR N < (int4, int4) FOR ORDER BY float_ops;
+ALTER OPERATOR FAMILY alt_opf10 USING btree ADD OPERATOR 1 < (int4, int4) FOR ORDER BY float_ops;
 ERROR:  access method "btree" does not support ordering operators
 DROP OPERATOR FAMILY alt_opf10 USING btree;
 -- Should work. Textbook case of ALTER OPERATOR FAMILY ... ADD OPERATOR with FOR ORDER BY
 CREATE OPERATOR FAMILY alt_opf11 USING gist;
-ALTER OPERATOR FAMILY alt_opf11 USING gist ADD OPERATOR N < (int4, int4) FOR ORDER BY float_ops;
+ALTER OPERATOR FAMILY alt_opf11 USING gist ADD OPERATOR 1 < (int4, int4) FOR ORDER BY float_ops;
 ALTER OPERATOR FAMILY alt_opf11 USING gist DROP OPERATOR 1 (int4, int4);
 DROP OPERATOR FAMILY alt_opf11 USING gist;
 -- Should fail. btree comparison functions should return INTEGER in ALTER OPERATOR FAMILY ... ADD FUNCTION
@@ -598,33 +598,33 @@ ERROR:  associated data types must be specified for index support function
 DROP OPERATOR FAMILY alt_opf16 USING gist;
 -- Should fail. duplicate operator number / function number in ALTER OPERATOR FAMILY ... ADD FUNCTION
 CREATE OPERATOR FAMILY alt_opf17 USING btree;
-ALTER OPERATOR FAMILY alt_opf17 USING btree ADD OPERATOR N < (int4, int4), OPERATOR N < (int4, int4); -- operator # appears twice in same statement
+ALTER OPERATOR FAMILY alt_opf17 USING btree ADD OPERATOR 1 < (int4, int4), OPERATOR 1 < (int4, int4); -- operator # appears twice in same statement
 ERROR:  operator number 1 for (integer,integer) appears more than once
-ALTER OPERATOR FAMILY alt_opf17 USING btree ADD OPERATOR N < (int4, int4); -- operator 1 requested first-time
-ALTER OPERATOR FAMILY alt_opf17 USING btree ADD OPERATOR N < (int4, int4); -- operator 1 requested again in separate statement
+ALTER OPERATOR FAMILY alt_opf17 USING btree ADD OPERATOR 1 < (int4, int4); -- operator 1 requested first-time
+ALTER OPERATOR FAMILY alt_opf17 USING btree ADD OPERATOR 1 < (int4, int4); -- operator 1 requested again in separate statement
 ERROR:  operator 1(integer,integer) already exists in operator family "alt_opf17"
 ALTER OPERATOR FAMILY alt_opf17 USING btree ADD
-  OPERATOR N < (int4, int2) ,
-  OPERATOR N <= (int4, int2) ,
-  OPERATOR N = (int4, int2) ,
-  OPERATOR N >= (int4, int2) ,
-  OPERATOR N > (int4, int2) ,
+  OPERATOR 1 < (int4, int2) ,
+  OPERATOR 2 <= (int4, int2) ,
+  OPERATOR 3 = (int4, int2) ,
+  OPERATOR 4 >= (int4, int2) ,
+  OPERATOR 5 > (int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2);    -- procedure 1 appears twice in same statement
 ERROR:  function number 1 for (integer,smallint) appears more than once
 ALTER OPERATOR FAMILY alt_opf17 USING btree ADD
-  OPERATOR N < (int4, int2) ,
-  OPERATOR N <= (int4, int2) ,
-  OPERATOR N = (int4, int2) ,
-  OPERATOR N >= (int4, int2) ,
-  OPERATOR N > (int4, int2) ,
+  OPERATOR 1 < (int4, int2) ,
+  OPERATOR 2 <= (int4, int2) ,
+  OPERATOR 3 = (int4, int2) ,
+  OPERATOR 4 >= (int4, int2) ,
+  OPERATOR 5 > (int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2);    -- procedure 1 appears first time
 ALTER OPERATOR FAMILY alt_opf17 USING btree ADD
-  OPERATOR N < (int4, int2) ,
-  OPERATOR N <= (int4, int2) ,
-  OPERATOR N = (int4, int2) ,
-  OPERATOR N >= (int4, int2) ,
-  OPERATOR N > (int4, int2) ,
+  OPERATOR 1 < (int4, int2) ,
+  OPERATOR 2 <= (int4, int2) ,
+  OPERATOR 3 = (int4, int2) ,
+  OPERATOR 4 >= (int4, int2) ,
+  OPERATOR 5 > (int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2);    -- procedure 1 requested again in separate statement
 ERROR:  operator 1(integer,smallint) already exists in operator family "alt_opf17"
 DROP OPERATOR FAMILY alt_opf17 USING btree;
@@ -634,11 +634,11 @@ CREATE OPERATOR FAMILY alt_opf18 USING btree;
 ALTER OPERATOR FAMILY alt_opf18 USING btree DROP OPERATOR 1 (int4, int4);
 ERROR:  operator 1(integer,integer) does not exist in operator family "alt_opf18"
 ALTER OPERATOR FAMILY alt_opf18 USING btree ADD
-  OPERATOR N < (int4, int2) ,
-  OPERATOR N <= (int4, int2) ,
-  OPERATOR N = (int4, int2) ,
-  OPERATOR N >= (int4, int2) ,
-  OPERATOR N > (int4, int2) ,
+  OPERATOR 1 < (int4, int2) ,
+  OPERATOR 2 <= (int4, int2) ,
+  OPERATOR 3 = (int4, int2) ,
+  OPERATOR 4 >= (int4, int2) ,
+  OPERATOR 5 > (int4, int2) ,
   FUNCTION 1 btint42cmp(int4, int2);
 -- Should fail. Not allowed to have cross-type equalimage function.
 ALTER OPERATOR FAMILY alt_opf18 USING btree
@@ -704,16 +704,16 @@ Query Text: SELECT nspname, stxname, rolname
  WHERE s.stxnamespace = n.oid AND s.stxowner = a.oid
    AND n.nspname in ('alt_nsp1', 'alt_nsp2')
  ORDER BY nspname, stxname;
-Sort  (cost=5.40..5.41 rows=1 width=192)
+Sort  (cost=N.NN..N.NN rows=1 width=192)
   Sort Key: n.nspname, s.stxname
-  ->  Nested Loop  (cost=3.54..5.39 rows=1 width=192)
-        ->  Hash Join  (cost=3.40..4.89 rows=1 width=132)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=192)
+        ->  Hash Join  (cost=N.NN..N.NN rows=1 width=132)
               Hash Cond: (s.stxnamespace = n.oid)
-              ->  Seq Scan on pg_statistic_ext s  (cost=0.00..1.39 rows=39 width=72)
-              ->  Hash  (cost=3.38..3.38 rows=2 width=68)
-                    ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=2 width=68)
+              ->  Seq Scan on pg_statistic_ext s  (cost=N.NN..N.NN rows=39 width=72)
+              ->  Hash  (cost=N.NN..N.NN rows=2 width=68)
+                    ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=2 width=68)
                           Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.46 rows=1 width=68)
+        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = s.stxowner)
  nspname  |  stxname  |           rolname           
 ----------+-----------+-----------------------------
@@ -762,19 +762,19 @@ Query Text: SELECT nspname, dictname, rolname
   WHERE t.dictnamespace = n.oid AND t.dictowner = a.oid
     AND n.nspname in ('alt_nsp1', 'alt_nsp2')
   ORDER BY nspname, dictname;
-Sort  (cost=4.00..4.01 rows=1 width=192)
+Sort  (cost=N.NN..N.NN rows=1 width=192)
   Sort Key: n.nspname, t.dictname
-  ->  Nested Loop  (cost=0.29..3.99 rows=1 width=192)
-        ->  Nested Loop  (cost=0.15..3.42 rows=1 width=132)
-              ->  Seq Scan on pg_ts_dict t  (cost=0.00..1.32 rows=32 width=72)
-              ->  Memoize  (cost=0.15..0.67 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=192)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=132)
+              ->  Seq Scan on pg_ts_dict t  (cost=N.NN..N.NN rows=32 width=72)
+              ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
                     Cache Key: t.dictnamespace
                     Cache Mode: logical
                     Estimates: capacity=1 distinct keys=1 lookups=32 hit percent=96.88%
-                    ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.66 rows=1 width=68)
+                    ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
                           Index Cond: (oid = t.dictnamespace)
                           Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.53 rows=1 width=68)
+        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = t.dictowner)
  nspname  |   dictname   |           rolname           
 ----------+--------------+-----------------------------
@@ -823,19 +823,19 @@ Query Text: SELECT nspname, cfgname, rolname
   WHERE t.cfgnamespace = n.oid AND t.cfgowner = a.oid
     AND n.nspname in ('alt_nsp1', 'alt_nsp2')
   ORDER BY nspname, cfgname;
-Sort  (cost=4.00..4.01 rows=1 width=192)
+Sort  (cost=N.NN..N.NN rows=1 width=192)
   Sort Key: n.nspname, t.cfgname
-  ->  Nested Loop  (cost=0.29..3.99 rows=1 width=192)
-        ->  Nested Loop  (cost=0.15..3.42 rows=1 width=132)
-              ->  Seq Scan on pg_ts_config t  (cost=0.00..1.32 rows=32 width=72)
-              ->  Memoize  (cost=0.15..0.67 rows=1 width=68)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=192)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=132)
+              ->  Seq Scan on pg_ts_config t  (cost=N.NN..N.NN rows=32 width=72)
+              ->  Memoize  (cost=N.NN..N.NN rows=1 width=68)
                     Cache Key: t.cfgnamespace
                     Cache Mode: logical
                     Estimates: capacity=1 distinct keys=1 lookups=32 hit percent=96.88%
-                    ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=0.14..0.66 rows=1 width=68)
+                    ->  Index Scan using pg_namespace_oid_index on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
                           Index Cond: (oid = t.cfgnamespace)
                           Filter: (nspname = ANY ('{alt_nsp1,alt_nsp2}'::name[]))
-        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=0.14..0.53 rows=1 width=68)
+        ->  Index Scan using pg_authid_oid_index on pg_authid a  (cost=N.NN..N.NN rows=1 width=68)
               Index Cond: (oid = t.cfgowner)
  nspname  |   cfgname    |           rolname           
 ----------+--------------+-----------------------------
@@ -869,13 +869,13 @@ Query Text: SELECT nspname, tmplname
   FROM pg_ts_template t, pg_namespace n
   WHERE t.tmplnamespace = n.oid AND nspname like 'alt_nsp%'
   ORDER BY nspname, tmplname;
-Sort  (cost=4.50..4.50 rows=1 width=128)
+Sort  (cost=N.NN..N.NN rows=1 width=128)
   Sort Key: n.nspname, t.tmplname
-  ->  Nested Loop  (cost=0.00..4.49 rows=1 width=128)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=128)
         Join Filter: (t.tmplnamespace = n.oid)
-        ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=1 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
               Filter: (nspname ~~ 'alt_nsp%'::text)
-        ->  Seq Scan on pg_ts_template t  (cost=0.00..1.05 rows=5 width=68)
+        ->  Seq Scan on pg_ts_template t  (cost=N.NN..N.NN rows=5 width=68)
  nspname  |   tmplname   
 ----------+--------------
  alt_nsp1 | alt_ts_temp2
@@ -910,12 +910,12 @@ Query Text: SELECT nspname, prsname
   FROM pg_ts_parser t, pg_namespace n
   WHERE t.prsnamespace = n.oid AND nspname like 'alt_nsp%'
   ORDER BY nspname, prsname;
-Sort  (cost=4.41..4.41 rows=1 width=128)
+Sort  (cost=N.NN..N.NN rows=1 width=128)
   Sort Key: n.nspname, t.prsname
-  ->  Nested Loop  (cost=0.00..4.40 rows=1 width=128)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=128)
         Join Filter: (t.prsnamespace = n.oid)
-        ->  Seq Scan on pg_ts_parser t  (cost=0.00..1.01 rows=1 width=68)
-        ->  Seq Scan on pg_namespace n  (cost=0.00..3.38 rows=1 width=68)
+        ->  Seq Scan on pg_ts_parser t  (cost=N.NN..N.NN rows=1 width=68)
+        ->  Seq Scan on pg_namespace n  (cost=N.NN..N.NN rows=1 width=68)
               Filter: (nspname ~~ 'alt_nsp%'::text)
  nspname  |   prsname   
 ----------+-------------

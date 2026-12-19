@@ -51,9 +51,9 @@ Query Text: EXPLAIN (COSTS OFF)
 SELECT * FROM fast_emp4000
     WHERE home_base <@ '(200,200),(2000,1000)'::box
     ORDER BY (home_base[0])[0];
-Sort  (cost=16.22..16.23 rows=3 width=40)
+Sort  (cost=NN.NN..NN.NN rows=3 width=40)
   Sort Key: ((home_base[0])[0])
-  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=0.15..16.20 rows=3 width=40)
+  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=N.NN..NN.NN rows=3 width=40)
         Index Cond: (home_base <@ '(2000,1000),(200,200)'::box)
                            QUERY PLAN                            
 -----------------------------------------------------------------
@@ -70,9 +70,9 @@ INFO:  duration: N ms  plan:
 Query Text: SELECT * FROM fast_emp4000
     WHERE home_base <@ '(200,200),(2000,1000)'::box
     ORDER BY (home_base[0])[0];
-Sort  (cost=16.22..16.23 rows=3 width=40)
+Sort  (cost=NN.NN..NN.NN rows=3 width=40)
   Sort Key: ((home_base[0])[0])
-  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=0.15..16.20 rows=3 width=40)
+  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=N.NN..NN.NN rows=3 width=40)
         Index Cond: (home_base <@ '(2000,1000),(200,200)'::box)
        home_base       
 -----------------------
@@ -85,8 +85,8 @@ SELECT count(*) FROM fast_emp4000 WHERE home_base && '(1000,1000,0,0)'::box;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM fast_emp4000 WHERE home_base && '(1000,1000,0,0)'::box;
-Aggregate  (cost=56.49..56.50 rows=1 width=8)
-  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=0.15..56.45 rows=17 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=N.NN..NN.NN rows=17 width=0)
         Index Cond: (home_base && '(1000,1000),(0,0)'::box)
                          QUERY PLAN                          
 -------------------------------------------------------------
@@ -98,8 +98,8 @@ Aggregate  (cost=56.49..56.50 rows=1 width=8)
 SELECT count(*) FROM fast_emp4000 WHERE home_base && '(1000,1000,0,0)'::box;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM fast_emp4000 WHERE home_base && '(1000,1000,0,0)'::box;
-Aggregate  (cost=56.49..56.50 rows=1 width=8)
-  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=0.15..56.45 rows=17 width=0)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=N.NN..NN.NN rows=17 width=0)
         Index Cond: (home_base && '(1000,1000),(0,0)'::box)
  count 
 -------
@@ -111,8 +111,8 @@ SELECT count(*) FROM fast_emp4000 WHERE home_base IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: EXPLAIN (COSTS OFF)
 SELECT count(*) FROM fast_emp4000 WHERE home_base IS NULL;
-Aggregate  (cost=113.71..113.72 rows=1 width=8)
-  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=0.15..113.01 rows=278 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=N.NN..NNN.NN rows=278 width=0)
         Index Cond: (home_base IS NULL)
                        QUERY PLAN                       
 --------------------------------------------------------
@@ -124,8 +124,8 @@ Aggregate  (cost=113.71..113.72 rows=1 width=8)
 SELECT count(*) FROM fast_emp4000 WHERE home_base IS NULL;
 INFO:  duration: N ms  plan:
 Query Text: SELECT count(*) FROM fast_emp4000 WHERE home_base IS NULL;
-Aggregate  (cost=113.71..113.72 rows=1 width=8)
-  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=0.15..113.01 rows=278 width=0)
+Aggregate  (cost=NNN.NN..NNN.NN rows=1 width=8)
+  ->  Index Only Scan using grect2ind2 on fast_emp4000  (cost=N.NN..NNN.NN rows=278 width=0)
         Index Cond: (home_base IS NULL)
  count 
 -------
@@ -170,9 +170,9 @@ ERROR:  function bthandler must return type table_am_handler
 SELECT amname, amhandler, amtype FROM pg_am where amtype = 't' ORDER BY 1, 2;
 INFO:  duration: N ms  plan:
 Query Text: SELECT amname, amhandler, amtype FROM pg_am where amtype = 't' ORDER BY 1, 2;
-Sort  (cost=1.10..1.10 rows=1 width=69)
+Sort  (cost=N.NN..N.NN rows=1 width=69)
   Sort Key: amname, amhandler
-  ->  Seq Scan on pg_am  (cost=0.00..1.09 rows=1 width=69)
+  ->  Seq Scan on pg_am  (cost=N.NN..N.NN rows=1 width=69)
         Filter: (amtype = 't'::"char")
  amname |      amhandler       | amtype 
 --------+----------------------+--------
@@ -186,14 +186,14 @@ CREATE TABLE tableam_tbl_heap2(f1 int) USING heap2;
 INSERT INTO tableam_tbl_heap2 VALUES(1);
 INFO:  duration: N ms  plan:
 Query Text: INSERT INTO tableam_tbl_heap2 VALUES(1);
-Insert on tableam_tbl_heap2  (cost=0.00..0.01 rows=0 width=0)
-  ->  Result  (cost=0.00..0.01 rows=1 width=4)
+Insert on tableam_tbl_heap2  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Result  (cost=N.NN..N.NN rows=1 width=4)
 SELECT f1 FROM tableam_tbl_heap2 ORDER BY f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1 FROM tableam_tbl_heap2 ORDER BY f1;
-Sort  (cost=179.78..186.16 rows=2550 width=4)
+Sort  (cost=NNN.NN..NNN.NN rows=2550 width=4)
   Sort Key: f1
-  ->  Seq Scan on tableam_tbl_heap2  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on tableam_tbl_heap2  (cost=N.NN..NN.NN rows=2550 width=4)
  f1 
 ----
   1
@@ -203,13 +203,13 @@ Sort  (cost=179.78..186.16 rows=2550 width=4)
 CREATE TABLE tableam_tblas_heap2 USING heap2 AS SELECT * FROM tableam_tbl_heap2;
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE tableam_tblas_heap2 USING heap2 AS SELECT * FROM tableam_tbl_heap2;
-Seq Scan on tableam_tbl_heap2  (cost=0.00..35.50 rows=2550 width=4)
+Seq Scan on tableam_tbl_heap2  (cost=N.NN..NN.NN rows=2550 width=4)
 SELECT f1 FROM tableam_tbl_heap2 ORDER BY f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1 FROM tableam_tbl_heap2 ORDER BY f1;
-Sort  (cost=179.78..186.16 rows=2550 width=4)
+Sort  (cost=NNN.NN..NNN.NN rows=2550 width=4)
   Sort Key: f1
-  ->  Seq Scan on tableam_tbl_heap2  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on tableam_tbl_heap2  (cost=N.NN..NN.NN rows=2550 width=4)
  f1 
 ----
   1
@@ -234,13 +234,13 @@ LINE 1: CREATE SEQUENCE tableam_seq_heap2 USING heap2;
 CREATE MATERIALIZED VIEW tableam_tblmv_heap2 USING heap2 AS SELECT * FROM tableam_tbl_heap2;
 INFO:  duration: N ms  plan:
 Query Text: CREATE MATERIALIZED VIEW tableam_tblmv_heap2 USING heap2 AS SELECT * FROM tableam_tbl_heap2;
-Seq Scan on tableam_tbl_heap2  (cost=0.00..35.50 rows=2550 width=4)
+Seq Scan on tableam_tbl_heap2  (cost=N.NN..NN.NN rows=2550 width=4)
 SELECT f1 FROM tableam_tblmv_heap2 ORDER BY f1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT f1 FROM tableam_tblmv_heap2 ORDER BY f1;
-Sort  (cost=179.78..186.16 rows=2550 width=4)
+Sort  (cost=NNN.NN..NNN.NN rows=2550 width=4)
   Sort Key: f1
-  ->  Seq Scan on tableam_tblmv_heap2  (cost=0.00..35.50 rows=2550 width=4)
+  ->  Seq Scan on tableam_tblmv_heap2  (cost=N.NN..NN.NN rows=2550 width=4)
  f1 
 ----
   1
@@ -253,11 +253,11 @@ SELECT a.amname FROM pg_class c, pg_am a
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.amname FROM pg_class c, pg_am a
   WHERE c.relname = 'tableam_parted_heap2' AND a.oid = c.relam;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (a.oid = c.relam)
-  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
+  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
         Index Cond: (relname = 'tableam_parted_heap2'::name)
-  ->  Seq Scan on pg_am a  (cost=0.00..1.07 rows=7 width=68)
+  ->  Seq Scan on pg_am a  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap2
@@ -302,16 +302,16 @@ FROM pg_class AS pc,
 WHERE pa.oid = pc.relam
    AND pa.amname = 'heap2'
 ORDER BY 3, 1, 2;
-Sort  (cost=2950.77..2951.00 rows=93 width=97)
+Sort  (cost=NNNN.NN..NNNN.NN rows=93 width=97)
   Sort Key: ((CASE WHEN (pc.relkind = 't'::"char") THEN (SubPlan expr_1) ELSE ((pc.relname)::regclass)::text END)::text) COLLATE "C", pc.relkind
-  ->  Hash Join  (cost=1.10..2947.73 rows=93 width=97)
+  ->  Hash Join  (cost=N.NN..NNNN.NN rows=93 width=97)
         Hash Cond: (pc.relam = pa.oid)
-        ->  Seq Scan on pg_class pc  (cost=0.00..29.50 rows=650 width=73)
-        ->  Hash  (cost=1.09..1.09 rows=1 width=68)
-              ->  Seq Scan on pg_am pa  (cost=0.00..1.09 rows=1 width=68)
+        ->  Seq Scan on pg_class pc  (cost=N.NN..NN.NN rows=650 width=73)
+        ->  Hash  (cost=N.NN..N.NN rows=1 width=68)
+              ->  Seq Scan on pg_am pa  (cost=N.NN..N.NN rows=1 width=68)
                     Filter: (amname = 'heap2'::name)
         SubPlan expr_1
-          ->  Seq Scan on pg_class pcm  (cost=0.00..31.32 rows=16 width=32)
+          ->  Seq Scan on pg_class pcm  (cost=N.NN..NN.NN rows=16 width=32)
                 Filter: (reltoastrelid = pc.oid)
  relkind | amname |             relname              
 ---------+--------+----------------------------------
@@ -338,13 +338,13 @@ WHERE pg_depend.refclassid = 'pg_am'::regclass
     AND pg_am.oid = pg_depend.refobjid
     AND pg_am.amname = 'heap2'
 ORDER BY classid, objid, objsubid;
-Sort  (cost=9.39..9.40 rows=1 width=44)
+Sort  (cost=N.NN..N.NN rows=1 width=44)
   Sort Key: pg_depend.classid, pg_depend.objid, pg_depend.objsubid
-  ->  Nested Loop  (cost=0.29..9.38 rows=1 width=44)
+  ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=44)
         Join Filter: (pg_depend.refobjid = pg_am.oid)
-        ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=0.29..8.28 rows=1 width=16)
-              Index Cond: (refclassid = 'NN'::oid)
-        ->  Seq Scan on pg_am  (cost=0.00..1.09 rows=1 width=4)
+        ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=N.NN..N.NN rows=1 width=16)
+              Index Cond: (refclassid = '2601'::oid)
+        ->  Seq Scan on pg_am  (cost=N.NN..N.NN rows=1 width=4)
               Filter: (amname = 'heap2'::name)
                   obj                  
 ---------------------------------------
@@ -361,17 +361,17 @@ CREATE TABLE heaptable USING heap AS
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE heaptable USING heap AS
   SELECT a, repeat(a::text, 100) FROM generate_series(1,9) AS a;
-Function Scan on generate_series a  (cost=0.00..0.16 rows=9 width=36)
+Function Scan on generate_series a  (cost=N.NN..N.NN rows=9 width=36)
 SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heaptable'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heaptable'::regclass;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (am.oid = c.relam)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+        Index Cond: (oid = '25753'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap
@@ -394,10 +394,10 @@ Query Text: SELECT pg_describe_object(classid, objid, objsubid) as obj,
   WHERE classid = 'pg_class'::regclass AND
         objid = 'heaptable'::regclass
   ORDER BY 1, 2;
-Sort  (cost=8.32..8.33 rows=1 width=65)
+Sort  (cost=N.NN..N.NN rows=1 width=65)
   Sort Key: (pg_describe_object(classid, objid, objsubid)), (pg_describe_object(refclassid, refobjid, refobjsubid))
-  ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=0.29..8.31 rows=1 width=65)
-        Index Cond: ((classid = 'NN'::oid) AND (objid = 'NN'::oid))
+  ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=N.NN..N.NN rows=1 width=65)
+        Index Cond: ((classid = '1259'::oid) AND (objid = '25753'::oid))
        obj       |       objref        | deptype 
 -----------------+---------------------+---------
  table heaptable | access method heap2 | n
@@ -421,10 +421,10 @@ Query Text: SELECT pg_describe_object(classid, objid, objsubid) as obj,
   WHERE classid = 'pg_class'::regclass AND
         objid = 'heaptable'::regclass
   ORDER BY 1, 2;
-Sort  (cost=8.32..8.33 rows=1 width=65)
+Sort  (cost=N.NN..N.NN rows=1 width=65)
   Sort Key: (pg_describe_object(classid, objid, objsubid)), (pg_describe_object(refclassid, refobjid, refobjsubid))
-  ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=0.29..8.31 rows=1 width=65)
-        Index Cond: ((classid = 'NN'::oid) AND (objid = 'NN'::oid))
+  ->  Index Scan using pg_depend_depender_index on pg_depend  (cost=N.NN..N.NN rows=1 width=65)
+        Index Cond: ((classid = '1259'::oid) AND (objid = '25753'::oid))
        obj       |    objref     | deptype 
 -----------------+---------------+---------
  table heaptable | schema public | n
@@ -436,11 +436,11 @@ SELECT amname FROM pg_class c, pg_am am
 INFO:  duration: N ms  plan:
 Query Text: SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heaptable'::regclass;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (am.oid = c.relam)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+        Index Cond: (oid = '25753'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap2
@@ -449,8 +449,8 @@ Nested Loop  (cost=0.28..9.45 rows=1 width=64)
 SELECT COUNT(a), COUNT(1) FILTER(WHERE a=1) FROM heaptable;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(a), COUNT(1) FILTER(WHERE a=1) FROM heaptable;
-Aggregate  (cost=32.23..32.23 rows=1 width=16)
-  ->  Seq Scan on heaptable  (cost=0.00..22.70 rows=1270 width=4)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=16)
+  ->  Seq Scan on heaptable  (cost=N.NN..NN.NN rows=1270 width=4)
  count | count 
 -------+-------
      9 |     1
@@ -465,11 +465,11 @@ SELECT amname FROM pg_class c, pg_am am
 INFO:  duration: N ms  plan:
 Query Text: SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heaptable'::regclass;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (am.oid = c.relam)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+        Index Cond: (oid = '25753'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap2
@@ -482,11 +482,11 @@ SELECT amname FROM pg_class c, pg_am am
 INFO:  duration: N ms  plan:
 Query Text: SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heaptable'::regclass;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (am.oid = c.relam)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+        Index Cond: (oid = '25753'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap
@@ -497,17 +497,17 @@ ROLLBACK;
 CREATE MATERIALIZED VIEW heapmv USING heap AS SELECT * FROM heaptable;
 INFO:  duration: N ms  plan:
 Query Text: CREATE MATERIALIZED VIEW heapmv USING heap AS SELECT * FROM heaptable;
-Seq Scan on heaptable  (cost=0.00..22.70 rows=1270 width=36)
+Seq Scan on heaptable  (cost=N.NN..NN.NN rows=1270 width=36)
 SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heapmv'::regclass;
 INFO:  duration: N ms  plan:
 Query Text: SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heapmv'::regclass;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (am.oid = c.relam)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+        Index Cond: (oid = '25778'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap
@@ -519,11 +519,11 @@ SELECT amname FROM pg_class c, pg_am am
 INFO:  duration: N ms  plan:
 Query Text: SELECT amname FROM pg_class c, pg_am am
   WHERE c.relam = am.oid AND c.oid = 'heapmv'::regclass;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (am.oid = c.relam)
-  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
-        Index Cond: (oid = 'NN'::oid)
-  ->  Seq Scan on pg_am am  (cost=0.00..1.07 rows=7 width=68)
+  ->  Index Scan using pg_class_oid_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
+        Index Cond: (oid = '25778'::oid)
+  ->  Seq Scan on pg_am am  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap2
@@ -532,8 +532,8 @@ Nested Loop  (cost=0.28..9.45 rows=1 width=64)
 SELECT COUNT(a), COUNT(1) FILTER(WHERE a=1) FROM heapmv;
 INFO:  duration: N ms  plan:
 Query Text: SELECT COUNT(a), COUNT(1) FILTER(WHERE a=1) FROM heapmv;
-Aggregate  (cost=32.23..32.23 rows=1 width=16)
-  ->  Seq Scan on heapmv  (cost=0.00..22.70 rows=1270 width=4)
+Aggregate  (cost=NN.NN..NN.NN rows=1 width=16)
+  ->  Seq Scan on heapmv  (cost=N.NN..NN.NN rows=1270 width=4)
  count | count 
 -------+-------
      9 |     1
@@ -563,12 +563,12 @@ Query Text: SELECT pg_describe_object(classid, objid, objsubid) AS obj,
   WHERE pg_depend.refclassid = 'pg_am'::regclass
     AND pg_am.oid = pg_depend.refobjid
     AND pg_depend.objid = 'am_partitioned'::regclass;
-Nested Loop  (cost=0.29..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (pg_depend.refobjid = pg_am.oid)
-  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=0.29..8.28 rows=1 width=24)
-        Index Cond: (refclassid = 'NN'::oid)
-        Filter: (objid = 'NN'::oid)
-  ->  Seq Scan on pg_am  (cost=0.00..1.07 rows=7 width=4)
+  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=N.NN..N.NN rows=1 width=24)
+        Index Cond: (refclassid = '2601'::oid)
+        Filter: (objid = '25794'::oid)
+  ->  Seq Scan on pg_am  (cost=N.NN..N.NN rows=7 width=4)
          obj          |       refobj        
 ----------------------+---------------------
  table am_partitioned | access method heap2
@@ -584,7 +584,7 @@ CREATE TABLE am_partitioned(x INT, y INT) PARTITION BY hash (x);
 SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
 INFO:  duration: N ms  plan:
 Query Text: SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1 width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (relname = 'am_partitioned'::name)
  relam 
 -------
@@ -604,12 +604,12 @@ Query Text: SELECT pg_describe_object(classid, objid, objsubid) AS obj,
   WHERE pg_depend.refclassid = 'pg_am'::regclass
     AND pg_am.oid = pg_depend.refobjid
     AND pg_depend.objid = 'am_partitioned'::regclass;
-Nested Loop  (cost=0.29..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (pg_depend.refobjid = pg_am.oid)
-  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=0.29..8.28 rows=1 width=24)
-        Index Cond: (refclassid = 'NN'::oid)
-        Filter: (objid = 'NN'::oid)
-  ->  Seq Scan on pg_am  (cost=0.00..1.07 rows=7 width=4)
+  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=N.NN..N.NN rows=1 width=24)
+        Index Cond: (refclassid = '2601'::oid)
+        Filter: (objid = '25797'::oid)
+  ->  Seq Scan on pg_am  (cost=N.NN..N.NN rows=7 width=4)
  obj | refobj 
 -----+--------
 (0 rows)
@@ -621,11 +621,11 @@ SELECT a.amname FROM pg_class c, pg_am a
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.amname FROM pg_class c, pg_am a
   WHERE c.relname = 'am_partitioned' AND a.oid = c.relam;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (a.oid = c.relam)
-  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
+  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
         Index Cond: (relname = 'am_partitioned'::name)
-  ->  Seq Scan on pg_am a  (cost=0.00..1.07 rows=7 width=68)
+  ->  Seq Scan on pg_am a  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap2
@@ -644,12 +644,12 @@ Query Text: SELECT pg_describe_object(classid, objid, objsubid) AS obj,
   WHERE pg_depend.refclassid = 'pg_am'::regclass
     AND pg_am.oid = pg_depend.refobjid
     AND pg_depend.objid = 'am_partitioned'::regclass;
-Nested Loop  (cost=0.29..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (pg_depend.refobjid = pg_am.oid)
-  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=0.29..8.28 rows=1 width=24)
-        Index Cond: (refclassid = 'NN'::oid)
-        Filter: (objid = 'NN'::oid)
-  ->  Seq Scan on pg_am  (cost=0.00..1.07 rows=7 width=4)
+  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=N.NN..N.NN rows=1 width=24)
+        Index Cond: (refclassid = '2601'::oid)
+        Filter: (objid = '25797'::oid)
+  ->  Seq Scan on pg_am  (cost=N.NN..N.NN rows=7 width=4)
          obj          |       refobj        
 ----------------------+---------------------
  table am_partitioned | access method heap2
@@ -663,11 +663,11 @@ SELECT a.amname FROM pg_class c, pg_am a
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.amname FROM pg_class c, pg_am a
   WHERE c.relname = 'am_partitioned' AND a.oid = c.relam;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (a.oid = c.relam)
-  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
+  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
         Index Cond: (relname = 'am_partitioned'::name)
-  ->  Seq Scan on pg_am a  (cost=0.00..1.07 rows=7 width=68)
+  ->  Seq Scan on pg_am a  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap
@@ -687,12 +687,12 @@ Query Text: SELECT pg_describe_object(classid, objid, objsubid) AS obj,
   WHERE pg_depend.refclassid = 'pg_am'::regclass
     AND pg_am.oid = pg_depend.refobjid
     AND pg_depend.objid = 'am_partitioned'::regclass;
-Nested Loop  (cost=0.29..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (pg_depend.refobjid = pg_am.oid)
-  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=0.29..8.28 rows=1 width=24)
-        Index Cond: (refclassid = 'NN'::oid)
-        Filter: (objid = 'NN'::oid)
-  ->  Seq Scan on pg_am  (cost=0.00..1.07 rows=7 width=4)
+  ->  Index Scan using pg_depend_reference_index on pg_depend  (cost=N.NN..N.NN rows=1 width=24)
+        Index Cond: (refclassid = '2601'::oid)
+        Filter: (objid = '25797'::oid)
+  ->  Seq Scan on pg_am  (cost=N.NN..N.NN rows=7 width=4)
  obj | refobj 
 -----+--------
 (0 rows)
@@ -705,11 +705,11 @@ SELECT a.amname FROM pg_class c, pg_am a
 INFO:  duration: N ms  plan:
 Query Text: SELECT a.amname FROM pg_class c, pg_am a
   WHERE c.relname = 'am_partitioned' AND a.oid = c.relam;
-Nested Loop  (cost=0.28..9.45 rows=1 width=64)
+Nested Loop  (cost=N.NN..N.NN rows=1 width=64)
   Join Filter: (a.oid = c.relam)
-  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.29 rows=1 width=4)
+  ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=4)
         Index Cond: (relname = 'am_partitioned'::name)
-  ->  Seq Scan on pg_am a  (cost=0.00..1.07 rows=7 width=68)
+  ->  Seq Scan on pg_am a  (cost=N.NN..N.NN rows=7 width=68)
  amname 
 --------
  heap2
@@ -720,7 +720,7 @@ ALTER TABLE am_partitioned SET ACCESS METHOD DEFAULT;
 SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
 INFO:  duration: N ms  plan:
 Query Text: SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1 width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (relname = 'am_partitioned'::name)
  relam 
 -------
@@ -732,7 +732,7 @@ Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1
 SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
 INFO:  duration: N ms  plan:
 Query Text: SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1 width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (relname = 'am_partitioned'::name)
  relam 
 -------
@@ -753,7 +753,7 @@ ALTER TABLE am_partitioned SET ACCESS METHOD DEFAULT;
 SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
 INFO:  duration: N ms  plan:
 Query Text: SELECT relam FROM pg_class WHERE relname = 'am_partitioned';
-Index Scan using pg_class_relname_nsp_index on pg_class  (cost=0.28..8.29 rows=1 width=4)
+Index Scan using pg_class_relname_nsp_index on pg_class  (cost=N.NN..N.NN rows=1 width=4)
   Index Cond: (relname = 'am_partitioned'::name)
  relam 
 -------
@@ -782,7 +782,7 @@ SELECT c.relname, a.amname FROM pg_class c, pg_am a
         c.relname LIKE 'am_partitioned%'
 UNION ALL
 SELECT c.relname, 'default' FROM pg_class c
-  WHERE c.relam = N
+  WHERE c.relam = 0
         AND c.relname LIKE 'am_partitioned%' ORDER BY 1;
 INFO:  duration: N ms  plan:
 Query Text: SELECT c.relname, a.amname FROM pg_class c, pg_am a
@@ -790,20 +790,20 @@ Query Text: SELECT c.relname, a.amname FROM pg_class c, pg_am a
         c.relname LIKE 'am_partitioned%'
 UNION ALL
 SELECT c.relname, 'default' FROM pg_class c
-  WHERE c.relam = N
+  WHERE c.relam = 0
         AND c.relname LIKE 'am_partitioned%' ORDER BY 1;
-Sort  (cost=17.78..17.78 rows=2 width=128)
+Sort  (cost=NN.NN..NN.NN rows=2 width=128)
   Sort Key: c.relname
-  ->  Append  (cost=0.28..17.77 rows=2 width=128)
-        ->  Nested Loop  (cost=0.28..9.46 rows=1 width=128)
+  ->  Append  (cost=N.NN..NN.NN rows=2 width=128)
+        ->  Nested Loop  (cost=N.NN..N.NN rows=1 width=128)
               Join Filter: (a.oid = c.relam)
-              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=0.28..8.30 rows=1 width=68)
+              ->  Index Scan using pg_class_relname_nsp_index on pg_class c  (cost=N.NN..N.NN rows=1 width=68)
                     Index Cond: ((relname >= 'am'::text) AND (relname < 'an'::text))
                     Filter: (relname ~~ 'am_partitioned%'::text)
-              ->  Seq Scan on pg_am a  (cost=0.00..1.07 rows=7 width=68)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class c_1  (cost=0.28..8.30 rows=1 width=128)
+              ->  Seq Scan on pg_am a  (cost=N.NN..N.NN rows=7 width=68)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class c_1  (cost=N.NN..N.NN rows=1 width=128)
               Index Cond: ((relname >= 'am'::text) AND (relname < 'an'::text))
-              Filter: ((relname ~~ 'am_partitioned%'::text) AND (relam = 'NN'::oid))
+              Filter: ((relname ~~ 'am_partitioned%'::text) AND (relam = '0'::oid))
       relname       | amname  
 --------------------+---------
  am_partitioned     | heap2
@@ -827,15 +827,15 @@ CREATE TABLE tableam_tbl_heapx(f1 int);
 CREATE TABLE tableam_tblas_heapx AS SELECT * FROM tableam_tbl_heapx;
 INFO:  duration: N ms  plan:
 Query Text: CREATE TABLE tableam_tblas_heapx AS SELECT * FROM tableam_tbl_heapx;
-Seq Scan on tableam_tbl_heapx  (cost=0.00..35.50 rows=2550 width=4)
+Seq Scan on tableam_tbl_heapx  (cost=N.NN..NN.NN rows=2550 width=4)
 SELECT INTO tableam_tblselectinto_heapx FROM tableam_tbl_heapx;
 INFO:  duration: N ms  plan:
 Query Text: SELECT INTO tableam_tblselectinto_heapx FROM tableam_tbl_heapx;
-Seq Scan on tableam_tbl_heapx  (cost=0.00..35.50 rows=2550 width=0)
+Seq Scan on tableam_tbl_heapx  (cost=N.NN..NN.NN rows=2550 width=0)
 CREATE MATERIALIZED VIEW tableam_tblmv_heapx USING heap2 AS SELECT * FROM tableam_tbl_heapx;
 INFO:  duration: N ms  plan:
 Query Text: CREATE MATERIALIZED VIEW tableam_tblmv_heapx USING heap2 AS SELECT * FROM tableam_tbl_heapx;
-Seq Scan on tableam_tbl_heapx  (cost=0.00..35.50 rows=2550 width=4)
+Seq Scan on tableam_tbl_heapx  (cost=N.NN..NN.NN rows=2550 width=4)
 CREATE TABLE tableam_parted_heapx (a text, b int) PARTITION BY list (a);
 CREATE TABLE tableam_parted_1_heapx PARTITION OF tableam_parted_heapx FOR VALUES IN ('a', 'b');
 -- but an explicitly set AM overrides it
@@ -872,16 +872,16 @@ FROM pg_class AS pc
     LEFT JOIN pg_am AS pa ON (pa.oid = pc.relam)
 WHERE pc.relname LIKE 'tableam_%_heapx'
 ORDER BY 3, 1, 2;
-Sort  (cost=40.80..40.81 rows=1 width=97)
+Sort  (cost=NN.NN..NN.NN rows=1 width=97)
   Sort Key: ((CASE WHEN (pc.relkind = 't'::"char") THEN (SubPlan expr_1) ELSE ((pc.relname)::regclass)::text END)::text) COLLATE "C", pc.relkind, pa.amname
-  ->  Nested Loop Left Join  (cost=0.28..40.79 rows=1 width=97)
+  ->  Nested Loop Left Join  (cost=N.NN..NN.NN rows=1 width=97)
         Join Filter: (pa.oid = pc.relam)
-        ->  Index Scan using pg_class_relname_nsp_index on pg_class pc  (cost=0.28..8.30 rows=1 width=73)
+        ->  Index Scan using pg_class_relname_nsp_index on pg_class pc  (cost=N.NN..N.NN rows=1 width=73)
               Index Cond: ((relname >= 'tableam'::text) AND (relname < 'tablean'::text))
               Filter: (relname ~~ 'tableam_%_heapx'::text)
-        ->  Seq Scan on pg_am pa  (cost=0.00..1.07 rows=7 width=68)
+        ->  Seq Scan on pg_am pa  (cost=N.NN..N.NN rows=7 width=68)
         SubPlan expr_1
-          ->  Seq Scan on pg_class pcm  (cost=0.00..31.32 rows=16 width=32)
+          ->  Seq Scan on pg_class pcm  (cost=N.NN..NN.NN rows=16 width=32)
                 Filter: (reltoastrelid = pc.oid)
  relkind | amname |           relname           
 ---------+--------+-----------------------------

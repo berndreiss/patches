@@ -6,7 +6,7 @@
  * dotted and undotted 'i'.
  */
 SELECT getdatabaseencoding() <> 'WIN1252' OR
-       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE') AND collencoding = pg_char_to_encoding('WIN1252')) <> N OR
+       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE') AND collencoding = pg_char_to_encoding('WIN1252')) <> 3 OR
        (version() !~ 'Visual C\+\+' AND version() !~ 'mingw32' AND version() !~ 'windows')
        AS skip_test \gset
 INFO:  duration: N ms  plan:
@@ -18,13 +18,13 @@ Query Text: /*
  * dotted and undotted 'i'.
  */
 SELECT getdatabaseencoding() <> 'WIN1252' OR
-       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE') AND collencoding = pg_char_to_encoding('WIN1252')) <> N OR
+       (SELECT count(*) FROM pg_collation WHERE collname IN ('de_DE', 'en_US', 'sv_SE') AND collencoding = pg_char_to_encoding('WIN1252')) <> 3 OR
        (version() !~ 'Visual C\+\+' AND version() !~ 'mingw32' AND version() !~ 'windows')
        AS skip_test 
-Result  (cost=14.92..14.96 rows=1 width=1)
+Result  (cost=NN.NN..NN.NN rows=1 width=1)
   InitPlan expr_1
-    ->  Aggregate  (cost=14.91..14.92 rows=1 width=8)
-          ->  Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=0.28..14.91 rows=1 width=0)
+    ->  Aggregate  (cost=NN.NN..NN.NN rows=1 width=8)
+          ->  Index Only Scan using pg_collation_name_enc_nsp_index on pg_collation  (cost=N.NN..NN.NN rows=1 width=0)
                 Index Cond: ((collname = ANY ('{de_DE,en_US,sv_SE}'::name[])) AND (collencoding = pg_char_to_encoding('WIN1252'::name)))
 \if :skip_test
 \quit

@@ -11,7 +11,7 @@ Query Text: /*
  */
 /* skip test if not UTF8 server encoding */
 SELECT getdatabaseencoding() <> 'UTF8' AS skip_test 
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
 \if :skip_test
 \quit
 \endif
@@ -25,7 +25,7 @@ CREATE COLLATION regress_builtin_c (
 SELECT LOWER(U&'\00C1' COLLATE regress_builtin_c) = U&'\00C1';
 INFO:  duration: N ms  plan:
 Query Text: SELECT LOWER(U&'\00C1' COLLATE regress_builtin_c) = U&'\00C1';
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -34,7 +34,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT UPPER(U&'\00E1' COLLATE regress_builtin_c) = U&'\00E1';
 INFO:  duration: N ms  plan:
 Query Text: SELECT UPPER(U&'\00E1' COLLATE regress_builtin_c) = U&'\00E1';
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -44,7 +44,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT U&'\00C1\00E1' !~ '[[:alpha:]]' COLLATE regress_builtin_c;
 INFO:  duration: N ms  plan:
 Query Text: SELECT U&'\00C1\00E1' !~ '[[:alpha:]]' COLLATE regress_builtin_c;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -55,7 +55,7 @@ DROP COLLATION regress_builtin_c;
 SELECT 'café' ILIKE 'caf_' COLLATE "C";
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'café' ILIKE 'caf_' COLLATE "C";
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -92,8 +92,8 @@ Query Text: INSERT INTO test_pg_c_utf8 VALUES
   ('ȺȺȺ'),
   ('ⱥⱥⱥ'),
   ('ⱥȺ');
-Insert on test_pg_c_utf8  (cost=0.00..0.09 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.09 rows=7 width=32)
+Insert on test_pg_c_utf8  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=7 width=32)
 SELECT
     t, lower(t), initcap(t), upper(t),
     length(convert_to(t, 'UTF8')) AS t_bytes,
@@ -109,7 +109,7 @@ Query Text: SELECT
     length(convert_to(initcap(t), 'UTF8')) AS initcap_t_bytes,
     length(convert_to(upper(t), 'UTF8')) AS upper_t_bytes
   FROM test_pg_c_utf8;
-Seq Scan on test_pg_c_utf8  (cost=0.00..71.20 rows=1360 width=144)
+Seq Scan on test_pg_c_utf8  (cost=N.NN..NN.NN rows=1360 width=144)
         t        |      lower      |     initcap     |      upper      | t_bytes | lower_t_bytes | initcap_t_bytes | upper_t_bytes 
 -----------------+-----------------+-----------------+-----------------+---------+---------------+-----------------+---------------
  abc DEF 123abc  | abc def 123abc  | Abc Def 123abc  | ABC DEF 123ABC  |      14 |            14 |              14 |            14
@@ -126,7 +126,7 @@ DROP TABLE test_pg_c_utf8;
 SELECT lower('ΑΣ' COLLATE PG_C_UTF8);
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ΑΣ' COLLATE PG_C_UTF8);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ασ
@@ -135,7 +135,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('ΑͺΣͺ' COLLATE PG_C_UTF8);
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ΑͺΣͺ' COLLATE PG_C_UTF8);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  αͺσͺ
@@ -144,7 +144,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('Α΄Σ΄' COLLATE PG_C_UTF8);
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('Α΄Σ΄' COLLATE PG_C_UTF8);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  α΄σ΄
@@ -154,7 +154,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT 'xyz' ~ '[[:alnum:]]' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xyz' ~ '[[:alnum:]]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -163,7 +163,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xyz' !~ '[[:upper:]]' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xyz' !~ '[[:upper:]]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -172,7 +172,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '@' !~ '[[:alnum:]]' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '@' !~ '[[:alnum:]]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -181,7 +181,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '=' ~ '[[:punct:]]' COLLATE PG_C_UTF8; -- symbols are punctuation in posix
 INFO:  duration: N ms  plan:
 Query Text: SELECT '=' ~ '[[:punct:]]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -190,7 +190,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'a8a' ~ '[[:digit:]]' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'a8a' ~ '[[:digit:]]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -199,7 +199,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '൧' !~ '\d' COLLATE PG_C_UTF8; -- only 0-9 considered digits in posix
 INFO:  duration: N ms  plan:
 Query Text: SELECT '൧' !~ '\d' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -209,7 +209,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xYz' ~* 'XyZ' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xYz' ~* 'XyZ' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -218,7 +218,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xAb' ~* '[W-Y]' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xAb' ~* '[W-Y]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -227,7 +227,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xAb' !~* '[c-d]' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xAb' !~* '[c-d]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -236,7 +236,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'Δ' ~* '[γ-λ]' COLLATE PG_C_UTF8;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Δ' ~* '[γ-λ]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -245,7 +245,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'δ' ~* '[Γ-Λ]' COLLATE PG_C_UTF8; -- same as above with cases reversed
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'δ' ~* '[Γ-Λ]' COLLATE PG_C_UTF8;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -255,7 +255,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select casefold('AbCd 123 #$% ıiIİ ẞ ß Ǆǅǆ Σσς' collate PG_C_UTF8);
 INFO:  duration: N ms  plan:
 Query Text: select casefold('AbCd 123 #$% ıiIİ ẞ ß Ǆǅǆ Σσς' collate PG_C_UTF8);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
            casefold            
 -------------------------------
  abcd 123 #$% ıiiİ ß ß ǆǆǆ σσσ
@@ -289,8 +289,8 @@ Query Text: INSERT INTO test_pg_unicode_fast VALUES
   ('ȺȺȺ'),
   ('ⱥⱥⱥ'),
   ('ⱥȺ');
-Insert on test_pg_unicode_fast  (cost=0.00..0.09 rows=0 width=0)
-  ->  Values Scan on "*VALUES*"  (cost=0.00..0.09 rows=7 width=32)
+Insert on test_pg_unicode_fast  (cost=N.NN..N.NN rows=0 width=0)
+  ->  Values Scan on "*VALUES*"  (cost=N.NN..N.NN rows=7 width=32)
 SELECT
     t, lower(t), initcap(t), upper(t),
     length(convert_to(t, 'UTF8')) AS t_bytes,
@@ -306,7 +306,7 @@ Query Text: SELECT
     length(convert_to(initcap(t), 'UTF8')) AS initcap_t_bytes,
     length(convert_to(upper(t), 'UTF8')) AS upper_t_bytes
   FROM test_pg_unicode_fast;
-Seq Scan on test_pg_unicode_fast  (cost=0.00..71.20 rows=1360 width=144)
+Seq Scan on test_pg_unicode_fast  (cost=N.NN..NN.NN rows=1360 width=144)
         t        |      lower      |     initcap      |       upper       | t_bytes | lower_t_bytes | initcap_t_bytes | upper_t_bytes 
 -----------------+-----------------+------------------+-------------------+---------+---------------+-----------------+---------------
  abc DEF 123abc  | abc def 123abc  | Abc Def 123abc   | ABC DEF 123ABC    |      14 |            14 |              14 |            14
@@ -323,7 +323,7 @@ DROP TABLE test_pg_unicode_fast;
 SELECT lower('ΑΣ' COLLATE PG_UNICODE_FAST); -- 0391 03A3
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ΑΣ' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ας
@@ -332,7 +332,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('ΑΣ0' COLLATE PG_UNICODE_FAST); -- 0391 03A3 0030
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ΑΣ0' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ας0
@@ -341,7 +341,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('ἈΣ̓' COLLATE PG_UNICODE_FAST); -- 0391 0343 03A3 0343
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ἈΣ̓' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ἀς̓
@@ -350,7 +350,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('ᾼΣͅ' COLLATE PG_UNICODE_FAST); -- 0391 0345 03A3 0345
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ᾼΣͅ' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ᾳςͅ
@@ -360,7 +360,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('Σ' COLLATE PG_UNICODE_FAST); -- 03A3
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('Σ' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  σ
@@ -369,7 +369,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('0Σ' COLLATE PG_UNICODE_FAST); -- 0030 03A3
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('0Σ' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  0σ
@@ -378,7 +378,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('ΑΣΑ' COLLATE PG_UNICODE_FAST); -- 0391 03A3 0391
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ΑΣΑ' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ασα
@@ -387,7 +387,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('ἈΣ̓Α' COLLATE PG_UNICODE_FAST); -- 0391 0343 03A3 0343 0391
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ἈΣ̓Α' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ἀσ̓α
@@ -396,7 +396,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower('ᾼΣͅΑ' COLLATE PG_UNICODE_FAST); -- 0391 0345 03A3 0345 0391
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower('ᾼΣͅΑ' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ᾳσͅα
@@ -405,7 +405,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT lower(U&'\0300\03A3' COLLATE PG_UNICODE_FAST);
 INFO:  duration: N ms  plan:
 Query Text: SELECT lower(U&'\0300\03A3' COLLATE PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
  lower 
 -------
  ̀σ
@@ -415,7 +415,7 @@ Result  (cost=0.00..0.01 rows=1 width=32)
 SELECT 'xyz' ~ '[[:alnum:]]' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xyz' ~ '[[:alnum:]]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -424,7 +424,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xyz' !~ '[[:upper:]]' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xyz' !~ '[[:upper:]]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -433,7 +433,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '@' !~ '[[:alnum:]]' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '@' !~ '[[:alnum:]]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -442,7 +442,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '=' !~ '[[:punct:]]' COLLATE PG_UNICODE_FAST; -- symbols are not punctuation
 INFO:  duration: N ms  plan:
 Query Text: SELECT '=' !~ '[[:punct:]]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -451,7 +451,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'a8a' ~ '[[:digit:]]' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'a8a' ~ '[[:digit:]]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -460,7 +460,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT '൧' ~ '\d' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT '൧' ~ '\d' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -470,7 +470,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xYz' ~* 'XyZ' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xYz' ~* 'XyZ' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -479,7 +479,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xAb' ~* '[W-Y]' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xAb' ~* '[W-Y]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -488,7 +488,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'xAb' !~* '[c-d]' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'xAb' !~* '[c-d]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -497,7 +497,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'Δ' ~* '[γ-λ]' COLLATE PG_UNICODE_FAST;
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'Δ' ~* '[γ-λ]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -506,7 +506,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 SELECT 'δ' ~* '[Γ-Λ]' COLLATE PG_UNICODE_FAST; -- same as above with cases reversed
 INFO:  duration: N ms  plan:
 Query Text: SELECT 'δ' ~* '[Γ-Λ]' COLLATE PG_UNICODE_FAST;
-Result  (cost=0.00..0.01 rows=1 width=1)
+Result  (cost=N.NN..N.NN rows=1 width=1)
  ?column? 
 ----------
  t
@@ -516,7 +516,7 @@ Result  (cost=0.00..0.01 rows=1 width=1)
 select casefold('AbCd 123 #$% ıiIİ ẞ ß Ǆǅǆ Σσς' collate PG_UNICODE_FAST);
 INFO:  duration: N ms  plan:
 Query Text: select casefold('AbCd 123 #$% ıiIİ ẞ ß Ǆǅǆ Σσς' collate PG_UNICODE_FAST);
-Result  (cost=0.00..0.01 rows=1 width=32)
+Result  (cost=N.NN..N.NN rows=1 width=32)
             casefold             
 ---------------------------------
  abcd 123 #$% ıiii̇ ss ss ǆǆǆ σσσ
