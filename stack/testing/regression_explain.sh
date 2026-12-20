@@ -55,9 +55,14 @@ for f in "$source_path"/src/test/regress/results/*.out; do
     -e "s/'[a-zA-Z0-9.:+[:space:]-]+' ([<=>]+) (last_seq_scan|last_idx_scan|stats_reset)/'NNNN' \1 \2/g" \
     -e "s#(['"\""[:space:]])(/[a-zA-Z0-9_.]+)+#\1PATH#g" \
     -e 's/^([[:space:]]*Query Parameters: ).+$/\1$1 = .../' \
+    -e ':miscnum' -e "s/((cost)[=:][[:space:]]?[N.]*)[0-9]/\1N/" -e 't miscnum' \
     -e ':temp' -e 's/^([[:space:]]*"Temp (Written|Read) Blocks": N*)[0-9]/\1N/' -e 't temp' \
     -e ':memory' -e 's/((Memory( Usage)?)"?: N*)[0-9]/\1N/' -e 't memory' \
-    -e ':miscnum' -e "s/((cost)[=:][[:space:]]?[N.]*)[0-9]/\1N/" -e 't miscnum' \
+    -e 's/(Query Text: SELECT wal_bytes [<=>] )[0-9]+/\1N/' \
+    -e 's/(Query Text: SELECT )[0-9]+/\1N/' \
+    -e 's/(Query Text: SELECT N [<=>]+ )[0-9]+/\1N/' \
+    -e 's/(Query Text: SELECT pg_stat_get_backend_io\()[0-9]+/\1N/' \
+    -e 's/OR [0-9]+ ([<=>]+) [0-9]+/OR N \1 N' \
     "$f" > "$out/$(basename "$f")"
 done
 
